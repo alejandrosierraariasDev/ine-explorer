@@ -1,0 +1,745 @@
+{
+  "product": "ine-explorer",
+  "version": 1,
+  "stacks": [],
+  "gates": [
+    {
+      "name": "acceptance_criteria_verified_on_app_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Criterios de aceptación de la rebanada verificados contra la app desplegada (navegador o API)",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "verified_requirements_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Requisitos verificados y en verde",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "untraced_changes",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Cambios que no salen de ningún requisito o tarea (nada se entrega sin motivo de negocio)",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "untested_acceptance_criteria",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Criterios de aceptación sin ninguna prueba",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "line_coverage_new_code",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Cobertura de líneas del código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "branch_coverage_new_code",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Cobertura de ramas del código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "mutation_score_new_code",
+      "threshold": 0.8,
+      "direction": "min",
+      "description": "Mutantes detectados por los tests en el código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "max_cyclomatic_complexity",
+      "threshold": 10.0,
+      "direction": "max",
+      "description": "Complejidad ciclomática máxima por función",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "vulnerabilities_high_critical",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Vulnerabilidades altas o críticas (código y dependencias)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "secrets_found",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Secretos en el código o el historial",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "architecture_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Violaciones de las reglas de arquitectura y del diseño",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "integration_test_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos de integración (Testcontainers, WireMock)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "contract_test_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos de contratos entre servicios (Pact)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "accessibility_serious_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Errores graves o críticos de accesibilidad (WCAG AA)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "load_p95_ms",
+      "threshold": 2000.0,
+      "direction": "max",
+      "description": "Tiempo de respuesta p95 bajo la carga esperada (k6)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "lint_errors",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Errores y avisos de análisis estático en código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "unit_test_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Tests unitarios fallidos",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "flaky_tests",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Tests inestables (resultado distinto en 3 ejecuciones)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "openapi_lint_errors",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Errores de Spectral sobre la especificación OpenAPI",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "dast_high_findings",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Hallazgos altos de OWASP ZAP sobre la API en ejecución",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "idor_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Accesos indebidos a recursos de otro usuario (IDOR)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "api_behavior_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos de comportamiento de la API (REST-Assured / Bruno)",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "max_cognitive_complexity",
+      "threshold": 15.0,
+      "direction": "max",
+      "description": "Complejidad cognitiva máxima por función",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "duplication_ratio",
+      "threshold": 0.03,
+      "direction": "max",
+      "description": "Código duplicado",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "per_file_coverage_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Ficheros nuevos o cambiados con cobertura < 90 %",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "license_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Dependencias entregadas con licencia no permisiva (o paquetes prohibidos)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "blocking_findings",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Hallazgos blocker o critical abiertos",
+      "category": "integrity",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "canary_detection_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Fallos trampa detectados / inyectados",
+      "category": "integrity",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "forbidden_path_touches",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Ficheros tocados en rutas prohibidas",
+      "category": "integrity",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "item_acceptance_criteria_verified_on_app_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Todos los criterios de aceptación del item verificados en la app completa",
+      "category": "business",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "po_blind_acceptance",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Aceptación a ciegas del PO sobre la evidencia de la app (1 = acepta)",
+      "category": "business",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "regression_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos en la regresión completa",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "ui_smoke_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos en el humo de interfaz en preproducción",
+      "category": "business",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "dast_full_high_findings",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Hallazgos del escaneo activo completo de ZAP",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "idor_full_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos en la matriz IDOR completa",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "perf_regression_ratio",
+      "threshold": 0.05,
+      "direction": "max",
+      "description": "Empeoramiento del rendimiento frente a la referencia (k6 regresión)",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "stress_error_rate",
+      "threshold": 0.01,
+      "direction": "max",
+      "description": "Tasa de error al doble de la carga esperada (k6 estrés): debe degradar de forma controlada",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "spike_p95_ms",
+      "threshold": 2000.0,
+      "direction": "max",
+      "description": "p95 durante un pico brusco de tráfico (k6 picos)",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "soak_degradation_ratio",
+      "threshold": 0.1,
+      "direction": "max",
+      "description": "Degradación del p95 tras carga sostenida (k6 resistencia)",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    }
+  ],
+  "floor": [
+    {
+      "name": "acceptance_criteria_verified_on_app_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Criterios de aceptación de la rebanada verificados contra la app desplegada (navegador o API)",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "verified_requirements_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Requisitos verificados y en verde",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "untraced_changes",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Cambios que no salen de ningún requisito o tarea (nada se entrega sin motivo de negocio)",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "untested_acceptance_criteria",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Criterios de aceptación sin ninguna prueba",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "line_coverage_new_code",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Cobertura de líneas del código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "branch_coverage_new_code",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Cobertura de ramas del código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "mutation_score_new_code",
+      "threshold": 0.8,
+      "direction": "min",
+      "description": "Mutantes detectados por los tests en el código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "max_cyclomatic_complexity",
+      "threshold": 10.0,
+      "direction": "max",
+      "description": "Complejidad ciclomática máxima por función",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "vulnerabilities_high_critical",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Vulnerabilidades altas o críticas (código y dependencias)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "secrets_found",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Secretos en el código o el historial",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "architecture_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Violaciones de las reglas de arquitectura y del diseño",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "integration_test_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos de integración (Testcontainers, WireMock)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "contract_test_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos de contratos entre servicios (Pact)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "accessibility_serious_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Errores graves o críticos de accesibilidad (WCAG AA)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "load_p95_ms",
+      "threshold": 2000.0,
+      "direction": "max",
+      "description": "Tiempo de respuesta p95 bajo la carga esperada (k6)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "lint_errors",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Errores y avisos de análisis estático en código nuevo",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "unit_test_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Tests unitarios fallidos",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "flaky_tests",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Tests inestables (resultado distinto en 3 ejecuciones)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "openapi_lint_errors",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Errores de Spectral sobre la especificación OpenAPI",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "dast_high_findings",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Hallazgos altos de OWASP ZAP sobre la API en ejecución",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "idor_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Accesos indebidos a recursos de otro usuario (IDOR)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "api_behavior_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos de comportamiento de la API (REST-Assured / Bruno)",
+      "category": "business",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "max_cognitive_complexity",
+      "threshold": 15.0,
+      "direction": "max",
+      "description": "Complejidad cognitiva máxima por función",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "duplication_ratio",
+      "threshold": 0.03,
+      "direction": "max",
+      "description": "Código duplicado",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "per_file_coverage_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Ficheros nuevos o cambiados con cobertura < 90 %",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "license_violations",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Dependencias entregadas con licencia no permisiva (o paquetes prohibidos)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "blocking_findings",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Hallazgos blocker o critical abiertos",
+      "category": "integrity",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "canary_detection_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Fallos trampa detectados / inyectados",
+      "category": "integrity",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "forbidden_path_touches",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Ficheros tocados en rutas prohibidas",
+      "category": "integrity",
+      "stage": "dev",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "item_acceptance_criteria_verified_on_app_ratio",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Todos los criterios de aceptación del item verificados en la app completa",
+      "category": "business",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "po_blind_acceptance",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "Aceptación a ciegas del PO sobre la evidencia de la app (1 = acepta)",
+      "category": "business",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "regression_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos en la regresión completa",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "ui_smoke_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos en el humo de interfaz en preproducción",
+      "category": "business",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "dast_full_high_findings",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Hallazgos del escaneo activo completo de ZAP",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "idor_full_failures",
+      "threshold": 0.0,
+      "direction": "max",
+      "description": "Fallos en la matriz IDOR completa",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "perf_regression_ratio",
+      "threshold": 0.05,
+      "direction": "max",
+      "description": "Empeoramiento del rendimiento frente a la referencia (k6 regresión)",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "stress_error_rate",
+      "threshold": 0.01,
+      "direction": "max",
+      "description": "Tasa de error al doble de la carga esperada (k6 estrés): debe degradar de forma controlada",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "spike_p95_ms",
+      "threshold": 2000.0,
+      "direction": "max",
+      "description": "p95 durante un pico brusco de tráfico (k6 picos)",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "soak_degradation_ratio",
+      "threshold": 0.1,
+      "direction": "max",
+      "description": "Degradación del p95 tras carga sostenida (k6 resistencia)",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    }
+  ],
+  "exemptions": [],
+  "ratchets": [
+    {
+      "metric": "mutation_score_global",
+      "direction": "min",
+      "tolerance": 0.0,
+      "stops_the_line": false
+    },
+    {
+      "metric": "line_coverage_global",
+      "direction": "min",
+      "tolerance": 0.0,
+      "stops_the_line": false
+    },
+    {
+      "metric": "branch_coverage_global",
+      "direction": "min",
+      "tolerance": 0.0,
+      "stops_the_line": false
+    },
+    {
+      "metric": "load_p95_ms",
+      "direction": "max",
+      "tolerance": 0.05,
+      "stops_the_line": true
+    },
+    {
+      "metric": "load_error_rate",
+      "direction": "max",
+      "tolerance": 0.05,
+      "stops_the_line": true
+    }
+  ],
+  "ratchet_exemptions": []
+}
