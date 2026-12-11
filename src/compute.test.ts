@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { compute, sentence } from './compute.js';
+
+const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
+
+describe('compute', () => {
+  it('uses common years only', () => {
+    const r = compute(m({ 2019: 1, 2020: 23000, 2021: 1, 2022: 24000 }), m({ 2020: 105, 2021: 1, 2022: 112, 2023: 9 }));
+    expect(r?.first).toBe(2020);
+    expect(r?.last).toBe(2022);
+    expect(r?.change).toBeCloseTo(-2.17, 2);
+  });
+  it('undefined without common years or zeros', () => {
+    expect(compute(m({ 2020: 1 }), m({ 2021: 1 }))).toBeUndefined();
+    expect(compute(m({ 2020: 0, 2021: 1 }), m({ 2020: 1, 2021: 1 }))).toBeUndefined();
+    expect(compute(m({ 2020: 1, 2021: 1 }), m({ 2020: 0, 2021: 1 }))).toBeUndefined();
+    expect(compute(m({ 2020: 1, 2021: 1 }), m({ 2020: 1, 2021: 0 }))).toBeUndefined();
+  });
+});
+
+describe('sentence', () => {
+  it('says perdido', () => {
+    const s = sentence({ first: 2020, last: 2022, change: -2.17 });
+    expect(s).toContain('perdido');
+    expect(s).toContain('2,2 %');
+    expect(s).toContain('2020');
+  });
+  it('says ganado', () => {
+    expect(sentence({ first: 2020, last: 2022, change: 5.98 })).toMatch(/ganado un 6,0 %/);
+    expect(sentence({ first: 2020, last: 2022, change: 0 })).toContain('ganado');
+  });
+});
+
+describe('compute ordering', () => {
+  it('sorts years regardless of insertion order', () => {
+    const r = compute(m({ 2022: 24000, 2020: 23000, 2021: 1 }), m({ 2021: 1, 2022: 112, 2020: 105 }));
+    expect([r?.first, r?.last]).toEqual([2020, 2022]);
+    const r2 = compute(m({ 2021: 1, 2020: 23000, 2023: 5, 2022: 24000 }), m({ 2023: 1, 2021: 1, 2020: 105, 2022: 112 }));
+    expect([r2?.first, r2?.last]).toEqual([2020, 2023]);
+  });
+});
+
+describe('compute ordering many', () => {
+  it.each([
+    [[2023, 2021, 2020, 2022, 2019]],
+    [[2019, 2020, 2021, 2022, 2023]],
+    [[2023, 2022, 2021, 2020, 2019]],
+    [[2021, 2023, 2019, 2022, 2020]],
+  ])('order %j', (order) => {
+    const w = new Map(order.map((y) => [y, y * 10]));
+    const i = new Map(order.map((y) => [y, y]));
+    const r = compute(w, i);
+    expect([r?.first, r?.last]).toEqual([2019, 2023]);
+  });
+});

@@ -1,0 +1,81 @@
+import { extractYearMap, firstId, type YearMap } from './points.js';
+
+export type Fetcher = typeof fetch;
+export type CallLog = (tool: string, series: string) => void;
+
+export interface McpOptions {
+  url: string;
+  fetcher?: Fetcher;
+  log?: CallLog;
+}
+
+function parseBody(text: string): unknown {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{')) return JSON.parse(trimmed);
+  const line = trimmed.split('\n').find((l) => l.startsWith('data:'));
+  if (line === undefined) throw new Error('Respuesta MCP no válida');
+  return JSON.parse(line.slice(5));
+}
+
+function unwrap(msg: unknown): unknown {
+  const m = msg as { error?: { message?: string }; result?: Record<string, unknown> };
+  if (m.error) throw new Error(m.error.message ?? 'Error MCP');
+  const result = m.result ?? {};
+  if (result.structuredContent !== undefined) return result.structuredContent;
+  const content = result.content;
+  const text = Array.isArray(content) ? (content[0] as { text?: unknown } | undefined)?.text : undefined;
+  if (typeof text !== 'string') return result;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+let nextId = 1;
+
+export const TOOLS = ['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos'] as const;
+
+export async function callTool(
+  opts: McpOptions,
+  name: string,
+  args: Record<string, unknown>,
+  series: string,
+): Promise<unknown> {
+  opts.log?.(name, series);
+  const res = await (opts.fetcher ?? fetch)(opts.url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
+  });
+  if (!res.ok) throw new Error(`MCP respondió ${res.status}`);
+  return unwrap(parseBody(await res.text()));
+}
+
+export interface SeriesSpec {
+  key: string;
+  query: string;
+}
+
+/** Recorre operación → tablas → grupos → valores → datos para una serie. */
+export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {
+  const { key, query } = spec;
+  const ops = await callTool(opts, 'ine_operaciones', { busqueda: query }, key);
+  const operacion = firstId(ops);
+  const tablas = await callTool(opts, 'ine_tablas', { operacion }, key);
+  const tabla = firstId(tablas);
+  const grupos = await callTool(opts, 'ine_grupos', { tabla }, key);
+  const grupo = firstId(grupos);
+  const valores = await callTool(opts, 'ine_valores', { tabla, grupo }, key);
+  const valor = firstId(valores);
+  const datos = await callTool(opts, 'ine_datos', { operacion, tabla, grupo, valor }, key);
+  return extractYearMap(datos);
+}
+
+export const SERIES: Record<'ipc' | 'salarios', SeriesSpec> = {
+  ipc: { key: 'ipc', query: 'Índice de Precios de Consumo general nacional media anual' },
+  salarios: {
+    key: 'salarios',
+    query: 'Encuesta Anual de Estructura Salarial ganancia media anual por trabajador total nacional',
+  },
+};
