@@ -1,4 +1,5 @@
-import { extractYearMap, type YearMap } from './points.js';
+import { extractSeries } from './pick.js';
+import type { YearMap } from './points.js';
 import { bestId, MATCHERS, type Matcher } from './select.js';
 
 export type Fetcher = typeof fetch;
@@ -120,7 +121,7 @@ export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<Y
     const next = NEXT[step];
     if (next !== undefined) ctx[next] = bestId(out, spec.matcher);
   }
-  return extractYearMap(out);
+  return extractSeries(out, spec.matcher);
 }
 
 export const SERIES: Record<'ipc' | 'salarios', SeriesSpec> = {

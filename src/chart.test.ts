@@ -15,6 +15,9 @@ describe('chartData', () => {
     const [i, s] = d?.series ?? [];
     expect(i?.values[0]).toBe(100);
     expect(s?.values[0]).toBe(100);
+  });
+  it('computes the base 100 values', () => {
+    const [i, s] = chartData(ipc, sal)?.series ?? [];
     expect(i?.values[1]).toBeCloseTo(101.4, 1);
     expect(i?.values[3]).toBeCloseTo(115.4, 1);
     expect(s?.values[1]).toBeCloseTo(102.1, 1);
@@ -58,5 +61,13 @@ describe('renderChart', () => {
   it('page includes the chart', () => {
     expect(renderPage('f', html)).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
+  });
+});
+
+describe('renderChart single year', () => {
+  it('centres a lone point', () => {
+    const html = renderChart({ years: [2020], series: [{ name: 'IPC', values: [100] }, { name: 'salarios', values: [100] }] });
+    expect(html).toContain('data-year="2020"');
+    expect(html).toContain('cx="335.0"');
   });
 });

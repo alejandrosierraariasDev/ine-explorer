@@ -21,12 +21,12 @@ export function renderChart(data: ChartData): string {
   const x = (i: number): number => PAD.l + (data.years.length === 1 ? iw / 2 : (i * iw) / (data.years.length - 1));
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
   const parts = data.series.map((s, k) => {
-    const color = COLORS[k] ?? '#000000';
+    const color = String(COLORS[k]);
     const name = escapeHtml(s.name);
     const line = s.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
     const dots = s.values
       .map((v, i) => {
-        const year = data.years[i] ?? 0;
+        const year = String(data.years[i]);
         const value = v.toFixed(1);
         return `<circle class="point" data-series="${name}" data-year="${year}" data-value="${value}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${color}"><title>${name} ${year}: ${fmt(v)}</title></circle>`;
       })
