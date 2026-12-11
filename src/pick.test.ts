@@ -28,4 +28,12 @@ describe('extractSeries', () => {
     expect(extractSeries({ a: [1, 'x', null], b: 'y' }, MATCHERS.ipc)).toEqual(new Map());
     expect(extractSeries(null, MATCHERS.ipc)).toEqual(new Map());
   });
+  it('keeps the parent label when descending', () => {
+    const data = { 'Índice general': { x: pts(7) }, 'Grupo 01': { x: pts(1) } };
+    expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 7], [2021, 8]]));
+  });
+  it('descends into arrays without points', () => {
+    const data = [[{ Nombre: 'Índice general', Data: pts(3) }], null, 5];
+    expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 3], [2021, 4]]));
+  });
 });

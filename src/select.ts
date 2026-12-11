@@ -41,6 +41,18 @@ const IPC_OWN = [/\bipc\b/, /consumo/];
 const SAL_OWN = [/salari/, /\beaes\b/, /ganancia/, /trabajador/];
 
 export const MATCHERS: Record<'ipc' | 'salarios', Matcher> = {
-  ipc: { want: [...IPC_OWN, /general/, /media anual/, /nacional/, /indice/], avoid: [...SAL_OWN, /grupo|subgrupo|rubrica/] },
-  salarios: { want: [...SAL_OWN, /total/, /ambos sexos/, /nacional/, /media anual/], avoid: [...IPC_OWN, /comunidad|ccaa|provincia/] },
+  ipc: { want: [...IPC_OWN, /general/, /media anual/, /nacional/, /indice/], avoid: [
+      ...SAL_OWN,
+      /grupo|subgrupo|rubrica/,
+      /alimentos|bebidas|vestido|calzado|vivienda|menaje|sanidad|transporte/,
+      /comunicaciones|ocio|cultura|ensenanza|hoteles|restaurantes|subyacente|energetic|especial/,
+      /variacion|tasa/,
+    ] },
+  salarios: { want: [...SAL_OWN, /total/, /ambos sexos/, /nacional/, /media anual/], avoid: [
+      ...IPC_OWN,
+      /comunidad|ccaa|provincia/,
+      /andalucia|aragon|asturias|balears|canarias|cantabria|castilla|cataluna|comunitat|valenciana/,
+      /extremadura|galicia|madrid|murcia|navarra|pais vasco|rioja|ceuta|melilla/,
+      /mujeres|hombres|sector|ocupacion|actividad/,
+    ] },
 };

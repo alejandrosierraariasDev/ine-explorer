@@ -19,6 +19,20 @@ export function multiSeries(ipc2022: number, wage2022: number): Data {
     ],
   };
 }
+
+/** Igual que multiSeries pero sin las palabras «grupo» ni «comunidad». */
+export function plainSeries(ipc2022: number, wage2022: number): Data {
+  return {
+    ipc: [
+      { Nombre: 'Alimentos y bebidas no alcohólicas. Nacional. Media anual', Data: pts(100, 130) },
+      { Nombre: 'Índice general. Total nacional. Media anual', Data: pts(100, ipc2022) },
+    ],
+    salarios: [
+      { Nombre: 'Andalucía. Ganancia media anual por trabajador', Data: pts(20000, 30000) },
+      { Nombre: 'Total Nacional. Ganancia media anual por trabajador', Data: pts(24000, wage2022) },
+    ],
+  };
+}
 type Key = keyof Data;
 
 /** Al estilo del INE: la lista de operaciones no se filtra por la búsqueda; IPC va primero. */

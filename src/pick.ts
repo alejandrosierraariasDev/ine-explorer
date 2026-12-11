@@ -22,7 +22,7 @@ function collect(x: unknown, label: string, out: Candidate[]): void {
   if (typeof x !== 'object' || x === null) return;
   const rec = x as Record<string, unknown>;
   const own = labelOf(rec);
-  for (const [k, v] of Object.entries(rec)) collect(v, `${own} ${k}`, out);
+  for (const [k, v] of Object.entries(rec)) collect(v, `${label} ${own} ${k}`, out);
 }
 
 /** Serie por año de la candidata que mejor encaja con el matcher (empate: la primera). */
@@ -34,5 +34,5 @@ export function extractSeries(data: unknown, m: Matcher): YearMap {
     const s = score({ label: c.label }, m);
     if (best === undefined || s > best.s) best = { c, s };
   }
-  return best === undefined ? new Map() : average(best.c.points);
+  return best === undefined ? new Map<number, number>() : average(best.c.points);
 }

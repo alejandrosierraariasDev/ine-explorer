@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, logCall, portOf, start } from './server.js';
-import { fakeMcp, multiSeries, type Data } from '../tests/fake.js';
+import { fakeMcp, multiSeries, plainSeries, type Data } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
@@ -30,6 +30,13 @@ describe('series selection', () => {
     expect(text).not.toContain('15,4');
     expect(text).not.toContain('38,9');
     expect(text).not.toContain('perdido un 0,0');
+  });
+});
+
+describe('plain labels', () => {
+  it('picks the national series without grupo/comunidad words', async () => {
+    const { text } = await get('/', () => plainSeries(108, 26400));
+    expect(text).toContain('ganado un 1,9 %');
   });
 });
 

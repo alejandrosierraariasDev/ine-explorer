@@ -53,4 +53,19 @@ describe('matcher discrimination', () => {
   it.each(['Comunidad de Madrid', 'CCAA Madrid', 'Provincia Madrid'])('salarios avoid %s', (w) => {
     expect(sc(`${w}. Ganancia media anual`, 'salarios')).toBeLessThan(sc('Total Nacional. Ganancia media anual', 'salarios'));
   });
+  const ipcBad = [
+    'alimentos', 'bebidas', 'vestido', 'calzado', 'vivienda', 'menaje', 'sanidad', 'transporte', 'comunicaciones',
+    'ocio', 'cultura', 'ensenanza', 'hoteles', 'restaurantes', 'subyacente', 'energetica', 'especial', 'variacion', 'tasa',
+  ];
+  it.each(ipcBad)('ipc avoids %s', (w) => {
+    expect(sc(`${w} nacional`, 'ipc')).toBeLessThan(sc('nacional', 'ipc'));
+  });
+  const salBad = [
+    'andalucia', 'aragon', 'asturias', 'balears', 'canarias', 'cantabria', 'castilla', 'cataluna', 'comunitat',
+    'valenciana', 'extremadura', 'galicia', 'madrid', 'murcia', 'navarra', 'pais vasco', 'rioja', 'ceuta', 'melilla',
+    'mujeres', 'hombres', 'sector', 'ocupacion', 'actividad',
+  ];
+  it.each(salBad)('salarios avoid %s', (w) => {
+    expect(sc(`${w} nacional`, 'salarios')).toBeLessThan(sc('nacional', 'salarios'));
+  });
 });
