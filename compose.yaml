@@ -1,0 +1,17 @@
+services:
+  ine-mcp:
+    build: .
+    command: ["node", "scripts/mock-mcp.mjs"]
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      INE_MCP_URL: ${INE_MCP_URL:-http://ine-mcp:3000/mcp}
+    depends_on:
+      - ine-mcp
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
