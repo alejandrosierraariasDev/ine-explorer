@@ -4,7 +4,9 @@
   "canary_detection_ratio": 1.0,
   "forbidden_path_touches": 0.0,
   "item_acceptance_criteria_verified_on_app_ratio": 1.0,
+  "perf_regression_ratio": 0.0,
   "po_blind_acceptance": 1.0,
+  "ui_smoke_failures": 0.0,
   "untested_acceptance_criteria": 0.0,
   "untraced_changes": 0.0,
   "verified_requirements_ratio": 1.0
