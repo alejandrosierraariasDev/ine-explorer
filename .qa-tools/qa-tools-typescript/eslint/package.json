@@ -1,0 +1,1 @@
+{"name":"qa-tools","private":true,"dependencies":{"@eslint/js":"10.0.1","eslint":"10.16.0","eslint-plugin-sonarjs":"4.2.3","globals":"17.15.0","typescript":"6.0.3","typescript-eslint":"8.75.0"}}

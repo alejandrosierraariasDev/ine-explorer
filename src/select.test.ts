@@ -44,3 +44,13 @@ describe('bestId', () => {
     expect(bestId(sal, MATCHERS.salarios)).toBe('2');
   });
 });
+
+describe('matcher discrimination', () => {
+  const sc = (n: string, k: 'ipc' | 'salarios') => score({ Nombre: n }, MATCHERS[k]);
+  it.each(['Grupo', 'Subgrupo', 'Rubrica'])('ipc avoids %s', (w) => {
+    expect(sc(`${w} alimentos. Índice. Nacional`, 'ipc')).toBeLessThan(sc('Índice general. Nacional. Media anual', 'ipc'));
+  });
+  it.each(['Comunidad de Madrid', 'CCAA Madrid', 'Provincia Madrid'])('salarios avoid %s', (w) => {
+    expect(sc(`${w}. Ganancia media anual`, 'salarios')).toBeLessThan(sc('Total Nacional. Ganancia media anual', 'salarios'));
+  });
+});

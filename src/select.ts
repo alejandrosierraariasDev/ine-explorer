@@ -41,6 +41,6 @@ const IPC_OWN = [/\bipc\b/, /consumo/];
 const SAL_OWN = [/salari/, /\beaes\b/, /ganancia/, /trabajador/];
 
 export const MATCHERS: Record<'ipc' | 'salarios', Matcher> = {
-  ipc: { want: [...IPC_OWN, /general/, /media anual/, /nacional/, /indice/], avoid: SAL_OWN },
-  salarios: { want: [...SAL_OWN, /total/, /ambos sexos/, /nacional/, /media anual/], avoid: IPC_OWN },
+  ipc: { want: [...IPC_OWN, /general/, /media anual/, /nacional/, /indice/], avoid: [...SAL_OWN, /grupo|subgrupo|rubrica/] },
+  salarios: { want: [...SAL_OWN, /total/, /ambos sexos/, /nacional/, /media anual/], avoid: [...IPC_OWN, /comunidad|ccaa|provincia/] },
 };

@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, logCall, portOf, start } from './server.js';
-import { fakeMcp, type Data } from '../tests/fake.js';
+import { fakeMcp, multiSeries, type Data } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
@@ -18,6 +18,20 @@ const base: Data = {
   ipc: [{ Anyo: 2020, Valor: '105,0' }, { Anyo: 2022, Valor: 112 }, { Anyo: 2023, Valor: 120 }],
   salarios: [{ Anyo: 2019, Valor: 1 }, { Anyo: 2020, Valor: 23000 }, { Anyo: 2022, Valor: 24000 }],
 };
+
+describe('series selection', () => {
+  it.each([
+    [108, 26400, 'ganado un 1,9 %'],
+    [110.04, 26400, 'ganado un 0,0 %'],
+    [112, 26400, 'perdido un 1,8 %'],
+  ])('picks the national series (ipc %s)', async (ipc, wage, phrase) => {
+    const { text } = await get('/', () => multiSeries(ipc, wage));
+    expect(text).toContain(phrase);
+    expect(text).not.toContain('15,4');
+    expect(text).not.toContain('38,9');
+    expect(text).not.toContain('perdido un 0,0');
+  });
+});
 
 describe('server', () => {
   it('renders the phrase and logs five steps per series', async () => {

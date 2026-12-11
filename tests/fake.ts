@@ -1,6 +1,24 @@
 import type { Fetcher } from '../src/mcp.js';
 
-export type Data = Record<'ipc' | 'salarios', Array<{ Anyo: number; Valor: number | string }>>;
+export type Point = { Anyo: number; Valor: number | string };
+export type Named = { Nombre: string; Data: Point[] };
+export type Data = Record<'ipc' | 'salarios', Point[] | Named[]>;
+
+const pts = (a: number, b: number): Point[] => [{ Anyo: 2019, Valor: a }, { Anyo: 2022, Valor: b }];
+
+/** Varias series al estilo del INE, con la equivocada PRIMERO. */
+export function multiSeries(ipc2022: number, wage2022: number): Data {
+  return {
+    ipc: [
+      { Nombre: 'Grupo 01 Alimentos. Índice. Media anual', Data: pts(100, 130) },
+      { Nombre: 'Índice general. Total nacional. Media anual', Data: pts(100, ipc2022) },
+    ],
+    salarios: [
+      { Nombre: 'Comunidad de Madrid. Ganancia media anual por trabajador', Data: pts(20000, 30000) },
+      { Nombre: 'Total Nacional. Ganancia media anual por trabajador', Data: pts(24000, wage2022) },
+    ],
+  };
+}
 type Key = keyof Data;
 
 /** Al estilo del INE: la lista de operaciones no se filtra por la búsqueda; IPC va primero. */
