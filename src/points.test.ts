@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { extractYearMap, firstId, toNumber } from './points.js';
+import { extractYearMap, idOf, listOf, toNumber } from './points.js';
+
+const firstId = (d: unknown): string | undefined => {
+  const f = listOf(d)[0];
+  return typeof f === 'object' && f !== null ? idOf(f as Record<string, unknown>) : undefined;
+};
 
 describe('toNumber', () => {
   it('parses numbers and decimal commas', () => {
@@ -46,6 +51,8 @@ describe('firstId', () => {
     expect(firstId('x')).toBeUndefined();
     expect(firstId({ a: 1 })).toBeUndefined();
     expect(firstId(null)).toBeUndefined();
+    expect(listOf({ a: 1 })).toEqual([]);
+    expect(listOf(7)).toEqual([]);
   });
 });
 

@@ -47,13 +47,14 @@ export function extractYearMap(data: unknown): YearMap {
 
 const ID_KEYS = ['Id', 'id', 'Codigo', 'codigo', 'Cod', 'cod'];
 
-/** Identificador del primer elemento de una lista devuelta por el MCP. */
-export function firstId(data: unknown): string | undefined {
-  const list: unknown[] | undefined = Array.isArray(data) ? (data as unknown[]) : findList(data);
-  const first = list?.[0];
-  if (typeof first !== 'object' || first === null) return undefined;
-  const id = pick(first as Record<string, unknown>, ID_KEYS);
+export function idOf(o: Record<string, unknown>): string | undefined {
+  const id = pick(o, ID_KEYS);
   return typeof id === 'string' || typeof id === 'number' ? String(id) : undefined;
+}
+
+/** Lista devuelta por el MCP (directa o dentro de un objeto). */
+export function listOf(data: unknown): unknown[] {
+  return (Array.isArray(data) ? (data as unknown[]) : findList(data)) ?? [];
 }
 
 function findList(x: unknown): unknown[] | undefined {

@@ -1,4 +1,5 @@
-import { extractYearMap, firstId, type YearMap } from './points.js';
+import { extractYearMap, type YearMap } from './points.js';
+import { bestId, MATCHERS, type Matcher } from './select.js';
 
 export type Fetcher = typeof fetch;
 export type CallLog = (tool: string, series: string) => void;
@@ -70,6 +71,7 @@ export async function callTool(
 export interface SeriesSpec {
   key: string;
   query: string;
+  matcher: Matcher;
 }
 
 const STEPS: Array<{ step: Step; keys: string[] }> = [
@@ -116,15 +118,16 @@ export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<Y
   for (const { step, keys } of STEPS) {
     out = await runStep(opts, step, keys, ctx, spec.key);
     const next = NEXT[step];
-    if (next !== undefined) ctx[next] = firstId(out);
+    if (next !== undefined) ctx[next] = bestId(out, spec.matcher);
   }
   return extractYearMap(out);
 }
 
 export const SERIES: Record<'ipc' | 'salarios', SeriesSpec> = {
-  ipc: { key: 'ipc', query: 'Índice de Precios de Consumo general nacional media anual' },
+  ipc: { key: 'ipc', query: 'Índice de Precios de Consumo general nacional media anual', matcher: MATCHERS.ipc },
   salarios: {
     key: 'salarios',
     query: 'Encuesta Anual de Estructura Salarial ganancia media anual por trabajador total nacional',
+    matcher: MATCHERS.salarios,
   },
 };

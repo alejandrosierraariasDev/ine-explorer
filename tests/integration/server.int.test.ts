@@ -7,11 +7,11 @@ const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
 async function get(path: string, data: () => Data, method = 'GET') {
-  const { fetcher, calls } = fakeMcp(data);
+  const { fetcher, calls, seen } = fakeMcp(data);
   const app = createApp({ url: 'u', fetcher }).listen(0);
   servers.push(app);
   const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`, { method });
-  return { res, text: await res.text(), calls };
+  return { res, text: await res.text(), calls, seen };
 }
 
 const base: Data = {
@@ -30,6 +30,20 @@ describe('server', () => {
     expect(text).not.toContain('2019');
     expect(text).not.toContain('2023');
     expect(calls).toHaveLength(10);
+  });
+  it('asks the MCP for each series with its own ids', async () => {
+    const steps = ['ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos'];
+    const { seen, calls } = await get('/', () => base);
+    expect(calls[0]).toBe('ine_operaciones');
+    expect(calls[5]).toBe('ine_operaciones');
+    expect(seen).toEqual([...steps.map((t) => `ipc:${t}`), ...steps.map((t) => `salarios:${t}`)]);
+  });
+  it.each([
+    [{ ipc: [{ Anyo: 2020, Valor: 105 }, { Anyo: 2021, Valor: 108 }], salarios: [{ Anyo: 2020, Valor: 23000 }, { Anyo: 2021, Valor: 23500 }] }, 'Entre 2020 y 2021, los salarios han perdido un 0,7 %'],
+    [{ ipc: [{ Anyo: 2020, Valor: 100 }, { Anyo: 2022, Valor: 103 }], salarios: [{ Anyo: 2020, Valor: 10000 }, { Anyo: 2022, Valor: 10500 }] }, 'Entre 2020 y 2022, los salarios han ganado un 1,9 %'],
+  ])('computes the phrase from both series (%#)', async (d: Data, phrase: string) => {
+    const { text } = await get('/', () => d);
+    expect(text).toContain(phrase);
   });
   it('reacts to changed data', async () => {
     let d = base;

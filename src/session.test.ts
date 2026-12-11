@@ -26,6 +26,7 @@ describe('resolveTools', () => {
 describe('buildArgs', () => {
   it('uses defaults without props and maps aliases with props', () => {
     expect(buildArgs(['tabla', 'grupo'], { tabla: 'T', grupo: 'G' })).toEqual({ tabla: 'T', grupo: 'G' });
+    expect(buildArgs(['tabla'], { tabla: 'T' }, [])).toEqual({ tabla: 'T' });
     expect(buildArgs(['busqueda'], { busqueda: 'b' }, ['query', 'otro'])).toEqual({ query: 'b' });
     expect(buildArgs(['operacion'], { operacion: 'o' }, ['id_operacion'])).toEqual({ id_operacion: 'o' });
   });
@@ -45,7 +46,7 @@ describe('connect', () => {
       }
       return Promise.resolve(new Response('', { status: 202 }));
     };
-    const o = await connect({ url: 'u', fetcher: fetcher as typeof fetch, log: () => undefined });
+    const o = await connect({ url: 'u', fetcher, log: () => undefined });
     expect(seen.map((s) => s.method)).toEqual(['initialize', 'notifications/initialized', 'tools/list']);
     expect(seen[0]?.id).toBe(0);
     expect(seen[1]?.id).toBeUndefined();
@@ -60,15 +61,22 @@ describe('connect', () => {
       if (b.method === 'tools/list') return Promise.resolve(json({ result: { tools: [{ name: 'ine_datos' }] } }));
       return Promise.resolve(json({}));
     };
-    const o = await connect({ url: 'u', fetcher: f as typeof fetch });
+    const o = await connect({ url: 'u', fetcher: f });
     expect(o.headers).toBeUndefined();
     expect(o.tools?.datos?.name).toBe('ine_datos');
-    const bad = await connect({ url: 'u', fetcher: (() => Promise.reject(new Error('down'))) as typeof fetch });
-    expect(bad).toEqual({ url: 'u', fetcher: expect.any(Function) });
-    const broken = (_u: unknown, init?: RequestInit) =>
-      Promise.resolve(JSON.parse(init?.body as string).method === 'tools/list' ? new Response('zzz') : json({}));
-    expect((await connect({ url: 'u', fetcher: broken as typeof fetch })).tools).toEqual({});
+    const bad = await connect({ url: 'u', fetcher: () => Promise.reject(new Error('down')) });
+    expect(Object.keys(bad)).toEqual(['url', 'fetcher']);
   });
+  it('ignores an unreadable tool list', async () => {
+    const broken = (_u: unknown, init?: RequestInit) => {
+      const b = JSON.parse(init?.body as string) as { method: string };
+      return Promise.resolve(b.method === 'tools/list' ? new Response('zzz') : json({}));
+    };
+    expect((await connect({ url: 'u', fetcher: broken })).tools).toEqual({});
+  });
+});
+
+describe('fetchSeries with discovery', () => {
   it('fetchSeries uses discovered names and schema args', async () => {
     const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
     const fetcher = (_u: unknown, init?: RequestInit) => {
@@ -80,7 +88,7 @@ describe('connect', () => {
       operaciones: { name: 'op', props: ['query'] },
       tablas: { name: 'tb', props: ['id_operacion'] },
     };
-    await fetchSeries({ url: 'u', fetcher: fetcher as typeof fetch, tools }, SERIES.ipc);
+    await fetchSeries({ url: 'u', fetcher, tools }, SERIES.ipc);
     expect(calls[0]).toEqual({ name: 'op', args: { query: SERIES.ipc.query } });
     expect(calls[1]).toEqual({ name: 'tb', args: { id_operacion: '9' } });
     expect(calls[4]?.args).toEqual({ operacion: '9', tabla: '9', grupo: '9', valor: '9' });
