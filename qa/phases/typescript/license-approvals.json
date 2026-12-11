@@ -1,0 +1,5 @@
+{
+  "_comment": "Lista aprobada por una persona (no por un agente). test_only_approved: paquetes de solo pruebas con licencia MPL/LGPL autorizados (nombre o nombre@versión). forbidden_packages: paquetes prohibidos en cualquier caso.",
+  "test_only_approved": [],
+  "forbidden_packages": []
+}
