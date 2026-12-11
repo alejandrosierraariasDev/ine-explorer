@@ -2,13 +2,15 @@ import http from 'node:http';
 import { compute, sentence } from './compute.js';
 import { fetchSeries, SERIES, type McpOptions } from './mcp.js';
 import { renderPage } from './render.js';
+import { connect } from './session.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 
 export async function buildPhrase(opts: McpOptions): Promise<string> {
   try {
-    const ipc = await fetchSeries(opts, SERIES.ipc);
-    const salarios = await fetchSeries(opts, SERIES.salarios);
+    const conn = await connect(opts);
+    const ipc = await fetchSeries(conn, SERIES.ipc);
+    const salarios = await fetchSeries(conn, SERIES.salarios);
     const r = compute(salarios, ipc);
     return r ? sentence(r) : FALLBACK;
   } catch {

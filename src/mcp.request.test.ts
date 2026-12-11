@@ -11,7 +11,7 @@ async function run(key: 'ipc' | 'salarios') {
   const reqs: Req[] = [];
   const fetcher = (url: string | URL | Request, init?: RequestInit) => {
     const body = JSON.parse(init?.body as string) as Req['body'];
-    reqs.push({ url: String(url), init: init ?? {}, body });
+    reqs.push({ url: url as string, init: init ?? {}, body });
     return Promise.resolve(new Response(JSON.stringify({ result: { content: [{ text: '[{"Id":5,"Anyo":2020,"Valor":1}]' }] } })));
   };
   const logs: string[] = [];

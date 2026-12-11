@@ -7,7 +7,18 @@ export interface McpOptions {
   url: string;
   fetcher?: Fetcher;
   log?: CallLog;
+  /** Cabeceras extra (p. ej. sesión MCP). */
+  headers?: Record<string, string>;
+  /** Nombres reales de las herramientas, por paso. */
+  tools?: Partial<Record<Step, ToolInfo>>;
 }
+
+export type Step = 'operaciones' | 'tablas' | 'grupos' | 'valores' | 'datos';
+export interface ToolInfo {
+  name: string;
+  props?: string[];
+}
+type Ctx = Record<string, string | undefined>;
 
 function parseBody(text: string): unknown {
   const trimmed = text.trim();
@@ -45,7 +56,11 @@ export async function callTool(
   opts.log?.(name, series);
   const res = await (opts.fetcher ?? fetch)(opts.url, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      ...opts.headers,
+    },
     body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
   });
   if (!res.ok) throw new Error(`MCP respondió ${res.status}`);
@@ -57,19 +72,53 @@ export interface SeriesSpec {
   query: string;
 }
 
+const STEPS: Array<{ step: Step; keys: string[] }> = [
+  { step: 'operaciones', keys: ['busqueda'] },
+  { step: 'tablas', keys: ['operacion'] },
+  { step: 'grupos', keys: ['tabla'] },
+  { step: 'valores', keys: ['tabla', 'grupo'] },
+  { step: 'datos', keys: ['operacion', 'tabla', 'grupo', 'valor'] },
+];
+const NEXT: Partial<Record<Step, string>> = {
+  operaciones: 'operacion',
+  tablas: 'tabla',
+  grupos: 'grupo',
+  valores: 'valor',
+};
+const ALIASES: Record<string, RegExp> = {
+  busqueda: /busca|query|texto|nombre|search/i,
+  operacion: /operaci/i,
+  tabla: /tabla/i,
+  grupo: /grupo|variable/i,
+  valor: /valor|value/i,
+};
+
+/** Argumentos de un paso; si se conocen las propiedades de la herramienta, se adaptan a ellas. */
+export function buildArgs(keys: string[], ctx: Ctx, props?: string[]): Record<string, unknown> {
+  if (!props || props.length === 0) return Object.fromEntries(keys.map((k) => [k, ctx[k]]));
+  const out: Record<string, unknown> = {};
+  for (const p of props) {
+    const k = keys.find((key) => ALIASES[key]?.test(p));
+    if (k !== undefined) out[p] = ctx[k];
+  }
+  return out;
+}
+
+async function runStep(opts: McpOptions, step: Step, keys: string[], ctx: Ctx, series: string): Promise<unknown> {
+  const info = opts.tools?.[step];
+  return callTool(opts, info?.name ?? `ine_${step}`, buildArgs(keys, ctx, info?.props), series);
+}
+
 /** Recorre operación → tablas → grupos → valores → datos para una serie. */
 export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {
-  const { key, query } = spec;
-  const ops = await callTool(opts, 'ine_operaciones', { busqueda: query }, key);
-  const operacion = firstId(ops);
-  const tablas = await callTool(opts, 'ine_tablas', { operacion }, key);
-  const tabla = firstId(tablas);
-  const grupos = await callTool(opts, 'ine_grupos', { tabla }, key);
-  const grupo = firstId(grupos);
-  const valores = await callTool(opts, 'ine_valores', { tabla, grupo }, key);
-  const valor = firstId(valores);
-  const datos = await callTool(opts, 'ine_datos', { operacion, tabla, grupo, valor }, key);
-  return extractYearMap(datos);
+  const ctx: Ctx = { busqueda: spec.query };
+  let out: unknown;
+  for (const { step, keys } of STEPS) {
+    out = await runStep(opts, step, keys, ctx, spec.key);
+    const next = NEXT[step];
+    if (next !== undefined) ctx[next] = firstId(out);
+  }
+  return extractYearMap(out);
 }
 
 export const SERIES: Record<'ipc' | 'salarios', SeriesSpec> = {

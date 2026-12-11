@@ -47,6 +47,9 @@ describe('server', () => {
     const r = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);
     expect(await r.text()).toContain('No se han podido');
   });
+});
+
+describe('server routes', () => {
   it('serves health and 404', async () => {
     const h = await get('/health', () => base);
     expect(h.text).toBe('ok');
