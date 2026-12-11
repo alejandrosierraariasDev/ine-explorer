@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { bestId, MATCHERS, normalize, score } from './select.js';
+
+const OPS = [
+  { Id: 25, Codigo: 'IPC', Nombre: 'Índice de Precios de Consumo (IPC)' },
+  { Id: 28, Codigo: 'EAES', Nombre: 'Encuesta Anual de Estructura Salarial' },
+];
+
+describe('normalize', () => {
+  it('lowercases and strips accents', () => {
+    expect(normalize('Índice ÁÑO')).toBe('indice ano');
+  });
+});
+
+describe('score', () => {
+  it('adds wanted matches and subtracts twice the avoided ones', () => {
+    const m = { want: [/a/, /b/], avoid: [/c/] };
+    expect(score({ x: 'a b' }, m)).toBe(2);
+    expect(score({ x: 'a', y: 'c' }, m)).toBe(-1);
+    expect(score({ x: 1, y: { z: 'a' } }, m)).toBe(0);
+    expect(score({ x: 'A' }, m)).toBe(1);
+    expect(score({ n: 5 }, { want: [/5/], avoid: [] })).toBe(1);
+    expect(score({ a: 'ip', b: 'c' }, { want: [/ipc/], avoid: [] })).toBe(0);
+  });
+});
+
+describe('bestId', () => {
+  it('picks the operation of each series', () => {
+    expect(bestId(OPS, MATCHERS.ipc)).toBe('25');
+    expect(bestId(OPS, MATCHERS.salarios)).toBe('28');
+    expect(bestId([...OPS].reverse(), MATCHERS.ipc)).toBe('25');
+    expect(bestId({ items: OPS }, MATCHERS.salarios)).toBe('28');
+  });
+  it('keeps the first on ties and skips items without id', () => {
+    expect(bestId([{ Id: 1 }, { Id: 2 }], MATCHERS.ipc)).toBe('1');
+    expect(bestId([null, 3, { Nombre: 'IPC' }, { Id: 4 }], MATCHERS.ipc)).toBe('4');
+    expect(bestId([{ Id: 1, Nombre: 'x' }, { Id: 2, Nombre: 'general' }], MATCHERS.ipc)).toBe('2');
+    expect(bestId([], MATCHERS.ipc)).toBeUndefined();
+  });
+  it('prefers specific values for each series', () => {
+    const vals = [{ Id: 1, Nombre: 'Alimentos' }, { Id: 2, Nombre: 'Índice general' }];
+    expect(bestId(vals, MATCHERS.ipc)).toBe('2');
+    const sal = [{ Id: 1, Nombre: 'Mujeres' }, { Id: 2, Nombre: 'Ambos sexos' }];
+    expect(bestId(sal, MATCHERS.salarios)).toBe('2');
+  });
+});

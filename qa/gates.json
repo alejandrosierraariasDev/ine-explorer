@@ -1,7 +1,10 @@
 {
   "product": "ine-explorer",
-  "version": 1,
-  "stacks": [],
+  "version": 2,
+  "stacks": [
+    "typescript"
+  ],
+  "api": false,
   "gates": [
     {
       "name": "acceptance_criteria_verified_on_app_ratio",
@@ -59,12 +62,12 @@
     },
     {
       "name": "mutation_score_new_code",
-      "threshold": 0.8,
+      "threshold": 0.9,
       "direction": "min",
-      "description": "Mutantes detectados por los tests en el código nuevo",
+      "description": "Mutantes detectados / generados por Stryker (checker typescript, incremental) en el código nuevo o cambiado de la rebanada. Se alinea con el break=90 configurado en el catálogo",
       "category": "technical",
       "stage": "dev",
-      "proposed_by": "floor"
+      "proposed_by": "qe"
     },
     {
       "name": "max_cyclomatic_complexity",
@@ -112,15 +115,6 @@
       "proposed_by": "floor"
     },
     {
-      "name": "contract_test_failures",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Fallos de contratos entre servicios (Pact)",
-      "category": "technical",
-      "stage": "dev",
-      "proposed_by": "floor"
-    },
-    {
       "name": "accessibility_serious_violations",
       "threshold": 0.0,
       "direction": "max",
@@ -131,12 +125,12 @@
     },
     {
       "name": "load_p95_ms",
-      "threshold": 2000.0,
+      "threshold": 500.0,
       "direction": "max",
-      "description": "Tiempo de respuesta p95 bajo la carga esperada (k6)",
+      "description": "p95 de http_req_duration bajo la carga esperada (k6 carga corta, 5m) en la app efímera. Se endurece de 2000 a 500 ms como presupuesto de latencia del diseño (SPA Vite + API TypeScript)",
       "category": "technical",
       "stage": "dev",
-      "proposed_by": "floor"
+      "proposed_by": "architect"
     },
     {
       "name": "lint_errors",
@@ -162,42 +156,6 @@
       "direction": "max",
       "description": "Tests inestables (resultado distinto en 3 ejecuciones)",
       "category": "technical",
-      "stage": "dev",
-      "proposed_by": "floor"
-    },
-    {
-      "name": "openapi_lint_errors",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Errores de Spectral sobre la especificación OpenAPI",
-      "category": "technical",
-      "stage": "dev",
-      "proposed_by": "floor"
-    },
-    {
-      "name": "dast_high_findings",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Hallazgos altos de OWASP ZAP sobre la API en ejecución",
-      "category": "technical",
-      "stage": "dev",
-      "proposed_by": "floor"
-    },
-    {
-      "name": "idor_failures",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Accesos indebidos a recursos de otro usuario (IDOR)",
-      "category": "technical",
-      "stage": "dev",
-      "proposed_by": "floor"
-    },
-    {
-      "name": "api_behavior_failures",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Fallos de comportamiento de la API (REST-Assured / Bruno)",
-      "category": "business",
       "stage": "dev",
       "proposed_by": "floor"
     },
@@ -288,8 +246,8 @@
       "direction": "max",
       "description": "Fallos en la regresión completa",
       "category": "technical",
-      "stage": "main",
-      "proposed_by": "floor"
+      "stage": "dev",
+      "proposed_by": "qe"
     },
     {
       "name": "ui_smoke_failures",
@@ -297,26 +255,8 @@
       "direction": "max",
       "description": "Fallos en el humo de interfaz en preproducción",
       "category": "business",
-      "stage": "main",
-      "proposed_by": "floor"
-    },
-    {
-      "name": "dast_full_high_findings",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Hallazgos del escaneo activo completo de ZAP",
-      "category": "technical",
-      "stage": "main",
-      "proposed_by": "floor"
-    },
-    {
-      "name": "idor_full_failures",
-      "threshold": 0.0,
-      "direction": "max",
-      "description": "Fallos en la matriz IDOR completa",
-      "category": "technical",
-      "stage": "main",
-      "proposed_by": "floor"
+      "stage": "dev",
+      "proposed_by": "architect"
     },
     {
       "name": "perf_regression_ratio",
@@ -324,8 +264,8 @@
       "direction": "max",
       "description": "Empeoramiento del rendimiento frente a la referencia (k6 regresión)",
       "category": "technical",
-      "stage": "main",
-      "proposed_by": "floor"
+      "stage": "dev",
+      "proposed_by": "qe"
     },
     {
       "name": "stress_error_rate",
@@ -333,17 +273,17 @@
       "direction": "max",
       "description": "Tasa de error al doble de la carga esperada (k6 estrés): debe degradar de forma controlada",
       "category": "technical",
-      "stage": "main",
-      "proposed_by": "floor"
+      "stage": "dev",
+      "proposed_by": "architect"
     },
     {
       "name": "spike_p95_ms",
-      "threshold": 2000.0,
+      "threshold": 1000.0,
       "direction": "max",
-      "description": "p95 durante un pico brusco de tráfico (k6 picos)",
+      "description": "p95 durante un pico brusco de tráfico (k6 picos), adelantado a dev y endurecido a 1000 ms (2× el presupuesto nominal) para detectar en cada rebanada cuellos de botella de pool, colas o caché",
       "category": "technical",
-      "stage": "main",
-      "proposed_by": "floor"
+      "stage": "dev",
+      "proposed_by": "architect"
     },
     {
       "name": "soak_degradation_ratio",
@@ -353,6 +293,60 @@
       "category": "technical",
       "stage": "main",
       "proposed_by": "floor"
+    },
+    {
+      "name": "load_error_rate",
+      "threshold": 0.001,
+      "direction": "max",
+      "description": "Tasa http_req_failed bajo la carga esperada en k6 carga corta. Con carga nominal no se aceptan errores salvo ruido (<0,1 %)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "architect"
+    },
+    {
+      "name": "sbom_generated",
+      "threshold": 1.0,
+      "direction": "min",
+      "description": "SBOM CycloneDX generado en cada build (1 = generado y adjunto como artefacto)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "qe"
+    },
+    {
+      "name": "lighthouse_performance_score",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Puntuación de rendimiento de Lighthouse CI sobre las páginas de la rebanada en la app efímera (0-1)",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "qe"
+    },
+    {
+      "name": "line_coverage_global",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Cobertura de líneas global (v8). Proyecto nuevo: todo el código está bajo el umbral de código nuevo, así que el global no puede quedar por debajo de 0,9 ni bajar",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "architect"
+    },
+    {
+      "name": "branch_coverage_global",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Cobertura de ramas global (v8), mismo razonamiento que la de líneas: nunca por debajo de 0,9",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "architect"
+    },
+    {
+      "name": "mutation_score_global",
+      "threshold": 0.9,
+      "direction": "min",
+      "description": "Puntuación de mutación global de Stryker (checker typescript), alineada con break=90 que Stryker aplica a la puntuación total",
+      "category": "technical",
+      "stage": "dev",
+      "proposed_by": "architect"
     }
   ],
   "floor": [
@@ -708,7 +702,15 @@
       "proposed_by": "floor"
     }
   ],
-  "exemptions": [],
+  "exemptions": [
+    "api_behavior_failures",
+    "contract_test_failures",
+    "dast_full_high_findings",
+    "dast_high_findings",
+    "idor_failures",
+    "idor_full_failures",
+    "openapi_lint_errors"
+  ],
   "ratchets": [
     {
       "metric": "mutation_score_global",
