@@ -1,20 +1,28 @@
 import http from 'node:http';
 import { compute, sentence } from './compute.js';
 import { fetchSeries, SERIES, type McpOptions } from './mcp.js';
+import { chartData } from './chart.js';
+import { renderChart } from './chart.render.js';
 import { renderPage } from './render.js';
 import { connect } from './session.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 
-export async function buildPhrase(opts: McpOptions): Promise<string> {
+export interface Page {
+  phrase: string;
+  chart: string;
+}
+
+export async function buildPage(opts: McpOptions): Promise<Page> {
   try {
     const conn = await connect(opts);
     const ipc = await fetchSeries(conn, SERIES.ipc);
     const salarios = await fetchSeries(conn, SERIES.salarios);
     const r = compute(salarios, ipc);
-    return r ? sentence(r) : FALLBACK;
+    const data = chartData(ipc, salarios);
+    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data) : '' };
   } catch {
-    return FALLBACK;
+    return { phrase: FALLBACK, chart: '' };
   }
 }
 
@@ -29,9 +37,9 @@ export function createApp(opts: McpOptions): http.Server {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void buildPhrase(opts).then((phrase) => {
+    void buildPage(opts).then(({ phrase, chart }) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(renderPage(phrase));
+      res.end(renderPage(phrase, chart));
     });
   });
 }

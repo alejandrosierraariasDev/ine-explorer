@@ -54,6 +54,51 @@ describe('connect', () => {
     expect(o.headers).toEqual({ 'mcp-session-id': 'S1' });
     expect(o.tools?.tablas?.name).toBe('a_tablas');
   });
+});
+
+describe('connect requests', () => {
+  it('sends well-formed JSON-RPC requests to the MCP url', async () => {
+    const reqs: Array<{ url: unknown; init: RequestInit | undefined; body: unknown }> = [];
+    const fetcher = (url: unknown, init?: RequestInit) => {
+      reqs.push({ url, init, body: JSON.parse(init?.body as string) });
+      return Promise.resolve(json({ result: {} }, { 'mcp-session-id': 'S2' }));
+    };
+    await connect({ url: 'https://mcp.test/mcp', fetcher, headers: { 'x-extra': '1' } });
+    const base = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-extra': '1' };
+    expect(reqs.map((r) => r.url)).toEqual(Array(3).fill('https://mcp.test/mcp'));
+    expect(reqs.map((r) => r.init?.method)).toEqual(['POST', 'POST', 'POST']);
+    expect(reqs[0]?.init?.headers).toEqual(base);
+    expect(reqs[1]?.init?.headers).toEqual({ ...base, 'mcp-session-id': 'S2' });
+    expect(reqs[2]?.init?.headers).toEqual({ ...base, 'mcp-session-id': 'S2' });
+    expect(reqs.map((r) => r.body)).toEqual([
+      {
+        jsonrpc: '2.0',
+        id: 0,
+        method: 'initialize',
+        params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'ine-explorer', version: '0.1.0' } },
+      },
+      { jsonrpc: '2.0', method: 'notifications/initialized', params: {} },
+      { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+    ]);
+  });
+  it('reads a tool list padded with whitespace', async () => {
+    const padded = `\n  ${JSON.stringify({ result: { tools: [{ name: 'los_grupos' }] } })}  \n`;
+    const o = await connect({ url: 'u', fetcher: () => Promise.resolve(new Response(padded)) });
+    expect(o.tools).toEqual({ grupos: { name: 'los_grupos', props: [] } });
+  });
+  it('keeps the session when listing tools fails', async () => {
+    const fetcher = (_u: unknown, init?: RequestInit) => {
+      const b = JSON.parse(init?.body as string) as { method: string };
+      if (b.method === 'tools/list') return Promise.reject(new Error('down'));
+      return Promise.resolve(json({}, { 'mcp-session-id': 'S3' }));
+    };
+    const o = await connect({ url: 'u', fetcher });
+    expect(o.headers).toEqual({ 'mcp-session-id': 'S3' });
+    expect(o.tools).toEqual({});
+  });
+});
+
+describe('connect degraded', () => {
   it('works without session id and plain JSON list; survives failures', async () => {
     const f = (_u: unknown, init?: RequestInit) => {
       const b = JSON.parse(init?.body as string) as { method: string };

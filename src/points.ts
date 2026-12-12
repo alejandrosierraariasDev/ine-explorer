@@ -23,9 +23,13 @@ function asPoint(o: unknown): [number, number] | undefined {
   return y === undefined || v === undefined ? undefined : [Math.trunc(y), v];
 }
 
+export function directPoints(x: unknown[]): Array<[number, number]> {
+  return x.map(asPoint).filter((p): p is [number, number] => p !== undefined);
+}
+
 function findPoints(x: unknown): Array<[number, number]> {
   if (Array.isArray(x)) {
-    const direct = x.map(asPoint).filter((p): p is [number, number] => p !== undefined);
+    const direct = directPoints(x);
     if (direct.length > 0) return direct;
     return x.map(findPoints).find((p) => p.length > 0) ?? [];
   }
@@ -37,8 +41,12 @@ function findPoints(x: unknown): Array<[number, number]> {
 
 /** Valores por año; si hay varios en un año (series mensuales) se promedian. */
 export function extractYearMap(data: unknown): YearMap {
+  return average(findPoints(data));
+}
+
+export function average(points: Array<[number, number]>): YearMap {
   const sums = new Map<number, { s: number; n: number }>();
-  for (const [y, v] of findPoints(data)) {
+  for (const [y, v] of points) {
     const acc = sums.get(y) ?? { s: 0, n: 0 };
     sums.set(y, { s: acc.s + v, n: acc.n + 1 });
   }

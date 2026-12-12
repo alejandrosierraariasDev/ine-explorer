@@ -1,7 +1,8 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compute, sentence } from './compute.js';
 import { createApp, logCall, portOf, start } from './server.js';
-import { fakeMcp, type Data } from '../tests/fake.js';
+import { fakeMcp, multiSeries, plainSeries, TOGETHER, type Data } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
@@ -18,6 +19,52 @@ const base: Data = {
   ipc: [{ Anyo: 2020, Valor: '105,0' }, { Anyo: 2022, Valor: 112 }, { Anyo: 2023, Valor: 120 }],
   salarios: [{ Anyo: 2019, Valor: 1 }, { Anyo: 2020, Valor: 23000 }, { Anyo: 2022, Valor: 24000 }],
 };
+
+describe('both series in one ine_datos response', () => {
+  it('draws the common years from the right blocks', async () => {
+    const { fetcher } = fakeMcp(() => base, TOGETHER);
+    const app = createApp({ url: 'u', fetcher }).listen(0);
+    servers.push(app);
+    const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);
+    const text = await res.text();
+    expect(text.match(/class="point"/g)).toHaveLength(8);
+    const pt = (s: string, y: number, v: string) => `data-series="${s}" data-year="${y}" data-value="${v}"`;
+    expect(text).toContain(pt('IPC', 2020, '100.0'));
+    expect(text).toContain(pt('salarios', 2020, '100.0'));
+    expect(text).toContain(pt('salarios', 2021, '102.1'));
+    expect(text).toContain(pt('salarios', 2022, '105.0'));
+    expect(text).toContain(pt('salarios', 2023, '110.0'));
+    expect(text).toContain(pt('IPC', 2021, '101.4'));
+    expect(text).toContain(pt('IPC', 2023, '115.4'));
+    expect(text).not.toContain('data-year="2019"');
+    expect(text).not.toContain('data-year="2024"');
+    const r = compute(new Map([[2020, 24000], [2023, 26400]]), new Map([[2020, 104], [2023, 120]]));
+    expect(r?.change.toFixed(1)).toBe('-4.7');
+    expect(text).toContain('perdido un 4,7 %');
+    expect(text).toContain(sentence(r!));
+  });
+});
+
+describe('series selection', () => {
+  it.each([
+    [108, 26400, 'ganado un 1,9 %'],
+    [110.04, 26400, 'ganado un 0,0 %'],
+    [112, 26400, 'perdido un 1,8 %'],
+  ])('picks the national series (ipc %s)', async (ipc, wage, phrase) => {
+    const { text } = await get('/', () => multiSeries(ipc, wage));
+    expect(text).toContain(phrase);
+    expect(text).not.toContain('15,4');
+    expect(text).not.toContain('38,9');
+    expect(text).not.toContain('perdido un 0,0');
+  });
+});
+
+describe('plain labels', () => {
+  it('picks the national series without grupo/comunidad words', async () => {
+    const { text } = await get('/', () => plainSeries(108, 26400));
+    expect(text).toContain('ganado un 1,9 %');
+  });
+});
 
 describe('server', () => {
   it('renders the phrase and logs five steps per series', async () => {
@@ -53,13 +100,40 @@ describe('server', () => {
     expect(text).toContain('perdido');
     expect(second.text).toContain('ganado un 6,0 %');
   });
+});
+
+describe('phrase and chart are independent', () => {
+  it('keeps the phrase when the chart cannot be drawn', async () => {
+    const { text } = await get('/', () => ({
+      ipc: [{ Anyo: 2020, Valor: 1e-300 }, { Anyo: 2021, Valor: 1e300 }],
+      salarios: [{ Anyo: 2020, Valor: 1 }, { Anyo: 2021, Valor: 1 }],
+    }));
+    expect(text).toContain('perdido un 100,0 %');
+    expect(text).not.toContain('<svg');
+  });
+  it('keeps the chart when the phrase cannot be computed', async () => {
+    const { text } = await get('/', () => ({
+      ipc: [{ Anyo: 2020, Valor: 100 }, { Anyo: 2021, Valor: 0 }],
+      salarios: [{ Anyo: 2020, Valor: 1 }, { Anyo: 2021, Valor: 1 }],
+    }));
+    expect(text).toContain('No se han podido');
+    expect(text).toContain('<svg');
+    expect(text).toContain('data-series="IPC" data-year="2021" data-value="0.0"');
+  });
+});
+
+describe('server fallback', () => {
   it('falls back without common years and on failure', async () => {
     const none = await get('/', () => ({ ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2021, Valor: 1 }] }));
     expect(none.text).toContain('No se han podido');
+    expect(none.text).toContain('</p></main>');
+    expect(none.text).not.toContain('<svg');
     const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('x')) }).listen(0);
     servers.push(app);
     const r = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);
-    expect(await r.text()).toContain('No se han podido');
+    const body = await r.text();
+    expect(body).toContain('No se han podido');
+    expect(body).toContain('</p></main>');
   });
 });
 
