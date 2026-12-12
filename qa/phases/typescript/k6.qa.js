@@ -2,7 +2,8 @@
 //   load        carga esperada, 5m              -> load_p95_ms, load_error_rate
 //   stress      2× la carga esperada            -> stress_error_rate
 //   spike       pico brusco a 10× la carga      -> spike_p95_ms
-//   soak        carga esperada ≥ 1h             -> soak_degradation_ratio (p95 últimos 10 min / primeros 10 min - 1)
+//   soak        carga esperada ≥ 1h             -> p95 de cada ventana de 10 min (soak_window_NN) para
+//                                                  soak_degradation_ratio (tendencia por mínimos cuadrados en F6)
 //   regression  misma carga contra la referencia (target:base) y la rama (target:current) a la vez
 // Cada iteración es la visita de un usuario: la página y los recursos que enlaza (JS, CSS…), y 1 s de pausa.
 // Entorno: QA_APP_URL, QA_BASE_APP_URL (regression), QA_K6_VUS (carga esperada en usuarios concurrentes),
@@ -18,8 +19,11 @@ const BASE_APP = __ENV.QA_BASE_APP_URL;
 const PAGES = (__ENV.QA_PAGES || '').split(',').map((p) => p.trim().replace(/^\//, ''));
 const SOAK_WINDOW_MS = 10 * 60 * 1000;
 
-const soakEarly = new Trend('soak_early_duration', true);
-const soakLate = new Trend('soak_late_duration', true);
+// Resistencia: una Trend por ventana de 10 min (soak_window_00, soak_window_01…) desde el inicio de la prueba.
+const SOAK_WINDOWS = PROFILE === 'soak'
+  ? Math.max(1, Math.ceil(parseDurationMs(__ENV.QA_K6_DURATION || '1h') / SOAK_WINDOW_MS)) : 0;
+const soakWindowNames = Array.from({ length: SOAK_WINDOWS }, (_, i) => `soak_window_${String(i).padStart(2, '0')}`);
+const soakWindows = soakWindowNames.map((name) => new Trend(name, true));
 
 function scenarioFor(profile) {
   switch (profile) {
@@ -68,8 +72,7 @@ function buildOptions() {
   if (PROFILE === 'stress') thresholds.http_req_failed = ['rate<0.01'];
   if (PROFILE === 'spike') thresholds.http_req_duration = ['p(95)<2000'];
   if (PROFILE === 'soak') {
-    thresholds.soak_early_duration = ['p(95)>=0'];
-    thresholds.soak_late_duration = ['p(95)>=0'];
+    for (const name of soakWindowNames) thresholds[name] = ['p(95)>=0'];
   }
   return { scenarios, thresholds, summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'] };
 }
@@ -114,12 +117,9 @@ export default function (data) {
     const responses = [http.get(page, { tags: { name: page } })];
     if (assets.length) responses.push(...http.batch(assets.map((u) => ['GET', u, null, { tags: { name: u } }])));
     if (PROFILE === 'soak') {
-      const elapsed = Date.now() - data.start;
-      const total = parseDurationMs(__ENV.QA_K6_DURATION || '1h');
-      for (const r of responses) {
-        if (elapsed <= SOAK_WINDOW_MS) soakEarly.add(r.timings.duration);
-        else if (elapsed >= total - SOAK_WINDOW_MS) soakLate.add(r.timings.duration);
-      }
+      // Lo que termina durante la parada final (gracefulStop) cuenta en la última ventana.
+      const w = Math.min(SOAK_WINDOWS - 1, Math.floor((Date.now() - data.start) / SOAK_WINDOW_MS));
+      for (const r of responses) soakWindows[w].add(r.timings.duration);
     }
   }
   sleep(1);
