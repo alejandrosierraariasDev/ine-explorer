@@ -23,18 +23,23 @@ export function score(o: Record<string, unknown>, m: Matcher): number {
   return count(text, m.want) - 2 * count(text, m.avoid);
 }
 
-/** Id del elemento de la lista que mejor encaja con la serie (empate: el primero). */
-export function bestId(data: unknown, m: Matcher): string | undefined {
-  let best: { id: string; s: number } | undefined;
+/** Elemento de la lista que mejor encaja con la serie (empate: el primero). */
+export function bestItem(data: unknown, m: Matcher): { id: string; item: Record<string, unknown> } | undefined {
+  let best: { id: string; item: Record<string, unknown>; s: number } | undefined;
   for (const item of listOf(data)) {
     if (typeof item !== 'object' || item === null) continue;
     const rec = item as Record<string, unknown>;
     const id = idOf(rec);
     if (id === undefined) continue;
     const s = score(rec, m);
-    if (best === undefined || s > best.s) best = { id, s };
+    if (best === undefined || s > best.s) best = { id, item: rec, s };
   }
-  return best?.id;
+  return best;
+}
+
+/** Id del elemento de la lista que mejor encaja con la serie (empate: el primero). */
+export function bestId(data: unknown, m: Matcher): string | undefined {
+  return bestItem(data, m)?.id;
 }
 
 const IPC_OWN = [/\bipc\b/, /consumo/];

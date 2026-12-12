@@ -1,4 +1,5 @@
 import type { ChartData } from './chart.js';
+import type { SeriesSource } from './mcp.js';
 import { escapeHtml } from './render.js';
 
 const W = 640;
@@ -57,4 +58,22 @@ export function renderChart(data: ChartData): string {
     .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" font-size="12" text-anchor="middle" fill="#111111">${yr}</text>`)
     .join('');
   return `<figure><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${parts.join('')}${labels}</svg></figure>${renderTable(data)}${SCRIPT}`;
+}
+
+function renderSource(name: string, src: SeriesSource, last: number | undefined): string {
+  const filters = src.filters
+    .map((f) => `<li>${escapeHtml(f.group)}: ${escapeHtml(f.value)}</li>`)
+    .join('');
+  return `<section class="source" data-series="${escapeHtml(name)}"><h3>${escapeHtml(name)}</h3><dl>`
+    + `<dt>Operación</dt><dd class="source-operation">${escapeHtml(src.operation)}</dd>`
+    + `<dt>Tabla</dt><dd class="source-table"><a href="${escapeHtml(src.tableUrl)}" rel="noopener">${escapeHtml(src.table)}</a></dd>`
+    + `<dt>Filtros</dt><dd><ul class="source-filters">${filters}</ul></dd>`
+    + `<dt>Último dato</dt><dd class="source-last">${last ?? ''}</dd></dl></section>`;
+}
+
+/** Bloque de fuentes bajo el gráfico: una sección por serie, con su último año dibujado. */
+export function renderSources(data: ChartData, sources: SeriesSource[]): string {
+  const last = data.years[data.years.length - 1];
+  const items = data.series.map((s, i) => (sources[i] === undefined ? '' : renderSource(s.name, sources[i], last)));
+  return `<section class="sources" aria-label="Fuentes de los datos"><h2>Fuentes</h2>${items.join('')}</section>`;
 }

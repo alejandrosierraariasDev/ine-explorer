@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { compute, sentence } from './compute.js';
-import { fetchSeries, SERIES, type McpOptions } from './mcp.js';
+import { fetchSeriesWithSource, SERIES, type McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
-import { renderChart } from './chart.render.js';
+import { renderChart, renderSources } from './chart.render.js';
 import { renderPage } from './render.js';
 import { connect } from './session.js';
 
@@ -16,11 +16,12 @@ export interface Page {
 export async function buildPage(opts: McpOptions): Promise<Page> {
   try {
     const conn = await connect(opts);
-    const ipc = await fetchSeries(conn, SERIES.ipc);
-    const salarios = await fetchSeries(conn, SERIES.salarios);
-    const r = compute(salarios, ipc);
-    const data = chartData(ipc, salarios);
-    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data) : '' };
+    const ipc = await fetchSeriesWithSource(conn, SERIES.ipc);
+    const salarios = await fetchSeriesWithSource(conn, SERIES.salarios);
+    const r = compute(salarios.map, ipc.map);
+    const data = chartData(ipc.map, salarios.map);
+    const chart = data ? renderChart(data) + renderSources(data, [ipc.source, salarios.source]) : '';
+    return { phrase: r ? sentence(r) : FALLBACK, chart };
   } catch {
     return { phrase: FALLBACK, chart: '' };
   }
