@@ -19,7 +19,7 @@ export function chartData(ipc: YearMap, salarios: YearMap): ChartData | undefine
     const b = Number(m.get(first));
     return { name, values: years.map((y) => (Number(m.get(y)) / b) * 100) };
   };
-  const series = [base(ipc, 'IPC'), base(salarios, 'salarios')];
+  const series = [base(ipc, 'IPC'), base(salarios, 'Salarios')];
   if (series.some((s) => s.values.some((v) => !Number.isFinite(v)))) return undefined;
   return { years, series };
 }

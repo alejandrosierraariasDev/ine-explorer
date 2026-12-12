@@ -30,10 +30,10 @@ describe('both series in one ine_datos response', () => {
     expect(text.match(/class="point"/g)).toHaveLength(8);
     const pt = (s: string, y: number, v: string) => `data-series="${s}" data-year="${y}" data-value="${v}"`;
     expect(text).toContain(pt('IPC', 2020, '100.0'));
-    expect(text).toContain(pt('salarios', 2020, '100.0'));
-    expect(text).toContain(pt('salarios', 2021, '102.1'));
-    expect(text).toContain(pt('salarios', 2022, '105.0'));
-    expect(text).toContain(pt('salarios', 2023, '110.0'));
+    expect(text).toContain(pt('Salarios', 2020, '100.0'));
+    expect(text).toContain(pt('Salarios', 2021, '102.1'));
+    expect(text).toContain(pt('Salarios', 2022, '105.0'));
+    expect(text).toContain(pt('Salarios', 2023, '110.0'));
     expect(text).toContain(pt('IPC', 2021, '101.4'));
     expect(text).toContain(pt('IPC', 2023, '115.4'));
     expect(text).not.toContain('data-year="2019"');
