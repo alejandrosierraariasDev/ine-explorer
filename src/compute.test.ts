@@ -53,3 +53,19 @@ describe('compute ordering many', () => {
     expect([r?.first, r?.last]).toEqual([2019, 2023]);
   });
 });
+
+describe('sentence rounding', () => {
+  it('chooses the word from the rounded figure', () => {
+    const w = (change: number) => sentence({ first: 2019, last: 2022, change });
+    expect(w(-0.036)).toContain('ganado un 0,0 %');
+    expect(w(-0.036)).not.toContain('perdido');
+    expect(w(-0.036)).not.toContain('-');
+    expect(w(-0.06)).toContain('perdido un 0,1 %');
+    expect(w(0)).toContain('ganado un 0,0 %');
+    expect(w(0.04)).toContain('ganado un 0,0 %');
+  });
+  it('handles the extreme case end to end', () => {
+    const r = compute(m({ 2019: 24000, 2022: 26400 }), m({ 2019: 100, 2022: 110.04 }));
+    expect(sentence(r!)).toContain('ganado un 0,0 %');
+  });
+});

@@ -10,6 +10,28 @@ describe('normalize', () => {
   it('lowercases and strips accents', () => {
     expect(normalize('Índice ÁÑO')).toBe('indice ano');
   });
+  it('strips the whole combining range, from U+0300 to U+036F', () => {
+    expect(normalize('a\u0300e\u036f')).toBe('ae');
+    expect(normalize('a\u02ffe\u0370')).toBe('a\u02ffe\u0371');
+  });
+});
+
+describe('MATCHERS', () => {
+  const s = (text: string, k: 'ipc' | 'salarios') => score({ n: text }, MATCHERS[k]);
+  it('salarios wants its own words and avoids IPC and regions', () => {
+    expect(s('Ganancia media anual por trabajador. Total nacional. Ambos sexos', 'salarios')).toBe(6);
+    expect(s('Estructura salarial EAES', 'salarios')).toBe(2);
+    expect(s('IPC de consumo', 'salarios')).toBe(-4);
+    expect(s('Madrid, mujeres, provincia', 'salarios')).toBe(-6);
+    expect(s('Andalucía', 'salarios')).toBe(-2);
+  });
+  it('ipc wants its own words and avoids salarios and groups', () => {
+    expect(s('IPC consumo. Índice general nacional. Media anual', 'ipc')).toBe(6);
+    expect(s('Ganancia salarial por trabajador EAES', 'ipc')).toBe(-8);
+    expect(s('Grupo alimentos', 'ipc')).toBe(-4);
+    expect(s('ocio', 'ipc')).toBe(-2);
+    expect(s('tasa', 'ipc')).toBe(-2);
+  });
 });
 
 describe('score', () => {
@@ -42,5 +64,30 @@ describe('bestId', () => {
     expect(bestId(vals, MATCHERS.ipc)).toBe('2');
     const sal = [{ Id: 1, Nombre: 'Mujeres' }, { Id: 2, Nombre: 'Ambos sexos' }];
     expect(bestId(sal, MATCHERS.salarios)).toBe('2');
+  });
+});
+
+describe('matcher discrimination', () => {
+  const sc = (n: string, k: 'ipc' | 'salarios') => score({ Nombre: n }, MATCHERS[k]);
+  it.each(['Grupo', 'Subgrupo', 'Rubrica'])('ipc avoids %s', (w) => {
+    expect(sc(`${w} alimentos. Índice. Nacional`, 'ipc')).toBeLessThan(sc('Índice general. Nacional. Media anual', 'ipc'));
+  });
+  it.each(['Comunidad de Madrid', 'CCAA Madrid', 'Provincia Madrid'])('salarios avoid %s', (w) => {
+    expect(sc(`${w}. Ganancia media anual`, 'salarios')).toBeLessThan(sc('Total Nacional. Ganancia media anual', 'salarios'));
+  });
+  const ipcBad = [
+    'alimentos', 'bebidas', 'vestido', 'calzado', 'vivienda', 'menaje', 'sanidad', 'transporte', 'comunicaciones',
+    'ocio', 'cultura', 'ensenanza', 'hoteles', 'restaurantes', 'subyacente', 'energetica', 'especial', 'variacion', 'tasa',
+  ];
+  it.each(ipcBad)('ipc avoids %s', (w) => {
+    expect(sc(`${w} nacional`, 'ipc')).toBeLessThan(sc('nacional', 'ipc'));
+  });
+  const salBad = [
+    'andalucia', 'aragon', 'asturias', 'balears', 'canarias', 'cantabria', 'castilla', 'cataluna', 'comunitat',
+    'valenciana', 'extremadura', 'galicia', 'madrid', 'murcia', 'navarra', 'pais vasco', 'rioja', 'ceuta', 'melilla',
+    'mujeres', 'hombres', 'sector', 'ocupacion', 'actividad',
+  ];
+  it.each(salBad)('salarios avoid %s', (w) => {
+    expect(sc(`${w} nacional`, 'salarios')).toBeLessThan(sc('nacional', 'salarios'));
   });
 });

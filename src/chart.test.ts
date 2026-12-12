@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { chartData } from './chart.js';
+import { renderChart } from './chart.render.js';
+import { renderPage } from './render.js';
+
+const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
+const ipc = m({ 2019: 102, 2020: 104, 2021: 105.5, 2022: 114.4, 2023: 120 });
+const sal = m({ 2020: 24000, 2021: 24500, 2022: 25200, 2023: 26400, 2024: 27000 });
+
+describe('chartData', () => {
+  it('uses common years and base 100', () => {
+    const d = chartData(ipc, sal);
+    expect(d?.years).toEqual([2020, 2021, 2022, 2023]);
+    expect(d?.series.map((s) => s.name)).toEqual(['IPC', 'salarios']);
+    const [i, s] = d?.series ?? [];
+    expect(i?.values[0]).toBe(100);
+    expect(s?.values[0]).toBe(100);
+  });
+  it('computes the base 100 values', () => {
+    const [i, s] = chartData(ipc, sal)?.series ?? [];
+    expect(i?.values[1]).toBeCloseTo(101.4, 1);
+    expect(i?.values[3]).toBeCloseTo(115.4, 1);
+    expect(s?.values[1]).toBeCloseTo(102.1, 1);
+    expect(s?.values[2]).toBeCloseTo(105, 1);
+    expect(s?.values[3]).toBeCloseTo(110, 1);
+  });
+  it('sorts years', () => {
+    expect(chartData(new Map([[2022, 2], [2021, 1]]), new Map([[2022, 2], [2021, 1]]))?.years).toEqual([2021, 2022]);
+  });
+  it('undefined without common years or zero base', () => {
+    expect(chartData(m({ 2020: 1 }), m({ 2021: 1 }))).toBeUndefined();
+    expect(chartData(m({ 2020: 0 }), m({ 2020: 1 }))).toBeUndefined();
+    expect(chartData(m({ 2020: 1 }), m({ 2020: 0 }))).toBeUndefined();
+    expect(chartData(new Map([[2020, 1], [2021, Infinity]]), new Map([[2020, 1], [2021, 1]]))).toBeUndefined();
+  });
+});
+
+describe('renderChart', () => {
+  const render = () => renderChart(chartData(ipc, sal)!);
+  it('has points with data attributes and titles', () => {
+    const html = render();
+    expect(html.match(/class="point"/g)).toHaveLength(8);
+    expect(html).toContain('data-series="IPC" data-year="2021" data-value="101.4"');
+    expect(html).toContain('data-series="salarios" data-year="2023" data-value="110.0"');
+    expect(html).toContain('<title>IPC 2021: 101,4</title>');
+    expect(html).toContain('>salarios</text>');
+    expect(html).toContain('>2023</text>');
+    expect(html).toContain('base 100 en 2020');
+    expect(html).not.toContain('2019');
+    expect(html).not.toContain('2024');
+  });
+  it('spreads the years evenly along the x axis', () => {
+    const html = render();
+    expect(html).toContain('data-year="2020" data-value="100.0" cx="50.0"');
+    expect(html).toContain('data-year="2021" data-value="101.4" cx="240.0"');
+    expect(html).toContain('data-year="2022" data-value="110.0" cx="430.0"');
+    expect(html).toContain('data-year="2023" data-value="115.4" cx="620.0"');
+  });
+  it('draws lines with distinct colors', () => {
+    const html = render();
+    expect(html.match(/<polyline/g)).toHaveLength(2);
+    expect(html).toContain('stroke="#1f5fbf"');
+    expect(html).toContain('stroke="#b34700"');
+  });
+  it('handles a single year and a flat range', () => {
+    const one = renderChart({ years: [2020], series: [{ name: 'a<b', values: [100] }, { name: 'b', values: [100] }] });
+    expect(one).toContain('cx="335.0"');
+    expect(one).toContain('a&lt;b');
+    expect(one).toContain('cy="140.0"');
+  });
+  it('page includes the chart', () => {
+    expect(renderPage('f', render())).toContain('<svg');
+    expect(renderPage('f')).not.toContain('<svg');
+    expect(renderPage('f')).toContain('<p>f</p></main>');
+  });
+});
+
+describe('renderChart single year', () => {
+  it('centres a lone point', () => {
+    const html = renderChart({ years: [2020], series: [{ name: 'IPC', values: [100] }, { name: 'salarios', values: [100] }] });
+    expect(html).toContain('data-year="2020"');
+    expect(html).toContain('cx="335.0"');
+  });
+});
+
+describe('renderChart exact', () => {
+  it('fixes coordinates, legend, labels and separators', () => {
+    const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'salarios', values: [100, 105] }] });
+    expect(html).toContain('points="50.0,240.0 620.0,40.0"');
+    expect(html).toContain('points="50.0,240.0 620.0,140.0"');
+    expect(html).toContain('cx="620.0" cy="40.0"');
+    expect(html).toContain('cx="620.0" cy="140.0"');
+    expect(html).toContain('<rect x="50" y="290" width="12" height="12" fill="#1f5fbf"/><text class="legend" x="68" y="300"');
+    expect(html).toContain('<rect x="170" y="290" width="12" height="12" fill="#b34700"/><text class="legend" x="188" y="300"');
+    expect(html).toContain('<text x="50.0" y="282" font-size="12" text-anchor="middle" fill="#111111">2020</text><text x="620.0" y="282"');
+    expect(html).toContain('</title></circle><circle class="point" data-series="IPC" data-year="2021"');
+    expect(html).toContain('</text><g class="series" data-series="salarios"');
+    expect(html).toContain('2021</text></svg></figure>');
+  });
+});
