@@ -24,9 +24,8 @@ function scale(values: number[]): { min: number; max: number } {
 
 export function renderTable(data: ChartData): string {
   const head = ['Año', ...data.series.map((s) => escapeHtml(s.name))];
-  const rows = data.years
-    .map((yr, i) => `<tr><th scope="row">${yr}</th>${data.series.map((s) => `<td>${fmt(Number(s.values[i]))}</td>`).join('')}</tr>`)
-    .join('');
+  const cells = (i: number): string => data.series.map((s) => '<td>' + fmt(Number(s.values[i])) + '</td>').join('');
+  const rows = data.years.map((yr, i) => `<tr><th scope="row">${yr}</th>${cells(i)}</tr>`).join('');
   const ths = head.map((h) => `<th scope="col">${h}</th>`).join('');
   return `<table tabindex="0"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
 }

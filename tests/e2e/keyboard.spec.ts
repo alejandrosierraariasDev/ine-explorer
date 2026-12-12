@@ -61,12 +61,26 @@ for (const [target, text] of [['IPC 2015', 'IPC 2015: 104,5'], ['Salarios 2020',
   });
 }
 
-test('Tab sale del gráfico y llega a la tabla', async ({ page }) => {
-  await load(page);
-  await goTo(page, 'IPC 2015');
-  await page.keyboard.press('Tab');
-  await expect(page.locator('table')).toBeFocused();
-});
+const afterChart = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    const svg = document.querySelector('svg');
+    if (!el || !svg || el === document.body || el.classList.contains('point')) return 'BAD';
+    return svg.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? el.tagName : 'BAD';
+  });
+
+for (const start of ['IPC 2010', 'IPC 2015']) {
+  test(`Tab sale del gráfico desde ${start} sin volver a él`, async ({ page }) => {
+    await load(page);
+    await goTo(page, start);
+    const stops: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Tab');
+      stops.push(await afterChart(page));
+    }
+    expect(stops).toEqual(['TABLE', 'A', 'A']);
+  });
+}
 
 test('la tabla tiene cabeceras y 11 filas', async ({ page }) => {
   await load(page);

@@ -127,5 +127,6 @@ describe('renderChart accessibility', () => {
     expect(html).toContain('<th scope="col">Año</th><th scope="col">IPC</th><th scope="col">Salarios</th>');
     expect(html).toContain('<tr><th scope="row">2015</th><td>104,5</td><td>98,0</td></tr>');
     expect(html.match(/<tr><th scope="row">/g)).toHaveLength(2);
+    expect(html).toContain('</td></tr><tr><th scope="row">');
   });
 });
