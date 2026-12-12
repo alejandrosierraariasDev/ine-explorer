@@ -2,8 +2,8 @@
 import http from 'node:http';
 
 const DATA = {
-  ipc: [{ Anyo: 2020, Valor: 105 }, { Anyo: 2022, Valor: 112 }],
-  salarios: [{ Anyo: 2020, Valor: 23000 }, { Anyo: 2022, Valor: 24000 }],
+  ipc: [{ Anyo: 2010, Valor: 100 }, { Anyo: 2011, Valor: 103.2 }, { Anyo: 2012, Valor: 105.7 }, { Anyo: 2013, Valor: 107.2 }, { Anyo: 2014, Valor: 107.0 }, { Anyo: 2015, Valor: 104.53 }, { Anyo: 2016, Valor: 104.3 }, { Anyo: 2017, Valor: 106.4 }, { Anyo: 2018, Valor: 108.2 }, { Anyo: 2019, Valor: 109.0 }, { Anyo: 2020, Valor: 108.6 }],
+  salarios: [{ Anyo: 2010, Valor: 25000 }, { Anyo: 2011, Valor: 25100 }, { Anyo: 2012, Valor: 24900 }, { Anyo: 2013, Valor: 24700 }, { Anyo: 2014, Valor: 24600 }, { Anyo: 2015, Valor: 24800 }, { Anyo: 2016, Valor: 24700 }, { Anyo: 2017, Valor: 24900 }, { Anyo: 2018, Valor: 25100 }, { Anyo: 2019, Valor: 25300 }, { Anyo: 2020, Valor: 24500 }],
 };
 const OPS = [
   { Id: 25, Codigo: 'IPC', Nombre: 'Índice de Precios de Consumo (IPC)' },

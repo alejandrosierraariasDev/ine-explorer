@@ -36,13 +36,22 @@ describe('chartData', () => {
 });
 
 describe('renderChart', () => {
+  it('styles focus and keeps a single tab stop before the table', () => {
+    const html = renderChart(chartData(ipc, sal)!);
+    expect(html).toContain('<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}</style>');
+    expect(html.match(/tabindex="0"/g)).toHaveLength(2);
+    expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
+    expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="#1f5fbf" tabindex="0"');
+    expect(html.indexOf('</svg>')).toBeLessThan(html.indexOf('<table tabindex="0">'));
+  });
   const render = () => renderChart(chartData(ipc, sal)!);
   it('has points with data attributes and titles', () => {
     const html = render();
     expect(html.match(/class="point"/g)).toHaveLength(8);
     expect(html).toContain('data-series="IPC" data-year="2021" data-value="101.4"');
     expect(html).toContain('data-series="Salarios" data-year="2023" data-value="110.0"');
-    expect(html).toContain('<title>IPC 2021: 101,4</title>');
+    expect(html).toContain('aria-label="IPC 2021: 101,4"></circle>');
+    expect(html).not.toContain('<title>');
     expect(html).toContain('>Salarios</text>');
     expect(html).toContain('>2023</text>');
     expect(html).toContain('base 100 en 2020');
@@ -93,7 +102,7 @@ describe('renderChart exact', () => {
     expect(html).toContain('<rect x="50" y="290" width="12" height="12" fill="#1f5fbf"/><text class="legend" x="68" y="300"');
     expect(html).toContain('<rect x="170" y="290" width="12" height="12" fill="#b34700"/><text class="legend" x="188" y="300"');
     expect(html).toContain('<text x="50.0" y="282" font-size="12" text-anchor="middle" fill="#111111">2020</text><text x="620.0" y="282"');
-    expect(html).toContain('</title></circle><circle class="point" data-series="IPC" data-year="2021"');
+    expect(html).toContain('</circle><circle class="point" data-series="IPC" data-year="2021"');
     expect(html).toContain('</text><g class="series" data-series="Salarios"');
     expect(html).toContain('2021</text></svg></figure>');
   });

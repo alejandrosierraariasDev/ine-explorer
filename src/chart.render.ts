@@ -6,7 +6,7 @@ const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
 const COLORS = ['#1f5fbf', '#b34700'];
 
-const STYLE = '<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}</style>';
+const STYLE = '<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}</style>';
 const INFO = '<text class="focus-info" x="50" y="14" font-size="14" fill="#111111"></text>';
 const SCRIPT = `<script>(function(){var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
 function show(p){info.textContent=p.getAttribute('data-series')+' '+p.getAttribute('data-year')+': '+p.getAttribute('data-value').replace('.',',');}
@@ -46,7 +46,7 @@ export function renderChart(data: ChartData): string {
       .map((v, i) => {
         const year = String(data.years[i]);
         const value = v.toFixed(1);
-        return `<circle class="point" data-series="${name}" data-year="${year}" data-value="${value}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${color}" tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${fmt(v)}"><title>${name} ${year}: ${fmt(v)}</title></circle>`;
+        return `<circle class="point" data-series="${name}" data-year="${year}" data-value="${value}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${color}" tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${fmt(v)}"></circle>`;
       })
       .join('');
     const ly = H - 20;
