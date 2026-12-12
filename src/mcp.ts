@@ -22,7 +22,7 @@ export interface ToolInfo {
 }
 type Ctx = Record<string, string | undefined>;
 
-function parseBody(text: string): unknown {
+export function parseBody(text: string): unknown {
   const trimmed = text.trim();
   if (trimmed.startsWith('{')) return JSON.parse(trimmed);
   const line = trimmed.split('\n').find((l) => l.startsWith('data:'));
@@ -49,6 +49,19 @@ let nextId = 1;
 
 export const TOOLS = ['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos'] as const;
 
+/** POST JSON-RPC al MCP (Streamable HTTP). */
+export function post(opts: McpOptions, body: Record<string, unknown>): Promise<Response> {
+  return (opts.fetcher ?? fetch)(opts.url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      ...opts.headers,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function callTool(
   opts: McpOptions,
   name: string,
@@ -56,15 +69,7 @@ export async function callTool(
   series: string,
 ): Promise<unknown> {
   opts.log?.(name, series);
-  const res = await (opts.fetcher ?? fetch)(opts.url, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      ...opts.headers,
-    },
-    body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
-  });
+  const res = await post(opts, { jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } });
   if (!res.ok) throw new Error(`MCP respondió ${res.status}`);
   return unwrap(parseBody(await res.text()));
 }
@@ -75,19 +80,13 @@ export interface SeriesSpec {
   matcher: Matcher;
 }
 
-const STEPS: Array<{ step: Step; keys: string[] }> = [
-  { step: 'operaciones', keys: ['busqueda'] },
-  { step: 'tablas', keys: ['operacion'] },
-  { step: 'grupos', keys: ['tabla'] },
-  { step: 'valores', keys: ['tabla', 'grupo'] },
-  { step: 'datos', keys: ['operacion', 'tabla', 'grupo', 'valor'] },
+/** Pasos de navegación: cada uno deja en `next` el id elegido para los siguientes. */
+const STEPS: Array<{ step: Step; keys: string[]; next: string }> = [
+  { step: 'operaciones', keys: ['busqueda'], next: 'operacion' },
+  { step: 'tablas', keys: ['operacion'], next: 'tabla' },
+  { step: 'grupos', keys: ['tabla'], next: 'grupo' },
+  { step: 'valores', keys: ['tabla', 'grupo'], next: 'valor' },
 ];
-const NEXT: Partial<Record<Step, string>> = {
-  operaciones: 'operacion',
-  tablas: 'tabla',
-  grupos: 'grupo',
-  valores: 'valor',
-};
 const ALIASES: Record<string, RegExp> = {
   busqueda: /busca|query|texto|nombre|search/i,
   operacion: /operaci/i,
@@ -115,12 +114,10 @@ async function runStep(opts: McpOptions, step: Step, keys: string[], ctx: Ctx, s
 /** Recorre operación → tablas → grupos → valores → datos para una serie. */
 export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {
   const ctx: Ctx = { busqueda: spec.query };
-  let out: unknown;
-  for (const { step, keys } of STEPS) {
-    out = await runStep(opts, step, keys, ctx, spec.key);
-    const next = NEXT[step];
-    if (next !== undefined) ctx[next] = bestId(out, spec.matcher);
+  for (const { step, keys, next } of STEPS) {
+    ctx[next] = bestId(await runStep(opts, step, keys, ctx, spec.key), spec.matcher);
   }
+  const out = await runStep(opts, 'datos', ['operacion', 'tabla', 'grupo', 'valor'], ctx, spec.key);
   return extractSeries(out, spec.matcher);
 }
 

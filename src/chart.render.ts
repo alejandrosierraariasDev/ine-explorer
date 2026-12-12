@@ -18,7 +18,8 @@ export function renderChart(data: ChartData): string {
   const { min, max } = scale(data.series.flatMap((s) => s.values));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
-  const x = (i: number): number => PAD.l + (data.years.length === 1 ? iw / 2 : (i * iw) / (data.years.length - 1));
+  const gaps = data.years.length - 1;
+  const x = (i: number): number => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps);
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
   const parts = data.series.map((s, k) => {
     const color = String(COLORS[k]);

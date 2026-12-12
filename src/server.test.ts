@@ -100,10 +100,34 @@ describe('server', () => {
     expect(text).toContain('perdido');
     expect(second.text).toContain('ganado un 6,0 %');
   });
+});
+
+describe('phrase and chart are independent', () => {
+  it('keeps the phrase when the chart cannot be drawn', async () => {
+    const { text } = await get('/', () => ({
+      ipc: [{ Anyo: 2020, Valor: 1e-300 }, { Anyo: 2021, Valor: 1e300 }],
+      salarios: [{ Anyo: 2020, Valor: 1 }, { Anyo: 2021, Valor: 1 }],
+    }));
+    expect(text).toContain('perdido un 100,0 %');
+    expect(text).not.toContain('<svg');
+  });
+  it('keeps the chart when the phrase cannot be computed', async () => {
+    const { text } = await get('/', () => ({
+      ipc: [{ Anyo: 2020, Valor: 100 }, { Anyo: 2021, Valor: 0 }],
+      salarios: [{ Anyo: 2020, Valor: 1 }, { Anyo: 2021, Valor: 1 }],
+    }));
+    expect(text).toContain('No se han podido');
+    expect(text).toContain('<svg');
+    expect(text).toContain('data-series="IPC" data-year="2021" data-value="0.0"');
+  });
+});
+
+describe('server fallback', () => {
   it('falls back without common years and on failure', async () => {
     const none = await get('/', () => ({ ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2021, Valor: 1 }] }));
     expect(none.text).toContain('No se han podido');
     expect(none.text).toContain('</p></main>');
+    expect(none.text).not.toContain('<svg');
     const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('x')) }).listen(0);
     servers.push(app);
     const r = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);

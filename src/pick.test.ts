@@ -40,6 +40,10 @@ describe('extractSeries', () => {
     const data = [{ Nombre: 'Índice general', Notas: ['Grupo'], Data: pts(7) }, { Nombre: 'Índice', Data: pts(1) }];
     expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 7], [2021, 8]]));
   });
+  it('starts from an empty root label', () => {
+    const got = extractSeries({ x: pts(1), y: pts(5) }, { want: [/^\s*y$/], avoid: [] });
+    expect(got).toEqual(new Map([[2020, 5], [2021, 6]]));
+  });
   it('joins label parts with spaces', () => {
     const data = [{ Nombre: 'Índice', Data: pts(1) }, { A: 'Índice', B: 'media', C: 'anual', Data: pts(5) }];
     expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 5], [2021, 6]]));

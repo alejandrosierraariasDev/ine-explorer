@@ -48,7 +48,7 @@ export const MATCHERS: Record<'ipc' | 'salarios', Matcher> = {
       /comunicaciones|ocio|cultura|ensenanza|hoteles|restaurantes|subyacente|energetic|especial/,
       /variacion|tasa/,
     ] },
-  salarios: { want: [...SAL_OWN, /total/, /ambos sexos/, /nacional/, /media anual/], avoid: [
+  salarios: { want: [/media anual/, /nacional/, /ambos sexos/, /total/, ...SAL_OWN], avoid: [
       ...IPC_OWN,
       /comunidad|ccaa|provincia/,
       /andalucia|aragon|asturias|balears|canarias|cantabria|castilla|cataluna|comunitat|valenciana/,

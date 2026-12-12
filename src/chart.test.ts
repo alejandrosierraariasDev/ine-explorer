@@ -36,8 +36,9 @@ describe('chartData', () => {
 });
 
 describe('renderChart', () => {
-  const html = renderChart(chartData(ipc, sal)!);
+  const render = () => renderChart(chartData(ipc, sal)!);
   it('has points with data attributes and titles', () => {
+    const html = render();
     expect(html.match(/class="point"/g)).toHaveLength(8);
     expect(html).toContain('data-series="IPC" data-year="2021" data-value="101.4"');
     expect(html).toContain('data-series="salarios" data-year="2023" data-value="110.0"');
@@ -48,7 +49,15 @@ describe('renderChart', () => {
     expect(html).not.toContain('2019');
     expect(html).not.toContain('2024');
   });
+  it('spreads the years evenly along the x axis', () => {
+    const html = render();
+    expect(html).toContain('data-year="2020" data-value="100.0" cx="50.0"');
+    expect(html).toContain('data-year="2021" data-value="101.4" cx="240.0"');
+    expect(html).toContain('data-year="2022" data-value="110.0" cx="430.0"');
+    expect(html).toContain('data-year="2023" data-value="115.4" cx="620.0"');
+  });
   it('draws lines with distinct colors', () => {
+    const html = render();
     expect(html.match(/<polyline/g)).toHaveLength(2);
     expect(html).toContain('stroke="#1f5fbf"');
     expect(html).toContain('stroke="#b34700"');
@@ -60,7 +69,7 @@ describe('renderChart', () => {
     expect(one).toContain('cy="140.0"');
   });
   it('page includes the chart', () => {
-    expect(renderPage('f', html)).toContain('<svg');
+    expect(renderPage('f', render())).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
     expect(renderPage('f')).toContain('<p>f</p></main>');
   });
