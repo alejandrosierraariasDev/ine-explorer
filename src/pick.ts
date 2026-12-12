@@ -8,7 +8,7 @@ interface Candidate {
 
 function labelOf(o: Record<string, unknown>): string {
   return Object.values(o)
-    .filter((v) => typeof v === 'string' || typeof v === 'number')
+    .filter((v) => typeof v === 'string')
     .join(' ');
 }
 

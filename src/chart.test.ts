@@ -25,12 +25,13 @@ describe('chartData', () => {
     expect(s?.values[3]).toBeCloseTo(110, 1);
   });
   it('sorts years', () => {
-    expect(chartData(m({ 2022: 2, 2021: 1 }), m({ 2021: 1, 2022: 2 }))?.years).toEqual([2021, 2022]);
+    expect(chartData(new Map([[2022, 2], [2021, 1]]), new Map([[2022, 2], [2021, 1]]))?.years).toEqual([2021, 2022]);
   });
   it('undefined without common years or zero base', () => {
     expect(chartData(m({ 2020: 1 }), m({ 2021: 1 }))).toBeUndefined();
     expect(chartData(m({ 2020: 0 }), m({ 2020: 1 }))).toBeUndefined();
     expect(chartData(m({ 2020: 1 }), m({ 2020: 0 }))).toBeUndefined();
+    expect(chartData(new Map([[2020, 1], [2021, Infinity]]), new Map([[2020, 1], [2021, 1]]))).toBeUndefined();
   });
 });
 
@@ -61,6 +62,7 @@ describe('renderChart', () => {
   it('page includes the chart', () => {
     expect(renderPage('f', html)).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
+    expect(renderPage('f')).toContain('<p>f</p></main>');
   });
 });
 
@@ -69,5 +71,21 @@ describe('renderChart single year', () => {
     const html = renderChart({ years: [2020], series: [{ name: 'IPC', values: [100] }, { name: 'salarios', values: [100] }] });
     expect(html).toContain('data-year="2020"');
     expect(html).toContain('cx="335.0"');
+  });
+});
+
+describe('renderChart exact', () => {
+  it('fixes coordinates, legend, labels and separators', () => {
+    const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'salarios', values: [100, 105] }] });
+    expect(html).toContain('points="50.0,240.0 620.0,40.0"');
+    expect(html).toContain('points="50.0,240.0 620.0,140.0"');
+    expect(html).toContain('cx="620.0" cy="40.0"');
+    expect(html).toContain('cx="620.0" cy="140.0"');
+    expect(html).toContain('<rect x="50" y="290" width="12" height="12" fill="#1f5fbf"/><text class="legend" x="68" y="300"');
+    expect(html).toContain('<rect x="170" y="290" width="12" height="12" fill="#b34700"/><text class="legend" x="188" y="300"');
+    expect(html).toContain('<text x="50.0" y="282" font-size="12" text-anchor="middle" fill="#111111">2020</text><text x="620.0" y="282"');
+    expect(html).toContain('</title></circle><circle class="point" data-series="IPC" data-year="2021"');
+    expect(html).toContain('</text><g class="series" data-series="salarios"');
+    expect(html).toContain('2021</text></svg></figure>');
   });
 });

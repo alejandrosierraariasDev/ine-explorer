@@ -36,4 +36,12 @@ describe('extractSeries', () => {
     const data = [[{ Nombre: 'Índice general', Data: pts(3) }], null, 5];
     expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 3], [2021, 4]]));
   });
+  it('ignores non-string label values', () => {
+    const data = [{ Nombre: 'Índice general', Notas: ['Grupo'], Data: pts(7) }, { Nombre: 'Índice', Data: pts(1) }];
+    expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 7], [2021, 8]]));
+  });
+  it('joins label parts with spaces', () => {
+    const data = [{ Nombre: 'Índice', Data: pts(1) }, { A: 'Índice', B: 'media', C: 'anual', Data: pts(5) }];
+    expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 5], [2021, 6]]));
+  });
 });

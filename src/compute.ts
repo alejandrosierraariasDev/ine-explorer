@@ -20,8 +20,8 @@ export function compute(salaries: YearMap, ipc: YearMap): Result | undefined {
 }
 
 export function sentence(r: Result): string {
-  const fixed = Math.abs(r.change).toFixed(1);
-  const word = r.change >= 0 || fixed === '0.0' ? 'ganado' : 'perdido';
-  const figure = fixed.replace('.', ',');
+  const rounded = Number(r.change.toFixed(1));
+  const word = rounded < 0 ? 'perdido' : 'ganado';
+  const figure = Math.abs(rounded).toFixed(1).replace('.', ',');
   return `Entre ${r.first} y ${r.last}, los salarios han ${word} un ${figure} % de poder adquisitivo frente al IPC.`;
 }

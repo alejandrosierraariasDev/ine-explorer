@@ -103,10 +103,13 @@ describe('server', () => {
   it('falls back without common years and on failure', async () => {
     const none = await get('/', () => ({ ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2021, Valor: 1 }] }));
     expect(none.text).toContain('No se han podido');
+    expect(none.text).toContain('</p></main>');
     const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('x')) }).listen(0);
     servers.push(app);
     const r = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);
-    expect(await r.text()).toContain('No se han podido');
+    const body = await r.text();
+    expect(body).toContain('No se han podido');
+    expect(body).toContain('</p></main>');
   });
 });
 
