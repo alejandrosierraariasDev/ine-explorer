@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { callTool, fetchSeries, SERIES } from './mcp.js';
+import { callTool, fetchSeries, fetchSeriesWithSource, SERIES } from './mcp.js';
 import { fakeMcp } from '../tests/fake.js';
 
 const data = { ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2020, Valor: 2 }] };
 const resp = (body: string, status = 200) => () => Promise.resolve(new Response(body, { status }));
 
 describe('mcp', () => {
-  it('calls five steps in order and logs', async () => {
+  it('calls the steps in order and logs', async () => {
     const { fetcher, calls } = fakeMcp(() => data);
     const logged: string[] = [];
     const map = await fetchSeries({ url: 'u', fetcher, log: (t, s) => logged.push(`${s}:${t}`) }, SERIES.ipc);
-    expect(calls).toEqual(['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos']);
+    expect(calls).toEqual(['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_valores', 'ine_datos']);
     expect(logged[0]).toBe('ipc:ine_operaciones');
     expect(map.get(2020)).toBe(1);
   });
@@ -32,5 +32,26 @@ describe('mcp', () => {
   });
   it('uses global fetch by default', async () => {
     await expect(callTool({ url: 'http://127.0.0.1:1/' }, 't', {}, 's')).rejects.toThrow();
+  });
+  it('skips groups without id and sends the best group and its value to ine_datos', async () => {
+    const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
+    const lists: Record<string, unknown> = {
+      ine_operaciones: [{ Id: 1, Nombre: 'Op' }],
+      ine_tablas: [{ Id: 2, Nombre: 'Tabla' }],
+      ine_grupos: [{ Nombre: 'Sin id' }, { Id: 10, Nombre: 'Otra cosa' }, { Id: 11, Nombre: 'Índice general' }],
+      ine_datos: [{ Anyo: 2020, Valor: 1 }],
+    };
+    const values: Record<string, unknown> = { '10': [{ Id: 100, Nombre: 'x' }], '11': [{ Id: 110, Nombre: 'y' }] };
+    const fetcher = (_u: unknown, init?: RequestInit) => {
+      const b = JSON.parse(init?.body as string) as { params: { name: string; arguments: Record<string, unknown> } };
+      const { name, arguments: args } = b.params;
+      calls.push({ name, args });
+      const out = name === 'ine_valores' ? values[String(args.grupo)] : lists[name];
+      return Promise.resolve(new Response(JSON.stringify({ result: { content: [{ text: JSON.stringify(out) }] } })));
+    };
+    const r = await fetchSeriesWithSource({ url: 'u', fetcher }, SERIES.ipc);
+    expect(calls.map((c) => c.name)).toEqual(['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_valores', 'ine_datos']);
+    expect(calls[5]?.args).toEqual({ operacion: '1', tabla: '2', grupo: '11', valor: '110' });
+    expect(r.source.filters).toEqual([{ group: 'Otra cosa', value: 'x' }, { group: 'Índice general', value: 'y' }]);
   });
 });

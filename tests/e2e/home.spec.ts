@@ -16,3 +16,16 @@ test('el contenido principal está en un landmark main', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('main')).toContainText('IPC frente a salarios');
 });
+
+test('bajo el gráfico se ve la fuente de cada serie', async ({ page }) => {
+  await page.goto('./');
+  const sources = page.locator('.source');
+  await expect(sources).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
+    const src = sources.nth(i);
+    await expect(src.locator('.source-operation')).not.toBeEmpty();
+    await expect(src.locator('.source-table a')).toHaveAttribute('href', /^https:\/\/([a-z0-9-]+\.)*ine\.es\//);
+    expect(await src.locator('.source-filters li').count()).toBeGreaterThan(0);
+    await expect(src.locator('.source-last')).not.toBeEmpty();
+  }
+});

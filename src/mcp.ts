@@ -1,5 +1,5 @@
-import { extractSeries } from './pick.js';
-import type { YearMap } from './points.js';
+import { extractSeriesWithPeriods } from './pick.js';
+import { idOf, listOf, type YearMap } from './points.js';
 import { bestItem, MATCHERS, type Matcher } from './select.js';
 
 export type Fetcher = typeof fetch;
@@ -84,8 +84,6 @@ export interface SeriesSpec {
 const STEPS: Array<{ step: Step; keys: string[]; next: string }> = [
   { step: 'operaciones', keys: ['busqueda'], next: 'operacion' },
   { step: 'tablas', keys: ['operacion'], next: 'tabla' },
-  { step: 'grupos', keys: ['tabla'], next: 'grupo' },
-  { step: 'valores', keys: ['tabla', 'grupo'], next: 'valor' },
 ];
 const ALIASES: Record<string, RegExp> = {
   busqueda: /busca|query|texto|nombre|search/i,
@@ -116,6 +114,7 @@ export interface SeriesSource {
   table: string;
   tableUrl: string;
   filters: Array<{ group: string; value: string }>;
+  lastByYear: Map<number, string>;
 }
 
 export interface SeriesResult {
@@ -125,18 +124,42 @@ export interface SeriesResult {
 
 const NAME_KEYS = ['Nombre', 'nombre', 'Name', 'name'];
 const URL_KEYS = ['Url', 'URL', 'url'];
+const INE_URL = /^https?:\/\/([a-z0-9-]+\.)*ine\.es(\/|$)/i;
 const TABLE_PAGE = 'https://www.ine.es/jaxiT3/Tabla.htm?t=';
 
 export function nameOf(item: Record<string, unknown> | undefined): string {
-  const k = NAME_KEYS.find((key) => typeof item?.[key] === 'string');
-  return k === undefined ? '' : String(item?.[k]);
+  return String(NAME_KEYS.map((k) => item?.[k]).find((v) => typeof v === 'string') ?? '');
 }
 
 /** Enlace público de la tabla: el que da el MCP si es de ine.es; si no, el construido con su id. */
 export function tableUrlOf(item: Record<string, unknown> | undefined, id: string | undefined): string {
-  const k = URL_KEYS.find((key) => typeof item?.[key] === 'string');
-  const given = k === undefined ? '' : String(item?.[k]);
-  return /^https?:\/\/([a-z0-9-]+\.)*ine\.es(\/|$)/i.test(given) ? given : TABLE_PAGE + encodeURIComponent(id ?? '');
+  const given = String(URL_KEYS.map((k) => item?.[k]).find((v) => typeof v === 'string'));
+  return INE_URL.test(given) ? given : TABLE_PAGE + encodeURIComponent(id ?? '');
+}
+
+interface Chosen {
+  filters: SeriesSource['filters'];
+  main: { grupo?: string; valor?: string };
+}
+
+/** Grupos de la tabla y, para cada uno, el valor que encaja con la serie. */
+async function chooseFilters(opts: McpOptions, ctx: Ctx, spec: SeriesSpec): Promise<Chosen> {
+  const groups = await runStep(opts, 'grupos', ['tabla'], ctx, spec.key);
+  const entries = await Promise.all(
+    listOf(groups).map(async (g) => {
+      const item = g as Record<string, unknown>;
+      const id = idOf(item);
+      if (id === undefined) return undefined;
+      const values = await runStep(opts, 'valores', ['tabla', 'grupo'], { ...ctx, grupo: id }, spec.key);
+      return { id, item, value: bestItem(values, spec.matcher) };
+    }),
+  );
+  const filters = entries.flatMap((e) =>
+    e?.value === undefined ? [] : [{ group: nameOf(e.item), value: nameOf(e.value.item) }],
+  );
+  const mainGroup = bestItem(groups, spec.matcher);
+  const main = entries.find((e) => e?.id === mainGroup?.id);
+  return { filters, main: { grupo: mainGroup?.id, valor: main?.value?.id } };
 }
 
 /** Recorre operación → tablas → grupos → valores → datos para una serie, con su fuente. */
@@ -148,14 +171,19 @@ export async function fetchSeriesWithSource(opts: McpOptions, spec: SeriesSpec):
     ctx[next] = best?.id;
     items[next] = best?.item;
   }
+  const chosen = await chooseFilters(opts, ctx, spec);
+  ctx.grupo = chosen.main.grupo;
+  ctx.valor = chosen.main.valor;
   const out = await runStep(opts, 'datos', ['operacion', 'tabla', 'grupo', 'valor'], ctx, spec.key);
+  const { map, lastByYear } = extractSeriesWithPeriods(out, spec.matcher);
   const source: SeriesSource = {
     operation: nameOf(items.operacion),
     table: nameOf(items.tabla),
     tableUrl: tableUrlOf(items.tabla, ctx.tabla),
-    filters: [{ group: nameOf(items.grupo), value: nameOf(items.valor) }],
+    filters: chosen.filters,
+    lastByYear,
   };
-  return { map: extractSeries(out, spec.matcher), source };
+  return { map, source };
 }
 
 export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {

@@ -61,6 +61,7 @@ export function renderChart(data: ChartData): string {
 }
 
 function renderSource(name: string, src: SeriesSource, last: number | undefined): string {
+  const lastLabel = last === undefined ? '' : (src.lastByYear.get(last) ?? String(last));
   const filters = src.filters
     .map((f) => `<li>${escapeHtml(f.group)}: ${escapeHtml(f.value)}</li>`)
     .join('');
@@ -68,7 +69,7 @@ function renderSource(name: string, src: SeriesSource, last: number | undefined)
     + `<dt>Operación</dt><dd class="source-operation">${escapeHtml(src.operation)}</dd>`
     + `<dt>Tabla</dt><dd class="source-table"><a href="${escapeHtml(src.tableUrl)}" rel="noopener">${escapeHtml(src.table)}</a></dd>`
     + `<dt>Filtros</dt><dd><ul class="source-filters">${filters}</ul></dd>`
-    + `<dt>Último dato</dt><dd class="source-last">${last ?? ''}</dd></dl></section>`;
+    + `<dt>Último dato</dt><dd class="source-last">${escapeHtml(lastLabel)}</dd></dl></section>`;
 }
 
 /** Bloque de fuentes bajo el gráfico: una sección por serie, con su último año dibujado. */

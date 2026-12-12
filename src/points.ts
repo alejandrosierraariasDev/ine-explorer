@@ -1,6 +1,7 @@
+import { periodOf } from './period.js';
+
 export type YearMap = Map<number, number>;
 
-const YEAR_KEYS = ['Anyo', 'anyo', 'year', 'Year', 'Año', 'año', 'periodo', 'Periodo'];
 const VALUE_KEYS = ['Valor', 'valor', 'value', 'Value'];
 
 export function toNumber(v: unknown): number | undefined {
@@ -15,10 +16,10 @@ function pick(o: Record<string, unknown>, keys: string[]): unknown {
   return k === undefined ? undefined : o[k];
 }
 
-function asPoint(o: unknown): [number, number] | undefined {
+export function asPoint(o: unknown): [number, number] | undefined {
   if (typeof o !== 'object' || o === null) return undefined;
   const rec = o as Record<string, unknown>;
-  const y = toNumber(pick(rec, YEAR_KEYS));
+  const y = periodOf(rec)?.year;
   const v = toNumber(pick(rec, VALUE_KEYS));
   return y === undefined || v === undefined ? undefined : [Math.trunc(y), v];
 }

@@ -1,6 +1,6 @@
 import type { Fetcher } from '../src/mcp.js';
 
-export type Point = { Anyo: number; Valor: number | string };
+export type Point = { Anyo: number; Valor: number | string; FK_Periodo?: number; Periodo?: string };
 export type Named = { Nombre: string; Data: Point[] };
 export type Data = Record<'ipc' | 'salarios', Point[] | Named[]>;
 
@@ -35,6 +35,12 @@ export function plainSeries(ipc2022: number, wage2022: number): Data {
 }
 type Key = keyof Data;
 
+export interface FakeNames {
+  tablas?: Partial<Record<Key, string>>;
+  grupos?: Partial<Record<Key, Array<{ name: string; values: string[] }>>>;
+}
+type NamesSource = FakeNames | (() => FakeNames);
+
 /** Al estilo del INE: la lista de operaciones no se filtra por la búsqueda; IPC va primero. */
 const OPS = [
   { Id: 25, Codigo: 'IPC', Nombre: 'Índice de Precios de Consumo (IPC)' },
@@ -42,11 +48,24 @@ const OPS = [
 ];
 const BY_OP: Record<string, Key> = { '25': 'ipc', '28': 'salarios' };
 
-function listFor(key: Key, step: string): unknown[] {
+function customList(key: Key, step: string, args: Record<string, unknown>, names: FakeNames): unknown[] | undefined {
+  const base = key === 'ipc' ? 100 : 200;
+  const groups = names.grupos?.[key];
+  if (groups === undefined) return undefined;
+  if (step === 'ine_grupos') return groups.map((g, i) => ({ Id: base + 20 + i, Nombre: g.name }));
+  if (step !== 'ine_valores') return undefined;
+  const values = groups[Number(args.grupo) - base - 20]?.values ?? [];
+  return values.map((v, j) => ({ Id: base + 30 + j, Nombre: v }));
+}
+
+function listFor(key: Key, step: string, args: Record<string, unknown>, names: FakeNames): unknown[] {
+  const custom = customList(key, step, args, names);
+  if (custom !== undefined) return custom;
   const base = key === 'ipc' ? 100 : 200;
   const other = { Id: base + 9, Nombre: 'Otra cosa' };
-  const own = { Id: base + 1, Nombre: key === 'ipc' ? 'Índice general nacional' : 'Ganancia media anual por trabajador' };
-  return step === 'ine_tablas' ? [own, other] : [other, own];
+  const fallback = key === 'ipc' ? 'Índice general nacional' : 'Ganancia media anual por trabajador';
+  if (step !== 'ine_tablas') return [other, { Id: base + 1, Nombre: fallback }];
+  return [{ Id: base + 1, Nombre: names.tablas?.[key] ?? fallback }, other];
 }
 
 function keyOf(args: Record<string, unknown>): Key | undefined {
@@ -55,12 +74,18 @@ function keyOf(args: Record<string, unknown>): Key | undefined {
   return n >= 200 ? 'salarios' : 'ipc';
 }
 
-export function respond(name: string, args: Record<string, unknown>, data: Data, seen: string[], together?: unknown): unknown {
+export interface Extras {
+  together?: unknown;
+  names?: FakeNames;
+}
+
+export function respond(name: string, args: Record<string, unknown>, data: Data, seen: string[], extras: Extras = {}): unknown {
+  const { together, names = {} } = extras;
   if (name === 'ine_operaciones') return OPS;
   const key = keyOf(args) ?? 'ipc';
   seen.push(`${key}:${name}`);
   if (name === 'ine_datos' && together !== undefined) return together;
-  return name === 'ine_datos' ? data[key] : listFor(key, name);
+  return name === 'ine_datos' ? data[key] : listFor(key, name, args, names);
 }
 
 const p = (rows: Array<[number, number]>): Point[] => rows.map(([Anyo, Valor]) => ({ Anyo, Valor }));
@@ -71,7 +96,7 @@ export const TOGETHER: Named[] = [
   { Nombre: 'Ganancia media anual por trabajador. Total nacional', Data: p([[2020, 24000], [2021, 24500], [2022, 25200], [2023, 26400], [2024, 27000]]) },
 ];
 
-export function fakeMcp(getData: () => Data, together?: unknown): { fetcher: Fetcher; calls: string[]; seen: string[] } {
+export function fakeMcp(getData: () => Data, together?: unknown, names: NamesSource = {}): { fetcher: Fetcher; calls: string[]; seen: string[] } {
   const calls: string[] = [];
   const seen: string[] = [];
   const fetcher: Fetcher = (_url, init) => {
@@ -82,7 +107,7 @@ export function fakeMcp(getData: () => Data, together?: unknown): { fetcher: Fet
     };
     if (method !== 'tools/call') return Promise.resolve(new Response('no', { status: 404 }));
     calls.push(params.name);
-    const text = JSON.stringify(respond(params.name, params.arguments, getData(), seen, together));
+    const text = JSON.stringify(respond(params.name, params.arguments, getData(), seen, { together, names: typeof names === 'function' ? names() : names }));
     return Promise.resolve(
       new Response(JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }] } })),
     );

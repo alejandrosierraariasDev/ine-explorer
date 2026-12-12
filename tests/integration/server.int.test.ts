@@ -29,13 +29,13 @@ describe('server', () => {
     expect(text).toContain('perdido un 2,2 %');
     expect(text).not.toContain('2019');
     expect(text).not.toContain('2023');
-    expect(calls).toHaveLength(10);
+    expect(calls).toHaveLength(12);
   });
   it('asks the MCP for each series with its own ids', async () => {
-    const steps = ['ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos'];
+    const steps = ['ine_tablas', 'ine_grupos', 'ine_valores', 'ine_valores', 'ine_datos'];
     const { seen, calls } = await get('/', () => base);
     expect(calls[0]).toBe('ine_operaciones');
-    expect(calls[5]).toBe('ine_operaciones');
+    expect(calls[6]).toBe('ine_operaciones');
     expect(seen).toEqual([...steps.map((t) => `ipc:${t}`), ...steps.map((t) => `salarios:${t}`)]);
   });
   it.each([

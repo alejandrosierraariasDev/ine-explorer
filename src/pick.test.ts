@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractSeries } from './pick.js';
+import { extractSeries, extractSeriesWithPeriods } from './pick.js';
 import { MATCHERS } from './select.js';
 
 const pts = (v: number) => [{ Anyo: 2020, Valor: v }, { Anyo: 2021, Valor: v + 1 }];
@@ -47,5 +47,32 @@ describe('extractSeries', () => {
   it('joins label parts with spaces', () => {
     const data = [{ Nombre: 'Índice', Data: pts(1) }, { A: 'Índice', B: 'media', C: 'anual', Data: pts(5) }];
     expect(extractSeries(data, MATCHERS.ipc)).toEqual(new Map([[2020, 5], [2021, 6]]));
+  });
+});
+
+describe('extractSeriesWithPeriods', () => {
+  it('labels each year with its latest period', () => {
+    const data = [
+      { Anyo: 2024, FK_Periodo: 12, Valor: 1 },
+      { Anyo: 2025, FK_Periodo: 10, Valor: 2 },
+      { Anyo: 2025, FK_Periodo: 3, Valor: 4 },
+      { Anyo: 2025, FK_Periodo: 11, Valor: 'x' },
+      { Anyo: 2023, Valor: 'x', FK_Periodo: 5 },
+      { Valor: 5 },
+      null,
+    ];
+    const r = extractSeriesWithPeriods(data, MATCHERS.ipc);
+    expect(r.map).toEqual(new Map([[2024, 1], [2025, 3]]));
+    expect(r.lastByYear).toEqual(new Map([[2024, 'diciembre de 2024'], [2025, 'octubre de 2025']]));
+  });
+  it('keeps records whose year only comes from a period string', () => {
+    const r = extractSeriesWithPeriods([{ Periodo: '2025M10', Valor: 7 }], MATCHERS.ipc);
+    expect(r.map).toEqual(new Map([[2025, 7]]));
+    expect(r.lastByYear.get(2025)).toBe('octubre de 2025');
+  });
+  it('is empty without candidates', () => {
+    const r = extractSeriesWithPeriods('x', MATCHERS.ipc);
+    expect(r.map.size).toBe(0);
+    expect(r.lastByYear.size).toBe(0);
   });
 });

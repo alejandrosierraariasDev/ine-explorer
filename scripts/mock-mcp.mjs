@@ -2,8 +2,8 @@
 import http from 'node:http';
 
 const DATA = {
-  ipc: [{ Anyo: 2010, Valor: 100 }, { Anyo: 2011, Valor: 103.2 }, { Anyo: 2012, Valor: 105.7 }, { Anyo: 2013, Valor: 107.2 }, { Anyo: 2014, Valor: 107.0 }, { Anyo: 2015, Valor: 104.53 }, { Anyo: 2016, Valor: 104.3 }, { Anyo: 2017, Valor: 106.4 }, { Anyo: 2018, Valor: 108.2 }, { Anyo: 2019, Valor: 109.0 }, { Anyo: 2020, Valor: 108.6 }],
-  salarios: [{ Anyo: 2010, Valor: 25000 }, { Anyo: 2011, Valor: 25100 }, { Anyo: 2012, Valor: 24900 }, { Anyo: 2013, Valor: 24700 }, { Anyo: 2014, Valor: 24600 }, { Anyo: 2015, Valor: 24800 }, { Anyo: 2016, Valor: 24700 }, { Anyo: 2017, Valor: 24900 }, { Anyo: 2018, Valor: 25100 }, { Anyo: 2019, Valor: 25300 }, { Anyo: 2020, Valor: 24500 }],
+  ipc: [{ Anyo: 2010, Valor: 100 }, { Anyo: 2011, Valor: 103.2 }, { Anyo: 2012, Valor: 105.7 }, { Anyo: 2013, Valor: 107.2 }, { Anyo: 2014, Valor: 107.0 }, { Anyo: 2015, Valor: 104.53 }, { Anyo: 2016, Valor: 104.3 }, { Anyo: 2017, Valor: 106.4 }, { Anyo: 2018, Valor: 108.2 }, { Anyo: 2019, Valor: 109.0 }, ...Array.from({ length: 10 }, (_, i) => ({ Anyo: 2020, FK_Periodo: i + 1, Valor: 108.6 }))],
+  salarios: [{ Anyo: 2010, Valor: 25000 }, { Anyo: 2011, Valor: 25100 }, { Anyo: 2012, Valor: 24900 }, { Anyo: 2013, Valor: 24700 }, { Anyo: 2014, Valor: 24600 }, { Anyo: 2015, Valor: 24800 }, { Anyo: 2016, Valor: 24700 }, { Anyo: 2017, Valor: 24900 }, { Anyo: 2018, Valor: 25100 }, { Anyo: 2019, Valor: 25300 }, ...[19, 20, 21].map((FK_Periodo) => ({ Anyo: 2020, FK_Periodo, Valor: 24500 }))],
 };
 const OPS = [
   { Id: 25, Codigo: 'IPC', Nombre: 'Índice de Precios de Consumo (IPC)' },
@@ -11,10 +11,28 @@ const OPS = [
 ];
 const SERIES = { 25: 'ipc', 28: 'salarios' };
 
+const TABLES = {
+  25: { Id: 50902, Nombre: 'Índices nacionales: general y de grupos ECOICOP' },
+  28: { Id: 28191, Nombre: 'Ganancia media anual por trabajador. Total nacional' },
+};
+const GROUPS = {
+  25: [{ Id: 1, Nombre: 'Tipo de dato', values: ['Índice'] }, { Id: 2, Nombre: 'Grupos ECOICOP', values: ['Índice general'] }],
+  28: [{ Id: 3, Nombre: 'Sexo', values: ['Ambos sexos'] }, { Id: 4, Nombre: 'Tipo de jornada', values: ['Total'] }],
+};
+
+function opOf(a) {
+  return Number(a.operacion ?? (Number(a.tabla) === TABLES[28].Id ? 28 : 25));
+}
+
 function answer(name, a) {
   if (name === 'ine_operaciones') return OPS;
   if (name === 'ine_datos') return DATA[SERIES[a.operacion]] ?? [];
-  return [{ Id: Number(a.operacion ?? a.tabla) }];
+  const op = opOf(a);
+  if (name === 'ine_tablas') return [TABLES[op]];
+  const groups = GROUPS[op] ?? [];
+  if (name === 'ine_grupos') return groups.map(({ Id, Nombre }) => ({ Id, Nombre }));
+  const g = groups.find((x) => x.Id === Number(a.grupo));
+  return (g?.values ?? []).map((Nombre, i) => ({ Id: i + 1, Nombre }));
 }
 
 http
