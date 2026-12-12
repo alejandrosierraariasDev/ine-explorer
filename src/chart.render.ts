@@ -6,12 +6,29 @@ const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
 const COLORS = ['#1f5fbf', '#b34700'];
 
+const STYLE = '<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}</style>';
+const INFO = '<text class="focus-info" x="50" y="14" font-size="14" fill="#111111"></text>';
+const SCRIPT = `<script>(function(){var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
+function show(p){info.textContent=p.getAttribute('data-series')+' '+p.getAttribute('data-year')+': '+p.getAttribute('data-value').replace('.',',');}
+function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
+pts.forEach(function(p,i){p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});
+p.addEventListener('keydown',function(e){var d={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:pts.length-1}[e.key];if(d===undefined)return;e.preventDefault();go(d);});});})();</script>`;
+
 const fmt = (v: number): string => v.toFixed(1).replace('.', ',');
 
 function scale(values: number[]): { min: number; max: number } {
   const min = Math.min(...values, 100);
   const max = Math.max(...values, 100);
   return { min: Math.floor(min - 1), max: Math.ceil(max + 1) };
+}
+
+export function renderTable(data: ChartData): string {
+  const head = ['Año', ...data.series.map((s) => escapeHtml(s.name))];
+  const rows = data.years
+    .map((yr, i) => `<tr><th scope="row">${yr}</th>${data.series.map((s) => `<td>${fmt(Number(s.values[i]))}</td>`).join('')}</tr>`)
+    .join('');
+  const ths = head.map((h) => `<th scope="col">${h}</th>`).join('');
+  return `<table tabindex="0"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function renderChart(data: ChartData): string {
@@ -29,7 +46,7 @@ export function renderChart(data: ChartData): string {
       .map((v, i) => {
         const year = String(data.years[i]);
         const value = v.toFixed(1);
-        return `<circle class="point" data-series="${name}" data-year="${year}" data-value="${value}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${color}"><title>${name} ${year}: ${fmt(v)}</title></circle>`;
+        return `<circle class="point" data-series="${name}" data-year="${year}" data-value="${value}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${color}" tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${fmt(v)}"><title>${name} ${year}: ${fmt(v)}</title></circle>`;
       })
       .join('');
     const ly = H - 20;
@@ -40,5 +57,5 @@ export function renderChart(data: ChartData): string {
   const labels = data.years
     .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" font-size="12" text-anchor="middle" fill="#111111">${yr}</text>`)
     .join('');
-  return `<figure><svg role="img" aria-label="IPC y salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${parts.join('')}${labels}</svg></figure>`;
+  return `<figure><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${parts.join('')}${labels}</svg></figure>${renderTable(data)}${SCRIPT}`;
 }
