@@ -19,6 +19,8 @@ export type Step = 'operaciones' | 'tablas' | 'grupos' | 'valores' | 'datos';
 export interface ToolInfo {
   name: string;
   props?: string[];
+  /** Esquema de cada propiedad (inputSchema.properties de tools/list). */
+  schema?: Record<string, unknown>;
 }
 type Ctx = Record<string, string | undefined>;
 
@@ -85,12 +87,14 @@ const STEPS: Array<{ step: Step; keys: string[]; next: string }> = [
   { step: 'operaciones', keys: ['busqueda'], next: 'operacion' },
   { step: 'tablas', keys: ['operacion'], next: 'tabla' },
 ];
+const GRUPO = /grupo|variable/i;
+const VALOR = /valor|value/i;
 const ALIASES: Record<string, RegExp> = {
   busqueda: /busca|query|texto|nombre|search/i,
   operacion: /operaci/i,
   tabla: /tabla/i,
-  grupo: /grupo|variable/i,
-  valor: /valor|value/i,
+  grupo: GRUPO,
+  valor: VALOR,
 };
 
 /** Argumentos de un paso; si se conocen las propiedades de la herramienta, se adaptan a ellas. */
@@ -137,9 +141,19 @@ export function tableUrlOf(item: Record<string, unknown> | undefined, id: string
   return INE_URL.test(given) ? given : TABLE_PAGE + encodeURIComponent(id ?? '');
 }
 
-interface Chosen {
-  filters: SeriesSource['filters'];
-  main: { grupo?: string; valor?: string };
+/** Par grupo–valor elegido: ids para el MCP y nombres para mostrar. */
+export interface Pair {
+  grupoId: string;
+  valorId: string;
+  group: string;
+  value: string;
+}
+
+export interface Chosen {
+  /** Todos los pares elegidos: los que se envían y los que se muestran. */
+  pairs: Pair[];
+  /** Par del grupo que mejor encaja, por si la herramienta solo admite uno. */
+  main?: Pair;
 }
 
 /** Grupos de la tabla y, para cada uno, el valor que encaja con la serie. */
@@ -154,12 +168,47 @@ async function chooseFilters(opts: McpOptions, ctx: Ctx, spec: SeriesSpec): Prom
       return { id, item, value: bestItem(values, spec.matcher) };
     }),
   );
-  const filters = entries.flatMap((e) =>
-    e?.value === undefined ? [] : [{ group: nameOf(e.item), value: nameOf(e.value.item) }],
+  const pairs = entries.flatMap((e): Pair[] =>
+    e?.value === undefined
+      ? []
+      : [{ grupoId: e.id, valorId: e.value.id, group: nameOf(e.item), value: nameOf(e.value.item) }],
   );
   const mainGroup = bestItem(groups, spec.matcher);
-  const main = entries.find((e) => e?.id === mainGroup?.id);
-  return { filters, main: { grupo: mainGroup?.id, valor: main?.value?.id } };
+  return { pairs, main: pairs.find((p) => p.grupoId === mainGroup?.id) };
+}
+
+const LIST_PROP = /filtro|filters|tv|valores|selecci/i;
+interface ListProp {
+  name: string;
+  items: { type?: unknown; properties?: Record<string, unknown> };
+}
+
+/** Propiedad de tipo lista donde la herramienta admite varios filtros. */
+export function listPropOf(schema: Record<string, unknown> | undefined): ListProp | undefined {
+  for (const [name, v] of Object.entries(schema ?? {})) {
+    const def = v as { type?: unknown; items?: ListProp['items'] } | null;
+    if (LIST_PROP.test(name) && def?.type === 'array') return { name, items: def.items ?? {} };
+  }
+  return undefined;
+}
+
+/** Un par con la forma que pide `items`: «grupo:valor» (tv del INE) u objeto con sus claves. */
+export function encodePair(p: Pair, items: ListProp['items']): unknown {
+  if (items.type === 'string') return `${p.grupoId}:${p.valorId}`;
+  const keys = Object.keys(items.properties ?? {});
+  const g = keys.find((k) => GRUPO.test(k)) ?? 'grupo';
+  const v = keys.find((k) => VALOR.test(k)) ?? 'valor';
+  return { [g]: p.grupoId, [v]: p.valorId };
+}
+
+/** Argumentos de ine_datos con TODOS los pares elegidos. */
+export function datosArgs(ctx: Ctx, chosen: Chosen, info?: ToolInfo): Record<string, unknown> {
+  const props = info?.props ?? [];
+  const base = buildArgs(['operacion', 'tabla'], ctx, props);
+  const list = props.length === 0 ? { name: 'filtros', items: {} } : listPropOf(info?.schema);
+  if (list !== undefined) return { ...base, [list.name]: chosen.pairs.map((p) => encodePair(p, list.items)) };
+  const one = { ...ctx, grupo: chosen.main?.grupoId, valor: chosen.main?.valorId };
+  return buildArgs(['operacion', 'tabla', 'grupo', 'valor'], one, props);
 }
 
 /** Recorre operación → tablas → grupos → valores → datos para una serie, con su fuente. */
@@ -172,15 +221,15 @@ export async function fetchSeriesWithSource(opts: McpOptions, spec: SeriesSpec):
     items[next] = best?.item;
   }
   const chosen = await chooseFilters(opts, ctx, spec);
-  ctx.grupo = chosen.main.grupo;
-  ctx.valor = chosen.main.valor;
-  const out = await runStep(opts, 'datos', ['operacion', 'tabla', 'grupo', 'valor'], ctx, spec.key);
-  const { map, lastByYear } = extractSeriesWithPeriods(out, spec.matcher);
+  const info = opts.tools?.datos;
+  const out = await callTool(opts, info?.name ?? 'ine_datos', datosArgs(ctx, chosen, info), spec.key);
+  const required = chosen.pairs.map((p) => p.value);
+  const { map, lastByYear } = extractSeriesWithPeriods(out, spec.matcher, required);
   const source: SeriesSource = {
     operation: nameOf(items.operacion),
     table: nameOf(items.tabla),
     tableUrl: tableUrlOf(items.tabla, ctx.tabla),
-    filters: chosen.filters,
+    filters: chosen.pairs.map(({ group, value }) => ({ group, value })),
     lastByYear,
   };
   return { map, source };

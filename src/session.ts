@@ -19,7 +19,9 @@ export function resolveTools(listed: unknown): Partial<Record<Step, ToolInfo>> {
   if (!Array.isArray(list)) return out;
   for (const step of Object.keys(PATTERNS) as Step[]) {
     const t = list.find((x) => typeof x.name === 'string' && PATTERNS[step].test(x.name));
-    if (t !== undefined) out[step] = { name: String(t.name), props: Object.keys(t.inputSchema?.properties ?? {}) };
+    if (t === undefined) continue;
+    const schema = t.inputSchema?.properties ?? {};
+    out[step] = { name: String(t.name), props: Object.keys(schema), schema };
   }
   return out;
 }

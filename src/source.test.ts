@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderSources } from './chart.render.js';
 import { fetchSeriesWithSource, nameOf, SERIES, tableUrlOf } from './mcp.js';
 import { buildPage } from './server.js';
-import { fakeMcp, multiSeries, type Data } from '../tests/fake.js';
+import { fakeMcp, ineSalarios, INE_SALARIOS_GROUPS, multiSeries, type Data } from '../tests/fake.js';
 
 describe('nameOf / tableUrlOf', () => {
   it('reads the name and falls back to empty', () => {
@@ -111,5 +111,18 @@ describe('buildPage sources', () => {
     expect(second).toContain('noviembre de 2025');
     expect(second).not.toContain('Tabla A');
     expect(second).not.toContain('octubre de 2025');
+  });
+});
+
+describe('filters sent and shown', () => {
+  it('draws exactly the series with every listed value and shows the pairs it sent', async () => {
+    const names = { grupos: { salarios: INE_SALARIOS_GROUPS } };
+    const { fetcher, datosArgs } = fakeMcp(() => ({ ...multiSeries(120, 30000), salarios: ineSalarios() }), undefined, names);
+    const r = await fetchSeriesWithSource({ url: 'u', fetcher }, SERIES.salarios);
+    expect(r.map).toEqual(new Map([[2019, 20000], [2022, 21000]]));
+    const sent = datosArgs[0]?.filtros as Array<{ grupo: string; valor: string }>;
+    expect(sent).toEqual([{ grupo: '220', valor: '230' }, { grupo: '221', valor: '230' }, { grupo: '222', valor: '230' }]);
+    expect(r.source.filters).toEqual(INE_SALARIOS_GROUPS.map((g) => ({ group: g.name, value: g.values[0] })));
+    expect(r.source.filters).toHaveLength(sent.length);
   });
 });

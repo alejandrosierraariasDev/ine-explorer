@@ -41,7 +41,7 @@ describe('request shape', () => {
       { operacion: '5' },
       { tabla: '5' },
       { tabla: '5', grupo: '5' },
-      { operacion: '5', tabla: '5', grupo: '5', valor: '5' },
+      { operacion: '5', tabla: '5', filtros: [{ grupo: '5', valor: '5' }] },
     ]);
   });
   it('identifies each series', async () => {

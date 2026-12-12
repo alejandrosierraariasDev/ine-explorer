@@ -9,16 +9,35 @@ const OPS = [
   { Id: 25, Codigo: 'IPC', Nombre: 'Índice de Precios de Consumo (IPC)' },
   { Id: 28, Codigo: 'EAES', Nombre: 'Encuesta Anual de Estructura Salarial' },
 ];
-const SERIES = { 25: 'ipc', 28: 'salarios' };
 
 const TABLES = {
   25: { Id: 50902, Nombre: 'Índices nacionales: general y de grupos ECOICOP' },
   28: { Id: 28191, Nombre: 'Ganancia media anual por trabajador. Total nacional' },
 };
 const GROUPS = {
-  25: [{ Id: 1, Nombre: 'Tipo de dato', values: ['Índice'] }, { Id: 2, Nombre: 'Grupos ECOICOP', values: ['Índice general'] }],
+  25: [{ Id: 1, Nombre: 'Tipo de dato', values: ['Índice', 'Variación anual'] }, { Id: 2, Nombre: 'Grupos ECOICOP', values: ['Índice general'] }],
   28: [{ Id: 3, Nombre: 'Sexo', values: ['Ambos sexos'] }, { Id: 4, Nombre: 'Tipo de jornada', values: ['Total'] }],
 };
+// Series de cada operación con la selección (grupo → valor) que las define; ine_datos filtra por los pares recibidos.
+const decoy = (rows) => rows.map((r) => ({ ...r, Valor: 1.5 }));
+const NAMED = {
+  25: [
+    { Nombre: 'Total Nacional. Índice general. Variación anual.', sel: { 1: 2, 2: 1 }, Data: decoy(DATA.ipc) },
+    { Nombre: 'Total Nacional. Índice general. Índice.', sel: { 1: 1, 2: 1 }, Data: DATA.ipc },
+  ],
+  28: [{ Nombre: 'Total Nacional. Ambos sexos. Total.', sel: { 3: 1, 4: 1 }, Data: DATA.salarios }],
+};
+
+function pairsOf(a) {
+  if (Array.isArray(a.filtros)) return a.filtros.map((f) => [Number(f.grupo), Number(f.valor)]);
+  return a.grupo === undefined ? [] : [[Number(a.grupo), Number(a.valor)]];
+}
+
+function datos(a) {
+  const pairs = pairsOf(a);
+  const series = NAMED[Number(a.operacion)] ?? [];
+  return series.filter((s) => pairs.every(([g, v]) => s.sel[g] === v)).map(({ Nombre, Data }) => ({ Nombre, Data }));
+}
 
 function opOf(a) {
   return Number(a.operacion ?? (Number(a.tabla) === TABLES[28].Id ? 28 : 25));
@@ -26,7 +45,7 @@ function opOf(a) {
 
 function answer(name, a) {
   if (name === 'ine_operaciones') return OPS;
-  if (name === 'ine_datos') return DATA[SERIES[a.operacion]] ?? [];
+  if (name === 'ine_datos') return datos(a);
   const op = opOf(a);
   if (name === 'ine_tablas') return [TABLES[op]];
   const groups = GROUPS[op] ?? [];

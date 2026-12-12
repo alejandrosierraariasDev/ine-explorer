@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTool, fetchSeries, fetchSeriesWithSource, SERIES } from './mcp.js';
+import { callTool, fetchSeries, fetchSeriesWithSource, SERIES, type McpOptions } from './mcp.js';
 import { fakeMcp } from '../tests/fake.js';
 
 const data = { ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2020, Valor: 2 }] };
@@ -33,7 +33,10 @@ describe('mcp', () => {
   it('uses global fetch by default', async () => {
     await expect(callTool({ url: 'http://127.0.0.1:1/' }, 't', {}, 's')).rejects.toThrow();
   });
-  it('skips groups without id and sends the best group and its value to ine_datos', async () => {
+});
+
+describe('ine_datos filters', () => {
+  async function runWith(tools?: McpOptions['tools']) {
     const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
     const lists: Record<string, unknown> = {
       ine_operaciones: [{ Id: 1, Nombre: 'Op' }],
@@ -49,9 +52,31 @@ describe('mcp', () => {
       const out = name === 'ine_valores' ? values[String(args.grupo)] : lists[name];
       return Promise.resolve(new Response(JSON.stringify({ result: { content: [{ text: JSON.stringify(out) }] } })));
     };
-    const r = await fetchSeriesWithSource({ url: 'u', fetcher }, SERIES.ipc);
+    const r = await fetchSeriesWithSource({ url: 'u', fetcher, tools }, SERIES.ipc);
+    return { calls, r };
+  }
+  const datos = (props: Record<string, unknown>) => ({ datos: { name: 'ine_datos', props: Object.keys(props), schema: props } });
+  it('skips groups without id and sends every chosen pair to ine_datos (no schema)', async () => {
+    const { calls, r } = await runWith();
     expect(calls.map((c) => c.name)).toEqual(['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_valores', 'ine_datos']);
-    expect(calls[5]?.args).toEqual({ operacion: '1', tabla: '2', grupo: '11', valor: '110' });
+    expect(calls[5]?.args).toEqual({ operacion: '1', tabla: '2', filtros: [{ grupo: '10', valor: '100' }, { grupo: '11', valor: '110' }] });
     expect(r.source.filters).toEqual([{ group: 'Otra cosa', value: 'x' }, { group: 'Índice general', value: 'y' }]);
+  });
+  it('sends the pairs as «grupo:valor» strings when the schema asks for a string array', async () => {
+    const { calls } = await runWith(datos({ id_operacion: { type: 'string' }, id_tabla: {}, tv: { type: 'array', items: { type: 'string' } } }));
+    expect(calls[5]?.args).toEqual({ id_operacion: '1', id_tabla: '2', tv: ['10:100', '11:110'] });
+  });
+  it('sends the pairs as objects with the schema keys', async () => {
+    const item = { type: 'object', properties: { id_variable: {}, id_value: {} } };
+    const { calls } = await runWith(datos({ tabla: {}, filtros: { type: 'array', items: item } }));
+    expect(calls[5]?.args).toEqual({ tabla: '2', filtros: [{ id_variable: '10', id_value: '100' }, { id_variable: '11', id_value: '110' }] });
+  });
+  it('uses default object keys when items are unknown', async () => {
+    const { calls } = await runWith(datos({ seleccion: { type: 'array' } }));
+    expect(calls[5]?.args).toEqual({ seleccion: [{ grupo: '10', valor: '100' }, { grupo: '11', valor: '110' }] });
+  });
+  it('falls back to the best group and value when the tool only takes one', async () => {
+    const { calls } = await runWith(datos({ operacion: {}, tabla: {}, grupo: {}, valor: {}, filtros: { type: 'string' }, tv: null }));
+    expect(calls[5]?.args).toEqual({ operacion: '1', tabla: '2', grupo: '11', valor: '110' });
   });
 });

@@ -13,8 +13,8 @@ describe('resolveTools', () => {
         { name: 5 },
       ],
     });
-    expect(t.operaciones).toEqual({ name: 'x_operaciones', props: ['q'] });
-    expect(t.datos).toEqual({ name: 'get_datos', props: [] });
+    expect(t.operaciones).toEqual({ name: 'x_operaciones', props: ['q'], schema: { q: 1 } });
+    expect(t.datos).toEqual({ name: 'get_datos', props: [], schema: {} });
     expect(t.tablas).toBeUndefined();
   });
   it('tolerates garbage', () => {
@@ -84,7 +84,7 @@ describe('connect requests', () => {
   it('reads a tool list padded with whitespace', async () => {
     const padded = `\n  ${JSON.stringify({ result: { tools: [{ name: 'los_grupos' }] } })}  \n`;
     const o = await connect({ url: 'u', fetcher: () => Promise.resolve(new Response(padded)) });
-    expect(o.tools).toEqual({ grupos: { name: 'los_grupos', props: [] } });
+    expect(o.tools).toEqual({ grupos: { name: 'los_grupos', props: [], schema: {} } });
   });
   it('keeps the session when listing tools fails', async () => {
     const fetcher = (_u: unknown, init?: RequestInit) => {
@@ -136,6 +136,6 @@ describe('fetchSeries with discovery', () => {
     await fetchSeries({ url: 'u', fetcher, tools }, SERIES.ipc);
     expect(calls[0]).toEqual({ name: 'op', args: { query: SERIES.ipc.query } });
     expect(calls[1]).toEqual({ name: 'tb', args: { id_operacion: '9' } });
-    expect(calls[4]?.args).toEqual({ operacion: '9', tabla: '9', grupo: '9', valor: '9' });
+    expect(calls[4]?.args).toEqual({ operacion: '9', tabla: '9', filtros: [{ grupo: '9', valor: '9' }] });
   });
 });

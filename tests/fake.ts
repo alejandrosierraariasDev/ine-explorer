@@ -96,8 +96,34 @@ export const TOGETHER: Named[] = [
   { Nombre: 'Ganancia media anual por trabajador. Total nacional', Data: p([[2020, 24000], [2021, 24500], [2022, 25200], [2023, 26400], [2024, 27000]]) },
 ];
 
-export function fakeMcp(getData: () => Data, together?: unknown, names: NamesSource = {}): { fetcher: Fetcher; calls: string[]; seen: string[] } {
+/** Al estilo del ine_datos real: varias series con nombre, solo una con TODOS los valores elegidos. */
+export function ineSalarios(): Named[] {
+  const s = (n: string, v: number): Named => ({ Nombre: `Total Nacional. ${n}.`, Data: pts(v, v + 1000) });
+  return [
+    s('Industria. Coste salarial total. Dato base', 10000),
+    s('Industria, construcción y servicios. Coste laboral total. Dato base', 30000),
+    s('Industria, construcción y servicios. Coste salarial total. Variación anual', 5),
+    s('Industria, construcción y servicios. Coste salarial total. Dato base', 20000),
+  ];
+}
+
+export const INE_SALARIOS_GROUPS = [
+  { name: 'Sectores de actividad', values: ['Industria, construcción y servicios'] },
+  { name: 'Componentes del coste', values: ['Coste salarial total'] },
+  { name: 'Tipo de dato', values: ['Dato base'] },
+];
+
+export interface FakeMcp {
+  fetcher: Fetcher;
+  calls: string[];
+  seen: string[];
+  /** Argumentos recibidos por cada llamada a ine_datos. */
+  datosArgs: Array<Record<string, unknown>>;
+}
+
+export function fakeMcp(getData: () => Data, together?: unknown, names: NamesSource = {}): FakeMcp {
   const calls: string[] = [];
+  const datosArgs: Array<Record<string, unknown>> = [];
   const seen: string[] = [];
   const fetcher: Fetcher = (_url, init) => {
     const { id, method, params } = JSON.parse(init?.body as string) as {
@@ -107,10 +133,11 @@ export function fakeMcp(getData: () => Data, together?: unknown, names: NamesSou
     };
     if (method !== 'tools/call') return Promise.resolve(new Response('no', { status: 404 }));
     calls.push(params.name);
+    if (params.name === 'ine_datos') datosArgs.push(params.arguments);
     const text = JSON.stringify(respond(params.name, params.arguments, getData(), seen, { together, names: typeof names === 'function' ? names() : names }));
     return Promise.resolve(
       new Response(JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }] } })),
     );
   };
-  return { fetcher, calls, seen };
+  return { fetcher, calls, seen, datosArgs };
 }
