@@ -1,8 +1,3 @@
-import { extractSeries } from './pick.js';
-import type { YearMap } from './points.js';
-import { bestId, MATCHERS, type Matcher } from './select.js';
-import { buildSource, type SeriesSource } from './source.js';
-
 export type Fetcher = typeof fetch;
 export type CallLog = (tool: string, series: string) => void;
 
@@ -12,16 +7,7 @@ export interface McpOptions {
   log?: CallLog;
   /** Cabeceras extra (p. ej. sesión MCP). */
   headers?: Record<string, string>;
-  /** Nombres reales de las herramientas, por paso. */
-  tools?: Partial<Record<Step, ToolInfo>>;
 }
-
-export type Step = 'operaciones' | 'tablas' | 'grupos' | 'valores' | 'datos';
-export interface ToolInfo {
-  name: string;
-  props?: string[];
-}
-type Ctx = Record<string, string | undefined>;
 
 export function parseBody(text: string): unknown {
   const trimmed = text.trim();
@@ -31,24 +17,29 @@ export function parseBody(text: string): unknown {
   return JSON.parse(line.slice(5));
 }
 
-function unwrap(msg: unknown): unknown {
-  const m = msg as { error?: { message?: string }; result?: Record<string, unknown> };
+interface ToolResult {
+  isError?: boolean;
+  structuredContent?: { result?: unknown };
+  content?: Array<{ text?: unknown }>;
+}
+
+function textOf(result: ToolResult): string | undefined {
+  const text = result.structuredContent?.result ?? result.content?.[0]?.text;
+  return typeof text === 'string' ? text : undefined;
+}
+
+/** Cuerpo JSON de una respuesta de herramienta: `structuredContent.result` (texto JSON) o `content[0].text`. */
+export function unwrap(msg: unknown): unknown {
+  const m = msg as { error?: { message?: string }; result?: ToolResult };
   if (m.error) throw new Error(m.error.message ?? 'Error MCP');
   const result = m.result ?? {};
-  if (result.structuredContent !== undefined) return result.structuredContent;
-  const content = result.content;
-  const text = Array.isArray(content) ? (content[0] as { text?: unknown } | undefined)?.text : undefined;
-  if (typeof text !== 'string') return result;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+  const text = textOf(result);
+  if (result.isError === true) throw new Error(text ?? 'Error MCP');
+  if (text === undefined) throw new Error('Respuesta MCP sin contenido');
+  return JSON.parse(text);
 }
 
 let nextId = 1;
-
-export const TOOLS = ['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos'] as const;
 
 /** POST JSON-RPC al MCP (Streamable HTTP). */
 export function post(opts: McpOptions, body: Record<string, unknown>): Promise<Response> {
@@ -63,90 +54,27 @@ export function post(opts: McpOptions, body: Record<string, unknown>): Promise<R
   });
 }
 
-export async function callTool(
-  opts: McpOptions,
-  name: string,
-  args: Record<string, unknown>,
-  series: string,
-): Promise<unknown> {
+/** Mensaje de la respuesta con el id pedido (en SSE puede haber varios eventos). */
+export function messageFor(text: string, id: number): unknown {
+  const lines = text.split('\n').filter((l) => l.startsWith('data:'));
+  for (const l of lines) {
+    const msg = JSON.parse(l.slice(5)) as { id?: number };
+    if (msg.id === id) return msg;
+  }
+  return parseBody(text);
+}
+
+export function notNull<T>(x: T | undefined | null): T {
+  if (x === undefined || x === null) throw new Error('Respuesta MCP incompleta');
+  return x;
+}
+
+/** Llama a una herramienta; todos los argumentos van dentro de `params`. */
+export async function callTool(opts: McpOptions, name: string, params: Record<string, unknown>, series: string): Promise<unknown> {
   opts.log?.(name, series);
-  const res = await post(opts, { jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } });
+  const id = nextId++;
+  const body = { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: { params } } };
+  const res = await post(opts, body);
   if (!res.ok) throw new Error(`MCP respondió ${res.status}`);
-  return unwrap(parseBody(await res.text()));
+  return unwrap(messageFor(await res.text(), id));
 }
-
-export interface SeriesSpec {
-  key: string;
-  query: string;
-  matcher: Matcher;
-}
-
-/** Pasos de navegación: cada uno deja en `next` el id elegido para los siguientes. */
-const STEPS: Array<{ step: Step; keys: string[]; next: string }> = [
-  { step: 'operaciones', keys: ['busqueda'], next: 'operacion' },
-  { step: 'tablas', keys: ['operacion'], next: 'tabla' },
-  { step: 'grupos', keys: ['tabla'], next: 'grupo' },
-  { step: 'valores', keys: ['tabla', 'grupo'], next: 'valor' },
-];
-const ALIASES: Record<string, RegExp> = {
-  busqueda: /busca|query|texto|nombre|search/i,
-  operacion: /operaci/i,
-  tabla: /tabla/i,
-  grupo: /grupo|variable/i,
-  valor: /valor|value/i,
-};
-
-/** Argumentos de un paso; si se conocen las propiedades de la herramienta, se adaptan a ellas. */
-export function buildArgs(keys: string[], ctx: Ctx, props?: string[]): Record<string, unknown> {
-  if (!props || props.length === 0) return Object.fromEntries(keys.map((k) => [k, ctx[k]]));
-  const out: Record<string, unknown> = {};
-  for (const p of props) {
-    const k = keys.find((key) => ALIASES[key]?.test(p));
-    if (k !== undefined) out[p] = ctx[k];
-  }
-  return out;
-}
-
-async function runStep(opts: McpOptions, step: Step, keys: string[], ctx: Ctx, series: string): Promise<unknown> {
-  const info = opts.tools?.[step];
-  return callTool(opts, info?.name ?? `ine_${step}`, buildArgs(keys, ctx, info?.props), series);
-}
-
-export interface SeriesResult {
-  years: YearMap;
-  source: SeriesSource;
-}
-
-/** Recorre operación → tablas → grupos → valores → datos para una serie, con su fuente. */
-export async function fetchSeriesWithSource(opts: McpOptions, spec: SeriesSpec): Promise<SeriesResult> {
-  const ctx: Ctx = { busqueda: spec.query };
-  const outs: Record<string, unknown> = {};
-  for (const { step, keys, next } of STEPS) {
-    outs[step] = await runStep(opts, step, keys, ctx, spec.key);
-    ctx[next] = bestId(outs[step], spec.matcher);
-  }
-  const data = await runStep(opts, 'datos', ['operacion', 'tabla', 'grupo', 'valor'], ctx, spec.key);
-  const source = buildSource({
-    series: spec.key,
-    data,
-    operations: outs.operaciones,
-    tables: outs.tablas,
-    groups: outs.grupos,
-    values: outs.valores,
-    ids: { operacion: ctx.operacion, tabla: ctx.tabla, grupo: ctx.grupo, valor: ctx.valor },
-  });
-  return { years: extractSeries(data, spec.matcher), source };
-}
-
-export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {
-  return (await fetchSeriesWithSource(opts, spec)).years;
-}
-
-export const SERIES: Record<'ipc' | 'salarios', SeriesSpec> = {
-  ipc: { key: 'ipc', query: 'Índice de Precios de Consumo general nacional media anual', matcher: MATCHERS.ipc },
-  salarios: {
-    key: 'salarios',
-    query: 'Encuesta Anual de Estructura Salarial ganancia media anual por trabajador total nacional',
-    matcher: MATCHERS.salarios,
-  },
-};

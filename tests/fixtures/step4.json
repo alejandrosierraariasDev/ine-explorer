@@ -1,0 +1,102 @@
+{
+ "total_requests_processed": 4,
+ "results": [
+  {
+   "table_id": "76125",
+   "group_id": "155577",
+   "queries": [
+    "general"
+   ],
+   "total_values": 14,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 304092,
+     "FK_Variable": 762,
+     "Nombre": "Índice general",
+     "Codigo": "00",
+     "matched_terms": [
+      "general"
+     ]
+    }
+   ]
+  },
+  {
+   "table_id": "76125",
+   "group_id": "155578",
+   "queries": null,
+   "total_values": 4,
+   "filter_mode": "no_filter",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 83,
+     "FK_Variable": 3,
+     "Nombre": "Índice",
+     "Codigo": "0"
+    },
+    {
+     "Id": 84,
+     "FK_Variable": 3,
+     "Nombre": "Variación mensual",
+     "Codigo": "1"
+    },
+    {
+     "Id": 74,
+     "FK_Variable": 3,
+     "Nombre": "Variación anual",
+     "Codigo": "2"
+    },
+    {
+     "Id": 87,
+     "FK_Variable": 3,
+     "Nombre": "Variación en lo que va de año",
+     "Codigo": "5"
+    }
+   ]
+  },
+  {
+   "table_id": "6030",
+   "group_id": "54255",
+   "queries": [
+    "industria construcción servicios"
+   ],
+   "total_values": 4,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 284446,
+     "FK_Variable": 506,
+     "Nombre": "Industria, construcción y servicios (excepto actividades de los hogares como empleadores y de organizaciones y organismos extraterritoriales)",
+     "Codigo": "B_S",
+     "matched_terms": [
+      "industria construcción servicios"
+     ]
+    }
+   ]
+  },
+  {
+   "table_id": "6030",
+   "group_id": "54256",
+   "queries": [
+    "coste salarial total"
+   ],
+   "total_values": 17,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 12086,
+     "FK_Variable": 230,
+     "Nombre": "Coste salarial total",
+     "matched_terms": [
+      "coste salarial total"
+     ]
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 5: Call ine_select_multiple_table_data with 'tv' filters in 'FK_Variable:Id' format taken from returned values. If user specifies no period, latest data (nult=1) will be used."
+}

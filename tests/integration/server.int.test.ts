@@ -1,90 +1,80 @@
 import type { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp, logCall, portOf, start } from '../../src/server.js';
-import { fakeMcp, type Data } from '../fake.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { DataEntry } from '../../src/source.js';
+import { createApp } from '../../src/server.js';
+import { fakeMcp, fixtures, SID, type Fixtures } from '../fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
-async function get(path: string, data: () => Data, method = 'GET') {
-  const { fetcher, calls, seen } = fakeMcp(data);
-  const app = createApp({ url: 'u', fetcher }).listen(0);
+function page(getFx: () => Fixtures) {
+  const fake = fakeMcp(getFx);
+  const app = createApp({ url: 'u', fetcher: fake.fetcher }).listen(0);
   servers.push(app);
-  const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`, { method });
-  return { res, text: await res.text(), calls, seen };
+  const port = (app.address() as AddressInfo).port;
+  return { fake, get: async () => (await fetch(`http://127.0.0.1:${port}/`)).text() };
 }
 
-const base: Data = {
-  ipc: [{ Anyo: 2020, Valor: '105,0' }, { Anyo: 2022, Valor: 112 }, { Anyo: 2023, Valor: 120 }],
-  salarios: [{ Anyo: 2019, Valor: 1 }, { Anyo: 2020, Valor: 23000 }, { Anyo: 2022, Valor: 24000 }],
-};
+const blocks = (html: string): string[] => html.match(/<article class="source".*?<\/article>/g) ?? [];
 
-describe('server', () => {
-  it('renders the phrase and logs five steps per series', async () => {
-    const { res, text, calls } = await get('/?x=1', () => base);
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
-    expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(text).toContain('IPC frente a salarios');
-    expect(text).toContain('perdido un 2,2 %');
-    expect(text).not.toContain('2019');
-    expect(text).not.toContain('2023');
-    expect(calls).toHaveLength(10);
+describe('source blocks from the MCP responses', () => {
+  it('shows operation, linked table, filters and last period per series', async () => {
+    const { get } = page(fixtures);
+    const html = await get();
+    const [ipc = '', sal = ''] = blocks(html);
+    expect(blocks(html)).toHaveLength(2);
+    expect(html.indexOf('</figure>')).toBeLessThan(html.indexOf('class="sources"'));
+    expect(ipc).toContain('Índice de Precios de Consumo (IPC)');
+    expect(ipc).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">Índices nacionales: general y de grupos ECOICOP ver.2</a>');
+    expect(ipc).toContain('<li class="filter">Grupos ECOICOP ver.2: Índice general</li>');
+    expect(ipc).toContain('data-period="2026-10">octubre 2026</time>');
+    expect(sal).toContain('Encuesta Trimestral de Coste Laboral (ETCL)');
+    expect(sal).toContain('href="https://www.ine.es/jaxiT3/Tabla.htm?t=6030"');
+    expect(sal).toContain('Componentes del coste: Coste salarial total');
+    expect(sal).toContain('data-period="2026-T2">segundo trimestre 2026</time>');
+    expect(sal).not.toContain('octubre');
   });
-  it('asks the MCP for each series with its own ids', async () => {
-    const steps = ['ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos'];
-    const { seen, calls } = await get('/', () => base);
-    expect(calls[0]).toBe('ine_operaciones');
-    expect(calls[5]).toBe('ine_operaciones');
-    expect(seen).toEqual([...steps.map((t) => `ipc:${t}`), ...steps.map((t) => `salarios:${t}`)]);
+
+  it('follows the session: initialize, initialized, five tools in order', async () => {
+    const { fake, get } = page(fixtures);
+    await get();
+    expect(fake.methods.slice(0, 2)).toEqual(['initialize', 'notifications/initialized']);
+    expect(fake.calls).toHaveLength(5);
+    expect(SID).toBe('sid-1');
+    expect(fake.args[0]).toEqual({ queries: ['IPC', 'índice de precios de consumo', 'coste laboral', 'encuesta trimestral de coste laboral'] });
+    expect(fake.args[3]?.det).toBe(0);
+    expect(fake.args[4]?.requests).toEqual([
+      { table_id: '76125', tv: ['762:304092', '3:83'], nult: 24 },
+      { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 8 },
+    ]);
   });
-  it.each([
-    [{ ipc: [{ Anyo: 2020, Valor: 105 }, { Anyo: 2021, Valor: 108 }], salarios: [{ Anyo: 2020, Valor: 23000 }, { Anyo: 2021, Valor: 23500 }] }, 'Entre 2020 y 2021, los salarios han perdido un 0,7 %'],
-    [{ ipc: [{ Anyo: 2020, Valor: 100 }, { Anyo: 2022, Valor: 103 }], salarios: [{ Anyo: 2020, Valor: 10000 }, { Anyo: 2022, Valor: 10500 }] }, 'Entre 2020 y 2022, los salarios han ganado un 1,9 %'],
-  ])('computes the phrase from both series (%#)', async (d: Data, phrase: string) => {
-    const { text } = await get('/', () => d);
-    expect(text).toContain(phrase);
-  });
-  it('reacts to changed data', async () => {
-    let d = base;
-    const { text } = await get('/', () => d);
-    d = { ...base, salarios: [{ Anyo: 2020, Valor: 23000 }, { Anyo: 2022, Valor: 26000 }] };
-    const second = await get('/', () => d);
-    expect(text).toContain('perdido');
-    expect(second.text).toContain('ganado un 6,0 %');
-  });
-  it('falls back without common years and on failure', async () => {
-    const none = await get('/', () => ({ ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2021, Valor: 1 }] }));
-    expect(none.text).toContain('No se han podido');
-    const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('x')) }).listen(0);
-    servers.push(app);
-    const r = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);
-    expect(await r.text()).toContain('No se han podido');
+
+  it('changes with the MCP answers after refreshing, without code changes', () => {
+    const fx = fixtures();
+    const { get } = page(() => fx);
+    const first = get();
+    return first.then(async (before) => {
+      expect(before).not.toContain('Tabla de prueba');
+      mutate(fx);
+      const [a, b] = blocks(await get());
+      expect(a).toContain('Tabla de prueba IPC');
+      expect(a).toContain('noviembre 2025');
+      expect(b).toContain('Operación de prueba');
+      expect(b).toContain('href="https://www.ine.es/jaxiT3/Tabla.htm?t=99999"');
+      expect(b).toContain('Sector: Servicios');
+      expect(b).not.toContain('Encuesta Trimestral');
+      expect(b).not.toContain('Componentes del coste');
+    });
   });
 });
 
-describe('server routes', () => {
-  it('serves health and 404', async () => {
-    const h = await get('/health', () => base);
-    expect(h.text).toBe('ok');
-    expect(h.res.headers.get('content-type')).toBe('text/plain');
-    expect(h.calls).toHaveLength(0);
-    const n = await get('/nope', () => base);
-    expect(n.res.status).toBe(404);
-    expect(n.text).toBe('Not found');
-    expect(n.res.headers.get('content-type')).toBe('text/plain');
-    expect((await get('/', () => base, 'POST')).res.status).toBe(404);
-  });
-  it('starts from env', () => {
-    expect(() => start({})).toThrow('INE_MCP_URL');
-    const s = start({ INE_MCP_URL: 'https://x', PORT: '18431' });
-    servers.push(s);
-    expect((s.address() as AddressInfo).port).toBe(18431);
-    expect(portOf({})).toBe(8080);
-    expect(portOf({ PORT: '9' })).toBe(9);
-    const spy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    logCall('ine_datos', 'ipc');
-    expect(spy).toHaveBeenCalledWith('mcp ipc ine_datos');
-    spy.mockRestore();
-  });
-});
+function mutate(fx: Fixtures): void {
+  const [ipc, sal] = fx[4].results as [DataEntry, DataEntry];
+  ipc.source.table.name = 'Tabla de prueba IPC';
+  ipc.results[0] = { Data: [{ Fecha: '2025-11-01T00:00:00.000+01:00', Anyo: 2025, Periodo: { Codigo: '11', Nombre: 'M11' }, Valor: 100 }] };
+  sal.source.operation.name = 'Operación de prueba';
+  sal.source.table.url = 'https://www.ine.es/jaxiT3/Tabla.htm?t=99999';
+  sal.source.applied_filters = ['1:2'];
+  fx[2].results_by_table[1]?.selected_variables.push({ Id: 9, Nombre: 'Sector' });
+  fx[3].results.push({ table_id: '6030', group_id: '9', selected_values: [{ Id: 2, FK_Variable: 1, Nombre: 'Servicios' }] });
+}

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { compute, sentence } from './compute.js';
-import { fetchSeriesWithSource, SERIES, type McpOptions } from './mcp.js';
+import { fetchSeries } from './flow.js';
+import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 import { renderPage, renderSources } from './render.js';
@@ -11,20 +12,16 @@ const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 export interface Page {
   phrase: string;
   chart: string;
-  sources?: string;
 }
 
 export async function buildPage(opts: McpOptions): Promise<Page> {
   try {
     const conn = await connect(opts);
-    const ipcRes = await fetchSeriesWithSource(conn, SERIES.ipc);
-    const salRes = await fetchSeriesWithSource(conn, SERIES.salarios);
-    const ipc = ipcRes.years;
-    const salarios = salRes.years;
-    const r = compute(salarios, ipc);
-    const data = chartData(ipc, salarios);
-    const sources = data ? renderSources([ipcRes.source, salRes.source]) : '';
-    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data) : '', sources };
+    const { ipc, salarios } = await fetchSeries(conn);
+    const r = compute(salarios.years, ipc.years);
+    const data = chartData(ipc.years, salarios.years);
+    const sources = renderSources([ipc.source, salarios.source]);
+    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '' };
   } catch {
     return { phrase: FALLBACK, chart: '' };
   }
@@ -41,9 +38,9 @@ export function createApp(opts: McpOptions): http.Server {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void buildPage(opts).then(({ phrase, chart, sources }) => {
+    void buildPage(opts).then(({ phrase, chart }) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(renderPage(phrase, chart, sources));
+      res.end(renderPage(phrase, chart));
     });
   });
 }

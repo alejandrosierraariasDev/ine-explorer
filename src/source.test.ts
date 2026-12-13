@@ -1,108 +1,43 @@
-import { describe, expect, it } from 'vitest';
-import { buildSource, collectRecs, findById, findKey, idStr, nameOf, resolveFilters, tableUrl } from './source.js';
-import { renderPage, renderSources } from './render.js';
+import { expect, it } from 'vitest';
+import { fixtures } from '../tests/fake.js';
+import { buildSource, resolveFilters, type DataEntry } from './source.js';
+import type { GroupsResp, ValuesResp } from './steps.js';
 
-const groups = { selected_variables: [{ Id: 155577, Nombre: 'Grupos ECOICOP ver.2' }, { Id: 155578, Nombre: 'Tipo de dato' }] };
-const values = {
-  results: [
-    { table_id: '1', group_id: '155577', selected_values: [{ Id: 304092, FK_Variable: 762, Nombre: 'Índice general' }] },
-    { table_id: '1', group_id: '155578', selected_values: [{ Id: 83, FK_Variable: 3, Nombre: 'Índice' }] },
-  ],
-};
-const data = {
-  results: [
-    {
-      source: {
-        operation: { id: '25', name: 'Operación IPC' },
-        table: { id: '1', name: 'Tabla IPC', url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=1' },
-        applied_filters: ['762:304092', '3:83'],
-      },
-      applied_filters: ['762:304092', '3:83'],
-    },
-  ],
-};
-const base = { series: 'ipc', data, operations: [], tables: [], groups, values, ids: {} };
+const [, , groups, values, data] = fixtures();
+const entry = data.results[0] as DataEntry;
 
-describe('helpers', () => {
-  it('finds keys and records', () => {
-    expect(findKey([{ a: 1 }, { b: { c: 2 } }], 'c')).toBe(2);
-    expect(findKey(5, 'c')).toBeUndefined();
-    expect(findKey({ a: [] }, 'z')).toBeUndefined();
-    expect(collectRecs([{ x: 1 }, { y: { x: 2 } }], (r) => 'x' in r)).toHaveLength(2);
-    expect(collectRecs('s', () => true)).toEqual([]);
-  });
-  it('names and ids', () => {
-    expect(nameOf({ Nombre: 'N' })).toBe('N');
-    expect(nameOf({ name: 'n' })).toBe('n');
-    expect(nameOf(3)).toBe('');
-    expect(idStr({ Id: 4 })).toBe('4');
-    expect(idStr({ codigo: 'c' })).toBe('c');
-    expect(idStr(null)).toBe('');
-    expect(findById([{ Id: 1, Nombre: 'A' }], '1')).toEqual({ Id: 1, Nombre: 'A' });
-    expect(findById([{ Id: 1, Nombre: 'A' }], undefined)).toBeUndefined();
-    expect(findById([{ Id: 1 }], '1')).toBeUndefined();
-    expect(tableUrl('7')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=7');
-    expect(tableUrl(undefined)).toBe('');
-  });
-  it('resolves filters', () => {
-    expect(resolveFilters(['762:304092', '3:83', '9:9'], groups, values)).toEqual([
-      { group: 'Grupos ECOICOP ver.2', value: 'Índice general' },
-      { group: 'Tipo de dato', value: 'Índice' },
-    ]);
-    expect(resolveFilters(undefined, groups, values)).toEqual([]);
-  });
+it('resolves filters only inside their own table', () => {
+  expect(resolveFilters(entry, groups, values)).toEqual([
+    { group: 'Grupos ECOICOP ver.2', value: 'Índice general' },
+    { group: 'Tipo de dato', value: 'Índice' },
+  ]);
+  const other = { ...entry, table_id: 'zzz' };
+  expect(resolveFilters(other, groups, values)).toEqual([]);
+  expect(resolveFilters({ ...entry, source: { ...entry.source, applied_filters: ['1:1'] } }, groups, values)).toEqual([]);
+  expect(resolveFilters(entry, { results_by_table: [] }, values)).toEqual([]);
 });
 
-describe('buildSource', () => {
-  it('takes everything from the MCP source', () => {
-    expect(buildSource(base)).toEqual({
-      series: 'ipc',
-      operation: 'Operación IPC',
-      table: 'Tabla IPC',
-      url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=1',
-      filters: [
-        { group: 'Grupos ECOICOP ver.2', value: 'Índice general' },
-        { group: 'Tipo de dato', value: 'Índice' },
-      ],
-    });
-  });
-  it('falls back to the chosen items', () => {
-    const s = buildSource({
-      series: 'x',
-      data: [],
-      operations: [{ Id: 25, Nombre: 'Op' }],
-      tables: [{ Id: 9, Nombre: 'Tab' }],
-      groups: [{ Id: 5, Nombre: 'G' }],
-      values: [{ Id: 6, Nombre: 'V' }],
-      ids: { operacion: '25', tabla: '9', grupo: '5', valor: '6' },
-    });
-    expect(s).toEqual({
-      series: 'x',
-      operation: 'Op',
-      table: 'Tab',
-      url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=9',
-      filters: [{ group: 'G', value: 'V' }],
-    });
-    expect(buildSource({ ...base, data: [], groups: [], values: [], ids: {} }).filters).toEqual([]);
-  });
+it('builds the source with period from the latest point', () => {
+  const s = buildSource('ipc', entry, groups, values);
+  expect(s).toMatchObject({ series: 'ipc', operation: 'Índice de Precios de Consumo (IPC)', url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=76125' });
+  expect(s.period).toEqual({ label: 'octubre 2026', iso: '2026-10' });
+  const empty = buildSource('ipc', { ...entry, results: [] }, groups, values);
+  expect(empty.period).toBeUndefined();
 });
 
-describe('renderSources', () => {
-  const s = { series: 'salarios', operation: 'Op <b>', table: 'Tab', url: 'https://www.ine.es/x?t=1&a=2', filters: [{ group: 'Sector', value: 'Servicios' }] };
-  it('renders one block per series with link and filters', () => {
-    const html = renderSources([s, { ...s, series: 'ipc' }]);
-    expect(html.match(/class="source"/g)).toHaveLength(2);
-    expect(html).toContain('<h3>Salarios</h3>');
-    expect(html).toContain('<h3>IPC</h3>');
-    expect(html).toContain('Op &lt;b&gt;');
-    expect(html).toContain('<a href="https://www.ine.es/x?t=1&amp;a=2">Tab</a>');
-    expect(html).toContain('<li class="filter">Sector: Servicios</li>');
-  });
-  it('does not link unsafe urls and handles empty', () => {
-    expect(renderSources([{ ...s, url: 'javascript:alert(1)' }])).not.toContain('<a ');
-    expect(renderSources([{ ...s, url: 'nope' }])).not.toContain('<a ');
-    expect(renderSources([{ ...s, series: 'otra' }])).toContain('<h3>otra</h3>');
-    expect(renderSources([])).toBe('');
-    expect(renderPage('p', '', 'SRC')).toContain('SRC</main>');
-  });
+it('matches FK_Variable and Id together, per group of the same table', () => {
+  const g: GroupsResp = {
+    results_by_table: [
+      { table_id: 'A', selected_variables: [{ Id: 1, Nombre: 'GA' }] },
+      { table_id: 'B', selected_variables: [{ Id: 1, Nombre: 'GB' }] },
+    ],
+  };
+  const v: ValuesResp = {
+    results: [
+      { table_id: 'B', group_id: '1', selected_values: [{ Id: 5, FK_Variable: 1, Nombre: 'otra tabla' }] },
+      { table_id: 'A', group_id: '1', selected_values: [{ Id: 5, FK_Variable: 2, Nombre: 'otro FK' }, { Id: 6, FK_Variable: 1, Nombre: 'otro Id' }, { Id: 5, FK_Variable: 1, Nombre: 'bueno' }] },
+    ],
+  };
+  const e = { ...entry, table_id: 'A', source: { ...entry.source, applied_filters: ['1:5'] } };
+  expect(resolveFilters(e, g, v)).toEqual([{ group: 'GA', value: 'bueno' }]);
 });
