@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { escapeHtml, FOOTER, SOURCE_NOTE, renderPage, renderSources } from './render.js';
+import { escapeHtml, FOOTER, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
 
 it('escapes', () => {
   expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -8,6 +8,7 @@ it('renders headline and phrase', () => {
   const html = renderPage('frase');
   expect(html).toContain('<h1>IPC frente a salarios</h1>');
   expect(html).toContain('<p>frase</p>');
+  expect(html).toContain('<h1>IPC frente a salarios</h1></section><section class="phrase">');
   expect(html).toContain('<section class="headline"><h1>');
   expect(html).toContain('<section class="phrase"><p>frase</p></section>');
   expect(html).toContain('h1{font-size:3rem');
@@ -55,4 +56,19 @@ it('renders exact html for sources without period and with several filters', () 
   expect(html).toContain(`<a href="${HTTP}">T</a></p><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></article><article`);
   expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
   expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
+});
+it('includes responsive rules for narrow viewports', () => {
+  const html = renderPage('frase');
+  expect(html).toContain('@media (max-width:640px)');
+  expect(html).toContain('svg.chart text{font-size:24px}');
+  expect(html).toContain('figure{margin:0}');
+  expect(html).toContain('overflow-wrap:anywhere');
+  expect(html).toContain('table{max-width:100%;font-size:1rem');
+});
+
+it('places the stale notice between headline and phrase, escaped', () => {
+  const html = renderPage('frase', '', renderStaleNotice('<b>'));
+  expect(html).toContain('</section><p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
+  expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).</p>');
+  expect(renderPage('frase')).not.toContain('notice-stale');
 });
