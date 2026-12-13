@@ -10,6 +10,12 @@ services:
       - sh
       - -c
       - apt-get update && apt-get install -y --no-install-recommends git && pip install --no-cache-dir uv && uvx --from git+https://github.com/es-ine/mcp@36cba9cd601a14de1853b8f3fa6a58d87f646609 ine-mcp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 8000), 2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 180s
   app:
     build: .
     ports:
@@ -17,9 +23,11 @@ services:
     environment:
       INE_MCP_URL: ${INE_MCP_URL:-http://ine-mcp:8000/mcp}
     depends_on:
-      - ine-mcp
+      ine-mcp:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 60s
