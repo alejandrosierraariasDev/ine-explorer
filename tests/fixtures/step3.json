@@ -1,0 +1,38 @@
+{
+ "total_requests": 2,
+ "results_by_table": [
+  {
+   "table_id": "76125",
+   "query_filter": null,
+   "total_variables": 2,
+   "truncated": false,
+   "selected_variables": [
+    {
+     "Id": 155577,
+     "Nombre": "Grupos ECOICOP ver.2"
+    },
+    {
+     "Id": 155578,
+     "Nombre": "Tipo de dato"
+    }
+   ]
+  },
+  {
+   "table_id": "6030",
+   "query_filter": null,
+   "total_variables": 2,
+   "truncated": false,
+   "selected_variables": [
+    {
+     "Id": 54255,
+     "Nombre": "Sectores de actividad CNAE 2009"
+    },
+    {
+     "Id": 54256,
+     "Nombre": "Componentes del coste"
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 4: Call ine_select_multiple_values (SINGLE call, all groups) using the 'Id' of each variable as 'group_id'."
+}

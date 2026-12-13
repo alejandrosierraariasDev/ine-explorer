@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { escapeHtml, FOOTER, renderPage } from './render.js';
+import { escapeHtml, FOOTER, renderPage, renderSources } from './render.js';
 
 it('escapes', () => {
   expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -18,3 +18,30 @@ for (const chart of ['', '<svg></svg>']) {
     expect(html).toContain(`${chart}</main>${FOOTER}</body>`);
   });
 }
+
+it('renders source blocks with link, period and filters, escaping text', () => {
+  const html = renderSources([
+    { series: 'ipc', operation: 'Op <x>', table: 'Tabla', url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=1', filters: [{ group: 'G', value: 'V' }], period: { label: 'octubre 2025', iso: '2025-10' } },
+    { series: 'otra', operation: 'O', table: 'T2', url: 'javascript:alert(1)', filters: [] },
+  ]);
+  expect(html).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=1">Tabla</a>');
+  expect(html).toContain('Op &lt;x&gt;');
+  expect(html).toContain('<li class="filter">G: V</li>');
+  expect(html).toContain('<p class="period">Último dato: <time datetime="2025-10" data-period="2025-10">octubre 2025</time></p>');
+  expect(html).toContain('<h3>IPC</h3>');
+  expect(html).toContain('<h3>otra</h3>');
+  expect(html).toContain('Tabla: T2</p>');
+  expect(html).not.toContain('javascript');
+  expect(html.match(/class="period"/g)).toHaveLength(1);
+  expect(renderSources([])).toBe('');
+});
+
+const HTTP = ['http', 'ine.es/t'].join('://');
+it('renders exact html for sources without period and with several filters', () => {
+  const src = { series: 'salarios', operation: 'O', table: 'T', url: HTTP, filters: [{ group: 'A', value: '1' }, { group: 'B', value: '2' }] };
+  const html = renderSources([src, { ...src, series: 'ipc' }]);
+  expect(html).toContain('<h3>Salarios</h3>');
+  expect(html).toContain(`<a href="${HTTP}">T</a></p><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></article><article`);
+  expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
+  expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
+});

@@ -16,6 +16,9 @@ describe('compute', () => {
     expect(compute(m({ 2020: 1, 2021: 1 }), m({ 2020: 0, 2021: 1 }))).toBeUndefined();
     expect(compute(m({ 2020: 1, 2021: 1 }), m({ 2020: 1, 2021: 0 }))).toBeUndefined();
   });
+  it('single common year yields zero change', () => {
+    expect(compute(m({ 2020: 100 }), m({ 2020: 50 }))).toStrictEqual({ first: 2020, last: 2020, change: 0 });
+  });
 });
 
 describe('sentence', () => {

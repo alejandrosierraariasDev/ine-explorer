@@ -130,3 +130,9 @@ describe('renderChart accessibility', () => {
     expect(html).toContain('</td></tr><tr><th scope="row">');
   });
 });
+
+it('places given sources right after the figure, and nothing when absent', () => {
+  const d = { years: [2020, 2021], series: [{ name: 'IPC', values: [100, 101] }, { name: 'Salarios', values: [100, 102] }] };
+  expect(renderChart(d, '<S/>')).toContain('</figure><S/><table');
+  expect(renderChart(d)).toContain('</figure><table');
+});

@@ -347,6 +347,15 @@
       "category": "technical",
       "stage": "dev",
       "proposed_by": "architect"
+    },
+    {
+      "name": "soak_memory_growth_ratio",
+      "threshold": 0.1,
+      "direction": "max",
+      "description": "Crecimiento de la memoria de la app con carga sostenida (k6 resistencia): una fuga crece sin parar",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
     }
   ],
   "floor": [
@@ -696,7 +705,16 @@
       "name": "soak_degradation_ratio",
       "threshold": 0.1,
       "direction": "max",
-      "description": "Degradación del p95 tras carga sostenida (k6 resistencia)",
+      "description": "Degradación del p95 tras carga sostenida (k6 resistencia): tendencia de toda la hora",
+      "category": "technical",
+      "stage": "main",
+      "proposed_by": "floor"
+    },
+    {
+      "name": "soak_memory_growth_ratio",
+      "threshold": 0.1,
+      "direction": "max",
+      "description": "Crecimiento de la memoria de la app con carga sostenida (k6 resistencia): una fuga crece sin parar",
       "category": "technical",
       "stage": "main",
       "proposed_by": "floor"

@@ -1,0 +1,60 @@
+{
+ "total_operations": 166,
+ "queries": [
+  "IPC",
+  "índice de precios de consumo",
+  "coste laboral",
+  "encuesta trimestral de coste laboral"
+ ],
+ "matches": 9,
+ "filter_mode": "union_of_phrases+description",
+ "truncated": false,
+ "operations": [
+  {
+   "Id": 18,
+   "Nombre": "Índice de Precios de Consumo Armonizado (IPCA)",
+   "Codigo": "IPCA"
+  },
+  {
+   "Id": 25,
+   "Nombre": "Índice de Precios de Consumo (IPC)",
+   "Codigo": "IPC"
+  },
+  {
+   "Id": 139,
+   "Nombre": "Encuesta Anual de Coste Laboral",
+   "Codigo": "EACL"
+  },
+  {
+   "Id": 303,
+   "Nombre": "Encuesta Trimestral de Coste Laboral (ETCL)",
+   "Codigo": "ETCL"
+  },
+  {
+   "Id": 6,
+   "Nombre": "Índice de Coste Laboral Armonizado",
+   "Codigo": "ICLA"
+  },
+  {
+   "Id": 237,
+   "Nombre": "Contabilidad Nacional Trimestral de España: Principales Agregados",
+   "Codigo": "CNTR2010"
+  },
+  {
+   "Id": 288,
+   "Nombre": "Cuentas Medioambientales: Cuenta de Emisiones a la Atmósfera",
+   "Codigo": "CMEA:A"
+  },
+  {
+   "Id": 314,
+   "Nombre": "Encuesta de Presupuestos Familiares (EPF)",
+   "Codigo": "EPF"
+  },
+  {
+   "Id": 486,
+   "Nombre": "Índice de Producción de la Construcción",
+   "Codigo": "IPCO"
+  }
+ ],
+ "next_step": "Step 2: Call ine_select_multiple_tables with candidate operation IDs (all in a SINGLE call) and choose the most suitable table by reading their names."
+}

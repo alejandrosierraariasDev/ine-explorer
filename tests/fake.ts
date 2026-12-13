@@ -1,91 +1,60 @@
+import { readFileSync } from 'node:fs';
 import type { Fetcher } from '../src/mcp.js';
+import type { DataEntry } from '../src/source.js';
+import type { GroupsResp, OperationsResp, TablesResp, ValuesResp } from '../src/steps.js';
 
-export type Point = { Anyo: number; Valor: number | string };
-export type Named = { Nombre: string; Data: Point[] };
-export type Data = Record<'ipc' | 'salarios', Point[] | Named[]>;
+export type Fixtures = [OperationsResp, TablesResp, GroupsResp, ValuesResp, { results: DataEntry[] }];
 
-const pts = (a: number, b: number): Point[] => [{ Anyo: 2019, Valor: a }, { Anyo: 2022, Valor: b }];
+const load = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/step${n}.json`, import.meta.url), 'utf8'));
 
-/** Varias series al estilo del INE, con la equivocada PRIMERO. */
-export function multiSeries(ipc2022: number, wage2022: number): Data {
-  return {
-    ipc: [
-      { Nombre: 'Grupo 01 Alimentos. Índice. Media anual', Data: pts(100, 130) },
-      { Nombre: 'Índice general. Total nacional. Media anual', Data: pts(100, ipc2022) },
-    ],
-    salarios: [
-      { Nombre: 'Comunidad de Madrid. Ganancia media anual por trabajador', Data: pts(20000, 30000) },
-      { Nombre: 'Total Nacional. Ganancia media anual por trabajador', Data: pts(24000, wage2022) },
-    ],
-  };
+/** Respuestas grabadas del MCP real; los tests las modifican para simular otras respuestas. */
+export function fixtures(): Fixtures {
+  return [1, 2, 3, 4, 5].map(load) as Fixtures;
 }
 
-/** Igual que multiSeries pero sin las palabras «grupo» ni «comunidad». */
-export function plainSeries(ipc2022: number, wage2022: number): Data {
-  return {
-    ipc: [
-      { Nombre: 'Alimentos y bebidas no alcohólicas. Nacional. Media anual', Data: pts(100, 130) },
-      { Nombre: 'Índice general. Total nacional. Media anual', Data: pts(100, ipc2022) },
-    ],
-    salarios: [
-      { Nombre: 'Andalucía. Ganancia media anual por trabajador', Data: pts(20000, 30000) },
-      { Nombre: 'Total Nacional. Ganancia media anual por trabajador', Data: pts(24000, wage2022) },
-    ],
-  };
-}
-type Key = keyof Data;
-
-/** Al estilo del INE: la lista de operaciones no se filtra por la búsqueda; IPC va primero. */
-const OPS = [
-  { Id: 25, Codigo: 'IPC', Nombre: 'Índice de Precios de Consumo (IPC)' },
-  { Id: 28, Codigo: 'EAES', Nombre: 'Encuesta Anual de Estructura Salarial' },
+export const TOOLS = [
+  'ine_select_operation',
+  'ine_select_multiple_tables',
+  'ine_select_multiple_table_groups',
+  'ine_select_multiple_values',
+  'ine_select_multiple_table_data',
 ];
-const BY_OP: Record<string, Key> = { '25': 'ipc', '28': 'salarios' };
+export const SID = 'sid-1';
 
-function listFor(key: Key, step: string): unknown[] {
-  const base = key === 'ipc' ? 100 : 200;
-  const other = { Id: base + 9, Nombre: 'Otra cosa' };
-  const own = { Id: base + 1, Nombre: key === 'ipc' ? 'Índice general nacional' : 'Ganancia media anual por trabajador' };
-  return step === 'ine_tablas' ? [own, other] : [other, own];
+export interface Fake {
+  fetcher: Fetcher;
+  calls: string[];
+  args: Array<Record<string, unknown>>;
+  methods: string[];
 }
 
-function keyOf(args: Record<string, unknown>): Key | undefined {
-  if (typeof args.operacion === 'string') return BY_OP[args.operacion];
-  const n = Number(args.tabla);
-  return n >= 200 ? 'salarios' : 'ipc';
-}
+const json = (body: unknown, headers: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', ...headers } });
 
-export function respond(name: string, args: Record<string, unknown>, data: Data, seen: string[], together?: unknown): unknown {
-  if (name === 'ine_operaciones') return OPS;
-  const key = keyOf(args) ?? 'ipc';
-  seen.push(`${key}:${name}`);
-  if (name === 'ine_datos' && together !== undefined) return together;
-  return name === 'ine_datos' ? data[key] : listFor(key, name);
-}
+const envelope = (id: number, body: unknown): unknown => {
+  const text = JSON.stringify(body);
+  return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }], isError: false, structuredContent: { result: text } } };
+};
 
-const p = (rows: Array<[number, number]>): Point[] => rows.map(([Anyo, Valor]) => ({ Anyo, Valor }));
-
-/** ine_datos devuelve SIEMPRE las dos series juntas (IPC primero), sea cual sea el argumento. */
-export const TOGETHER: Named[] = [
-  { Nombre: 'Índice de Precios de Consumo. Índice general. Nacional. Media anual', Data: p([[2019, 102], [2020, 104], [2021, 105.5], [2022, 114.4], [2023, 120]]) },
-  { Nombre: 'Ganancia media anual por trabajador. Total nacional', Data: p([[2020, 24000], [2021, 24500], [2022, 25200], [2023, 26400], [2024, 27000]]) },
-];
-
-export function fakeMcp(getData: () => Data, together?: unknown): { fetcher: Fetcher; calls: string[]; seen: string[] } {
+/** Doble del MCP: exige sesión y los 5 pasos en orden, con `params`, como el servidor real. */
+export function fakeMcp(getFixtures: () => Fixtures = fixtures): Fake {
   const calls: string[] = [];
-  const seen: string[] = [];
+  const args: Array<Record<string, unknown>> = [];
+  const methods: string[] = [];
   const fetcher: Fetcher = (_url, init) => {
-    const { id, method, params } = JSON.parse(init?.body as string) as {
-      id: number;
-      method: string;
-      params: { name: string; arguments: Record<string, unknown> };
-    };
-    if (method !== 'tools/call') return Promise.resolve(new Response('no', { status: 404 }));
-    calls.push(params.name);
-    const text = JSON.stringify(respond(params.name, params.arguments, getData(), seen, together));
-    return Promise.resolve(
-      new Response(JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }] } })),
-    );
+    const body = JSON.parse(init?.body as string) as { id?: number; method: string; params: { name: string; arguments: { params?: Record<string, unknown> } } };
+    const headers = init?.headers as Record<string, string>;
+    methods.push(body.method);
+    if (body.method === 'initialize') calls.length = 0;
+    if (body.method === 'initialize') return Promise.resolve(json({ jsonrpc: '2.0', id: body.id, result: {} }, { 'mcp-session-id': SID }));
+    if (body.method === 'notifications/initialized') return Promise.resolve(new Response(null, { status: 202 }));
+    const step = TOOLS.indexOf(body.params.name);
+    const ok = headers['mcp-session-id'] === SID && step === calls.length && body.params.arguments.params !== undefined;
+    if (!ok) return Promise.resolve(new Response('bad', { status: 400 }));
+    calls.push(body.params.name);
+    args.push(body.params.arguments.params ?? {});
+    const out = getFixtures()[step];
+    return Promise.resolve(json(envelope(Number(body.id), out)));
   };
-  return { fetcher, calls, seen };
+  return { fetcher, calls, args, methods };
 }
