@@ -1,6 +1,7 @@
 import { extractSeries } from './pick.js';
 import type { YearMap } from './points.js';
 import { bestId, MATCHERS, type Matcher } from './select.js';
+import { buildSource, type SeriesSource } from './source.js';
 
 export type Fetcher = typeof fetch;
 export type CallLog = (tool: string, series: string) => void;
@@ -111,14 +112,34 @@ async function runStep(opts: McpOptions, step: Step, keys: string[], ctx: Ctx, s
   return callTool(opts, info?.name ?? `ine_${step}`, buildArgs(keys, ctx, info?.props), series);
 }
 
-/** Recorre operación → tablas → grupos → valores → datos para una serie. */
-export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {
+export interface SeriesResult {
+  years: YearMap;
+  source: SeriesSource;
+}
+
+/** Recorre operación → tablas → grupos → valores → datos para una serie, con su fuente. */
+export async function fetchSeriesWithSource(opts: McpOptions, spec: SeriesSpec): Promise<SeriesResult> {
   const ctx: Ctx = { busqueda: spec.query };
+  const outs: Record<string, unknown> = {};
   for (const { step, keys, next } of STEPS) {
-    ctx[next] = bestId(await runStep(opts, step, keys, ctx, spec.key), spec.matcher);
+    outs[step] = await runStep(opts, step, keys, ctx, spec.key);
+    ctx[next] = bestId(outs[step], spec.matcher);
   }
-  const out = await runStep(opts, 'datos', ['operacion', 'tabla', 'grupo', 'valor'], ctx, spec.key);
-  return extractSeries(out, spec.matcher);
+  const data = await runStep(opts, 'datos', ['operacion', 'tabla', 'grupo', 'valor'], ctx, spec.key);
+  const source = buildSource({
+    series: spec.key,
+    data,
+    operations: outs.operaciones,
+    tables: outs.tablas,
+    groups: outs.grupos,
+    values: outs.valores,
+    ids: { operacion: ctx.operacion, tabla: ctx.tabla, grupo: ctx.grupo, valor: ctx.valor },
+  });
+  return { years: extractSeries(data, spec.matcher), source };
+}
+
+export async function fetchSeries(opts: McpOptions, spec: SeriesSpec): Promise<YearMap> {
+  return (await fetchSeriesWithSource(opts, spec)).years;
 }
 
 export const SERIES: Record<'ipc' | 'salarios', SeriesSpec> = {

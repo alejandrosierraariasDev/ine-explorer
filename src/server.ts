@@ -1,9 +1,9 @@
 import http from 'node:http';
 import { compute, sentence } from './compute.js';
-import { fetchSeries, SERIES, type McpOptions } from './mcp.js';
+import { fetchSeriesWithSource, SERIES, type McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
-import { renderPage } from './render.js';
+import { renderPage, renderSources } from './render.js';
 import { connect } from './session.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
@@ -11,16 +11,20 @@ const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 export interface Page {
   phrase: string;
   chart: string;
+  sources?: string;
 }
 
 export async function buildPage(opts: McpOptions): Promise<Page> {
   try {
     const conn = await connect(opts);
-    const ipc = await fetchSeries(conn, SERIES.ipc);
-    const salarios = await fetchSeries(conn, SERIES.salarios);
+    const ipcRes = await fetchSeriesWithSource(conn, SERIES.ipc);
+    const salRes = await fetchSeriesWithSource(conn, SERIES.salarios);
+    const ipc = ipcRes.years;
+    const salarios = salRes.years;
     const r = compute(salarios, ipc);
     const data = chartData(ipc, salarios);
-    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data) : '' };
+    const sources = data ? renderSources([ipcRes.source, salRes.source]) : '';
+    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data) : '', sources };
   } catch {
     return { phrase: FALLBACK, chart: '' };
   }
@@ -37,9 +41,9 @@ export function createApp(opts: McpOptions): http.Server {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void buildPage(opts).then(({ phrase, chart }) => {
+    void buildPage(opts).then(({ phrase, chart, sources }) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(renderPage(phrase, chart));
+      res.end(renderPage(phrase, chart, sources));
     });
   });
 }

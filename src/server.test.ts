@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compute, sentence } from './compute.js';
-import { createApp, logCall, portOf, start } from './server.js';
+import { buildPage, createApp, logCall, portOf, start } from './server.js';
 import { fakeMcp, multiSeries, plainSeries, TOGETHER, type Data } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
@@ -160,5 +160,14 @@ describe('server routes', () => {
     logCall('ine_datos', 'ipc');
     expect(spy).toHaveBeenCalledWith('mcp ipc ine_datos');
     spy.mockRestore();
+  });
+});
+
+describe('sources in page', () => {
+  it('renders two source blocks under the chart', async () => {
+    const { fetcher } = fakeMcp(() => multiSeries(120, 30000));
+    const page = await buildPage({ url: 'u', fetcher });
+    expect(page.sources?.match(/class="source"/g)).toHaveLength(2);
+    expect(page.sources).toContain('Índice de Precios de Consumo (IPC)');
   });
 });
