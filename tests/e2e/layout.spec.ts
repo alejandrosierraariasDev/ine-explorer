@@ -55,6 +55,6 @@ test('sin reduce: el gráfico se dibuja al entrar', async ({ page }) => {
   await page.locator('svg.chart').scrollIntoViewIfNeeded();
   await expect(page.locator('svg.chart')).toHaveClass(/drawn/);
   await expect
-    .poll(() => page.locator('svg.chart polyline').first().evaluate((e) => getComputedStyle(e).strokeDashoffset))
-    .toMatch(/^0(px)?$/);
+    .poll(() => page.locator('svg.chart .series').first().evaluate((e) => getComputedStyle(e).clipPath))
+    .not.toContain('100%');
 });

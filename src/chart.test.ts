@@ -38,7 +38,7 @@ describe('chartData', () => {
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw polyline{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.5s ease-out}.chart.js-draw.drawn polyline{stroke-dashoffset:0}}</style>');
+    expect(html).toContain('<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="#1f5fbf" tabindex="0"');
@@ -87,10 +87,13 @@ describe('renderChart', () => {
 describe('renderChart draw animation', () => {
   const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
   it('has pathLength and reduced-motion guarded css', () => {
-    expect(html.match(/<polyline pathLength="1"/g)).toHaveLength(2);
+    expect(html.match(/<polyline fill="none"/g)).toHaveLength(2);
+    expect(html.match(/<polyline[^>]*stroke-dasharray="8 5"/g)).toHaveLength(1);
+    expect(html).not.toContain('pathLength');
+    expect(html).not.toContain('stroke-dashoffset');
     expect(html).toContain('@media (prefers-reduced-motion: no-preference)');
-    expect(html).toContain('stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.5s ease-out');
-    expect(html).toContain('.drawn polyline{stroke-dashoffset:0}');
+    expect(html).toContain('.series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}');
+    expect(html).toContain('.drawn .series{clip-path:inset(-20px -20px -20px -20px)}');
     expect(html).not.toContain('infinite');
     expect(html).not.toContain('scroll-behavior');
   });
@@ -117,9 +120,11 @@ describe('renderChart exact', () => {
     expect(html).toContain('points="50.0,240.0 620.0,40.0"');
     expect(html).toContain('points="50.0,240.0 620.0,140.0"');
     expect(html).toContain('cx="620.0" cy="40.0"');
-    expect(html).toContain('cx="620.0" cy="140.0"');
-    expect(html).toContain('<rect x="50" y="290" width="12" height="12" fill="#1f5fbf"/><text class="legend" x="68" y="300"');
-    expect(html).toContain('<rect x="170" y="290" width="12" height="12" fill="#b34700"/><text class="legend" x="188" y="300"');
+    expect(html).toContain('x="616.0" y="136.0" width="8"');
+    expect(html).toContain('<line x1="50" y1="307" x2="74" y2="307" stroke="#1f5fbf" stroke-width="2"/><circle cx="62.0" cy="307.0" r="4" fill="#1f5fbf"></circle><text class="legend" x="80" y="312"');
+    expect(html).toContain('<line x1="170" y1="307" x2="194" y2="307" stroke="#b34700" stroke-width="2" stroke-dasharray="8 5"/><rect x="178.0" y="303.0" width="8" height="8" fill="#b34700"></rect><text class="legend" x="200" y="312"');
+    expect(html).toContain('<rect class="point" data-series="Salarios"');
+    expect(html.match(/<\/circle>/g)).toHaveLength(3);
     expect(html).toContain('<text x="50.0" y="282" font-size="12" text-anchor="middle" fill="#111111">2020</text><text x="620.0" y="282"');
     expect(html).toContain('</circle><circle class="point" data-series="IPC" data-year="2021"');
     expect(html).toContain('</text><g class="series" data-series="Salarios"');

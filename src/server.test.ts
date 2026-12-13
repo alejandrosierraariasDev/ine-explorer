@@ -66,7 +66,7 @@ describe('buildPage', () => {
   it('falls back on failure and logs the error', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await buildPage({ url: 'u', fetcher: () => Promise.reject(new Error('x')) });
-    expect(page).toEqual({ phrase: 'No se han podido obtener los datos del INE en este momento.', chart: '' });
+    expect(page).toEqual({ phrase: 'No se han podido obtener los datos del INE en este momento.', chart: '', notice: '' });
     expect(spy).toHaveBeenCalledWith('buildPage', expect.any(Error));
     spy.mockRestore();
   });
@@ -117,5 +117,24 @@ describe('warmUp', () => {
     await expect(warmUp({ url: 'u', fetcher })).resolves.toBeUndefined();
     expect(calls).toHaveLength(5);
     expect(methods[0]).toBe('initialize');
+  });
+});
+
+describe('buildPage stale notice', () => {
+  const now = new Date('2026-12-13T00:00:00Z');
+  it('is empty with fresh data', async () => {
+    const { fetcher } = fakeMcp();
+    expect((await buildPage({ url: 'u', fetcher }, now)).notice).toBe('');
+  });
+  it('warns when data is three years old', async () => {
+    const fx = fixtures();
+    for (const e of fx[4].results) {
+      for (const d of e.results[0]!.Data) { d.Anyo = Number(d.Anyo) - 3; d.Fecha = String(d.Fecha).replace(/^\d{4}/, String(d.Anyo)); }
+    }
+    const { fetcher } = fakeMcp(() => fx);
+    const page = await buildPage({ url: 'u', fetcher }, now);
+    expect(page.notice).toContain('datos antiguos');
+    expect(page.notice).toContain('desactualizados');
+    expect(page.notice).toMatch(/El último dato publicado es de \S+ 2023\./);
   });
 });

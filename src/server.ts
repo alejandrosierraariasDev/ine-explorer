@@ -4,27 +4,38 @@ import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
-import { renderPage, renderSources } from './render.js';
+import { renderPage, renderSources, renderStaleNotice } from './render.js';
+import { isStale } from './stale.js';
+import type { SeriesSource } from './source.js';
 import { connect } from './session.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 
+function latestLabel(sources: SeriesSource[]): string | undefined {
+  const dated = sources.filter((s) => s.updated !== undefined && s.period !== undefined);
+  dated.sort((a, b) => Date.parse(String(b.updated)) - Date.parse(String(a.updated)));
+  return dated[0]?.period?.label;
+}
+
 export interface Page {
   phrase: string;
   chart: string;
+  notice: string;
 }
 
-export async function buildPage(opts: McpOptions): Promise<Page> {
+export async function buildPage(opts: McpOptions, now: Date = new Date()): Promise<Page> {
   try {
     const conn = await connect(opts);
     const { ipc, salarios } = await fetchSeries(conn);
     const r = compute(salarios.years, ipc.years);
     const data = chartData(ipc.years, salarios.years);
     const sources = renderSources([ipc.source, salarios.source]);
-    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '' };
+    const stale = isStale([ipc.source.updated, salarios.source.updated], now);
+    const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
+    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
   } catch (e) {
     console.error('buildPage', e);
-    return { phrase: FALLBACK, chart: '' };
+    return { phrase: FALLBACK, chart: '', notice: '' };
   }
 }
 
@@ -44,9 +55,9 @@ export function createApp(opts: McpOptions): http.Server {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void buildPage(opts).then(({ phrase, chart }) => {
+    void buildPage(opts).then(({ phrase, chart, notice }) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(renderPage(phrase, chart));
+      res.end(renderPage(phrase, chart, notice));
     });
   });
 }

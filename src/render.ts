@@ -38,14 +38,19 @@ export const SOURCE_NOTE =
 export const FOOTER = '<footer>' + SOURCE_NOTE + '</footer>';
 
 export const PAGE_STYLE =
-  '<style>body{font-size:1rem}h1{font-size:3rem;line-height:1.1;margin:0;overflow-wrap:anywhere}section{padding:1.5rem 0}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}table{max-width:100%;font-size:1rem;border-collapse:collapse}svg.chart{max-width:100%;height:auto;overflow:visible}@media (max-width:640px){h1{font-size:2.5rem}svg.chart text{font-size:23px}}</style>';
+  '<style>body{font-size:1rem}h1{font-size:3rem;line-height:1.1;margin:0;overflow-wrap:anywhere}section{padding:1.5rem 0}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}table{max-width:100%;font-size:1rem;border-collapse:collapse}svg.chart{max-width:100%;height:auto;overflow:visible}figure{margin:0}.notice{font-size:1rem;background:#fff4ce;color:#3d2e00;border-left:4px solid #6b5200;padding:.5rem 1rem;margin:1rem 0;overflow-wrap:anywhere}@media (max-width:640px){h1{font-size:2.5rem}svg.chart text{font-size:24px}}</style>';
 
-export function renderPage(phrase: string, chart = ''): string {
+export function renderStaleNotice(periodLabel?: string): string {
+  const last = periodLabel === undefined ? '' : ` El último dato publicado es de ${escapeHtml(periodLabel)}.`;
+  return `<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
+}
+
+export function renderPage(phrase: string, chart = '', notice = ''): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
   const footer = chart === '' ? FOOTER : '';
   return `<!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
-<body><main><section class="headline"><h1>IPC frente a salarios</h1></section><section class="phrase"><p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
+<body><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase"><p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }

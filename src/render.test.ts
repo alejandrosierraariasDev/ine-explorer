@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { escapeHtml, FOOTER, SOURCE_NOTE, renderPage, renderSources } from './render.js';
+import { escapeHtml, FOOTER, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
 
 it('escapes', () => {
   expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -59,7 +59,15 @@ it('renders exact html for sources without period and with several filters', () 
 it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
   expect(html).toContain('@media (max-width:640px)');
-  expect(html).toContain('svg.chart text{font-size:23px}');
+  expect(html).toContain('svg.chart text{font-size:24px}');
+  expect(html).toContain('figure{margin:0}');
   expect(html).toContain('overflow-wrap:anywhere');
   expect(html).toContain('table{max-width:100%;font-size:1rem');
+});
+
+it('places the stale notice between headline and phrase, escaped', () => {
+  const html = renderPage('frase', '', renderStaleNotice('<b>'));
+  expect(html).toContain('</section><p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
+  expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).</p>');
+  expect(renderPage('frase')).not.toContain('notice-stale');
 });

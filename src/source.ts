@@ -14,6 +14,7 @@ export interface SeriesSource {
   url: string;
   filters: Filter[];
   period?: Period;
+  updated?: string;
 }
 
 export interface DataEntry {
@@ -51,5 +52,6 @@ export function buildSource(series: string, entry: DataEntry, groups: GroupsResp
     url: table.url,
     filters: resolveFilters(entry, groups, values),
     period: last === undefined ? undefined : describePeriod(last),
+    updated: last?.Fecha,
   };
 }
