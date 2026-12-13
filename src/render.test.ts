@@ -56,3 +56,10 @@ it('renders exact html for sources without period and with several filters', () 
   expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
   expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
 });
+it('includes responsive rules for narrow viewports', () => {
+  const html = renderPage('frase');
+  expect(html).toContain('@media (max-width:640px)');
+  expect(html).toContain('svg.chart text{font-size:23px}');
+  expect(html).toContain('overflow-wrap:anywhere');
+  expect(html).toContain('table{max-width:100%;font-size:1rem');
+});

@@ -38,7 +38,7 @@ export const SOURCE_NOTE =
 export const FOOTER = '<footer>' + SOURCE_NOTE + '</footer>';
 
 export const PAGE_STYLE =
-  '<style>body{font-size:1rem}h1{font-size:3rem;line-height:1.1;margin:0}section{padding:1.5rem 0}</style>';
+  '<style>body{font-size:1rem}h1{font-size:3rem;line-height:1.1;margin:0;overflow-wrap:anywhere}section{padding:1.5rem 0}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}table{max-width:100%;font-size:1rem;border-collapse:collapse}svg.chart{max-width:100%;height:auto;overflow:visible}@media (max-width:640px){h1{font-size:2.5rem}svg.chart text{font-size:23px}}</style>';
 
 export function renderPage(phrase: string, chart = ''): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
