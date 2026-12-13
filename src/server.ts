@@ -28,6 +28,11 @@ export async function buildPage(opts: McpOptions): Promise<Page> {
   }
 }
 
+/** Calienta la sesión MCP y su catálogo del INE antes de la primera visita. */
+export async function warmUp(opts: McpOptions): Promise<void> {
+  await buildPage(opts);
+}
+
 export function createApp(opts: McpOptions): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
@@ -59,5 +64,8 @@ export function logCall(tool: string, series: string): void {
 export function start(env: NodeJS.ProcessEnv): http.Server {
   const url = env.INE_MCP_URL;
   if (!url) throw new Error('INE_MCP_URL no definida');
-  return createApp({ url, log: logCall }).listen(portOf(env));
+  const opts = { url, log: logCall };
+  const server = createApp(opts).listen(portOf(env));
+  void warmUp(opts);
+  return server;
 }

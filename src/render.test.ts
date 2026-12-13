@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { escapeHtml, FOOTER, renderPage, renderSources } from './render.js';
+import { escapeHtml, FOOTER, SOURCE_NOTE, renderPage, renderSources } from './render.js';
 
 it('escapes', () => {
   expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -8,16 +8,27 @@ it('renders headline and phrase', () => {
   const html = renderPage('frase');
   expect(html).toContain('<h1>IPC frente a salarios</h1>');
   expect(html).toContain('<p>frase</p>');
+  expect(html).toContain('<section class="headline"><h1>');
+  expect(html).toContain('<section class="phrase"><p>frase</p></section>');
+  expect(html).toContain('h1{font-size:3rem');
 });
-for (const chart of ['', '<svg></svg>']) {
-  it(`renders footer links after main (chart=${chart})`, () => {
-    expect(FOOTER).toBe(
-      '<footer><p>Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p></footer>',
-    );
-    const html = renderPage('frase', chart);
-    expect(html).toContain(`${chart}</main>${FOOTER}</body>`);
-  });
-}
+it('puts the source inside the chart section when there is a chart', () => {
+  expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
+  const html = renderPage('frase', '<svg></svg>');
+  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main></body>`);
+  expect(html).not.toContain('<footer>');
+  expect(html.match(/Fuente: /g)).toHaveLength(1);
+});
+it('keeps the footer when there is no chart', () => {
+  const html = renderPage('frase', '');
+  expect(html).toContain(`<section class="phrase"><p>frase</p></section></main>${FOOTER}</body>`);
+  expect(html).not.toContain('chart-section');
+});
+it('source note is exact', () => {
+  expect(SOURCE_NOTE).toBe(
+    '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>',
+  );
+});
 
 it('renders source blocks with link, period and filters, escaping text', () => {
   const html = renderSources([

@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, logCall, portOf, start } from './server.js';
+import { buildPage, createApp, logCall, portOf, start, warmUp } from './server.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
@@ -34,10 +34,18 @@ describe('server routes', () => {
     expect(n.res.headers.get('content-type')).toBe('text/plain');
     expect((await get('/', 'POST')).res.status).toBe(404);
   });
-  it('starts from env', () => {
+  it('starts from env and warms up', async () => {
     expect(() => start({})).toThrow('INE_MCP_URL');
+    const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
+    vi.stubGlobal('fetch', fetchMock);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const s = start({ INE_MCP_URL: 'https://x', PORT: '18431' });
     servers.push(s);
+    await vi.waitFor(() => expect(err).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]).toEqual(['https://x', expect.anything()]);
+    vi.unstubAllGlobals();
+    err.mockRestore();
     expect((s.address() as AddressInfo).port).toBe(18431);
     expect(portOf({})).toBe(8080);
     expect(portOf({ PORT: '9' })).toBe(9);
@@ -100,5 +108,14 @@ describe('buildPage with changed MCP answers', () => {
     expect(page.chart).toContain('href="https://www.ine.es/jaxiT3/Tabla.htm?t=99999"');
     expect(page.chart).toContain('Sector: Servicios');
     for (const old of ['Encuesta Trimestral de Coste Laboral', 'Sectores de actividad CNAE 2009', 'Componentes del coste']) expect(page.chart).not.toContain(old);
+  });
+});
+
+describe('warmUp', () => {
+  it('runs the full flow once before the first visit', async () => {
+    const { fetcher, calls, methods } = fakeMcp();
+    await expect(warmUp({ url: 'u', fetcher })).resolves.toBeUndefined();
+    expect(calls).toHaveLength(5);
+    expect(methods[0]).toBe('initialize');
   });
 });

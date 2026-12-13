@@ -38,7 +38,7 @@ describe('chartData', () => {
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}</style>');
+    expect(html).toContain('<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw polyline{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.5s ease-out}.chart.js-draw.drawn polyline{stroke-dashoffset:0}}</style>');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="#1f5fbf" tabindex="0"');
@@ -80,7 +80,26 @@ describe('renderChart', () => {
   it('page includes the chart', () => {
     expect(renderPage('f', render())).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
-    expect(renderPage('f')).toContain('<p>f</p></main>');
+    expect(renderPage('f')).toContain('<p>f</p></section></main>');
+  });
+});
+
+describe('renderChart draw animation', () => {
+  const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
+  it('has pathLength and reduced-motion guarded css', () => {
+    expect(html.match(/<polyline pathLength="1"/g)).toHaveLength(2);
+    expect(html).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(html).toContain('stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.5s ease-out');
+    expect(html).toContain('.drawn polyline{stroke-dashoffset:0}');
+    expect(html).not.toContain('infinite');
+    expect(html).not.toContain('scroll-behavior');
+  });
+  it('script observes and disconnects, skipping with reduce', () => {
+    expect(html).toContain("matchMedia('(prefers-reduced-motion: reduce)').matches");
+    expect(html).toContain('IntersectionObserver');
+    expect(html).toContain("classList.add('js-draw')");
+    expect(html).toContain("classList.add('drawn')");
+    expect(html).toContain('io.disconnect()');
   });
 });
 
