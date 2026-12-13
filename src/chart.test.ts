@@ -80,7 +80,7 @@ describe('renderChart', () => {
   it('page includes the chart', () => {
     expect(renderPage('f', render())).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
-    expect(renderPage('f')).toContain('<p>f</p></main>');
+    expect(renderPage('f')).toContain('<p>f</p></section></main>');
   });
 });
 

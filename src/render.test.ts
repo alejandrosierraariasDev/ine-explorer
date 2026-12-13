@@ -8,6 +8,9 @@ it('renders headline and phrase', () => {
   const html = renderPage('frase');
   expect(html).toContain('<h1>IPC frente a salarios</h1>');
   expect(html).toContain('<p>frase</p>');
+  expect(html).toContain('<section class="headline"><h1>');
+  expect(html).toContain('<section class="phrase"><p>frase</p></section>');
+  expect(html).toContain('h1{font-size:3rem');
 });
 for (const chart of ['', '<svg></svg>']) {
   it(`renders footer links after main (chart=${chart})`, () => {
@@ -15,7 +18,7 @@ for (const chart of ['', '<svg></svg>']) {
       '<footer><p>Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p></footer>',
     );
     const html = renderPage('frase', chart);
-    expect(html).toContain(`${chart}</main>${FOOTER}</body>`);
+    expect(html).toContain(`${chart === '' ? '' : `<section class="chart-section">${chart}</section>`}</main>${FOOTER}</body>`);
   });
 }
 

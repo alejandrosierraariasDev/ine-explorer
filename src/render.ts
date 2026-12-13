@@ -35,10 +35,14 @@ export function renderSources(sources: SeriesSource[]): string {
 export const FOOTER =
   '<footer><p>Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p></footer>';
 
+export const PAGE_STYLE =
+  '<style>body{font-size:1rem}h1{font-size:3rem;line-height:1.1;margin:0}section{padding:1.5rem 0}</style>';
+
 export function renderPage(phrase: string, chart = ''): string {
+  const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}</section>`;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title></head>
-<body><main><h1>IPC frente a salarios</h1><p>${escapeHtml(phrase)}</p>${chart}</main>${FOOTER}</body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
+<body><main><section class="headline"><h1>IPC frente a salarios</h1></section><section class="phrase"><p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${FOOTER}</body>
 </html>`;
 }
