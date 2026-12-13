@@ -1,51 +1,14 @@
-import { parseBody, post, type McpOptions, type Step, type ToolInfo } from './mcp.js';
-
-const PATTERNS: Record<Step, RegExp> = {
-  operaciones: /operaci/i,
-  tablas: /tabla/i,
-  grupos: /grupo/i,
-  valores: /valor/i,
-  datos: /dato/i,
-};
-
-interface ListedTool {
-  name?: unknown;
-  inputSchema?: { properties?: Record<string, unknown> };
-}
-
-export function resolveTools(listed: unknown): Partial<Record<Step, ToolInfo>> {
-  const list = (listed as { tools?: ListedTool[] } | undefined)?.tools;
-  const out: Partial<Record<Step, ToolInfo>> = {};
-  if (!Array.isArray(list)) return out;
-  for (const step of Object.keys(PATTERNS) as Step[]) {
-    const t = list.find((x) => typeof x.name === 'string' && PATTERNS[step].test(x.name));
-    if (t !== undefined) out[step] = { name: String(t.name), props: Object.keys(t.inputSchema?.properties ?? {}) };
-  }
-  return out;
-}
+import { post, type McpOptions } from './mcp.js';
 
 const INIT = { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'ine-explorer', version: '0.1.0' } };
 
-/** Petición JSON-RPC; sin `id` es una notificación (JSON omite el campo indefinido). */
-function rpc(opts: McpOptions, method: string, id?: number, params: Record<string, unknown> = {}): Promise<Response> {
-  return post(opts, { jsonrpc: '2.0', id, method, params });
-}
-
-/** Handshake MCP y descubrimiento de herramientas; cualquier fallo deja las opciones por defecto. */
+/** Handshake MCP: `initialize`, guarda `mcp-session-id` y envía `notifications/initialized`. */
 export async function connect(opts: McpOptions): Promise<McpOptions> {
-  try {
-    const init = await rpc(opts, 'initialize', 0, INIT);
-    const sid = init.headers.get('mcp-session-id');
-    const withSession = sid === null ? opts : { ...opts, headers: { ...opts.headers, 'mcp-session-id': sid } };
-    await rpc(withSession, 'notifications/initialized').catch(() => undefined);
-    const listed = await listTools(withSession).catch(() => undefined);
-    return { ...withSession, tools: resolveTools(listed) };
-  } catch {
-    return opts;
-  }
-}
-
-async function listTools(opts: McpOptions): Promise<unknown> {
-  const res = await rpc(opts, 'tools/list', 1);
-  return (parseBody(await res.text()) as { result?: unknown }).result;
+  const init = await post(opts, { jsonrpc: '2.0', id: 0, method: 'initialize', params: INIT });
+  if (!init.ok) throw new Error(`MCP respondió ${init.status}`);
+  const sid = init.headers.get('mcp-session-id');
+  const withSession = sid === null ? opts : { ...opts, headers: { ...opts.headers, 'mcp-session-id': sid } };
+  const note = await post(withSession, { jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
+  if (!note.ok) throw new Error(`MCP respondió ${note.status}`);
+  return withSession;
 }

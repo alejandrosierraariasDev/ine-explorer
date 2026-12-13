@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # F6 — Rendimiento (preset TypeScript) sobre la app efímera (qa/publish.json construida y servida, o QA_APP_URL).
 # dev:  k6 v2 carga corta (5m, http_req_failed rate<0.01, p(95)<2000) y Lighthouse CI.
-# main: además k6 estrés (2× carga), picos (p95<2000), resistencia (1h) y regresión (≤5 % frente a la referencia).
+# main: además k6 estrés (2× carga), picos (p95<2000), resistencia (≥1h, tendencia de p95 y RSS, ≤10 %)
+#       y regresión (≤5 % frente a la referencia).
 #       En dev también se ejecutan las de main cuyas métricas qa/gates.json exige ya en dev.
 # Carga esperada: QA_K6_VUS usuarios concurrentes (por defecto 20). Páginas: QA_PAGES (rutas, por defecto la raíz).
 # Métricas: load_p95_ms, load_error_rate, lighthouse_performance_score, stress_error_rate, spike_p95_ms,
-#           soak_degradation_ratio, perf_regression_ratio.
+#           soak_degradation_ratio, soak_memory_growth_ratio, perf_regression_ratio.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -55,18 +56,175 @@ step_spike() {
   qa_metrics_from "$QA_TMP/spike.tsv"
 }
 
-step_soak() {
-  run_k6 soak 1h
-  python3 -I - "$QA_REPORTS/k6-soak.json" > "$QA_TMP/soak.tsv" <<'PY'
-import json, sys
-m = json.load(open(sys.argv[1]))["metrics"]
-early = m["soak_early_duration"]["values"]["p(95)"]
-late = m["soak_late_duration"]["values"]["p(95)"]
-if not early or early <= 0:
-    sys.exit("sin medidas al inicio de la prueba de resistencia")
-print(f"qa: p95 primeros 10 min {early:.2f} ms, últimos 10 min {late:.2f} ms", file=sys.stderr)
-print(f"soak_degradation_ratio\t{round(late / early - 1, 6)}")
+# Resistencia (tendencia, no extremos): 1h a la carga esperada. p95 de cada ventana de 10 min (≥ 6) y RSS del
+# proceso que sirve la app (con sus hijos) cada minuto. Recta por mínimos cuadrados a cada serie:
+#   soak_degradation_ratio   = p95 ajustado al final (t = fin) / p95 ajustado al principio (t = 0) − 1
+#   soak_memory_growth_ratio = RSS ajustada al final / RSS ajustada tras el calentamiento (t = 5 min) − 1
+#                              (la recta de RSS se ajusta con las muestras posteriores al calentamiento)
+# Series en reports/soak-series.json. Sin proceso local conocido (QA_APP_URL externa sin QA_APP_PID) no se
+# mide la memoria: soak_memory_growth_ratio se omite.
+SOAK_DURATION="1h"
+SOAK_WINDOW_S=600
+SOAK_MIN_WINDOWS=6
+SOAK_WARMUP_S=300
+SOAK_RSS_EVERY_S=60
+
+# soak_rss_sampler PID SALIDA: "segundos<TAB>bytes" cada minuto hasta recibir SIGTERM (toma una última muestra).
+soak_rss_sampler() {
+  exec python3 -I - "$1" "$2" "$SOAK_RSS_EVERY_S" <<'PY'
+import os, signal, sys, time
+pid, out, every = int(sys.argv[1]), sys.argv[2], float(sys.argv[3])
+t0 = time.monotonic()
+
+def tree_rss(root):
+    children = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as fh:
+                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            continue
+        children.setdefault(ppid, []).append(int(d))
+    total, todo = 0, [root]
+    while todo:
+        p = todo.pop()
+        try:
+            with open(f"/proc/{p}/status") as fh:
+                for line in fh:
+                    if line.startswith("VmRSS:"):
+                        total += int(line.split()[1]) * 1024
+        except OSError:
+            if p == root:
+                return None
+        todo.extend(children.get(p, []))
+    return total
+
+def sample():
+    rss = tree_rss(pid)
+    if rss:
+        with open(out, "a") as fh:
+            fh.write(f"{time.monotonic() - t0:.1f}\t{rss}\n")
+    return rss
+
+def stop(*_):
+    sample()
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, stop)
+n = 0
+while sample():
+    n += 1
+    time.sleep(max(0.0, t0 + n * every - time.monotonic()))
 PY
+}
+
+step_soak() {
+  local rss="$QA_TMP/soak-rss.tsv" sampler=""
+  : > "$rss"
+  if [[ -n "${QA_APP_PID:-}" ]] && kill -0 "$QA_APP_PID" 2>/dev/null; then
+    soak_rss_sampler "$QA_APP_PID" "$rss" &
+    sampler=$!
+    echo "$sampler" >> "$QA_TMP/bg.pids"
+  else
+    qa_err "no se conoce el proceso que sirve la app (QA_APP_URL externa sin QA_APP_PID): soak_memory_growth_ratio no se mide"
+  fi
+  run_k6 soak "$SOAK_DURATION"
+  if [[ -n "$sampler" ]]; then
+    kill -TERM "$sampler" 2>/dev/null || true
+    wait "$sampler" 2>/dev/null || true
+  fi
+  mkdir -p "$QA_ROOT/reports"
+  python3 -I - "$QA_REPORTS/k6-soak.json" "$rss" "$QA_ROOT/reports/soak-series.json" \
+    "$SOAK_WINDOW_S" "$SOAK_MIN_WINDOWS" "$SOAK_WARMUP_S" "$SOAK_RSS_EVERY_S" > "$QA_TMP/soak.tsv" <<'PY'
+import json, re, sys
+summary, rss_path, series_path = sys.argv[1:4]
+window_s, min_windows, warmup_s, every_s = float(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]), float(sys.argv[7])
+
+def fit(points):
+    n = len(points)
+    mx = sum(x for x, _ in points) / n
+    my = sum(y for _, y in points) / n
+    sxx = sum((x - mx) ** 2 for x, _ in points)
+    if sxx <= 0:
+        return None
+    slope = sum((x - mx) * (y - my) for x, y in points) / sxx
+    return slope, my - slope * mx
+
+metrics = json.load(open(summary))["metrics"]
+windows = []
+for key, m in metrics.items():
+    k = re.fullmatch(r"http_req_duration\{soak_window:(\d+)\}", key)
+    if not k:
+        continue
+    v = m.get("values", m)
+    if not v.get("count") or v.get("p(95)") is None:
+        continue
+    i = int(k.group(1))
+    windows.append({"window": i, "start_s": i * window_s, "end_s": (i + 1) * window_s,
+                    "mid_s": (i + 0.5) * window_s, "requests": int(v["count"]), "p95_ms": float(v["p(95)"])})
+windows.sort(key=lambda w: w["window"])
+
+rss = []
+try:
+    with open(rss_path) as fh:
+        for line in fh:
+            if line.strip():
+                t, b = line.split("\t")
+                rss.append({"t_s": float(t), "rss_bytes": int(b)})
+except OSError:
+    pass
+
+series = {"method": "recta por mínimos cuadrados; p95 por ventana de 10 min y RSS por minuto",
+          "window_s": window_s, "warmup_s": warmup_s, "p95_windows": windows, "rss_samples": rss}
+out = []
+if len(windows) < min_windows:
+    print(f"qa: solo {len(windows)} ventanas de 10 min con medidas (mínimo {min_windows}): "
+          "soak_degradation_ratio no se mide", file=sys.stderr)
+else:
+    end_s = windows[-1]["end_s"]
+    f = fit([(w["mid_s"], w["p95_ms"]) for w in windows])
+    if not f or f[1] <= 0:
+        print("qa: la recta de p95 no da un valor inicial positivo: soak_degradation_ratio no se mide", file=sys.stderr)
+    else:
+        start_p95, end_p95 = f[1], f[0] * end_s + f[1]
+        ratio = round(end_p95 / start_p95 - 1, 6)
+        series["p95_fit"] = {"slope_ms_per_s": f[0], "intercept_ms": f[1], "start_s": 0, "start_p95_ms": start_p95,
+                             "end_s": end_s, "end_p95_ms": end_p95, "soak_degradation_ratio": ratio}
+        print(f"qa: p95 ajustado {start_p95:.2f} ms (t=0) -> {end_p95:.2f} ms (t={end_s:.0f}s)", file=sys.stderr)
+        out.append(f"soak_degradation_ratio\t{ratio}")
+
+post = [(s["t_s"], s["rss_bytes"]) for s in rss if s["t_s"] >= warmup_s]
+needed = int(windows[-1]["end_s"] - warmup_s) // int(every_s) if windows else 0
+if not rss:
+    print("qa: sin muestras de RSS: soak_memory_growth_ratio no se mide", file=sys.stderr)
+elif rss[0]["t_s"] > every_s or not windows or len(post) < max(2, int(0.9 * needed)):
+    print(f"qa: muestras de RSS incompletas ({len(post)} tras el calentamiento, se esperaban {needed}): "
+          "soak_memory_growth_ratio no se mide", file=sys.stderr)
+else:
+    end_t = post[-1][0]
+    f = fit(post)
+    base = f[0] * warmup_s + f[1] if f else 0
+    if base <= 0:
+        print("qa: la recta de RSS no da un valor positivo tras el calentamiento: "
+              "soak_memory_growth_ratio no se mide", file=sys.stderr)
+    else:
+        final = f[0] * end_t + f[1]
+        ratio = round(final / base - 1, 6)
+        series["rss_fit"] = {"slope_bytes_per_s": f[0], "intercept_bytes": f[1], "start_s": warmup_s,
+                             "start_rss_bytes": base, "end_s": end_t, "end_rss_bytes": final,
+                             "soak_memory_growth_ratio": ratio}
+        print(f"qa: RSS ajustada {base / 2**20:.1f} MiB (t={warmup_s:.0f}s) -> {final / 2**20:.1f} MiB "
+              f"(t={end_t:.0f}s)", file=sys.stderr)
+        out.append(f"soak_memory_growth_ratio\t{ratio}")
+
+with open(series_path, "w", encoding="utf-8") as fh:
+    json.dump(series, fh, indent=2)
+    fh.write("\n")
+print("\n".join(out))
+PY
+  cp "$QA_ROOT/reports/soak-series.json" "$QA_REPORTS/soak-series.json"
   qa_metrics_from "$QA_TMP/soak.tsv"
 }
 
@@ -120,10 +278,17 @@ if ! qa_start_app; then
   qa_warn "no hay app efímera que medir: F6 no escribe métricas"
   exit 0
 fi
+# Proceso que sirve la app efímera (para la RSS de la resistencia): el primero que arrancó la fase.
+if [[ -z "${QA_APP_PID:-}" && -z "${QA_APP_URL:-}" && -s "$QA_TMP/bg.pids" ]]; then
+  QA_APP_PID="$(head -n1 "$QA_TMP/bg.pids")"
+fi
+export QA_APP_PID="${QA_APP_PID:-}"
 
 qa_step "k6 carga corta (5m, ${QA_K6_VUS:-20} usuarios)" step_load
 qa_step "Lighthouse CI" step_lighthouse
 if qa_main_tool_wanted stress_error_rate; then qa_step "k6 estrés (2× carga)" step_stress; fi
 if qa_main_tool_wanted spike_p95_ms; then qa_step "k6 picos" step_spike; fi
 if qa_main_tool_wanted perf_regression_ratio; then qa_step "k6 regresión frente a la referencia" step_regression; fi
-if qa_main_tool_wanted soak_degradation_ratio; then qa_step "k6 resistencia (1h)" step_soak; fi
+if qa_main_tool_wanted soak_degradation_ratio soak_memory_growth_ratio; then
+  qa_step "k6 resistencia (1h, tendencia de p95 y RSS)" step_soak
+fi

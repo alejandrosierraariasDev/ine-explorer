@@ -1,9 +1,10 @@
 import http from 'node:http';
 import { compute, sentence } from './compute.js';
-import { fetchSeries, SERIES, type McpOptions } from './mcp.js';
+import { fetchSeries } from './flow.js';
+import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
-import { renderPage } from './render.js';
+import { renderPage, renderSources } from './render.js';
 import { connect } from './session.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
@@ -16,12 +17,13 @@ export interface Page {
 export async function buildPage(opts: McpOptions): Promise<Page> {
   try {
     const conn = await connect(opts);
-    const ipc = await fetchSeries(conn, SERIES.ipc);
-    const salarios = await fetchSeries(conn, SERIES.salarios);
-    const r = compute(salarios, ipc);
-    const data = chartData(ipc, salarios);
-    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data) : '' };
-  } catch {
+    const { ipc, salarios } = await fetchSeries(conn);
+    const r = compute(salarios.years, ipc.years);
+    const data = chartData(ipc.years, salarios.years);
+    const sources = renderSources([ipc.source, salarios.source]);
+    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '' };
+  } catch (e) {
+    console.error('buildPage', e);
     return { phrase: FALLBACK, chart: '' };
   }
 }

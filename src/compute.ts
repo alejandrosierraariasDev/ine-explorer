@@ -11,9 +11,9 @@ export function compute(salaries: YearMap, ipc: YearMap): Result | undefined {
     .map(([year, wage]) => ({ year, wage, index: ipc.get(year) }))
     .filter((r): r is { year: number; wage: number; index: number } => r.index !== undefined)
     .sort((a, b) => a.year - b.year);
-  const last = rows[rows.length - 1];
-  if (last === undefined) return undefined;
-  const first = rows[0] ?? last;
+  const [first, ...rest] = rows;
+  if (first === undefined) return undefined;
+  const last = rest.pop() ?? first;
   if (first.wage === 0 || first.index === 0 || last.index === 0) return undefined;
   const change = (last.wage / first.wage / (last.index / first.index) - 1) * 100;
   return { first: first.year, last: last.year, change };

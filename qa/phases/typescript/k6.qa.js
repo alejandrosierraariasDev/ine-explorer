@@ -2,14 +2,14 @@
 //   load        carga esperada, 5m              -> load_p95_ms, load_error_rate
 //   stress      2× la carga esperada            -> stress_error_rate
 //   spike       pico brusco a 10× la carga      -> spike_p95_ms
-//   soak        carga esperada ≥ 1h             -> soak_degradation_ratio (p95 últimos 10 min / primeros 10 min - 1)
+//   soak        carga esperada ≥ 1h             -> p95 de cada ventana de 10 min (soak_window:<i>, ≥ 6 ventanas);
+//                                                 F6 ajusta la tendencia -> soak_degradation_ratio
 //   regression  misma carga contra la referencia (target:base) y la rama (target:current) a la vez
 // Cada iteración es la visita de un usuario: la página y los recursos que enlaza (JS, CSS…), y 1 s de pausa.
 // Entorno: QA_APP_URL, QA_BASE_APP_URL (regression), QA_K6_VUS (carga esperada en usuarios concurrentes),
 //          QA_PAGES (rutas relativas separadas por comas), QA_K6_DURATION (load/soak), QA_K6_SUMMARY (salida).
 import http from 'k6/http';
 import { sleep } from 'k6';
-import { Trend } from 'k6/metrics';
 
 const PROFILE = __ENV.QA_K6_PROFILE || 'load';
 const VUS = parseInt(__ENV.QA_K6_VUS || '20', 10);
@@ -18,8 +18,8 @@ const BASE_APP = __ENV.QA_BASE_APP_URL;
 const PAGES = (__ENV.QA_PAGES || '').split(',').map((p) => p.trim().replace(/^\//, ''));
 const SOAK_WINDOW_MS = 10 * 60 * 1000;
 
-const soakEarly = new Trend('soak_early_duration', true);
-const soakLate = new Trend('soak_late_duration', true);
+// Resistencia: cada petición lleva la etiqueta soak_window con su ventana de 10 min desde el inicio de la prueba.
+const SOAK_WINDOWS = Math.max(1, Math.floor(parseDurationMs(__ENV.QA_K6_DURATION || '1h') / SOAK_WINDOW_MS));
 
 function scenarioFor(profile) {
   switch (profile) {
@@ -67,11 +67,13 @@ function buildOptions() {
   }
   if (PROFILE === 'stress') thresholds.http_req_failed = ['rate<0.01'];
   if (PROFILE === 'spike') thresholds.http_req_duration = ['p(95)<2000'];
+  const trendStats = ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'];
   if (PROFILE === 'soak') {
-    thresholds.soak_early_duration = ['p(95)>=0'];
-    thresholds.soak_late_duration = ['p(95)>=0'];
+    // Submétricas por ventana (los umbrales siempre se cumplen: solo hacen que k6 las calcule).
+    for (let i = 0; i < SOAK_WINDOWS; i++) thresholds[`http_req_duration{soak_window:${i}}`] = ['p(95)>=0'];
+    trendStats.push('count');
   }
-  return { scenarios, thresholds, summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'] };
+  return { scenarios, thresholds, summaryTrendStats: trendStats };
 }
 
 export const options = buildOptions();
@@ -111,16 +113,13 @@ export function setup() {
 export default function (data) {
   const plan = __ENV.QA_TARGET === 'base' ? data.base : data.current;
   for (const { page, assets } of plan) {
-    const responses = [http.get(page, { tags: { name: page } })];
-    if (assets.length) responses.push(...http.batch(assets.map((u) => ['GET', u, null, { tags: { name: u } }])));
+    const extra = {};
     if (PROFILE === 'soak') {
-      const elapsed = Date.now() - data.start;
-      const total = parseDurationMs(__ENV.QA_K6_DURATION || '1h');
-      for (const r of responses) {
-        if (elapsed <= SOAK_WINDOW_MS) soakEarly.add(r.timings.duration);
-        else if (elapsed >= total - SOAK_WINDOW_MS) soakLate.add(r.timings.duration);
-      }
+      // Lo que se alarga tras el final (parada ordenada) cuenta en la última ventana.
+      extra.soak_window = String(Math.min(SOAK_WINDOWS - 1, Math.floor((Date.now() - data.start) / SOAK_WINDOW_MS)));
     }
+    http.get(page, { tags: { name: page, ...extra } });
+    if (assets.length) http.batch(assets.map((u) => ['GET', u, null, { tags: { name: u, ...extra } }]));
   }
   sleep(1);
 }

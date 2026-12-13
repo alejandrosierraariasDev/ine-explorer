@@ -1,36 +1,85 @@
-import { describe, expect, it } from 'vitest';
-import { callTool, fetchSeries, SERIES } from './mcp.js';
-import { fakeMcp } from '../tests/fake.js';
+import { describe, expect, it, vi } from 'vitest';
+import { callTool, messageFor, notNull, parseBody, post, unwrap } from './mcp.js';
 
-const data = { ipc: [{ Anyo: 2020, Valor: 1 }], salarios: [{ Anyo: 2020, Valor: 2 }] };
-const resp = (body: string, status = 200) => () => Promise.resolve(new Response(body, { status }));
+const wrap = (result: unknown) => ({ jsonrpc: '2.0', id: 1, result });
 
-describe('mcp', () => {
-  it('calls five steps in order and logs', async () => {
-    const { fetcher, calls } = fakeMcp(() => data);
-    const logged: string[] = [];
-    const map = await fetchSeries({ url: 'u', fetcher, log: (t, s) => logged.push(`${s}:${t}`) }, SERIES.ipc);
-    expect(calls).toEqual(['ine_operaciones', 'ine_tablas', 'ine_grupos', 'ine_valores', 'ine_datos']);
-    expect(logged[0]).toBe('ipc:ine_operaciones');
-    expect(map.get(2020)).toBe(1);
+describe('parseBody', () => {
+  it('reads JSON and SSE', () => {
+    expect(parseBody(' {"a":1} ')).toEqual({ a: 1 });
+    expect(parseBody('event: message\ndata: {"a":2}\n\n')).toEqual({ a: 2 });
+    expect(() => parseBody('nope')).toThrow('no válida');
   });
-  it('handles structuredContent, SSE, plain text and errors', async () => {
-    const o = { url: 'u' };
-    const sc = JSON.stringify({ result: { structuredContent: { a: 1 } } });
-    expect(await callTool({ ...o, fetcher: resp(`\n  ${sc}  `) }, 't', {}, 's')).toEqual({ a: 1 });
-    expect(await callTool({ ...o, fetcher: resp(sc) }, 't', {}, 's')).toEqual({ a: 1 });
-    const sse = `event: message\ndata: ${JSON.stringify({ result: { content: [{ text: '[1]' }] } })}\n\n`;
-    expect(await callTool({ ...o, fetcher: resp(sse) }, 't', {}, 's')).toEqual([1]);
-    const txt = JSON.stringify({ result: { content: [{ text: 'hola' }] } });
-    expect(await callTool({ ...o, fetcher: resp(txt) }, 't', {}, 's')).toBe('hola');
-    expect(await callTool({ ...o, fetcher: resp('{"result":{"x":1}}') }, 't', {}, 's')).toEqual({ x: 1 });
-    expect(await callTool({ ...o, fetcher: resp('{}') }, 't', {}, 's')).toEqual({});
-    await expect(callTool({ ...o, fetcher: resp('{"error":{"message":"m"}}') }, 't', {}, 's')).rejects.toThrow('m');
-    await expect(callTool({ ...o, fetcher: resp('{"error":{}}') }, 't', {}, 's')).rejects.toThrow('Error MCP');
-    await expect(callTool({ ...o, fetcher: resp('x') }, 't', {}, 's')).rejects.toThrow('no válida');
-    await expect(callTool({ ...o, fetcher: resp('{}', 500) }, 't', {}, 's')).rejects.toThrow('500');
+});
+
+describe('messageFor', () => {
+  it('takes the SSE data line with the requested id', () => {
+    const t = 'data: {"id":1,"x":"a"}\n\ndata: {"id":2,"x":"b"}\n\n';
+    expect(messageFor(t, 2)).toEqual({ id: 2, x: 'b' });
+    expect(messageFor('{"id":9}', 3)).toEqual({ id: 9 });
+  });
+});
+
+describe('unwrap', () => {
+  it('parses structuredContent.result text', () => {
+    expect(unwrap(wrap({ structuredContent: { result: '{"a":1}' }, content: [{ text: '{"a":2}' }] }))).toEqual({ a: 1 });
+  });
+  it('falls back to content[0].text', () => {
+    expect(unwrap(wrap({ content: [{ text: '{"a":2}' }] }))).toEqual({ a: 2 });
+  });
+  it('throws on errors', () => {
+    expect(() => unwrap({ error: { message: 'boom' } })).toThrow('boom');
+    expect(() => unwrap({ error: {} })).toThrow('Error MCP');
+    expect(() => unwrap(wrap({ isError: true, content: [{ text: 'fallo' }] }))).toThrow('fallo');
+    expect(() => unwrap(wrap({ isError: true }))).toThrow('Error MCP');
+    expect(() => unwrap(wrap({}))).toThrow('sin contenido');
+    expect(() => unwrap({})).toThrow('sin contenido');
+  });
+});
+
+describe('notNull', () => {
+  it('returns values and rejects null/undefined', () => {
+    expect(notNull(0)).toBe(0);
+    expect(() => notNull(undefined)).toThrow('incompleta');
+    expect(() => notNull(null)).toThrow('incompleta');
+  });
+});
+
+describe('post and callTool', () => {
+  it('sends headers and wraps arguments in params', async () => {
+    const fetcher = vi.fn(() =>
+      Promise.resolve(new Response(JSON.stringify(wrap({ content: [{ text: '{"ok":true}' }] })))),
+    );
+    const log = vi.fn();
+    const out = await callTool({ url: 'https://x', fetcher, log, headers: { h: '1' } }, 'tool', { q: 1 }, 'ipc');
+    expect(out).toEqual({ ok: true });
+    expect(log).toHaveBeenCalledWith('tool', 'ipc');
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://x');
+    expect(init.method).toBe('POST');
+    expect(init.headers).toMatchObject({ h: '1', 'content-type': 'application/json', accept: 'application/json, text/event-stream' });
+    const body = JSON.parse(init.body as string) as { id: unknown };
+    expect(body).toMatchObject({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'tool', arguments: { params: { q: 1 } } } });
+    expect(typeof body.id).toBe('number');
+  });
+  it('uses increasing ids', async () => {
+    const ids: number[] = [];
+    const fetcher = ((_u: unknown, init?: RequestInit) => {
+      const id = (JSON.parse(init?.body as string) as { id: number }).id;
+      ids.push(id);
+      return Promise.resolve(new Response(JSON.stringify({ id, result: { content: [{ text: '1' }] } })));
+    }) as unknown as typeof fetch;
+    await callTool({ url: 'u', fetcher }, 't', {}, 's');
+    await callTool({ url: 'u', fetcher }, 't', {}, 's');
+    expect(ids[1]).toBe((ids[0] ?? 0) + 1);
+  });
+  it('fails on HTTP errors', async () => {
+    const fetcher = () => Promise.resolve(new Response('no', { status: 500 }));
+    await expect(callTool({ url: 'u', fetcher }, 't', {}, 's')).rejects.toThrow('500');
   });
   it('uses global fetch by default', async () => {
-    await expect(callTool({ url: 'http://127.0.0.1:1/' }, 't', {}, 's')).rejects.toThrow();
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    await post({ url: 'https://y' }, {});
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

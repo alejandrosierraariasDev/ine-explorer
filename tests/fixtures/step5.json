@@ -1,0 +1,495 @@
+{
+ "total_requests_processed": 2,
+ "response_reminder": "ALWAYS include the source of each data item in your response: operation (name and ID), table (name, ID, and URL), and applied filters. If you use multiple tables, indicate it for each data item.",
+ "results": [
+  {
+   "table_id": "76125",
+   "source": {
+    "operation": {
+     "id": "25",
+     "name": "Índice de Precios de Consumo (IPC)"
+    },
+    "table": {
+     "id": "76125",
+     "name": "Índices nacionales: general y de grupos ECOICOP ver.2",
+     "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76125"
+    },
+    "applied_filters": [
+     "762:304092",
+     "3:83"
+    ],
+    "period": "latest 24 period(s) (nult=24)"
+   },
+   "applied_filters": [
+    "762:304092",
+    "3:83"
+   ],
+   "applied_period": "latest 24 period(s) (nult=24)",
+   "total_observations": 1,
+   "results": [
+    {
+     "COD": "IPC290751",
+     "Nombre": "Nacional. Índice general. Índice. ",
+     "Unidad": {
+      "Nombre": "Índice",
+      "Codigo": null,
+      "Abrev": null
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-10-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "10",
+        "Nombre": "M10"
+       },
+       "Anyo": 2026,
+       "Valor": 105.651
+      },
+      {
+       "Fecha": "2026-09-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "09",
+        "Nombre": "M09"
+       },
+       "Anyo": 2026,
+       "Valor": 104.978
+      },
+      {
+       "Fecha": "2026-08-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "08",
+        "Nombre": "M08"
+       },
+       "Anyo": 2026,
+       "Valor": 104.638
+      },
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "07",
+        "Nombre": "M07"
+       },
+       "Anyo": 2026,
+       "Valor": 103.899
+      },
+      {
+       "Fecha": "2026-06-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "06",
+        "Nombre": "M06"
+       },
+       "Anyo": 2026,
+       "Valor": 103.598
+      },
+      {
+       "Fecha": "2026-05-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "05",
+        "Nombre": "M05"
+       },
+       "Anyo": 2026,
+       "Valor": 102.951
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "04",
+        "Nombre": "M04"
+       },
+       "Anyo": 2026,
+       "Valor": 102.883
+      },
+      {
+       "Fecha": "2026-03-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "03",
+        "Nombre": "M03"
+       },
+       "Anyo": 2026,
+       "Valor": 102.44
+      },
+      {
+       "Fecha": "2026-02-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "02",
+        "Nombre": "M02"
+       },
+       "Anyo": 2026,
+       "Valor": 101.261
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "M01"
+       },
+       "Anyo": 2026,
+       "Valor": 100.836
+      },
+      {
+       "Fecha": "2025-12-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "12",
+        "Nombre": "M12"
+       },
+       "Anyo": 2025,
+       "Valor": 101.289
+      },
+      {
+       "Fecha": "2025-11-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "11",
+        "Nombre": "M11"
+       },
+       "Anyo": 2025,
+       "Valor": 100.943
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "10",
+        "Nombre": "M10"
+       },
+       "Anyo": 2025,
+       "Valor": 100.748
+      },
+      {
+       "Fecha": "2025-09-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "09",
+        "Nombre": "M09"
+       },
+       "Anyo": 2025,
+       "Valor": 100.059
+      },
+      {
+       "Fecha": "2025-08-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "08",
+        "Nombre": "M08"
+       },
+       "Anyo": 2025,
+       "Valor": 100.345
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "07",
+        "Nombre": "M07"
+       },
+       "Anyo": 2025,
+       "Valor": 100.305
+      },
+      {
+       "Fecha": "2025-06-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "06",
+        "Nombre": "M06"
+       },
+       "Anyo": 2025,
+       "Valor": 100.382
+      },
+      {
+       "Fecha": "2025-05-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "05",
+        "Nombre": "M05"
+       },
+       "Anyo": 2025,
+       "Valor": 99.714
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "04",
+        "Nombre": "M04"
+       },
+       "Anyo": 2025,
+       "Valor": 99.647
+      },
+      {
+       "Fecha": "2025-03-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "03",
+        "Nombre": "M03"
+       },
+       "Anyo": 2025,
+       "Valor": 99.024
+      },
+      {
+       "Fecha": "2025-02-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "02",
+        "Nombre": "M02"
+       },
+       "Anyo": 2025,
+       "Valor": 98.966
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "M01"
+       },
+       "Anyo": 2025,
+       "Valor": 98.579
+      },
+      {
+       "Fecha": "2024-12-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "12",
+        "Nombre": "M12"
+       },
+       "Anyo": 2024,
+       "Valor": 98.411
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table_id": "6030",
+   "source": {
+    "operation": {
+     "id": "303",
+     "name": "Encuesta Trimestral de Coste Laboral (ETCL)"
+    },
+    "table": {
+     "id": "6030",
+     "name": "Coste laboral por trabajador por sectores de actividad",
+     "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=6030"
+    },
+    "applied_filters": [
+     "506:284446",
+     "230:12086"
+    ],
+    "period": "latest 8 period(s) (nult=8)"
+   },
+   "applied_filters": [
+    "506:284446",
+    "230:12086"
+   ],
+   "applied_period": "latest 8 period(s) (nult=8)",
+   "total_observations": 1,
+   "results": [
+    {
+     "COD": "ETCL67",
+     "Nombre": "Industria, construcción y servicios (excepto actividades de los hogares como empleadores y de organizaciones y organismos extraterritoriales). Coste salarial total. Total. Total Nacional. Costes laborales. Euros. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Codigo": null,
+      "Abrev": "€"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 2512.68
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 2403.8
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 2531.22
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 2268.0
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 2416.5
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 2290.46
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 2442.32
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 2205.43
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

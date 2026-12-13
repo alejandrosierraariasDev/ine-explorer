@@ -1,0 +1,54 @@
+{
+ "total_operations_queried": 2,
+ "results_by_operation": [
+  {
+   "operation_id": "25",
+   "queries": [
+    "general",
+    "nacional",
+    "grupos ECOICOP"
+   ],
+   "total_tables": 59,
+   "matches": 40,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 76125,
+     "Nombre": "Índices nacionales: general y de grupos ECOICOP ver.2",
+     "FK_Periodicidad": 1
+    },
+    {
+     "Id": 24077,
+     "Nombre": "Índice general nacional. Series desde enero de 1961",
+     "FK_Periodicidad": 1
+    }
+   ]
+  },
+  {
+   "operation_id": "303",
+   "queries": [
+    "coste salarial",
+    "coste laboral por trabajador",
+    "nacional"
+   ],
+   "total_tables": 59,
+   "matches": 21,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 6030,
+     "Nombre": "Coste laboral por trabajador por sectores de actividad",
+     "FK_Periodicidad": 3
+    },
+    {
+     "Id": 6038,
+     "Nombre": "Coste salarial por trabajador, tipo de jornada, sectores de actividad",
+     "FK_Periodicidad": 3
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 3: Call ine_select_multiple_table_groups with the selected table ID to identify variables/groups to filter by."
+}
