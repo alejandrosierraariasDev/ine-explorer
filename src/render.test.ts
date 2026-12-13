@@ -8,6 +8,7 @@ it('renders headline and phrase', () => {
   const html = renderPage('frase');
   expect(html).toContain('<h1>IPC frente a salarios</h1>');
   expect(html).toContain('<p>frase</p>');
+  expect(html).toContain('<h1>IPC frente a salarios</h1></section><section class="phrase">');
   expect(html).toContain('<section class="headline"><h1>');
   expect(html).toContain('<section class="phrase"><p>frase</p></section>');
   expect(html).toContain('h1{font-size:3rem');

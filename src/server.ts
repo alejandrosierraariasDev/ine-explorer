@@ -5,17 +5,10 @@ import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 import { renderPage, renderSources, renderStaleNotice } from './render.js';
-import { isStale } from './stale.js';
-import type { SeriesSource } from './source.js';
+import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
-
-function latestLabel(sources: SeriesSource[]): string | undefined {
-  const dated = sources.filter((s) => s.updated !== undefined && s.period !== undefined);
-  dated.sort((a, b) => Date.parse(String(b.updated)) - Date.parse(String(a.updated)));
-  return dated[0]?.period?.label;
-}
 
 export interface Page {
   phrase: string;

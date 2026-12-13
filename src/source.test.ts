@@ -21,8 +21,10 @@ it('builds the source with period from the latest point', () => {
   const s = buildSource('ipc', entry, groups, values);
   expect(s).toMatchObject({ series: 'ipc', operation: 'Índice de Precios de Consumo (IPC)', url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=76125' });
   expect(s.period).toEqual({ label: 'octubre 2026', iso: '2026-10' });
+  expect(s.updated).toBe('2026-10-01T00:00:00.000+02:00');
   const empty = buildSource('ipc', { ...entry, results: [] }, groups, values);
   expect(empty.period).toBeUndefined();
+  expect(empty.updated).toBeUndefined();
 });
 
 it('matches FK_Variable and Id together, per group of the same table', () => {
