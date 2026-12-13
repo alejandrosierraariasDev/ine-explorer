@@ -6,9 +6,9 @@ const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
 const COLORS = ['#1f5fbf', '#b34700'];
 
-const STYLE = '<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}</style>';
+const STYLE = '<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw polyline{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.5s ease-out}.chart.js-draw.drawn polyline{stroke-dashoffset:0}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14" font-size="14" fill="#111111"></text>';
-const SCRIPT = `<script>(function(){var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
+const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
 function show(p){info.textContent=p.getAttribute('data-series')+' '+p.getAttribute('data-year')+': '+p.getAttribute('data-value').replace('.',',');}
 function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
 pts.forEach(function(p,i){p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});
@@ -51,7 +51,7 @@ export function renderChart(data: ChartData, sources = ''): string {
     const ly = H - 20;
     const lx = PAD.l + k * 120;
     const legend = `<rect x="${lx}" y="${ly - 10}" width="12" height="12" fill="${color}"/><text class="legend" x="${lx + 18}" y="${ly}" font-size="14" fill="#111111">${name}</text>`;
-    return `<g class="series" data-series="${name}"><polyline fill="none" stroke="${color}" stroke-width="2" points="${line}"/>${dots}</g>${legend}`;
+    return `<g class="series" data-series="${name}"><polyline pathLength="1" fill="none" stroke="${color}" stroke-width="2" points="${line}"/>${dots}</g>${legend}`;
   });
   const labels = data.years
     .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" font-size="12" text-anchor="middle" fill="#111111">${yr}</text>`)
