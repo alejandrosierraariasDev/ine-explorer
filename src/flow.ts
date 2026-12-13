@@ -19,7 +19,7 @@ export async function fetchSeries(opts: McpOptions): Promise<{ ipc: SeriesResult
   const data = await step5(opts, tables, tvs);
   const [ipc, salarios] = PLANS.map((plan, i) => {
     const id = String(notNull(tables[i]).Id);
-    const entry = notNull(data.results.find((r) => (r as DataEntry).table_id === id)) as DataEntry;
+    const entry = notNull(data.results.find((r) => (r as DataEntry).table_id === id) ?? data.results[i]) as DataEntry;
     return {
       years: yearMap(entry.results[0]?.Data ?? []),
       source: buildSource(plan.key, entry, groups, values),

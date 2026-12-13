@@ -31,9 +31,11 @@ export const QUERIES = ['IPC', 'índice de precios de consumo', 'coste laboral',
 
 export interface SeriesPlan {
   key: 'ipc' | 'salarios';
+  operationId: string;
+  code: string;
   operation: RegExp;
   tableQueries: string[];
-  table: (t: Table) => boolean;
+  periodicity: number;
   nult: number;
 }
 
@@ -48,16 +50,20 @@ const GROUPS: Array<{ group: RegExp; queries?: string[]; pick?: RegExp }> = [
 export const PLANS: SeriesPlan[] = [
   {
     key: 'ipc',
+    operationId: '25',
+    code: 'IPC',
     operation: /\(IPC\)/,
     tableQueries: ['general', 'nacional', 'grupos ECOICOP'],
-    table: (t) => /general y de grupos ECOICOP/.test(t.Nombre) && t.FK_Periodicidad === 1,
+    periodicity: 1,
     nult: 24,
   },
   {
     key: 'salarios',
+    operationId: '303',
+    code: 'ETCL',
     operation: /Trimestral de Coste Laboral|\(ETCL\)/,
     tableQueries: ['coste salarial', 'coste laboral por trabajador', 'nacional'],
-    table: (t) => /Coste laboral por trabajador/.test(t.Nombre),
+    periodicity: 3,
     nult: 8,
   },
 ];
@@ -71,8 +77,17 @@ export interface Chosen {
 export const step1 = (o: McpOptions): Promise<OperationsResp> =>
   callTool(o, 'ine_select_operation', { queries: QUERIES }, LABEL) as Promise<OperationsResp>;
 
+/** Operación del plan: por id, si no por código y, en último caso, por nombre. Lo mostrado sale del paso 5. */
+export function findOperation(ops: Operation[], p: SeriesPlan): Operation | undefined {
+  return (
+    ops.find((o) => String(o.Id) === p.operationId) ??
+    ops.find((o) => o.Codigo === p.code) ??
+    ops.find((o) => p.operation.test(o.Nombre))
+  );
+}
+
 export function operationIds(r: OperationsResp): string[] {
-  return PLANS.map((p) => String(notNull(r.operations.find((o) => p.operation.test(o.Nombre))).Id));
+  return PLANS.map((p) => String(notNull(findOperation(r.operations, p)).Id));
 }
 
 export const step2 = (o: McpOptions, ids: string[]): Promise<TablesResp> =>
@@ -83,8 +98,13 @@ export const step2 = (o: McpOptions, ids: string[]): Promise<TablesResp> =>
     LABEL,
   ) as Promise<TablesResp>;
 
+/** Primera tabla devuelta para la operación, prefiriendo la de la periodicidad del plan; nunca por nombre. */
+export function pickTable(tables: Table[], p: SeriesPlan): Table | undefined {
+  return tables.find((t) => t.FK_Periodicidad === p.periodicity) ?? tables[0];
+}
+
 export function pickTables(r: TablesResp, ids: string[]): Table[] {
-  return PLANS.map((p, i) => notNull(r.results_by_operation.find((x) => x.operation_id === ids[i])?.tables.find(p.table)));
+  return PLANS.map((p, i) => notNull(pickTable(r.results_by_operation.find((x) => x.operation_id === ids[i])?.tables ?? [], p)));
 }
 
 export const step3 = (o: McpOptions, tables: Table[]): Promise<GroupsResp> =>

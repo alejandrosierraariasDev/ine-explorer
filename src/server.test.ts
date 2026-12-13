@@ -55,9 +55,12 @@ describe('buildPage', () => {
     expect(page.chart).toMatch(/<\/figure><section class="sources"/);
     expect(page.chart.match(/<article class="source"/g)).toHaveLength(2);
   });
-  it('falls back on failure', async () => {
+  it('falls back on failure and logs the error', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await buildPage({ url: 'u', fetcher: () => Promise.reject(new Error('x')) });
     expect(page).toEqual({ phrase: 'No se han podido obtener los datos del INE en este momento.', chart: '' });
+    expect(spy).toHaveBeenCalledWith('buildPage', expect.any(Error));
+    spy.mockRestore();
   });
   it('falls back when the MCP answers without common years', async () => {
     const fx = fixtures();
@@ -66,5 +69,36 @@ describe('buildPage', () => {
     const page = await buildPage({ url: 'u', fetcher });
     expect(page.chart).toBe('');
     expect(page.phrase).toContain('No se han podido');
+  });
+});
+
+describe('buildPage with changed MCP answers', () => {
+  it('shows the new IPC table name and latest period', async () => {
+    const fx = fixtures();
+    fx[1].results_by_operation[0]!.tables[0]!.Nombre = 'Tabla de prueba IPC';
+    const ipc = fx[4].results[0]!;
+    ipc.source.table.name = 'Tabla de prueba IPC';
+    const data = ipc.results[0]!.Data;
+    for (const d of data) { d.Anyo = Number(d.Anyo) - 1; d.Fecha = String(d.Fecha).replace(/^\d{4}/, String(d.Anyo)); }
+    data.unshift({ ...data[0]!, Fecha: '2025-11-01T00:00:00.000+01:00', Anyo: 2025, Periodo: { Codigo: '11', Nombre: 'M11' } });
+    const { fetcher } = fakeMcp(() => fx);
+    const page = await buildPage({ url: 'u', fetcher });
+    expect(page.chart).toMatch(/<a [^>]*>Tabla de prueba IPC<\/a>/);
+    expect(page.chart).toContain('noviembre 2025');
+  });
+  it('shows the new salaries operation, link and filter and none of the old ones', async () => {
+    const fx = JSON.parse(JSON.stringify(fixtures()).replaceAll('6030', '99999')) as ReturnType<typeof fixtures>;
+    fx[0].operations.find((o) => o.Id === 303)!.Nombre = 'Operación de prueba';
+    fx[2].results_by_table[1]!.selected_variables = [{ Id: 1, Nombre: 'Sector' }];
+    const sal = fx[4].results[1]!;
+    sal.source.operation.name = 'Operación de prueba';
+    sal.source.applied_filters = ['9:5'];
+    fx[3].results = [...fx[3].results.slice(0, 2), { table_id: '99999', group_id: '1', selected_values: [{ Id: 5, FK_Variable: 9, Nombre: 'Servicios' }] }];
+    const { fetcher } = fakeMcp(() => fx);
+    const page = await buildPage({ url: 'u', fetcher });
+    expect(page.chart).toContain('Operación de prueba');
+    expect(page.chart).toContain('href="https://www.ine.es/jaxiT3/Tabla.htm?t=99999"');
+    expect(page.chart).toContain('Sector: Servicios');
+    for (const old of ['Encuesta Trimestral de Coste Laboral', 'Sectores de actividad CNAE 2009', 'Componentes del coste']) expect(page.chart).not.toContain(old);
   });
 });

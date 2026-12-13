@@ -48,7 +48,7 @@ it('returns each series with its own source and yearly averages', async () => {
   expect(out.ipc.source.table).toContain('ECOICOP');
   expect(out.salarios.source.table).toContain('Coste laboral');
   expect([...out.ipc.years.keys()]).toEqual([2026, 2025, 2024]);
-  expect([...out.salarios.years.keys()].sort()).toEqual(['2024', '2025', '2026'].map(Number));
+  expect([...out.salarios.years.keys()].sort((a, b) => a - b)).toEqual(['2024', '2025', '2026'].map(Number));
   expect(out.ipc.source.period?.iso).toBe('2026-10');
   expect(out.salarios.source.period?.iso).toBe('2026-T2');
 });
@@ -65,4 +65,20 @@ it('fails when the data answer lacks a table', async () => {
   const fx = fixtures();
   fx[4].results.pop();
   await expect(run(fx)).rejects.toThrow();
+});
+
+it('uses the data entry at the same position when table ids differ', async () => {
+  const fx = fixtures();
+  fx[4].results[1]!.table_id = 'otro';
+  const { out } = await run(fx);
+  expect(out.salarios.source.url).toContain('t=6030');
+  expect(out.ipc.source.url).toContain('t=76125');
+});
+
+it('returns no years nor period when a series has no observations', async () => {
+  const fx = fixtures();
+  fx[4].results[0]!.results = [];
+  const { out } = await run(fx);
+  expect(out.ipc.years.size).toBe(0);
+  expect(out.ipc.source.period).toBeUndefined();
 });

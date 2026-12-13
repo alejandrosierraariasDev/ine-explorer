@@ -50,14 +50,14 @@ describe('post and callTool', () => {
       Promise.resolve(new Response(JSON.stringify(wrap({ content: [{ text: '{"ok":true}' }] })))),
     );
     const log = vi.fn();
-    const out = await callTool({ url: 'http://x', fetcher, log, headers: { h: '1' } }, 'tool', { q: 1 }, 'ipc');
+    const out = await callTool({ url: 'https://x', fetcher, log, headers: { h: '1' } }, 'tool', { q: 1 }, 'ipc');
     expect(out).toEqual({ ok: true });
     expect(log).toHaveBeenCalledWith('tool', 'ipc');
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('http://x');
+    expect(url).toBe('https://x');
     expect(init.method).toBe('POST');
     expect(init.headers).toMatchObject({ h: '1', 'content-type': 'application/json', accept: 'application/json, text/event-stream' });
-    const body = JSON.parse(init.body as string);
+    const body = JSON.parse(init.body as string) as { id: unknown };
     expect(body).toMatchObject({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'tool', arguments: { params: { q: 1 } } } });
     expect(typeof body.id).toBe('number');
   });
@@ -78,7 +78,7 @@ describe('post and callTool', () => {
   });
   it('uses global fetch by default', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
-    await post({ url: 'http://y' }, {});
+    await post({ url: 'https://y' }, {});
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
   });

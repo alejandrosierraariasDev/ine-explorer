@@ -22,7 +22,8 @@ export async function buildPage(opts: McpOptions): Promise<Page> {
     const data = chartData(ipc.years, salarios.years);
     const sources = renderSources([ipc.source, salarios.source]);
     return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '' };
-  } catch {
+  } catch (e) {
+    console.error('buildPage', e);
     return { phrase: FALLBACK, chart: '' };
   }
 }
