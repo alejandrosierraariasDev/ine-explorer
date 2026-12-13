@@ -27,8 +27,10 @@ describe('connect', () => {
   it('fails when the server rejects', async () => {
     const bad = (() => Promise.resolve(new Response('', { status: 500 }))) as unknown as typeof fetch;
     await expect(connect({ url: 'u', fetcher: bad })).rejects.toThrow('500');
-    const onlyInit = (() => Promise.resolve(new Response('', { status: 500 }))) as unknown as typeof fetch;
+    let calls = 0;
+    const onlyInit = (() => Promise.resolve(calls++ === 0 ? new Response('', { status: 500 }) : new Response('{}'))) as unknown as typeof fetch;
     await expect(connect({ url: 'u', fetcher: onlyInit })).rejects.toThrow('MCP respondió 500');
+    expect(calls).toBe(1);
     let n = 0;
     const second = (() => Promise.resolve(n++ === 0 ? new Response('{}') : new Response('', { status: 400 }))) as unknown as typeof fetch;
     await expect(connect({ url: 'u', fetcher: second })).rejects.toThrow('400');

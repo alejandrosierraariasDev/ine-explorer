@@ -39,13 +39,13 @@ describe('operation and table choices', () => {
 describe('value choices', () => {
   it('requests every group with the recorded queries', () => {
     const tables = pickTables(s2, ['25', '303']);
-    expect(valueRequests(tables, s3)).toEqual([
+    expect(valueRequests(tables, s3)).toStrictEqual([
       { table_id: '76125', group_id: '155577', queries: ['general'] },
       { table_id: '76125', group_id: '155578' },
       { table_id: '6030', group_id: '54255', queries: ['industria construcción servicios'] },
       { table_id: '6030', group_id: '54256', queries: ['coste salarial total'] },
     ]);
-    expect(valueRequests(tables, { results_by_table: [] })).toEqual([]);
+    expect(valueRequests(tables, { results_by_table: [] })).toStrictEqual([]);
   });
   it('builds tv from FK_Variable and Id of the returned value', () => {
     expect(tvFor('76125', s3, s4)).toEqual(['762:304092', '3:83']);
@@ -69,7 +69,7 @@ describe('value choices', () => {
     const groups: GroupsResp = { results_by_table: [{ table_id: '99999', selected_variables: [{ Id: 1, Nombre: 'Sector' }] }] };
     const values: ValuesResp = { results: [{ table_id: '99999', group_id: '1', selected_values: [{ Id: 5, FK_Variable: 9, Nombre: 'Servicios' }, { Id: 6, FK_Variable: 9, Nombre: 'Industria' }] }] };
     expect(tvFor('99999', groups, values)).toEqual(['9:5']);
-    expect(valueRequests([{ Id: 99999, Nombre: 'x', FK_Periodicidad: 3 }], groups)).toEqual([{ table_id: '99999', group_id: '1' }]);
+    expect(valueRequests([{ Id: 99999, Nombre: 'x', FK_Periodicidad: 3 }], groups)).toStrictEqual([{ table_id: '99999', group_id: '1' }]);
   });
 });
 
@@ -94,6 +94,6 @@ describe('tv per table', () => {
   it('requests nothing for groups of other tables', () => {
     const tables = pickTables(s2, ['25', '303']);
     const groups: GroupsResp = { results_by_table: [{ table_id: '76125', selected_variables: [{ Id: 5, Nombre: 'X' }] }] };
-    expect(valueRequests(tables, groups)).toEqual([{ table_id: '76125', group_id: '5' }]);
+    expect(valueRequests(tables, groups)).toStrictEqual([{ table_id: '76125', group_id: '5' }]);
   });
 });

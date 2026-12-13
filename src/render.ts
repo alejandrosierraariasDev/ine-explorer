@@ -7,12 +7,9 @@ export function escapeHtml(s: string): string {
 const TITLES: Record<string, string> = { ipc: 'IPC', salarios: 'Salarios' };
 
 function safeHref(url: string): string | undefined {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
-  } catch {
-    return undefined;
-  }
+  if (!URL.canParse(url)) return undefined;
+  const u = new URL(url);
+  return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
 }
 
 function renderPeriod(s: SeriesSource): string {
