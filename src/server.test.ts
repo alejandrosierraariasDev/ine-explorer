@@ -200,3 +200,29 @@ describe('page cache', () => {
     err.mockRestore();
   });
 });
+
+describe('page cache with incomplete pages', () => {
+  async function initsAfterTwoWarmUps(fx: ReturnType<typeof fixtures>) {
+    const { fetcher, methods } = fakeMcp(() => fx);
+    const cache = createPageCache();
+    await warmUp({ url: 'u', fetcher }, cache);
+    await warmUp({ url: 'u', fetcher }, cache);
+    return methods.filter((m) => m === 'initialize');
+  }
+  it('does not cache a page with a chart but without a phrase', async () => {
+    const fx = fixtures();
+    for (const d of fx[4].results[0]!.results[0]!.Data) if (d.Anyo === 2026) d.Valor = 0;
+    const page = await buildPage({ url: 'u', fetcher: fakeMcp(() => fx).fetcher });
+    expect(page.phrase).toContain('No se han podido');
+    expect(page.chart).not.toBe('');
+    expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
+  });
+  it('does not cache a page with a phrase but without a chart', async () => {
+    const fx = fixtures();
+    for (const d of fx[4].results[0]!.results[0]!.Data) if (d.Anyo === 2025) d.Valor = 1e308;
+    const page = await buildPage({ url: 'u', fetcher: fakeMcp(() => fx).fetcher });
+    expect(page.phrase).toContain('frente al IPC');
+    expect(page.chart).toBe('');
+    expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
+  });
+});
