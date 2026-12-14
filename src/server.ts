@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { compute, sentence } from './compute.js';
+import { compute, figure, sentence, type Figure } from './compute.js';
 import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
@@ -25,6 +25,7 @@ export interface Page {
   phrase: string;
   chart: string;
   notice: string;
+  figure?: Figure;
 }
 
 export type PageCache = Cache<Page> & { store: Store };
@@ -81,7 +82,7 @@ async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   const sources = renderSources([ipc.source, salarios.source]);
   const stale = isStale([ipc.source.updated, salarios.source.updated], now);
   const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
-  const page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
+  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice, ...(r ? { figure: figure(r) } : {}) };
   return { value: page, cacheable: r !== undefined && data !== undefined };
 }
 
@@ -96,7 +97,7 @@ const RENDERED = new WeakMap<Page, Buffer>();
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice), 'utf8');
+    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice, page.figure), 'utf8');
     RENDERED.set(page, body);
   }
   return body;

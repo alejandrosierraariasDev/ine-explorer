@@ -239,3 +239,19 @@ describe('htmlOf', () => {
     expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(text)));
   });
 });
+
+describe('key figure on the page', () => {
+  it('adds the signed figure on a good load and renders it', async () => {
+    const { htmlOf } = await import('./server.js');
+    const { fetcher } = fakeMcp();
+    const page = await buildPage({ url: 'u', fetcher });
+    expect(page.figure?.text).toMatch(/^[+\u2212]\d+,\d %$/);
+    expect(page.phrase).toContain(`un ${page.figure!.text.slice(1)} de poder`);
+    const html = htmlOf(page).toString('utf8');
+    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}">${page.figure!.text}</p>`);
+  });
+  it('serves the figure on the home page', async () => {
+    const { text } = await get('/');
+    expect(text).toContain('class="key-figure key-figure--');
+  });
+});

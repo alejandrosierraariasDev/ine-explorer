@@ -132,3 +132,24 @@ describe('cabecera (FACT-18)', () => {
     expect(html).toContain('<p class="brand">ine-explorer</p>');
   });
 });
+
+describe('key figure', () => {
+  it('renders a gain figure before the phrase inside the card', () => {
+    const html = renderPage('frase', '', '', { text: '+1,9 %', trend: 'gain' });
+    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--gain">+1,9 %</p><p>frase</p></section>');
+  });
+  it('renders a loss figure and escapes its text', () => {
+    const html = renderPage('frase', '', '', { text: '\u22121,9 <b>', trend: 'loss' });
+    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--loss">\u22121,9 &lt;b&gt;</p><p>frase</p></section>');
+  });
+  it('omits the figure when absent', () => {
+    expect(renderPage('frase')).not.toContain('class="key-figure');
+  });
+  it('styles the card and figure with tokens only', () => {
+    expect(PAGE_STYLE).toContain('--font-size-figure:3rem;--border-width:1px;');
+    expect(PAGE_STYLE).toContain('.phrase{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}');
+    expect(PAGE_STYLE).toContain('.key-figure{font-size:var(--font-size-figure);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}');
+    expect(PAGE_STYLE).toContain('.key-figure--gain{color:var(--color-gain)}.key-figure--loss{color:var(--color-loss)}');
+    expect(PAGE_STYLE).toContain('.phrase p{margin:0}.phrase .key-figure{margin-bottom:var(--space-2)}');
+  });
+});
