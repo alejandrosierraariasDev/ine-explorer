@@ -36,3 +36,14 @@ describe('connect', () => {
     await expect(connect({ url: 'u', fetcher: second })).rejects.toThrow('400');
   });
 });
+
+describe('connect body handling', () => {
+  it('releases the bodies of the handshake responses', async () => {
+    const cancels: string[] = [];
+    const mk = (n: string) => ({ ok: true, status: 200, headers: new Headers(), body: { cancel: () => { cancels.push(n); return Promise.resolve(); } } }) as unknown as Response;
+    let i = 0;
+    const fetcher = (() => Promise.resolve(mk(String(i++)))) as unknown as typeof fetch;
+    await connect({ url: 'u', fetcher });
+    expect(cancels).toEqual(['0', '1']);
+  });
+});

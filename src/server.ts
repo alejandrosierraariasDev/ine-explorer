@@ -9,7 +9,7 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-const FALLBACK = 'Los datos del INE no están disponibles en este momento.';
+const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
 
 interface Good {
@@ -40,9 +40,9 @@ export async function buildPage(opts: McpOptions, now: Date = new Date()): Promi
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function renderSavedNotice(at: Date): string {
-  const d = `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}`;
+  const d = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
   const t = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
-  return `<p class="notice notice-saved" role="status">Datos del ${d} a las ${t}</p>`;
+  return `<p class="notice notice-saved" role="status">Se muestran los últimos datos guardados: datos del ${d} (${t}).</p>`;
 }
 
 function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -90,6 +90,18 @@ export async function warmUp(opts: McpOptions, cache: PageCache = createPageCach
   await cache.get(() => loadPage(opts, new Date(), cache.store));
 }
 
+const RENDERED = new WeakMap<Page, Buffer>();
+
+/** HTML de la portada, generado una sola vez por cada página cacheada. */
+export function htmlOf(page: Page): Buffer {
+  let body = RENDERED.get(page);
+  if (body === undefined) {
+    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice), 'utf8');
+    RENDERED.set(page, body);
+  }
+  return body;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache()): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
@@ -101,9 +113,14 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void cache.get(() => loadPage(opts, new Date(), cache.store)).then(({ phrase, chart, notice }) => {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(renderPage(phrase, chart, notice));
+    void cache.get(() => loadPage(opts, new Date(), cache.store)).then((page) => {
+      const body = htmlOf(page);
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'content-length': body.length,
+      });
+      res.end(body);
     });
   });
 }

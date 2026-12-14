@@ -44,8 +44,8 @@ describe('source blocks from the MCP responses', () => {
     expect(fake.args[0]).toEqual({ queries: ['IPC', 'índice de precios de consumo', 'coste laboral', 'encuesta trimestral de coste laboral'] });
     expect(fake.args[3]?.det).toBe(0);
     expect(fake.args[4]?.requests).toEqual([
-      { table_id: '76125', tv: ['762:304092', '3:83'], nult: 24 },
-      { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 8 },
+      { table_id: '76125', tv: ['762:304092', '3:83'], nult: 100 },
+      { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 100 },
     ]);
   });
 });

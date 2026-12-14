@@ -12,8 +12,8 @@ Al abrirla (`/`) se ve:
 - Una frase con el resultado, por ejemplo «Entre 2022 y 2024, los salarios han perdido un X,X % de poder adquisitivo frente al IPC». Se calcula con la variación del coste salarial y del IPC entre el primer y el último año comunes de ambas series.
 - Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas).
 - La fuente de cada serie: operación y tabla del INE (con enlace), filtros aplicados y fecha del último dato.
-- Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Datos del dd/mm/aaaa a las hh:mm».
-- Si el INE no está disponible y no hay nada guardado, el mensaje «Los datos del INE no están disponibles en este momento.»
+- Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
+- Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
 - Pie con la atribución al Instituto Nacional de Estadística (INE).
 
 Los datos proceden del servidor MCP oficial del INE: operación IPC (id 25, tabla general nacional) y Encuesta Trimestral de Coste Laboral (id 303, coste salarial total).

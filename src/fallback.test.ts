@@ -9,12 +9,12 @@ const down = vi.fn(() => Promise.reject(new Error('down')));
 describe('fallback to last good data', () => {
   it('formats the saved date and time', () => {
     const html = renderSavedNotice(new Date(2026, 11, 10, 9, 5));
-    expect(html).toContain('Datos del 10/12/2026 a las 09:05');
+    expect(html).toContain('Se muestran los últimos datos guardados: datos del 2026-12-10 (09:05).');
   });
   it('shows the unavailable notice when nothing was saved', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await buildPage({ url: 'u', fetcher: down });
-    expect(page).toEqual({ phrase: 'Los datos del INE no están disponibles en este momento.', chart: '', notice: '' });
+    expect(page).toEqual({ phrase: 'Datos no disponibles: el INE no responde en este momento.', chart: '', notice: '' });
     err.mockRestore();
   });
   it('serves the last good page with its date after a failure, and clears it on recovery', async () => {
@@ -31,7 +31,7 @@ describe('fallback to last good data', () => {
     up = false;
     t = 5000;
     const shown = await cache.get(() => loadForTest(opts, cache));
-    expect(shown.notice).toContain('Datos del ');
+    expect(shown.notice).toMatch(/datos del \d{4}-\d{2}-\d{2}/);
     expect(shown.chart).toBe(saved?.page.chart);
     expect(cache.store.good).toBe(saved);
     up = true;
@@ -50,7 +50,7 @@ describe('MCP deadline and saved page', () => {
       const never = vi.fn(() => new Promise<Response>(() => undefined));
       const p = buildPage({ url: 'u', fetcher: never });
       await vi.advanceTimersByTimeAsync(DEADLINE_MS);
-      expect((await p).phrase).toContain('no están disponibles');
+      expect((await p).phrase).toContain('Datos no disponibles');
       expect(err).toHaveBeenCalledWith('buildPage', expect.objectContaining({ message: 'El MCP no responde a tiempo' }));
     } finally {
       err.mockRestore();
@@ -65,7 +65,7 @@ describe('MCP deadline and saved page', () => {
       expect(r.cacheable).toBe(false);
       expect(r.value.chart).toBe('c');
       expect(r.value.phrase).toBe('p');
-      expect(r.value.notice).toContain('Datos del 10/12/2026 a las 09:00');
+      expect(r.value.notice).toContain('datos del 2026-12-10 (09:00)');
     } finally {
       err.mockRestore();
     }

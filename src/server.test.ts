@@ -97,7 +97,7 @@ describe('buildPage', () => {
   it('falls back on failure and logs the error', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await buildPage({ url: 'u', fetcher: () => Promise.reject(new Error('x')) });
-    expect(page).toEqual({ phrase: 'Los datos del INE no están disponibles en este momento.', chart: '', notice: '' });
+    expect(page).toEqual({ phrase: 'Datos no disponibles: el INE no responde en este momento.', chart: '', notice: '' });
     expect(spy).toHaveBeenCalledWith('buildPage', expect.any(Error));
     spy.mockRestore();
   });
@@ -107,7 +107,7 @@ describe('buildPage', () => {
     const { fetcher } = fakeMcp(() => fx);
     const page = await buildPage({ url: 'u', fetcher });
     expect(page.chart).toBe('');
-    expect(page.phrase).toContain('no están disponibles');
+    expect(page.phrase).toContain('Datos no disponibles');
   });
 });
 
@@ -213,7 +213,7 @@ describe('page cache with incomplete pages', () => {
     const fx = fixtures();
     for (const d of fx[4].results[0]!.results[0]!.Data) if (d.Anyo === 2026) d.Valor = 0;
     const page = await buildPage({ url: 'u', fetcher: fakeMcp(() => fx).fetcher });
-    expect(page.phrase).toContain('no están disponibles');
+    expect(page.phrase).toContain('Datos no disponibles');
     expect(page.chart).not.toBe('');
     expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
   });
@@ -224,5 +224,18 @@ describe('page cache with incomplete pages', () => {
     expect(page.phrase).toContain('frente al IPC');
     expect(page.chart).toBe('');
     expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
+  });
+});
+
+describe('htmlOf', () => {
+  it('renders once per page object and sets content-length', async () => {
+    const { htmlOf } = await import('./server.js');
+    const page = { phrase: 'ñ frase', chart: '', notice: '' };
+    const a = htmlOf(page);
+    expect(htmlOf(page)).toBe(a);
+    expect(a.toString('utf8')).toContain('ñ frase');
+    expect(htmlOf({ ...page })).not.toBe(a);
+    const { res, text } = await get('/');
+    expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(text)));
   });
 });
