@@ -122,3 +122,13 @@ describe('literales de color en todos los bloques <style> de la portada', () => 
     expect(colorLiteralsOutsideRoot('<style>:root{--x:#fff}</style>')).toEqual([]);
   });
 });
+
+describe('cabecera (FACT-18)', () => {
+  it('incluye un header con ine-explorer antes de main', () => {
+    const html = renderPage('frase');
+    const h = html.indexOf('<header');
+    expect(h).toBeGreaterThan(-1);
+    expect(h).toBeLessThan(html.indexOf('<main'));
+    expect(html).toContain('<p class="brand">ine-explorer</p>');
+  });
+});
