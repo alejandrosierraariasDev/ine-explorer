@@ -66,7 +66,8 @@ it('includes responsive rules for narrow viewports', () => {
   expect(html).toContain('figure{margin:var(--space-0)}');
   expect(html).toContain('--space-0:0;');
   expect(html).toContain('--color-axis:var(--color-text-muted);--color-grid:#2a3352;');
-  expect(html).toContain('svg.chart text.axis-y{font-size:var(--font-size-axis)}');
+  expect(html).toContain('svg.chart{max-width:100%;height:auto;overflow:visible;font-size:var(--font-size-label)}.axis-x,.axis-y{font-size:var(--font-size-axis)}');
+  expect(html).toContain('@media (max-width:640px){svg.chart text{font-size:var(--font-size-chart)}figure.chart-card{padding:var(--space-2)}}');
   const rules = (html.match(/(svg\.chart|figure)[^{}]*\{[^}]*\}/g) ?? []).join('');
   expect(rules).toContain('figure.chart-card{background:var(--superficie)');
   expect(rules).not.toMatch(/(margin|padding|gap)[a-z-]*:\s*\d/);
