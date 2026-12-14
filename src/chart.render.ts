@@ -4,10 +4,10 @@ import { escapeHtml } from './render.js';
 const W = 640;
 const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
-const COLORS = ['#1f5fbf', '#b34700'];
+const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
 
 const STYLE = '<style>.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
-const INFO = '<text class="focus-info" x="50" y="14" font-size="14" fill="#111111"></text>';
+const INFO = '<text class="focus-info" x="50" y="14" fill="var(--color-text)"></text>';
 const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
 function show(p){info.textContent=p.getAttribute('data-series')+' '+p.getAttribute('data-year')+': '+p.getAttribute('data-value').replace('.',',');}
 function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
@@ -61,11 +61,11 @@ export function renderChart(data: ChartData, sources = ''): string {
     const lx = PAD.l + k * 120;
     const sample = `<line x1="${lx}" y1="${ly - 5}" x2="${lx + 24}" y2="${ly - 5}" stroke="${color}" stroke-width="2"${dash(k)}/>`;
     const swatch = marker(k, lx + 12, ly - 5, '', `fill="${color}"`);
-    const legend = `${sample}${swatch}<text class="legend" x="${lx + 30}" y="${ly}" font-size="14" fill="#111111">${name}</text>`;
+    const legend = `${sample}${swatch}<text class="legend" x="${lx + 30}" y="${ly}" fill="var(--color-text)">${name}</text>`;
     return `<g class="series" data-series="${name}"><polyline fill="none" stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>${legend}`;
   });
   const labels = data.years
-    .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" font-size="12" text-anchor="middle" fill="#111111">${yr}</text>`)
+    .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" class="axis-x" text-anchor="middle" fill="var(--color-text)">${yr}</text>`)
     .join('');
-  return `<figure><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${parts.join('')}${labels}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${parts.join('')}${labels}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }

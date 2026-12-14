@@ -153,3 +153,12 @@ describe('key figure', () => {
     expect(PAGE_STYLE).toContain('.phrase p{margin:0}.phrase .key-figure{margin-bottom:var(--space-2)}');
   });
 });
+
+describe('tarjeta del gráfico', () => {
+  it('usa el token de superficie y no tiene colores literales fuera de :root', () => {
+    expect(PAGE_STYLE).toContain('figure.chart-card{background:var(--superficie)');
+    expect(PAGE_STYLE).toContain('--superficie:var(--color-surface)');
+    const fuera = PAGE_STYLE.replace(/:root\{[^}]*\}/, '');
+    expect(fuera).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);
+  });
+});

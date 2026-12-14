@@ -49,7 +49,7 @@ describe('renderChart', () => {
     expect(html).toContain('<style>.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
-    expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="#1f5fbf" tabindex="0"');
+    expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="var(--color-series-ipc)" tabindex="0"');
     expect(html.indexOf('</svg>')).toBeLessThan(html.indexOf('<table tabindex="0">'));
   });
   const render = () => renderChart(chartData(ipc, sal)!);
@@ -76,8 +76,8 @@ describe('renderChart', () => {
   it('draws lines with distinct colors', () => {
     const html = render();
     expect(html.match(/<polyline/g)).toHaveLength(2);
-    expect(html).toContain('stroke="#1f5fbf"');
-    expect(html).toContain('stroke="#b34700"');
+    expect(html).toContain('stroke="var(--color-series-ipc)"');
+    expect(html).toContain('stroke="var(--color-series-wages)"');
   });
   it('handles a single year and a flat range', () => {
     const one = renderChart({ years: [2020], series: [{ name: 'a<b', values: [100] }, { name: 'b', values: [100] }] });
@@ -129,11 +129,11 @@ describe('renderChart exact', () => {
     expect(html).toContain('points="50.0,240.0 620.0,140.0"');
     expect(html).toContain('cx="620.0" cy="40.0"');
     expect(html).toContain('x="616.0" y="136.0" width="8"');
-    expect(html).toContain('<line x1="50" y1="307" x2="74" y2="307" stroke="#1f5fbf" stroke-width="2"/><circle cx="62.0" cy="307.0" r="4" fill="#1f5fbf"></circle><text class="legend" x="80" y="312"');
-    expect(html).toContain('<line x1="170" y1="307" x2="194" y2="307" stroke="#b34700" stroke-width="2" stroke-dasharray="8 5"/><rect x="178.0" y="303.0" width="8" height="8" fill="#b34700"></rect><text class="legend" x="200" y="312"');
+    expect(html).toContain('<line x1="50" y1="307" x2="74" y2="307" stroke="var(--color-series-ipc)" stroke-width="2"/><circle cx="62.0" cy="307.0" r="4" fill="var(--color-series-ipc)"></circle><text class="legend" x="80" y="312"');
+    expect(html).toContain('<line x1="170" y1="307" x2="194" y2="307" stroke="var(--color-series-wages)" stroke-width="2" stroke-dasharray="8 5"/><rect x="178.0" y="303.0" width="8" height="8" fill="var(--color-series-wages)"></rect><text class="legend" x="200" y="312"');
     expect(html).toContain('<rect class="point" data-series="Salarios"');
     expect(html.match(/<\/circle>/g)).toHaveLength(3);
-    expect(html).toContain('<text x="50.0" y="282" font-size="12" text-anchor="middle" fill="#111111">2020</text><text x="620.0" y="282"');
+    expect(html).toContain('<text x="50.0" y="282" class="axis-x" text-anchor="middle" fill="var(--color-text)">2020</text><text x="620.0" y="282"');
     expect(html).toContain('</circle><circle class="point" data-series="IPC" data-year="2021"');
     expect(html).toContain('</text><g class="series" data-series="Salarios"');
     expect(html).toContain('2021</text></svg></figure>');
