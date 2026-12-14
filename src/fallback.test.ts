@@ -35,20 +35,50 @@ describe('fallback to last good data', () => {
     expect(shown.chart).toBe(saved?.page.chart);
     expect(cache.store.good).toBe(saved);
     up = true;
-    t = 9000;
+    t = 5500;
     const back = await cache.get(() => loadForTest({ url: 'u', fetcher: fakeMcp().fetcher }, cache));
     expect(back.notice).toBe('');
     err.mockRestore();
   });
+});
+
+describe('MCP deadline and saved page', () => {
   it('treats a slow MCP as down', async () => {
     vi.useFakeTimers();
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const never = vi.fn(() => new Promise<Response>(() => undefined));
-    const p = buildPage({ url: 'u', fetcher: never });
-    await vi.advanceTimersByTimeAsync(DEADLINE_MS);
-    expect((await p).phrase).toContain('no están disponibles');
-    err.mockRestore();
-    vi.useRealTimers();
+    try {
+      const never = vi.fn(() => new Promise<Response>(() => undefined));
+      const p = buildPage({ url: 'u', fetcher: never });
+      await vi.advanceTimersByTimeAsync(DEADLINE_MS);
+      expect((await p).phrase).toContain('no están disponibles');
+      expect(err).toHaveBeenCalledWith('buildPage', expect.objectContaining({ message: 'El MCP no responde a tiempo' }));
+    } finally {
+      err.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+  it('serves the saved page as non-cacheable with its date when the MCP fails', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const page = { phrase: 'p', chart: 'c', notice: '' };
+      const r = await loadPage({ url: 'u', fetcher: down }, new Date(), { good: { page, at: new Date(2026, 11, 10, 9, 0) } });
+      expect(r.cacheable).toBe(false);
+      expect(r.value.chart).toBe('c');
+      expect(r.value.phrase).toBe('p');
+      expect(r.value.notice).toContain('Datos del 10/12/2026 a las 09:00');
+    } finally {
+      err.mockRestore();
+    }
+  });
+  it('leaves no pending deadline timer after a successful load', async () => {
+    vi.useFakeTimers();
+    try {
+      const page = await buildPage({ url: 'u', fetcher: fakeMcp().fetcher });
+      expect(page.chart).not.toBe('');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
