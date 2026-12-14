@@ -1,15 +1,15 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DataEntry } from '../../src/source.js';
-import { createApp } from '../../src/server.js';
+import { createApp, createPageCache } from '../../src/server.js';
 import { fakeMcp, fixtures, SID, type Fixtures } from '../fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
-function page(getFx: () => Fixtures) {
+function page(getFx: () => Fixtures, cache = createPageCache()) {
   const fake = fakeMcp(getFx);
-  const app = createApp({ url: 'u', fetcher: fake.fetcher }).listen(0);
+  const app = createApp({ url: 'u', fetcher: fake.fetcher }, cache).listen(0);
   servers.push(app);
   const port = (app.address() as AddressInfo).port;
   return { fake, get: async () => (await fetch(`http://127.0.0.1:${port}/`)).text() };
@@ -44,18 +44,22 @@ describe('source blocks from the MCP responses', () => {
     expect(fake.args[0]).toEqual({ queries: ['IPC', 'índice de precios de consumo', 'coste laboral', 'encuesta trimestral de coste laboral'] });
     expect(fake.args[3]?.det).toBe(0);
     expect(fake.args[4]?.requests).toEqual([
-      { table_id: '76125', tv: ['762:304092', '3:83'], nult: 24 },
-      { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 8 },
+      { table_id: '76125', tv: ['762:304092', '3:83'], nult: 100 },
+      { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 100 },
     ]);
   });
+});
 
+describe('source blocks after the cache expires', () => {
   it('changes with the MCP answers after refreshing, without code changes', () => {
     const fx = fixtures();
-    const { get } = page(() => fx);
+    let now = 0;
+    const { get } = page(() => fx, createPageCache(3_600_000, () => now));
     const first = get();
     return first.then(async (before) => {
       expect(before).not.toContain('Tabla de prueba');
       mutate(fx);
+      now = 3_600_001;
       const [a, b] = blocks(await get());
       expect(a).toContain('Tabla de prueba IPC');
       expect(a).toContain('noviembre 2025');

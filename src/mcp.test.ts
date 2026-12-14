@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { callTool, messageFor, notNull, parseBody, post, unwrap } from './mcp.js';
+import { DEFAULT_TIMEOUT_MS, callTool, messageFor, notNull, parseBody, post, unwrap } from './mcp.js';
 
 const wrap = (result: unknown) => ({ jsonrpc: '2.0', id: 1, result });
 
@@ -76,6 +76,39 @@ describe('post and callTool', () => {
     const fetcher = () => Promise.resolve(new Response('no', { status: 500 }));
     await expect(callTool({ url: 'u', fetcher }, 't', {}, 's')).rejects.toThrow('500');
   });
+});
+
+describe('post timeout', () => {
+  it('sends an abort signal with every request', async () => {
+    let init: RequestInit | undefined;
+    const fetcher = ((_u: unknown, i?: RequestInit) => {
+      init = i;
+      return Promise.resolve(new Response('{}'));
+    }) as unknown as typeof fetch;
+    await post({ url: 'u', fetcher }, {});
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.signal?.aborted).toBe(false);
+    expect(DEFAULT_TIMEOUT_MS).toBe(20000);
+  });
+  it('uses the default timeout when none is given', async () => {
+    const spy = vi.spyOn(AbortSignal, 'timeout');
+    const fetcher = () => Promise.resolve(new Response('{}'));
+    await post({ url: 'u', fetcher }, {});
+    expect(spy).toHaveBeenLastCalledWith(20000);
+    await post({ url: 'u', fetcher, timeoutMs: 7 }, {});
+    expect(spy).toHaveBeenLastCalledWith(7);
+    spy.mockRestore();
+  });
+  it('aborts a request that hangs', async () => {
+    const fetcher = ((_u: unknown, i?: RequestInit) =>
+      new Promise<Response>((_res, rej) => {
+        i?.signal?.addEventListener('abort', () => rej(new Error('aborted')));
+      })) as unknown as typeof fetch;
+    await expect(callTool({ url: 'u', fetcher, timeoutMs: 1 }, 't', {}, 's')).rejects.toThrow('aborted');
+  });
+});
+
+describe('post transport', () => {
   it('uses global fetch by default', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
     await post({ url: 'https://y' }, {});

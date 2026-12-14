@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, logCall, portOf, start } from './server.js';
+import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUp } from './server.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
@@ -34,10 +34,18 @@ describe('server routes', () => {
     expect(n.res.headers.get('content-type')).toBe('text/plain');
     expect((await get('/', 'POST')).res.status).toBe(404);
   });
-  it('starts from env', () => {
+  it('starts from env and warms up', async () => {
     expect(() => start({})).toThrow('INE_MCP_URL');
+    const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
+    vi.stubGlobal('fetch', fetchMock);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const s = start({ INE_MCP_URL: 'https://x', PORT: '18431' });
     servers.push(s);
+    await vi.waitFor(() => expect(err).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]).toEqual(['https://x', expect.anything()]);
+    vi.unstubAllGlobals();
+    err.mockRestore();
     expect((s.address() as AddressInfo).port).toBe(18431);
     expect(portOf({})).toBe(8080);
     expect(portOf({ PORT: '9' })).toBe(9);
@@ -45,6 +53,37 @@ describe('server routes', () => {
     logCall('ine_select_operation', 'ipc');
     expect(spy).toHaveBeenCalledWith('mcp ipc ine_select_operation');
     spy.mockRestore();
+  });
+});
+
+describe('ttlOf', () => {
+  it('reads CACHE_TTL_SECONDS in seconds with a one hour default', () => {
+    expect(ttlOf({})).toBe(3_600_000);
+    expect(ttlOf({ CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(ttlOf({ CACHE_TTL_SECONDS: '1.5' })).toBe(1500);
+    for (const bad of ['', '0', '-5', 'abc', 'Infinity']) expect(ttlOf({ CACHE_TTL_SECONDS: bad })).toBe(3_600_000);
+  });
+  it('start uses the configured ttl for the warm-up entry', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const realFetch = globalThis.fetch;
+    const { fetcher, methods } = fakeMcp();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', CACHE_TTL_SECONDS: '1' });
+      servers.push(s);
+      await vi.waitFor(() => expect(methods.filter((m) => m === 'tools/call')).toHaveLength(5));
+      const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/`;
+      await (await realFetch(base)).text();
+      expect(methods.filter((m) => m === 'tools/call')).toHaveLength(5);
+      vi.advanceTimersByTime(1001);
+      await (await realFetch(base)).text();
+      expect(methods.filter((m) => m === 'tools/call').length).toBeGreaterThan(5);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -58,7 +97,7 @@ describe('buildPage', () => {
   it('falls back on failure and logs the error', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await buildPage({ url: 'u', fetcher: () => Promise.reject(new Error('x')) });
-    expect(page).toEqual({ phrase: 'No se han podido obtener los datos del INE en este momento.', chart: '' });
+    expect(page).toEqual({ phrase: 'Datos no disponibles: el INE no responde en este momento.', chart: '', notice: '' });
     expect(spy).toHaveBeenCalledWith('buildPage', expect.any(Error));
     spy.mockRestore();
   });
@@ -68,7 +107,7 @@ describe('buildPage', () => {
     const { fetcher } = fakeMcp(() => fx);
     const page = await buildPage({ url: 'u', fetcher });
     expect(page.chart).toBe('');
-    expect(page.phrase).toContain('No se han podido');
+    expect(page.phrase).toContain('Datos no disponibles');
   });
 });
 
@@ -100,5 +139,103 @@ describe('buildPage with changed MCP answers', () => {
     expect(page.chart).toContain('href="https://www.ine.es/jaxiT3/Tabla.htm?t=99999"');
     expect(page.chart).toContain('Sector: Servicios');
     for (const old of ['Encuesta Trimestral de Coste Laboral', 'Sectores de actividad CNAE 2009', 'Componentes del coste']) expect(page.chart).not.toContain(old);
+  });
+});
+
+describe('warmUp', () => {
+  it('runs the full flow once before the first visit', async () => {
+    const { fetcher, calls, methods } = fakeMcp();
+    await expect(warmUp({ url: 'u', fetcher })).resolves.toBeUndefined();
+    expect(calls).toHaveLength(5);
+    expect(methods[0]).toBe('initialize');
+  });
+});
+
+describe('buildPage stale notice', () => {
+  const now = new Date('2026-12-13T00:00:00Z');
+  it('is empty with fresh data', async () => {
+    const { fetcher } = fakeMcp();
+    expect((await buildPage({ url: 'u', fetcher }, now)).notice).toBe('');
+  });
+  it('warns when data is three years old', async () => {
+    const fx = fixtures();
+    for (const e of fx[4].results) {
+      for (const d of e.results[0]!.Data) { d.Anyo = Number(d.Anyo) - 3; d.Fecha = String(d.Fecha).replace(/^\d{4}/, String(d.Anyo)); }
+    }
+    const { fetcher } = fakeMcp(() => fx);
+    const page = await buildPage({ url: 'u', fetcher }, now);
+    expect(page.notice).toContain('datos antiguos');
+    expect(page.notice).toContain('desactualizados');
+    expect(page.notice).toMatch(/El último dato publicado es de \S+ 2023\./);
+  });
+});
+
+describe('page cache', () => {
+  it('asks the MCP only on the first visit and serves identical pages', async () => {
+    const { fetcher, calls } = fakeMcp();
+    const app = createApp({ url: 'u', fetcher }).listen(0);
+    servers.push(app);
+    const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}/`;
+    const first = await (await fetch(url)).text();
+    expect(calls).toHaveLength(5);
+    for (let i = 0; i < 9; i++) expect(await (await fetch(url)).text()).toBe(first);
+    expect(calls).toHaveLength(5);
+  });
+  it('refreshes after the ttl and does not cache failures', async () => {
+    let t = 0;
+    const cache = createPageCache(1000, () => t);
+    const { fetcher, methods } = fakeMcp();
+    await warmUp({ url: 'u', fetcher }, cache);
+    await warmUp({ url: 'u', fetcher }, cache);
+    expect(methods.filter((m) => m === 'initialize')).toHaveLength(1);
+    t = 1000;
+    await warmUp({ url: 'u', fetcher }, cache);
+    expect(methods.filter((m) => m === 'initialize')).toHaveLength(2);
+    const bad = createPageCache();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failing = vi.fn(() => Promise.reject(new Error('down')));
+    await warmUp({ url: 'u', fetcher: failing }, bad);
+    await warmUp({ url: 'u', fetcher: failing }, bad);
+    expect(failing).toHaveBeenCalledTimes(2);
+    err.mockRestore();
+  });
+});
+
+describe('page cache with incomplete pages', () => {
+  async function initsAfterTwoWarmUps(fx: ReturnType<typeof fixtures>) {
+    const { fetcher, methods } = fakeMcp(() => fx);
+    const cache = createPageCache();
+    await warmUp({ url: 'u', fetcher }, cache);
+    await warmUp({ url: 'u', fetcher }, cache);
+    return methods.filter((m) => m === 'initialize');
+  }
+  it('does not cache a page with a chart but without a phrase', async () => {
+    const fx = fixtures();
+    for (const d of fx[4].results[0]!.results[0]!.Data) if (d.Anyo === 2026) d.Valor = 0;
+    const page = await buildPage({ url: 'u', fetcher: fakeMcp(() => fx).fetcher });
+    expect(page.phrase).toContain('Datos no disponibles');
+    expect(page.chart).not.toBe('');
+    expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
+  });
+  it('does not cache a page with a phrase but without a chart', async () => {
+    const fx = fixtures();
+    for (const d of fx[4].results[0]!.results[0]!.Data) if (d.Anyo === 2025) d.Valor = 1e308;
+    const page = await buildPage({ url: 'u', fetcher: fakeMcp(() => fx).fetcher });
+    expect(page.phrase).toContain('frente al IPC');
+    expect(page.chart).toBe('');
+    expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
+  });
+});
+
+describe('htmlOf', () => {
+  it('renders once per page object and sets content-length', async () => {
+    const { htmlOf } = await import('./server.js');
+    const page = { phrase: 'ñ frase', chart: '', notice: '' };
+    const a = htmlOf(page);
+    expect(htmlOf(page)).toBe(a);
+    expect(a.toString('utf8')).toContain('ñ frase');
+    expect(htmlOf({ ...page })).not.toBe(a);
+    const { res, text } = await get('/');
+    expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(text)));
   });
 });

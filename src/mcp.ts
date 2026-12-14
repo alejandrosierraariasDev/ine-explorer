@@ -7,6 +7,8 @@ export interface McpOptions {
   log?: CallLog;
   /** Cabeceras extra (p. ej. sesión MCP). */
   headers?: Record<string, string>;
+  /** Tiempo máximo por petición (ms); por defecto 20 s. */
+  timeoutMs?: number;
 }
 
 export function parseBody(text: string): unknown {
@@ -41,6 +43,8 @@ export function unwrap(msg: unknown): unknown {
 
 let nextId = 1;
 
+export const DEFAULT_TIMEOUT_MS = 20000;
+
 /** POST JSON-RPC al MCP (Streamable HTTP). */
 export function post(opts: McpOptions, body: Record<string, unknown>): Promise<Response> {
   return (opts.fetcher ?? fetch)(opts.url, {
@@ -51,6 +55,7 @@ export function post(opts: McpOptions, body: Record<string, unknown>): Promise<R
       ...opts.headers,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
   });
 }
 
