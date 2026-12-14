@@ -1,15 +1,15 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DataEntry } from '../../src/source.js';
-import { createApp } from '../../src/server.js';
+import { createApp, createPageCache } from '../../src/server.js';
 import { fakeMcp, fixtures, SID, type Fixtures } from '../fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
-function page(getFx: () => Fixtures) {
+function page(getFx: () => Fixtures, cache = createPageCache()) {
   const fake = fakeMcp(getFx);
-  const app = createApp({ url: 'u', fetcher: fake.fetcher }).listen(0);
+  const app = createApp({ url: 'u', fetcher: fake.fetcher }, cache).listen(0);
   servers.push(app);
   const port = (app.address() as AddressInfo).port;
   return { fake, get: async () => (await fetch(`http://127.0.0.1:${port}/`)).text() };
@@ -48,14 +48,18 @@ describe('source blocks from the MCP responses', () => {
       { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 8 },
     ]);
   });
+});
 
+describe('source blocks after the cache expires', () => {
   it('changes with the MCP answers after refreshing, without code changes', () => {
     const fx = fixtures();
-    const { get } = page(() => fx);
+    let now = 0;
+    const { get } = page(() => fx, createPageCache(3_600_000, () => now));
     const first = get();
     return first.then(async (before) => {
       expect(before).not.toContain('Tabla de prueba');
       mutate(fx);
+      now = 3_600_001;
       const [a, b] = blocks(await get());
       expect(a).toContain('Tabla de prueba IPC');
       expect(a).toContain('noviembre 2025');
