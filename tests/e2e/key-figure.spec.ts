@@ -33,6 +33,26 @@ const tokenBg = (page: Page, token: string): Promise<string> =>
     return c;
   }, token);
 
+async function expectCardBeforeChart(page: Page): Promise<void> {
+  await load(page, 1.9);
+  const card = page.locator('section.phrase');
+  const bg = await card.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe(await tokenBg(page, '--color-surface'));
+  expect(bg).not.toBe(bodyBg);
+  await expect(card.locator('.key-figure')).toHaveCount(1);
+  await expect(card.locator('p', { hasText: 'frase de contexto' })).toHaveCount(1);
+  const before = await page.evaluate(() => {
+    const f = document.querySelector('.key-figure')!;
+    const c = document.querySelector('svg.chart')!;
+    return Boolean(f.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(before).toBe(true);
+  const fy = (await page.locator('.key-figure').boundingBox())!.y;
+  const cy = (await page.locator('svg.chart').boundingBox())!.y;
+  expect(fy).toBeLessThan(cy);
+}
+
 for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   test.describe(`cifra clave ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -66,23 +86,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 667 
     });
 
     test('tarjeta con fondo de superficie, antes del gráfico', async ({ page }) => {
-      await load(page, 1.9);
-      const card = page.locator('section.phrase');
-      const bg = await card.evaluate((e) => getComputedStyle(e).backgroundColor);
-      const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      expect(bg).toBe(await tokenBg(page, '--color-surface'));
-      expect(bg).not.toBe(bodyBg);
-      await expect(card.locator('.key-figure')).toHaveCount(1);
-      await expect(card.locator('p', { hasText: 'frase de contexto' })).toHaveCount(1);
-      const before = await page.evaluate(() => {
-        const f = document.querySelector('.key-figure')!;
-        const c = document.querySelector('svg.chart')!;
-        return Boolean(f.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
-      });
-      expect(before).toBe(true);
-      const fy = (await page.locator('.key-figure').boundingBox())!.y;
-      const cy = (await page.locator('svg.chart').boundingBox())!.y;
-      expect(fy).toBeLessThan(cy);
+      await expectCardBeforeChart(page);
     });
 
     test('la cifra y la frase están en el árbol de accesibilidad', async ({ page }) => {

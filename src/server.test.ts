@@ -61,7 +61,34 @@ describe('ttlOf', () => {
     expect(ttlOf({})).toBe(3_600_000);
     expect(ttlOf({ CACHE_TTL_SECONDS: '45' })).toBe(45_000);
     expect(ttlOf({ CACHE_TTL_SECONDS: '1.5' })).toBe(1500);
-    for (const bad of ['', '0', '-5', 'abc', 'Infinity']) expect(ttlOf({ CACHE_TTL_SECONDS: bad })).toBe(3_600_000);
+    expect(ttlOf({ CACHE_TTL_SECONDS: '0' })).toBe(0);
+    expect(ttlOf({ CACHE_TTL_SECONDS: ' 0 ' })).toBe(0);
+    for (const bad of ['', '   ', '-5', '-0.5', 'abc', 'Infinity']) expect(ttlOf({ CACHE_TTL_SECONDS: bad })).toBe(3_600_000);
+  });
+});
+
+describe('ttlOf disabled cache', () => {
+  it('with ttl 0 every visit asks the MCP again', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const realFetch = globalThis.fetch;
+    const { fetcher, methods } = fakeMcp();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const toolCalls = () => methods.filter((m) => m === 'tools/call').length;
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', CACHE_TTL_SECONDS: '0' });
+      servers.push(s);
+      await vi.waitFor(() => expect(toolCalls()).toBe(5));
+      const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/`;
+      await (await realFetch(base)).text();
+      expect(toolCalls()).toBeGreaterThan(5);
+      await (await realFetch(base)).text();
+      expect(toolCalls()).toBeGreaterThan(10);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
   it('start uses the configured ttl for the warm-up entry', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

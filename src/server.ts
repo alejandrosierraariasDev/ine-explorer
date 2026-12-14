@@ -132,10 +132,15 @@ export function portOf(env: NodeJS.ProcessEnv): number {
   return Number(env.PORT ?? DEFAULT_PORT);
 }
 
-/** Vigencia de la caché de la portada: CACHE_TTL_SECONDS (segundos) o 1 hora por defecto. */
+/**
+ * Vigencia de la caché de la portada: CACHE_TTL_SECONDS (segundos).
+ * 0 = sin caché (cada visita vuelve a consultar el INE); vacío, no numérico o negativo → 1 hora.
+ */
 export function ttlOf(env: NodeJS.ProcessEnv): number {
-  const s = Number(env.CACHE_TTL_SECONDS);
-  return Number.isFinite(s) && s > 0 ? s * 1000 : DEFAULT_TTL_MS;
+  const raw = env.CACHE_TTL_SECONDS?.trim();
+  if (!raw) return DEFAULT_TTL_MS;
+  const s = Number(raw);
+  return Number.isFinite(s) && s >= 0 ? s * 1000 : DEFAULT_TTL_MS;
 }
 
 export function logCall(tool: string, series: string): void {

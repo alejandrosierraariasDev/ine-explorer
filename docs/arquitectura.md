@@ -3,7 +3,7 @@
 ## Piezas
 
 - **Servidor HTTP** (`src/server.ts`): servidor `node:http` sin framework. Solo atiende `GET /` (portada HTML) y `GET /health` (texto `ok`); cualquier otra ruta o método devuelve 404.
-- **Caché** (`src/cache.ts`): guarda un único valor, la portada, durante `CACHE_TTL_SECONDS` (1 hora por defecto). Las visitas simultáneas comparten una sola carga. Solo se cachean resultados completos (frase y gráfico calculados).
+- **Caché** (`src/cache.ts`): guarda un único valor, la portada, durante `CACHE_TTL_SECONDS` (1 hora por defecto; `0` desactiva la caché y cada visita vuelve a consultar el INE). Las visitas simultáneas comparten una sola carga. Solo se cachean resultados completos (frase y gráfico calculados).
 - **Respaldo** (`Store.good` en `server.ts`): última portada completa y la hora en que se obtuvo; vive en memoria.
 - **Cliente MCP** (`session.ts`, `mcp.ts`, `steps.ts`, `flow.ts`): habla JSON-RPC por HTTP con el MCP del INE.
 - **Cálculo y presentación** (`points.ts`, `compute.ts`, `chart.ts`, `chart.render.ts`, `source.ts`, `stale.ts`, `render.ts`): convierten los datos en frase, gráfico SVG, fuentes y avisos.
