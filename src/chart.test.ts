@@ -145,7 +145,7 @@ describe('renderChart exact', () => {
     expect(html).not.toContain('</circle>');
     expect(html).not.toContain('</rect>');
     expect(html).not.toContain('xmlns');
-    expect(html).toContain('<text x="50.0" y="272" class="axis-x">2020</text><text x="620.0" y="272" class="axis-x">2021</text></g><g class="series" data-series="IPC"');
+    expect(html).toContain('<text x="50.0" y="282" class="axis-x">2020</text><text x="620.0" y="282" class="axis-x">2021</text></g><g class="series" data-series="IPC"');
     expect(html).toContain('aria-label="IPC 2020: 100,0"/><circle class="point" data-series="IPC" data-year="2021"');
     expect(html).toContain('</g><g class="series" data-series="Salarios"');
     expect(html.match(/<g aria-hidden="true">/g)).toHaveLength(1);
@@ -163,7 +163,7 @@ describe('renderChart exact', () => {
     expect(labels.map((l) => l[2])).toEqual(['99', '102', '105', '108', '111']);
     expect(html).toContain('<g aria-hidden="true"><line class="grid" x1="50" x2="620" y1="260"');
     expect(html).toContain('99</text><line class="grid"');
-    expect(html).toContain('111</text><line class="axis-line axis-line-x" x1="50" y1="260" x2="620" y2="260"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="260"/><text x="50.0" y="272" class="axis-x">2020</text>');
+    expect(html).toContain('111</text><line class="axis-line axis-line-x" x1="50" y1="270" x2="620" y2="270"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="270"/><text x="50.0" y="282" class="axis-x">2020</text>');
   });
 });
 

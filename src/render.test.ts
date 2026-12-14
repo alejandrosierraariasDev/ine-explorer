@@ -64,7 +64,7 @@ it('includes responsive rules for narrow viewports', () => {
   expect(html).toContain('@media (max-width:640px)');
   expect(html).toContain('}body,.brand,h1,.phrase p,figure{margin:var(--space-0)}figure.chart-card{');
   expect(html).toContain('--space-0:0;');
-  expect(html).toContain('--color-axis:var(--color-text-muted);--color-grid:#2a3352;');
+  expect(html).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;--color-grid:#2a3352;');
   expect(html).toContain('svg.chart{max-width:var(--chart-max);height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
   expect(html).toContain(';--font-size-chart:clamp(.75rem,2.675rem - 3vw,2rem);--chart-max:60rem;');
   expect(html).not.toContain('svg.chart text{');
@@ -179,6 +179,14 @@ describe('tarjeta del gráfico', () => {
     const decls = [...fuera.matchAll(/[{;]((?:padding|margin|gap|row-gap|column-gap|font-size)[a-z-]*):([^;}]*)/g)];
     expect(decls.length).toBeGreaterThanOrEqual(15);
     expect(decls.filter((d) => !/^var\(--[a-z0-9-]+\)$/.test(String(d[2]))).map((d) => d[0])).toEqual([]);
+  });
+  it('da a cada token de color de :root su valor literal, sin otro token dentro', () => {
+    const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
+    const colours = root.split(';').filter((d) => /^--(color-|superficie:)/.test(d));
+    expect(colours.length).toBeGreaterThanOrEqual(17);
+    expect(colours.filter((d) => !/^--[a-z-]+:#[0-9a-f]{6}$/.test(d))).toEqual([]);
+    expect(root).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;');
+    expect(root).toContain('--color-text:#e8ecf8;--color-text-muted:#b4bdd6;');
   });
   it('solo usa tokens definidos en :root', () => {
     const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';

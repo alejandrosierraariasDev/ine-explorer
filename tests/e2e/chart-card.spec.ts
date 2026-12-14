@@ -75,6 +75,20 @@ const measure = (page: Page): Promise<Measures> =>
     };
   });
 
+interface Axes { gridYs: number[]; axisX: Rect; axisY: Rect; tickRects: Rect[]; yearRects: Rect[] }
+
+/** Geometría en px de la rejilla, de las líneas de los ejes y de sus textos. */
+const axes = (page: Page): Promise<Axes> =>
+  page.evaluate(() => {
+    const rects = (sel: string): Rect[] =>
+      [...document.querySelectorAll(`svg.chart ${sel}`)].map((e) => {
+        const r = e.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      });
+    const [axisX, axisY] = [rects('.axis-line-x')[0], rects('.axis-line-y')[0]] as [Rect, Rect];
+    return { gridYs: rects('line.grid').map((r) => r.top), axisX, axisY, tickRects: rects('text.axis-y'), yearRects: rects('text.axis-x') };
+  });
+
 test.describe('escritorio', () => {
   test.use({ viewport: DESKTOP });
 
@@ -125,6 +139,26 @@ test.describe('escritorio', () => {
     expect(lines).toEqual(['- group "IPC frente a salarios, base 100 en 2024":', ...names.map((n) => `- 'img "${n}"'`)]);
   });
 });
+
+for (const [device, viewport] of [['escritorio', DESKTOP], ['móvil', MOBILE]] as const) {
+  test(`${device}: el eje X queda por debajo de toda la rejilla y los años no pisan los valores del eje Y`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page, APART);
+    const m = await axes(page);
+    expect(m.gridYs.length).toBeGreaterThanOrEqual(3);
+    expect(m.gridYs).toHaveLength(m.tickRects.length);
+    for (const y of m.gridYs) expect(m.axisX.top).toBeGreaterThan(y + 1);
+    expect(m.axisX.bottom - m.axisX.top).toBeLessThanOrEqual(1);
+    expect(m.axisY.right - m.axisY.left).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.axisY.bottom - m.axisX.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.axisY.left - m.axisX.left)).toBeLessThanOrEqual(1);
+    expect(m.yearRects).toHaveLength(3);
+    for (const year of m.yearRects) {
+      expect(year.top).toBeGreaterThanOrEqual(m.axisX.bottom);
+      for (const tick of m.tickRects) expect(year.top >= tick.bottom || year.left >= tick.right).toBe(true);
+    }
+  });
+}
 
 for (const [device, viewport] of [['escritorio', DESKTOP], ['móvil', MOBILE]] as const) {
   for (const [caso, data] of [['finales separados', APART], ['finales juntos', TOGETHER]] as const) {

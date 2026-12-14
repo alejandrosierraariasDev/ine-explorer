@@ -60,8 +60,12 @@ export function separate(a: number, b: number, gap = LABEL_GAP): [number, number
 
 type Y = (v: number) => number;
 
-const BOTTOM = H - PAD.b;
-const AXES = `<line class="axis-line axis-line-x" x1="${PAD.l}" y1="${BOTTOM}" x2="${W - PAD.r}" y2="${BOTTOM}"/><line class="axis-line axis-line-y" x1="${PAD.l}" y1="${PAD.t}" x2="${PAD.l}" y2="${BOTTOM}"/>`;
+/**
+ * Altura del eje X: algo por debajo de la marca más baja del eje Y. Así su línea no coincide con ninguna de
+ * rejilla (se distingue cuál es el eje) y los años no rozan el valor más bajo con la letra grande de móvil.
+ */
+const AXIS_Y = H - PAD.b + 10;
+const AXES = `<line class="axis-line axis-line-x" x1="${PAD.l}" y1="${AXIS_Y}" x2="${W - PAD.r}" y2="${AXIS_Y}"/><line class="axis-line axis-line-y" x1="${PAD.l}" y1="${PAD.t}" x2="${PAD.l}" y2="${AXIS_Y}"/>`;
 const GRID_X = `x1="${PAD.l}" x2="${W - PAD.r}"`;
 
 function renderGrid(min: number, max: number, y: Y): string {
@@ -123,7 +127,7 @@ export function renderChart(data: ChartData, sources = ''): string {
   const x = data.years.map((_, i) => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps));
   const xs = x.map((v) => v.toFixed(1));
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
-  const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${BOTTOM + 12}" class="axis-x">${yr}</text>`).join('');
+  const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x">${yr}</text>`).join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
   return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }
