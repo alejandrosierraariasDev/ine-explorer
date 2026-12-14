@@ -79,7 +79,8 @@ describe('PAGE_STYLE design tokens', () => {
   const outside = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
   it('define tokens en :root y ningún literal de color fuera', () => {
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-accent:/);
-    expect(PAGE_STYLE).toMatch(/--font-size-base:clamp\(/);
+    expect(PAGE_STYLE).toMatch(/--font-size-title:clamp\(/);
+    expect(PAGE_STYLE).toContain('--font-size-base:1rem');
     expect(outside).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/);
   });
   it('usa pila del sistema, body sin margen, listas sin viñetas y tabla colapsada', () => {
@@ -95,11 +96,10 @@ describe('PAGE_STYLE design tokens', () => {
   });
 });
 
-const COLOR_NAMES = '(?:white|black|red|blue|gray|grey|green|yellow|orange|purple|navy|silver)';
 const COLOR_LITERALS = [
   /#[0-9a-fA-F]{3,8}\b/g,
   /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/g,
-  new RegExp(`[:\\s]${COLOR_NAMES}\\s*[;}!]`, 'g'),
+  /[:\s](?:white|black|red|blue|gray|grey|green|yellow|orange|purple|navy|silver)\s*[;}!]/g,
 ];
 function colorLiteralsOutsideRoot(html: string): string[] {
   const blocks = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '');
