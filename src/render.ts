@@ -1,3 +1,4 @@
+import type { Figure } from './compute.js';
 import type { SeriesSource } from './source.js';
 
 export function escapeHtml(s: string): string {
@@ -38,19 +39,24 @@ export const SOURCE_NOTE =
 export const FOOTER = '<footer>' + SOURCE_NOTE + '</footer>';
 
 export const PAGE_STYLE =
-  "<style>:root{--color-bg:#0b1020;--color-surface:#151c33;--color-text:#e8ecf8;--color-text-muted:#b4bdd6;--color-border:#3a4468;--color-accent:#8ab4ff;--color-series-ipc:#4da3ff;--color-series-wages:#f5a524;--color-gain:#34d399;--color-loss:#f87171;--color-chart-bg:#ffffff;--color-focus-chart:#000000;--color-notice-bg:#fff4ce;--color-notice-text:#3d2e00;--color-notice-border:#6b5200;--font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-size-base:1rem;--font-size-title:clamp(2.5rem,2rem + 2.5vw,3rem);--font-size-chart:24px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--radius-md:8px;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}body{margin:0;padding:var(--space-4);background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--font-size-base)}h1{font-size:var(--font-size-title);line-height:1.1;margin:0;overflow-wrap:anywhere}section{padding-block:var(--space-6)}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}a{color:var(--color-accent)}ul,ol{list-style:none;padding-left:0}table{max-width:100%;font-size:var(--font-size-base);border-collapse:collapse}th,td{border:1px solid var(--color-border);padding-block:var(--space-1);padding-inline:var(--space-2)}main table:focus{outline-color:var(--color-accent)}svg.chart{max-width:100%;height:auto;overflow:visible;background:var(--color-chart-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}figure{margin:0}.notice{font-size:var(--font-size-base);background:var(--color-notice-bg);color:var(--color-notice-text);border-left:4px solid var(--color-notice-border);padding-block:var(--space-2);padding-inline:var(--space-4);margin-block:var(--space-4);overflow-wrap:anywhere}@media (max-width:640px){svg.chart text{font-size:var(--font-size-chart)}}</style>";
+  "<style>:root{--color-bg:#0b1020;--color-surface:#151c33;--color-text:#e8ecf8;--color-text-muted:#b4bdd6;--color-border:#3a4468;--color-accent:#8ab4ff;--color-series-ipc:#4da3ff;--color-series-wages:#f5a524;--color-gain:#34d399;--color-loss:#f87171;--color-chart-bg:#ffffff;--color-focus-chart:#000000;--color-notice-bg:#fff4ce;--color-notice-text:#3d2e00;--color-notice-border:#6b5200;--font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-size-base:1rem;--font-size-title:clamp(2.5rem,2rem + 2.5vw,3rem);--font-size-chart:24px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--radius-md:8px;--font-size-figure:3rem;--border-width:1px;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}body{margin:0;padding:var(--space-4);background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--font-size-base)}.site-header{padding-block:var(--space-2);border-bottom:1px solid var(--color-border);margin-bottom:var(--space-4)}.brand{margin:0;font-weight:700;color:var(--color-text)}h1{font-size:var(--font-size-title);line-height:1.1;margin:0;overflow-wrap:anywhere}section{padding-block:var(--space-6)}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}a{color:var(--color-accent)}ul,ol{list-style:none;padding-left:0}table{max-width:100%;font-size:var(--font-size-base);border-collapse:collapse}th,td{border:1px solid var(--color-border);padding-block:var(--space-1);padding-inline:var(--space-2)}main table:focus{outline-color:var(--color-accent)}svg.chart{max-width:100%;height:auto;overflow:visible;background:var(--color-chart-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}figure{margin:0}.phrase{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}.phrase p{margin:0}.phrase .key-figure{margin-bottom:var(--space-2)}.key-figure{font-size:var(--font-size-figure);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.key-figure--gain{color:var(--color-gain)}.key-figure--loss{color:var(--color-loss)}.notice{font-size:var(--font-size-base);background:var(--color-notice-bg);color:var(--color-notice-text);border-left:4px solid var(--color-notice-border);padding-block:var(--space-2);padding-inline:var(--space-4);margin-block:var(--space-4);overflow-wrap:anywhere}@media (max-width:640px){svg.chart text{font-size:var(--font-size-chart)}}</style>";
 
 export function renderStaleNotice(periodLabel?: string): string {
   const last = periodLabel === undefined ? '' : ` El último dato publicado es de ${escapeHtml(periodLabel)}.`;
   return `<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
 }
 
-export function renderPage(phrase: string, chart = '', notice = ''): string {
+function renderFigure(figure?: Figure): string {
+  if (figure === undefined) return '';
+  return `<p class="key-figure key-figure--${figure.trend}">${escapeHtml(figure.text)}</p>`;
+}
+
+export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
   const footer = chart === '' ? FOOTER : '';
   return `<!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
-<body><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase"><p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
+<body><header class="site-header"><p class="brand">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }

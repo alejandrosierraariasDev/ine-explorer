@@ -29,5 +29,12 @@ describe('cache', () => {
     await expect(c2.get(() => Promise.reject(new Error('x')))).rejects.toThrow('x');
     expect(await c2.get(load)).toBe(7);
   });
+  it('never reuses a value with ttl 0', async () => {
+    const c = createCache<number>(0, () => 5);
+    const load = vi.fn(() => Promise.resolve({ value: 1, cacheable: true }));
+    await c.get(load);
+    await c.get(load);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
   it('defaults to one hour', () => expect(DEFAULT_TTL_MS).toBe(3_600_000));
 });

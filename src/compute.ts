@@ -19,9 +19,24 @@ export function compute(salaries: YearMap, ipc: YearMap): Result | undefined {
   return { first: first.year, last: last.year, change };
 }
 
+function rounded(r: Result): { negative: boolean; abs: string } {
+  const value = Number(r.change.toFixed(1));
+  return { negative: value < 0, abs: Math.abs(value).toFixed(1).replace('.', ',') };
+}
+
 export function sentence(r: Result): string {
-  const rounded = Number(r.change.toFixed(1));
-  const word = rounded < 0 ? 'perdido' : 'ganado';
-  const figure = Math.abs(rounded).toFixed(1).replace('.', ',');
-  return `Entre ${r.first} y ${r.last}, los salarios han ${word} un ${figure} % de poder adquisitivo frente al IPC.`;
+  const { negative, abs } = rounded(r);
+  const word = negative ? 'perdido' : 'ganado';
+  return `Entre ${r.first} y ${r.last}, los salarios han ${word} un ${abs} % de poder adquisitivo frente al IPC.`;
+}
+
+export interface Figure {
+  text: string;
+  trend: 'gain' | 'loss';
+}
+
+/** Cifra clave con signo: «+» (ganancia, también con 0) o «−» (U+2212, pérdida). */
+export function figure(r: Result): Figure {
+  const { negative, abs } = rounded(r);
+  return negative ? { text: `\u2212${abs} %`, trend: 'loss' } : { text: `+${abs} %`, trend: 'gain' };
 }
