@@ -31,3 +31,24 @@ Fallo «suelo:<métrica>: falta (valor None, umbral 0)» en varias métricas de 
    - No cambies código ni tests: declara cada fallo en `disputes` como `test_defect` y deja en `notes` los comandos, las líneas y el arreglo que corresponde a la herramienta.
 
 4. Cómo comprobarlo antes de entregar. Ejecuta igualmente las fases del harness para demostrar que el producto está dentro de umbral. Antes de lanzarlas mira `df -h` y `mount`: si el home es un tmpfs pequeño o /tmp es noexec, fija `QA_TOOLS_DIR`, `TMPDIR` y `npm_config_cache` en un directorio con espacio y ejecución que git y Stryker ignoren. Si Stryker aborta al final por falta de `ps`, la tabla que imprime antes sirve de evidencia, pero di en `notes` que la métrica no quedó escrita. Acaba con `git status` vacío y declara cualquier resto que no hayas podido borrar.
+
+## FACT-11
+Fallo de gate «suelo:<métrica>: falta (valor None, umbral 0)» en varias métricas de una misma familia: es un defecto del evaluador, no del producto. Se confirma en minutos y se disputa sin tocar código.
+
+1. Cómo reconocerlo. El nombre empieza por «suelo:», la categoría es de integridad, el valor es None y el umbral 0. Fallan a la vez varias métricas hermanas (p. ej. todas las de rendimiento), incluidas algunas que en ese paso ni se ejecutan. Una métrica sin medir se anuncia distinto: con su propio nombre, su umbral real y el texto «sin evidencia».
+
+2. Causa de fondo. El evaluador quita gates del plan cuando la CI le pasa un flag, y después compara ese plan recortado con el suelo mínimo. «Falta» significa «la gate no está en el plan que se evalúa», no «no se ha medido». Las métricas que fallan son la intersección exacta entre lo que quita el flag y lo que lista el suelo. Plan, evaluador y workflow están fuera de los ficheros permitidos.
+
+3. Cómo se resuelve.
+   - Busca el texto del fallo en el evaluador y sigue qué plan recibe la comprobación del suelo.
+   - Copia del workflow de la CI los flags exactos con que se llama al evaluador.
+   - Ejecuta la comprobación del plan sola (`--check-plan`): si pasa, el plan versionado está bien.
+   - Haz la prueba definitiva: genera un fichero de métricas donde cada gate vale justo su umbral y evalúalo sin el flag (todo OK) y con el flag. Si con el flag solo salen los «suelo:…», ningún cambio de producto puede arreglarlo.
+   - No cambies código ni tests ni inventes métricas. Declara cada fallo en `disputes` como `test_defect` y deja en `notes` los comandos, las líneas del evaluador y el arreglo que corresponde a la herramienta.
+
+4. Cómo comprobarlo antes de entregar.
+   - Ejecuta igualmente las fases del harness para demostrar que el producto está dentro de umbral.
+   - Antes de lanzarlas mira `df -h` y `mount`. Si /tmp o el home son tmpfs pequeños o noexec, fija `QA_TOOLS_DIR`, `TMPDIR` y `npm_config_cache` en un directorio con espacio y ejecución que git y Stryker ignoren.
+   - Elige ese directorio de modo que puedas borrarlo después: no lo pongas dentro de `.git`, porque el sandbox puede denegar borrar ahí. Una carpeta ya ignorada por `.gitignore` y por Stryker sirve.
+   - Si Stryker aborta al final con `spawn ps ENOENT`, la tabla que imprime antes sirve de evidencia, pero la métrica no queda escrita. Para que la escriba, pon en el PATH de esa ejecución un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
+   - Acaba con `git status --short --ignored` vacío y declara en `notes` cualquier resto que no hayas podido borrar, con su ruta y tamaño.
