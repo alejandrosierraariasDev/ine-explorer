@@ -18,3 +18,9 @@ Los `hotfix/*` entran por `dev`. Prohibido en `dev` y `main`: push directo, forc
 - El **stack** lo declara el Architect en `qa/stack.json`. Desde ese momento el pipeline exige todas las fases del preset de calidad de ese stack.
 - Entrar en `dev`: unitarias, mutación, lint, seguridad, integración, API (contrato, seguridad, IDOR, comportamiento), carga corta, UI exhaustiva y criterios de negocio.
 - Pasar a `main`: además rendimiento exhaustivo y de regresión, ZAP activo, IDOR completo, humo de UI y aceptación a ciegas del PO. Si falla, vuelve a `dev`.
+
+## Configuración
+
+- `INE_MCP_URL`: URL del servidor MCP del INE (obligatoria).
+- `PORT`: puerto HTTP (por defecto 8080).
+- `CACHE_TTL_SECONDS`: vigencia de la caché de la portada (IPC y salarios), en segundos. Por defecto 3600 (1 hora). En el entorno de pruebas puede reducirse, por ejemplo a 45, para simular 1 hora. El calentamiento que llena la caché al arrancar caduca también con esta vigencia.

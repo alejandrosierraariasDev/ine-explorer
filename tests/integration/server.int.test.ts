@@ -48,7 +48,9 @@ describe('source blocks from the MCP responses', () => {
       { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 8 },
     ]);
   });
+});
 
+describe('source blocks after the cache expires', () => {
   it('changes with the MCP answers after refreshing, without code changes', () => {
     const fx = fixtures();
     let now = 0;

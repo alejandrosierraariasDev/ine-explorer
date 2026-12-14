@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, createPageCache, logCall, portOf, start, warmUp } from './server.js';
+import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUp } from './server.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
@@ -53,6 +53,37 @@ describe('server routes', () => {
     logCall('ine_select_operation', 'ipc');
     expect(spy).toHaveBeenCalledWith('mcp ipc ine_select_operation');
     spy.mockRestore();
+  });
+});
+
+describe('ttlOf', () => {
+  it('reads CACHE_TTL_SECONDS in seconds with a one hour default', () => {
+    expect(ttlOf({})).toBe(3_600_000);
+    expect(ttlOf({ CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(ttlOf({ CACHE_TTL_SECONDS: '1.5' })).toBe(1500);
+    for (const bad of ['', '0', '-5', 'abc', 'Infinity']) expect(ttlOf({ CACHE_TTL_SECONDS: bad })).toBe(3_600_000);
+  });
+  it('start uses the configured ttl for the warm-up entry', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const realFetch = globalThis.fetch;
+    const { fetcher, methods } = fakeMcp();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', CACHE_TTL_SECONDS: '1' });
+      servers.push(s);
+      await vi.waitFor(() => expect(methods.filter((m) => m === 'tools/call')).toHaveLength(5));
+      const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/`;
+      await (await realFetch(base)).text();
+      expect(methods.filter((m) => m === 'tools/call')).toHaveLength(5);
+      vi.advanceTimersByTime(1001);
+      await (await realFetch(base)).text();
+      expect(methods.filter((m) => m === 'tools/call').length).toBeGreaterThan(5);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });
 

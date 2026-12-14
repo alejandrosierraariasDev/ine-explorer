@@ -7,7 +7,7 @@ import { renderChart } from './chart.render.js';
 import { renderPage, renderSources, renderStaleNotice } from './render.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
-import { createCache, type Cache, type Loaded } from './cache.js';
+import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 
@@ -73,6 +73,12 @@ export function portOf(env: NodeJS.ProcessEnv): number {
   return Number(env.PORT ?? DEFAULT_PORT);
 }
 
+/** Vigencia de la caché de la portada: CACHE_TTL_SECONDS (segundos) o 1 hora por defecto. */
+export function ttlOf(env: NodeJS.ProcessEnv): number {
+  const s = Number(env.CACHE_TTL_SECONDS);
+  return Number.isFinite(s) && s > 0 ? s * 1000 : DEFAULT_TTL_MS;
+}
+
 export function logCall(tool: string, series: string): void {
   console.log(`mcp ${series} ${tool}`);
 }
@@ -81,7 +87,7 @@ export function start(env: NodeJS.ProcessEnv): http.Server {
   const url = env.INE_MCP_URL;
   if (!url) throw new Error('INE_MCP_URL no definida');
   const opts = { url, log: logCall };
-  const cache = createPageCache();
+  const cache = createPageCache(ttlOf(env));
   const server = createApp(opts, cache).listen(portOf(env));
   void warmUp(opts, cache);
   return server;
