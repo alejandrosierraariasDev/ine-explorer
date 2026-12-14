@@ -1,6 +1,109 @@
 # ine-explorer
 
-Producto construido por la fábrica de software con agentes (`ai-software-factory`).
+Producto construido por la fábrica de software con agentes (`ai-software-factory`). Licencia MIT.
+
+## Qué hace
+
+Aplicación web de una sola página, en español, que responde a una pregunta: **¿han ganado o perdido poder adquisitivo los salarios frente a los precios en España?** Está pensada para cualquier persona interesada en datos públicos; no requiere conocimientos técnicos.
+
+Al abrirla (`/`) se ve:
+
+- El título «IPC frente a salarios».
+- Una frase con el resultado, por ejemplo «Entre 2022 y 2024, los salarios han perdido un X,X % de poder adquisitivo frente al IPC». Se calcula con la variación del coste salarial y del IPC entre el primer y el último año comunes de ambas series.
+- Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas).
+- La fuente de cada serie: operación y tabla del INE (con enlace), filtros aplicados y fecha del último dato.
+- Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Datos del dd/mm/aaaa a las hh:mm».
+- Si el INE no está disponible y no hay nada guardado, el mensaje «Los datos del INE no están disponibles en este momento.»
+- Pie con la atribución al Instituto Nacional de Estadística (INE).
+
+Los datos proceden del servidor MCP oficial del INE: operación IPC (id 25, tabla general nacional) y Encuesta Trimestral de Coste Laboral (id 303, coste salarial total).
+
+**Historias entregadas:** el repositorio guarda evidencias de calidad de las historias FACT-8 a FACT-15 (`qa/evidence/`); el código recoge: frase de poder adquisitivo, gráfico comparativo accesible por teclado y responsive, fuentes y periodo de cada serie, aviso de datos desactualizados, caché de la portada con calentamiento al arrancar, y datos guardados como respaldo si el INE falla. El texto original de cada historia no está en el repositorio, por lo que no se detalla historia por historia. FACT-1 es la que pasa ahora a producción.
+
+## Cómo arrancarla
+
+Requisitos:
+
+- Node.js 22 (el `Dockerfile` usa `node:22-alpine`) y npm.
+- Un servidor MCP del INE accesible (ver «Dependencias externas»).
+- Para contenedores: Docker con Compose.
+
+En local:
+
+```bash
+npm ci
+npm run build
+INE_MCP_URL=http://localhost:8000/mcp npm start
+```
+
+Se abre en <http://localhost:8080/>. Sin `INE_MCP_URL` la aplicación no arranca (error `INE_MCP_URL no definida`).
+
+Con contenedores (arranca el MCP del INE y la aplicación):
+
+```bash
+docker compose up --build
+```
+
+También se abre en <http://localhost:8080/>. El MCP tarda en estar listo (instala `uv` y descarga el servidor; hasta ~3 minutos) y la app espera a que esté sano.
+
+Sin acceso al INE se puede usar el MCP de prueba, que sirve respuestas grabadas (`tests/fixtures`):
+
+```bash
+PORT=3000 node scripts/mock-mcp.mjs
+INE_MCP_URL=http://localhost:3000/mcp npm start
+```
+
+## Configuración
+
+| Variable | Para qué sirve | Por defecto |
+|---|---|---|
+| `INE_MCP_URL` | URL del servidor MCP del INE. Obligatoria. | Ninguno (en `compose.yaml` y `.env.example`: `http://ine-mcp:8000/mcp`) |
+| `PORT` | Puerto HTTP de la aplicación. | `8080` |
+| `CACHE_TTL_SECONDS` | Vigencia de la caché de la portada, en segundos. Un valor no numérico o ≤ 0 se ignora. El calentamiento inicial caduca igual. | `3600` (1 hora) |
+
+`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+
+## Dependencias externas
+
+- **MCP del INE** (<https://github.com/es-ine/mcp>, commit `36cba9cd`, licencia EUPL-1.2). Protocolo MCP sobre HTTP (JSON-RPC 2.0). La URL se pasa en `INE_MCP_URL` (así lo declara `qa/dependencies.json`). Exige las 5 llamadas en orden y en la misma sesión; la aplicación las hace en cada carga (`ine_select_operation`, `ine_select_multiple_tables`, `ine_select_multiple_table_groups`, `ine_select_multiple_values`, `ine_select_multiple_table_data`).
+- Cómo se arranca: con `docker compose up` (servicio `ine-mcp`, imagen `python:3.12-slim` con `uvx --from git+https://github.com/es-ine/mcp@36cba9cd… ine-mcp`, variables `MCP_TRANSPORT=http`, `MCP_HOST=0.0.0.0`, `MCP_PORT=8000`), o por tu cuenta con esa misma receta.
+- Si falla: cada petición al MCP tiene 20 s de límite y la carga completa de la página 10 s. Si se supera, la app registra el error y responde la última portada buena guardada con el aviso de fecha; si no hay ninguna, muestra el mensaje de datos no disponibles (con estado HTTP 200). Los resultados incompletos no se cachean, así que se reintenta en la siguiente visita.
+
+## Pruebas
+
+Scripts de `package.json`:
+
+```bash
+npm test          # unitarias e integración (vitest run; excluye tests/e2e y qa/)
+npm run lint      # eslint
+npm run test:e2e  # Playwright (chromium); usa QA_APP_URL o http://localhost:8080/
+npm run build     # tsc + copia de index.html a dist/
+```
+
+Los tests están junto al código (`src/*.test.ts`), la integración en `tests/integration/` y la interfaz en `tests/e2e/`.
+
+Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh` ejecuta las fases F1–F8 de `qa/phases/typescript/`: F1 análisis estático, seguridad y dependencias; F2 unitarias, cobertura y mutación (Stryker); F3 integración y contratos; F4 contrato y seguridad de API; F5 comportamiento de API (F4 y F5 no miden nada porque no hay API: `qa/gates.json` tiene `"api": false`); F6 rendimiento (k6, Lighthouse); F7 interfaz (Playwright y accesibilidad con axe); F8 sin herramientas. `qa/evaluate_gates.py` evalúa los resultados contra `qa/gates.json`; `qa/` es propiedad del QE.
+
+## Estructura del código
+
+- `src/`: código del servidor y sus tests.
+  - `server.ts`: servidor HTTP (`/` y `/health`), caché, respaldo y arranque.
+  - `cache.ts`: caché de un valor con vigencia.
+  - `session.ts`, `mcp.ts`: handshake y llamadas JSON-RPC al MCP.
+  - `steps.ts`, `flow.ts`: las 5 llamadas y la selección de operaciones, tablas y filtros.
+  - `points.ts`, `period.ts`, `source.ts`: lectura de datos, periodos y fuentes.
+  - `compute.ts`: cálculo y frase. `stale.ts`: detección de datos antiguos.
+  - `chart.ts`, `chart.render.ts`, `render.ts`: datos del gráfico, SVG y HTML.
+- `index.html`, `scripts/`: página estática, arranque (`start.mjs`), copia a `dist/` y MCP de prueba.
+- `tests/`: `e2e/` (Playwright), `integration/`, `fixtures/` (respuestas grabadas del MCP) y `fake.ts`.
+- `qa/`: calidad (gates, fases, evidencias, publicación). `docs/`: documentación.
+- `Dockerfile`, `compose.yaml`, `.env.example`: contenedores y configuración. `.github/workflows/`: pipeline y publicación.
+
+Más detalle en [docs/arquitectura.md](docs/arquitectura.md) y [docs/operacion.md](docs/operacion.md).
+
+## Publicación
+
+La web se publica en **GitHub Pages** con el workflow `.github/workflows/pages.yml` (lo gestiona la fábrica): en cada push a `dev`, a diario a las 06:17 UTC y a mano. Construye con lo que dice `qa/publish.json` (`npm ci && npm run build`, directorio `dist`) y luego `qa/generate-pages.py` arranca el MCP real y la app, descarga la portada ya renderizada y la guarda en `dist/` para que la página estática lleve datos reales. La URL final la asigna GitHub (no consta en el repositorio).
 
 ## Ramas
 
@@ -10,17 +113,4 @@ Producto construido por la fábrica de software con agentes (`ai-software-factor
 | `dev` | preproducción | solo el orquestador, por merge (QE y reglas de acuerdo + CI verde) |
 | `main` | producción | solo el orquestador, por release (item completo + gates de `main`) |
 
-Los `hotfix/*` entran por `dev`. Prohibido en `dev` y `main`: push directo, force-push, borrado y merge sin CI verde.
-
-## Calidad
-
-- `qa/` es del **QE**: plan de gates (`gates.json`), referencia de los trinquetes (`baseline.json`) y evaluador. Ningún otro rol puede cambiarlo; relajar cualquier gate requiere a una persona.
-- El **stack** lo declara el Architect en `qa/stack.json`. Desde ese momento el pipeline exige todas las fases del preset de calidad de ese stack.
-- Entrar en `dev`: unitarias, mutación, lint, seguridad, integración, API (contrato, seguridad, IDOR, comportamiento), carga corta, UI exhaustiva y criterios de negocio.
-- Pasar a `main`: además rendimiento exhaustivo y de regresión, ZAP activo, IDOR completo, humo de UI y aceptación a ciegas del PO. Si falla, vuelve a `dev`.
-
-## Configuración
-
-- `INE_MCP_URL`: URL del servidor MCP del INE (obligatoria).
-- `PORT`: puerto HTTP (por defecto 8080).
-- `CACHE_TTL_SECONDS`: vigencia de la caché de la portada (IPC y salarios), en segundos. Por defecto 3600 (1 hora). En el entorno de pruebas puede reducirse, por ejemplo a 45, para simular 1 hora. El calentamiento que llena la caché al arrancar caduca también con esta vigencia.
+Los `hotfix/*` entran por `dev`. Prohibido en `dev` y `main`: push directo, force-push, borrado y merge sin CI verde. Entrar en `dev` exige unitarias, mutación, lint, seguridad, integración, carga corta, UI exhaustiva y criterios de negocio; pasar a `main` añade rendimiento exhaustivo y de regresión, ZAP activo, humo de UI y aceptación a ciegas del PO.
