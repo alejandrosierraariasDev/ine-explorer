@@ -7,6 +7,7 @@ import { renderChart } from './chart.render.js';
 import { renderPage, renderSources, renderStaleNotice } from './render.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
+import { createCache, type Cache, type Loaded } from './cache.js';
 
 const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
 
@@ -16,7 +17,17 @@ export interface Page {
   notice: string;
 }
 
+export type PageCache = Cache<Page>;
+
+export function createPageCache(ttlMs?: number, clock?: () => number): PageCache {
+  return createCache<Page>(ttlMs, clock);
+}
+
 export async function buildPage(opts: McpOptions, now: Date = new Date()): Promise<Page> {
+  return (await loadPage(opts, now)).value;
+}
+
+async function loadPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   try {
     const conn = await connect(opts);
     const { ipc, salarios } = await fetchSeries(conn);
@@ -25,19 +36,20 @@ export async function buildPage(opts: McpOptions, now: Date = new Date()): Promi
     const sources = renderSources([ipc.source, salarios.source]);
     const stale = isStale([ipc.source.updated, salarios.source.updated], now);
     const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
-    return { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
+    const page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
+    return { value: page, cacheable: r !== undefined && data !== undefined };
   } catch (e) {
     console.error('buildPage', e);
-    return { phrase: FALLBACK, chart: '', notice: '' };
+    return { value: { phrase: FALLBACK, chart: '', notice: '' }, cacheable: false };
   }
 }
 
 /** Calienta la sesión MCP y su catálogo del INE antes de la primera visita. */
-export async function warmUp(opts: McpOptions): Promise<void> {
-  await buildPage(opts);
+export async function warmUp(opts: McpOptions, cache: PageCache = createPageCache()): Promise<void> {
+  await cache.get(() => loadPage(opts, new Date()));
 }
 
-export function createApp(opts: McpOptions): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache()): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
     if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {
@@ -48,7 +60,7 @@ export function createApp(opts: McpOptions): http.Server {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void buildPage(opts).then(({ phrase, chart, notice }) => {
+    void cache.get(() => loadPage(opts, new Date())).then(({ phrase, chart, notice }) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       res.end(renderPage(phrase, chart, notice));
     });
@@ -69,7 +81,8 @@ export function start(env: NodeJS.ProcessEnv): http.Server {
   const url = env.INE_MCP_URL;
   if (!url) throw new Error('INE_MCP_URL no definida');
   const opts = { url, log: logCall };
-  const server = createApp(opts).listen(portOf(env));
-  void warmUp(opts);
+  const cache = createPageCache();
+  const server = createApp(opts, cache).listen(portOf(env));
+  void warmUp(opts, cache);
   return server;
 }

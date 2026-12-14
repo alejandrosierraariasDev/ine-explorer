@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, logCall, portOf, start, warmUp } from './server.js';
+import { buildPage, createApp, createPageCache, logCall, portOf, start, warmUp } from './server.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
@@ -136,5 +136,36 @@ describe('buildPage stale notice', () => {
     expect(page.notice).toContain('datos antiguos');
     expect(page.notice).toContain('desactualizados');
     expect(page.notice).toMatch(/El último dato publicado es de \S+ 2023\./);
+  });
+});
+
+describe('page cache', () => {
+  it('asks the MCP only on the first visit and serves identical pages', async () => {
+    const { fetcher, calls } = fakeMcp();
+    const app = createApp({ url: 'u', fetcher }).listen(0);
+    servers.push(app);
+    const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}/`;
+    const first = await (await fetch(url)).text();
+    expect(calls).toHaveLength(5);
+    for (let i = 0; i < 9; i++) expect(await (await fetch(url)).text()).toBe(first);
+    expect(calls).toHaveLength(5);
+  });
+  it('refreshes after the ttl and does not cache failures', async () => {
+    let t = 0;
+    const cache = createPageCache(1000, () => t);
+    const { fetcher, methods } = fakeMcp();
+    await warmUp({ url: 'u', fetcher }, cache);
+    await warmUp({ url: 'u', fetcher }, cache);
+    expect(methods.filter((m) => m === 'initialize')).toHaveLength(1);
+    t = 1000;
+    await warmUp({ url: 'u', fetcher }, cache);
+    expect(methods.filter((m) => m === 'initialize')).toHaveLength(2);
+    const bad = createPageCache();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failing = vi.fn(() => Promise.reject(new Error('down')));
+    await warmUp({ url: 'u', fetcher: failing }, bad);
+    await warmUp({ url: 'u', fetcher: failing }, bad);
+    expect(failing).toHaveBeenCalledTimes(2);
+    err.mockRestore();
   });
 });
