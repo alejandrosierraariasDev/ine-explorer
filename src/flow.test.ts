@@ -32,8 +32,8 @@ it('makes the five recorded calls with their exact arguments', async () => {
     },
     {
       requests: [
-        { table_id: '76125', tv: ['762:304092', '3:83'], nult: 24 },
-        { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 8 },
+        { table_id: '76125', tv: ['762:304092', '3:83'], nult: 100 },
+        { table_id: '6030', tv: ['506:284446', '230:12086'], nult: 100 },
       ],
     },
   ]);

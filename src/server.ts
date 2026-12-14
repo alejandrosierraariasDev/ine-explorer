@@ -9,7 +9,7 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-const FALLBACK = 'Los datos del INE no están disponibles en este momento.';
+const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
 
 interface Good {
@@ -40,9 +40,9 @@ export async function buildPage(opts: McpOptions, now: Date = new Date()): Promi
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function renderSavedNotice(at: Date): string {
-  const d = `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}`;
+  const d = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
   const t = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
-  return `<p class="notice notice-saved" role="status">Datos del ${d} a las ${t}</p>`;
+  return `<p class="notice notice-saved" role="status">Se muestran los últimos datos guardados: datos del ${d} (${t}).</p>`;
 }
 
 function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {

@@ -55,7 +55,7 @@ export const PLANS: SeriesPlan[] = [
     operation: /\(IPC\)/,
     tableQueries: ['general', 'nacional', 'grupos ECOICOP'],
     periodicity: 1,
-    nult: 24,
+    nult: 100,
   },
   {
     key: 'salarios',
@@ -64,7 +64,7 @@ export const PLANS: SeriesPlan[] = [
     operation: /Trimestral de Coste Laboral|\(ETCL\)/,
     tableQueries: ['coste salarial', 'coste laboral por trabajador', 'nacional'],
     periodicity: 3,
-    nult: 8,
+    nult: 100,
   },
 ];
 
