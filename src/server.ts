@@ -90,6 +90,18 @@ export async function warmUp(opts: McpOptions, cache: PageCache = createPageCach
   await cache.get(() => loadPage(opts, new Date(), cache.store));
 }
 
+const RENDERED = new WeakMap<Page, Buffer>();
+
+/** HTML de la portada, generado una sola vez por cada página cacheada. */
+export function htmlOf(page: Page): Buffer {
+  let body = RENDERED.get(page);
+  if (body === undefined) {
+    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice), 'utf8');
+    RENDERED.set(page, body);
+  }
+  return body;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache()): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
@@ -101,9 +113,14 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void cache.get(() => loadPage(opts, new Date(), cache.store)).then(({ phrase, chart, notice }) => {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(renderPage(phrase, chart, notice));
+    void cache.get(() => loadPage(opts, new Date(), cache.store)).then((page) => {
+      const body = htmlOf(page);
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'content-length': body.length,
+      });
+      res.end(body);
     });
   });
 }

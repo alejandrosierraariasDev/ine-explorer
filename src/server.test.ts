@@ -226,3 +226,16 @@ describe('page cache with incomplete pages', () => {
     expect(await initsAfterTwoWarmUps(fx)).toHaveLength(2);
   });
 });
+
+describe('htmlOf', () => {
+  it('renders once per page object and sets content-length', async () => {
+    const { htmlOf } = await import('./server.js');
+    const page = { phrase: 'ñ frase', chart: '', notice: '' };
+    const a = htmlOf(page);
+    expect(htmlOf(page)).toBe(a);
+    expect(a.toString('utf8')).toContain('ñ frase');
+    expect(htmlOf({ ...page })).not.toBe(a);
+    const { res, text } = await get('/');
+    expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(text)));
+  });
+});
