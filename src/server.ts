@@ -9,7 +9,17 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-const FALLBACK = 'No se han podido obtener los datos del INE en este momento.';
+const FALLBACK = 'Los datos del INE no están disponibles en este momento.';
+export const DEADLINE_MS = 10_000;
+
+interface Good {
+  page: Page;
+  at: Date;
+}
+
+export interface Store {
+  good?: Good;
+}
 
 export interface Page {
   phrase: string;
@@ -17,36 +27,67 @@ export interface Page {
   notice: string;
 }
 
-export type PageCache = Cache<Page>;
+export type PageCache = Cache<Page> & { store: Store };
 
 export function createPageCache(ttlMs?: number, clock?: () => number): PageCache {
-  return createCache<Page>(ttlMs, clock);
+  return { ...createCache<Page>(ttlMs, clock), store: {} };
 }
 
 export async function buildPage(opts: McpOptions, now: Date = new Date()): Promise<Page> {
-  return (await loadPage(opts, now)).value;
+  return (await loadPage(opts, now, {})).value;
 }
 
-async function loadPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+export function renderSavedNotice(at: Date): string {
+  const d = `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}`;
+  const t = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return `<p class="notice notice-saved" role="status">Datos del ${d} a las ${t}</p>`;
+}
+
+function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('El MCP no responde a tiempo')), ms);
+  });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
+
+export async function loadPage(opts: McpOptions, now: Date, store: Store, deadlineMs = DEADLINE_MS): Promise<Loaded<Page>> {
+  const fresh = await tryLoad(opts, now, deadlineMs);
+  if (fresh.cacheable) {
+    store.good = { page: fresh.value, at: now };
+    return fresh;
+  }
+  const good = store.good;
+  if (good === undefined) return fresh;
+  return { value: { ...good.page, notice: renderSavedNotice(good.at) }, cacheable: false };
+}
+
+async function tryLoad(opts: McpOptions, now: Date, deadlineMs: number): Promise<Loaded<Page>> {
   try {
-    const conn = await connect(opts);
-    const { ipc, salarios } = await fetchSeries(conn);
-    const r = compute(salarios.years, ipc.years);
-    const data = chartData(ipc.years, salarios.years);
-    const sources = renderSources([ipc.source, salarios.source]);
-    const stale = isStale([ipc.source.updated, salarios.source.updated], now);
-    const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
-    const page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
-    return { value: page, cacheable: r !== undefined && data !== undefined };
+    return await withDeadline(fetchPage(opts, now), deadlineMs);
   } catch (e) {
     console.error('buildPage', e);
     return { value: { phrase: FALLBACK, chart: '', notice: '' }, cacheable: false };
   }
 }
 
+async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
+  const conn = await connect(opts);
+  const { ipc, salarios } = await fetchSeries(conn);
+  const r = compute(salarios.years, ipc.years);
+  const data = chartData(ipc.years, salarios.years);
+  const sources = renderSources([ipc.source, salarios.source]);
+  const stale = isStale([ipc.source.updated, salarios.source.updated], now);
+  const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
+  const page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
+  return { value: page, cacheable: r !== undefined && data !== undefined };
+}
+
 /** Calienta la sesión MCP y su catálogo del INE antes de la primera visita. */
 export async function warmUp(opts: McpOptions, cache: PageCache = createPageCache()): Promise<void> {
-  await cache.get(() => loadPage(opts, new Date()));
+  await cache.get(() => loadPage(opts, new Date(), cache.store));
 }
 
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache()): http.Server {
@@ -60,7 +101,7 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    void cache.get(() => loadPage(opts, new Date())).then(({ phrase, chart, notice }) => {
+    void cache.get(() => loadPage(opts, new Date(), cache.store)).then(({ phrase, chart, notice }) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       res.end(renderPage(phrase, chart, notice));
     });
