@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { escapeHtml, FOOTER, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { describe, expect, it } from 'vitest';
+import { escapeHtml, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
 
 it('escapes', () => {
   expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -11,7 +11,7 @@ it('renders headline and phrase', () => {
   expect(html).toContain('<h1>IPC frente a salarios</h1></section><section class="phrase">');
   expect(html).toContain('<section class="headline"><h1>');
   expect(html).toContain('<section class="phrase"><p>frase</p></section>');
-  expect(html).toContain('h1{font-size:3rem');
+  expect(html).toContain('h1{font-size:var(--font-size-title)');
 });
 it('puts the source inside the chart section when there is a chart', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
@@ -60,10 +60,10 @@ it('renders exact html for sources without period and with several filters', () 
 it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
   expect(html).toContain('@media (max-width:640px)');
-  expect(html).toContain('svg.chart text{font-size:24px}');
+  expect(html).toContain('svg.chart text{font-size:var(--font-size-chart)}');
   expect(html).toContain('figure{margin:0}');
   expect(html).toContain('overflow-wrap:anywhere');
-  expect(html).toContain('table{max-width:100%;font-size:1rem');
+  expect(html).toContain('table{max-width:100%;font-size:var(--font-size-base)');
 });
 
 it('places the stale notice between headline and phrase, escaped', () => {
@@ -71,4 +71,24 @@ it('places the stale notice between headline and phrase, escaped', () => {
   expect(html).toContain('</section><p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
   expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).</p>');
   expect(renderPage('frase')).not.toContain('notice-stale');
+});
+
+describe('PAGE_STYLE design tokens', () => {
+  const outside = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
+  it('define tokens en :root y ningún literal de color fuera', () => {
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-accent:/);
+    expect(PAGE_STYLE).toMatch(/--font-size-base:clamp\(/);
+    expect(outside).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/);
+  });
+  it('usa pila del sistema, body sin margen, listas sin viñetas y tabla colapsada', () => {
+    expect(PAGE_STYLE).toContain("system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
+    expect(outside).toContain('body{margin:0');
+    expect(outside).toContain('ul,ol{list-style:none;padding-left:0}');
+    expect(outside).toContain('border-collapse:collapse');
+  });
+  it('los espacios son múltiplos de 4px', () => {
+    const vals = [...PAGE_STYLE.matchAll(/--space-\d+:(\d+)px/g)].map((m) => Number(m[1]));
+    expect(vals.length).toBeGreaterThan(0);
+    expect(vals.every((v) => v % 4 === 0)).toBe(true);
+  });
 });
