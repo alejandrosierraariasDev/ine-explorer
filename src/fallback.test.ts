@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import { loadPage, buildPage, createPageCache, DEADLINE_MS, renderSavedNotice, warmUp } from './server.js';
+import { fakeMcp } from '../tests/fake.js';
+
+const loadForTest = (o: Parameters<typeof loadPage>[0], c: { store: Parameters<typeof loadPage>[2] }) =>
+  loadPage(o, new Date(), c.store);
+const down = vi.fn(() => Promise.reject(new Error('down')));
+
+describe('fallback to last good data', () => {
+  it('formats the saved date and time', () => {
+    const html = renderSavedNotice(new Date(2026, 11, 10, 9, 5));
+    expect(html).toContain('Datos del 10/12/2026 a las 09:05');
+  });
+  it('shows the unavailable notice when nothing was saved', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const page = await buildPage({ url: 'u', fetcher: down });
+    expect(page).toEqual({ phrase: 'Los datos del INE no están disponibles en este momento.', chart: '', notice: '' });
+    err.mockRestore();
+  });
+  it('serves the last good page with its date after a failure, and clears it on recovery', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let t = 0;
+    const cache = createPageCache(1000, () => t);
+    const good = fakeMcp().fetcher;
+    let up = true;
+    const fetcher: typeof fetch = (...a) => (up ? good(...a) : down());
+    const opts = { url: 'u', fetcher };
+    await warmUp(opts, cache);
+    const saved = cache.store.good;
+    expect(saved?.page.chart).not.toBe('');
+    up = false;
+    t = 5000;
+    const shown = await cache.get(() => loadForTest(opts, cache));
+    expect(shown.notice).toContain('Datos del ');
+    expect(shown.chart).toBe(saved?.page.chart);
+    expect(cache.store.good).toBe(saved);
+    up = true;
+    t = 9000;
+    const back = await cache.get(() => loadForTest({ url: 'u', fetcher: fakeMcp().fetcher }, cache));
+    expect(back.notice).toBe('');
+    err.mockRestore();
+  });
+  it('treats a slow MCP as down', async () => {
+    vi.useFakeTimers();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const never = vi.fn(() => new Promise<Response>(() => undefined));
+    const p = buildPage({ url: 'u', fetcher: never });
+    await vi.advanceTimersByTimeAsync(DEADLINE_MS);
+    expect((await p).phrase).toContain('no están disponibles');
+    err.mockRestore();
+    vi.useRealTimers();
+  });
+});
+
