@@ -42,8 +42,8 @@ it('renders source blocks with link, period and filters, escaping text', () => {
   expect(html).toContain('Op &lt;x&gt;');
   expect(html).toContain('<li class="filter">G: V</li>');
   expect(html).toContain('<p class="period">Último dato: <time datetime="2025-10" data-period="2025-10">octubre 2025</time></p>');
-  expect(html).toContain('<h3>IPC</h3>');
-  expect(html).toContain('<h3>otra</h3>');
+  expect(html).toContain('<h2>IPC</h2>');
+  expect(html).toContain('<h2>otra</h2>');
   expect(html).toContain('Tabla: T2</p>');
   expect(html).not.toContain('javascript');
   expect(html.match(/class="period"/g)).toHaveLength(1);
@@ -54,7 +54,7 @@ const HTTP = ['http', 'ine.es/t'].join('://');
 it('renders exact html for sources without period and with several filters', () => {
   const src = { series: 'salarios', operation: 'O', table: 'T', url: HTTP, filters: [{ group: 'A', value: '1' }, { group: 'B', value: '2' }] };
   const html = renderSources([src, { ...src, series: 'ipc' }]);
-  expect(html).toContain('<h3>Salarios</h3>');
+  expect(html).toContain('<h2>Salarios</h2>');
   expect(html).toContain(`<a href="${HTTP}">T</a></p><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></article><article`);
   expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
   expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
@@ -63,7 +63,15 @@ it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
   expect(html).toContain('@media (max-width:640px)');
   expect(html).toContain('svg.chart text{font-size:var(--font-size-chart)}');
-  expect(html).toContain('figure{margin:0}');
+  expect(html).toContain('figure{margin:var(--space-0)}');
+  expect(html).toContain('--space-0:0;');
+  expect(html).toContain('--color-axis:var(--color-text-muted);--color-grid:#2a3352;');
+  expect(html).toContain('svg.chart text.axis-y{font-size:var(--font-size-axis)}');
+  const rules = (html.match(/(svg\.chart|figure)[^{}]*\{[^}]*\}/g) ?? []).join('');
+  expect(rules).toContain('figure.chart-card{background:var(--superficie)');
+  expect(rules).not.toMatch(/(margin|padding|gap)[a-z-]*:\s*\d/);
+  expect(rules).not.toMatch(/font-size:\d/);
+  expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
   expect(html).toContain('overflow-wrap:anywhere');
   expect(html).toContain('table{max-width:100%;font-size:var(--font-size-base)');
 });

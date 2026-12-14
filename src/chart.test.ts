@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartData } from './chart.js';
-import { renderChart } from './chart.render.js';
+import { renderChart, separate, yTicks } from './chart.render.js';
 import { renderPage } from './render.js';
 
 const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
@@ -129,14 +129,60 @@ describe('renderChart exact', () => {
     expect(html).toContain('points="50.0,240.0 620.0,140.0"');
     expect(html).toContain('cx="620.0" cy="40.0"');
     expect(html).toContain('x="616.0" y="136.0" width="8"');
-    expect(html).toContain('<line x1="50" y1="307" x2="74" y2="307" stroke="var(--color-series-ipc)" stroke-width="2"/><circle cx="62.0" cy="307.0" r="4" fill="var(--color-series-ipc)"></circle><text class="legend" x="80" y="312"');
-    expect(html).toContain('<line x1="170" y1="307" x2="194" y2="307" stroke="var(--color-series-wages)" stroke-width="2" stroke-dasharray="8 5"/><rect x="178.0" y="303.0" width="8" height="8" fill="var(--color-series-wages)"></rect><text class="legend" x="200" y="312"');
     expect(html).toContain('<rect class="point" data-series="Salarios"');
-    expect(html.match(/<\/circle>/g)).toHaveLength(3);
+    expect(html.match(/<\/circle>/g)).toHaveLength(2);
     expect(html).toContain('<text x="50.0" y="282" class="axis-x" text-anchor="middle" fill="var(--color-text)">2020</text><text x="620.0" y="282"');
     expect(html).toContain('</circle><circle class="point" data-series="IPC" data-year="2021"');
-    expect(html).toContain('</text><g class="series" data-series="Salarios"');
-    expect(html).toContain('2021</text></svg></figure>');
+    expect(html).toContain('</g><g class="series" data-series="Salarios"');
+    expect(html).toContain('2021</text></g><g aria-hidden="true"><text class="series-label"');
+    expect(html).toContain('>Salarios</text></g></svg></figure>');
+    expect(html).not.toContain('class="legend"');
+    expect(html).toContain('viewBox="0 0 720 320"');
+  });
+  it('draws a y axis grid with one label per line at the same height', () => {
+    const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
+    const grid = [...html.matchAll(/class="grid" x1="50" x2="620" y1="([\d.]+)" y2="([\d.]+)" stroke="var\(--color-grid\)" stroke-width="1"\/>/g)];
+    const labels = [...html.matchAll(/<text class="axis-y" x="42" y="([\d.]+)" text-anchor="end" dominant-baseline="middle" fill="var\(--color-text\)">(\d+)<\/text>/g)];
+    expect(grid.map((g) => g[1])).toEqual(['260.0', '200.0', '140.0', '80.0', '20.0']);
+    expect(grid.map((g) => g[2])).toEqual(grid.map((g) => g[1]));
+    expect(labels.map((l) => l[1])).toEqual(grid.map((g) => g[1]));
+    expect(labels.map((l) => l[2])).toEqual(['99', '102', '105', '108', '111']);
+    expect(html).toContain('<g aria-hidden="true"><line class="grid" x1="50" x2="620" y1="260.0"');
+    expect(html).toContain('99</text><line class="grid"');
+    expect(html).toContain('111</text></g><g aria-hidden="true"><line class="axis-line axis-line-x" x1="50" y1="260" x2="620" y2="260" stroke="var(--color-axis)" stroke-width="1"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="260" stroke="var(--color-axis)" stroke-width="1"/></g><g class="series" data-series="IPC"');
+  });
+  it('labels each series next to its last point in its own colour', () => {
+    const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
+    expect(html).toContain('<text class="series-label" data-series="IPC" x="628.0" y="40.0" text-anchor="start" dominant-baseline="middle" fill="var(--color-series-ipc)">IPC</text><text class="series-label" data-series="Salarios" x="628.0" y="140.0" text-anchor="start" dominant-baseline="middle" fill="var(--color-series-wages)">Salarios</text>');
+    expect(html).toContain('<g aria-hidden="true"><text x="50.0" y="282" class="axis-x"');
+    const close = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 104] }, { name: 'Salarios', values: [100, 104.2] }] });
+    expect(close).toContain('data-series="IPC" x="628.0" y="93.1"');
+    expect(close).toContain('data-series="Salarios" x="628.0" y="77.1"');
+    expect(html.match(/tabindex=/g)).toHaveLength(5);
+  });
+});
+
+describe('yTicks', () => {
+  it('gives at least three evenly spaced ticks', () => {
+    expect(yTicks(99, 111)).toEqual([99, 102, 105, 108, 111]);
+    expect(yTicks(99, 101)).toEqual([99, 100, 101]);
+    expect(yTicks(99, 104)).toEqual([99, 101, 103]);
+    expect(yTicks(90, 130)).toEqual([90, 100, 110, 120, 130]);
+  });
+});
+
+describe('separate', () => {
+  it('keeps far apart values', () => {
+    expect(separate(10, 40)).toEqual([10, 40]);
+    expect(separate(40, 10)).toEqual([40, 10]);
+    expect(separate(10, 26)).toEqual([10, 26]);
+    expect(separate(26, 10, 16)).toEqual([26, 10]);
+  });
+  it('spreads close values around their midpoint keeping order', () => {
+    expect(separate(10, 14)).toEqual([4, 20]);
+    expect(separate(14, 10)).toEqual([20, 4]);
+    expect(separate(10, 10)).toEqual([2, 18]);
+    expect(separate(10, 14, 20)).toEqual([2, 22]);
   });
 });
 

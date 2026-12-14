@@ -24,3 +24,13 @@ for (const width of [720, 1440]) {
     for (const sel of ['.notice', 'h1', '.phrase p', 'svg.chart', 'table']) await expect(page.locator(sel).first()).toBeVisible();
   });
 }
+
+test('eje Y con rejilla y etiquetas directas de serie ocultas al lector', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setContent(html);
+  const ticks = page.locator('svg.chart text.axis-y');
+  expect(await ticks.count()).toBeGreaterThanOrEqual(3);
+  await expect(page.locator('svg.chart line.grid')).toHaveCount(await ticks.count());
+  await expect(page.locator('svg.chart .series-label')).toHaveText(['IPC', 'Salarios']);
+  await expect(page.locator('svg.chart g[aria-hidden="true"] .series-label')).toHaveCount(2);
+});

@@ -4,7 +4,9 @@ import { escapeHtml } from './render.js';
 const W = 640;
 const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
+const GUTTER = 80;
 const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
+const HIDDEN = '<g aria-hidden="true">';
 
 const STYLE = '<style>.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14" fill="var(--color-text)"></text>';
@@ -27,6 +29,50 @@ function scale(values: number[]): { min: number; max: number } {
   const min = Math.min(...values, 100);
   const max = Math.max(...values, 100);
   return { min: Math.floor(min - 1), max: Math.ceil(max + 1) };
+}
+
+export function yTicks(min: number, max: number): number[] {
+  const step = Math.max(1, Math.ceil((max - min) / 4));
+  const ticks: number[] = [];
+  for (let t = min; t <= max; t += step) ticks.push(t);
+  return ticks;
+}
+
+export function separate(a: number, b: number, gap = 16): [number, number] {
+  if (Math.abs(a - b) >= gap) return [a, b];
+  const mid = (a + b) / 2;
+  const half = gap / 2;
+  return a <= b ? [mid - half, mid + half] : [mid + half, mid - half];
+}
+
+type Y = (v: number) => number;
+
+function renderGrid(min: number, max: number, y: Y): string {
+  const rows = yTicks(min, max).map((t) => {
+    const ty = y(t).toFixed(1);
+    const grid = `<line class="grid" x1="${PAD.l}" x2="${W - PAD.r}" y1="${ty}" y2="${ty}" stroke="var(--color-grid)" stroke-width="1"/>`;
+    const label = `<text class="axis-y" x="${PAD.l - 8}" y="${ty}" text-anchor="end" dominant-baseline="middle" fill="var(--color-text)">${t}</text>`;
+    return grid + label;
+  });
+  return `${HIDDEN}${rows.join('')}</g>`;
+}
+
+function renderAxes(): string {
+  const bottom = H - PAD.b;
+  const ax = `<line class="axis-line axis-line-x" x1="${PAD.l}" y1="${bottom}" x2="${W - PAD.r}" y2="${bottom}" stroke="var(--color-axis)" stroke-width="1"/>`;
+  const ay = `<line class="axis-line axis-line-y" x1="${PAD.l}" y1="${PAD.t}" x2="${PAD.l}" y2="${bottom}" stroke="var(--color-axis)" stroke-width="1"/>`;
+  return `${HIDDEN}${ax}${ay}</g>`;
+}
+
+function renderSeriesLabels(data: ChartData, lx: number, y: Y): string {
+  const ends = data.series.map((s) => y(Number(s.values[s.values.length - 1])));
+  const ys = separate(Number(ends[0]), Number(ends[1]));
+  const labels = data.series.map((s, k) => {
+    const name = escapeHtml(s.name);
+    const ly = Number(ys[k]).toFixed(1);
+    return `<text class="series-label" data-series="${name}" x="${lx.toFixed(1)}" y="${ly}" text-anchor="start" dominant-baseline="middle" fill="${String(COLORS[k])}">${name}</text>`;
+  });
+  return `${HIDDEN}${labels.join('')}</g>`;
 }
 
 export function renderTable(data: ChartData): string {
@@ -57,15 +103,12 @@ export function renderChart(data: ChartData, sources = ''): string {
         return marker(k, x(i), y(v), pre, post);
       })
       .join('');
-    const ly = H - 8;
-    const lx = PAD.l + k * 120;
-    const sample = `<line x1="${lx}" y1="${ly - 5}" x2="${lx + 24}" y2="${ly - 5}" stroke="${color}" stroke-width="2"${dash(k)}/>`;
-    const swatch = marker(k, lx + 12, ly - 5, '', `fill="${color}"`);
-    const legend = `${sample}${swatch}<text class="legend" x="${lx + 30}" y="${ly}" fill="var(--color-text)">${name}</text>`;
-    return `<g class="series" data-series="${name}"><polyline fill="none" stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>${legend}`;
+    return `<g class="series" data-series="${name}"><polyline fill="none" stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>`;
   });
-  const labels = data.years
+  const years = data.years
     .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" class="axis-x" text-anchor="middle" fill="var(--color-text)">${yr}</text>`)
     .join('');
-  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${parts.join('')}${labels}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  const back = renderGrid(min, max, y) + renderAxes();
+  const front = `${HIDDEN}${years}</g>${renderSeriesLabels(data, x(gaps) + 8, y)}`;
+  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W + GUTTER} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${back}${parts.join('')}${front}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }
