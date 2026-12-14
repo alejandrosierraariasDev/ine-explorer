@@ -46,7 +46,7 @@ describe('renderChart style block', () => {
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y{fill:var(--color-text)}.axis-x{text-anchor:middle}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:middle}.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
+    expect(html).toContain('<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,table:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style><text class="focus-info" x="50" y="14"></text><g aria-hidden="true">');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" tabindex="0"');
@@ -104,8 +104,10 @@ describe('renderChart series fill', () => {
 describe('renderChart draw animation', () => {
   const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
   it('has pathLength and reduced-motion guarded css', () => {
-    expect(html.match(/<polyline fill="none"/g)).toHaveLength(2);
+    expect(html.match(/<polyline stroke="var\(--color-series-(ipc|wages)\)" stroke-width="2"/g)).toHaveLength(2);
     expect(html.match(/<polyline[^>]*stroke-dasharray="8 5"/g)).toHaveLength(1);
+    expect(html).toContain('stroke="var(--color-series-ipc)" stroke-width="2" points=');
+    expect(html).toContain('stroke="var(--color-series-wages)" stroke-width="2" stroke-dasharray="8 5" points=');
     expect(html).not.toContain('pathLength');
     expect(html).not.toContain('stroke-dashoffset');
     expect(html).toContain('@media (prefers-reduced-motion: no-preference)');
@@ -143,13 +145,13 @@ describe('renderChart exact', () => {
     expect(html).not.toContain('</circle>');
     expect(html).not.toContain('</rect>');
     expect(html).not.toContain('xmlns');
-    expect(html).toContain('<text x="50.0" y="282" class="axis-x">2020</text><text x="620.0" y="282" class="axis-x">2021</text><text class="series-label"');
+    expect(html).toContain('<text x="50.0" y="272" class="axis-x">2020</text><text x="620.0" y="272" class="axis-x">2021</text></g><g class="series" data-series="IPC"');
     expect(html).toContain('aria-label="IPC 2020: 100,0"/><circle class="point" data-series="IPC" data-year="2021"');
     expect(html).toContain('</g><g class="series" data-series="Salarios"');
-    expect(html.match(/<g aria-hidden="true">/g)).toHaveLength(2);
+    expect(html.match(/<g aria-hidden="true">/g)).toHaveLength(1);
     expect(html).toContain('>Salarios</text></g></svg></figure>');
     expect(html).not.toContain('class="legend"');
-    expect(html).toContain('viewBox="0 0 720 320"');
+    expect(html).toContain('viewBox="-20 0 800 320" width="100%" class="chart">');
   });
   it('draws a y axis grid with one label per line at the same height', () => {
     const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
@@ -161,23 +163,49 @@ describe('renderChart exact', () => {
     expect(labels.map((l) => l[2])).toEqual(['99', '102', '105', '108', '111']);
     expect(html).toContain('<g aria-hidden="true"><line class="grid" x1="50" x2="620" y1="260"');
     expect(html).toContain('99</text><line class="grid"');
-    expect(html).toContain('111</text><line class="axis-line axis-line-x" x1="50" y1="260" x2="620" y2="260"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="260"/></g><g class="series" data-series="IPC"');
+    expect(html).toContain('111</text><line class="axis-line axis-line-x" x1="50" y1="260" x2="620" y2="260"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="260"/><text x="50.0" y="272" class="axis-x">2020</text>');
   });
-  it('labels each series next to its last point in its own colour', () => {
+});
+
+describe('renderChart series labels', () => {
+  it('labels each series next to its last point, inside its own series group so it inherits its colour', () => {
     const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
-    expect(html).toContain('<text class="series-label" x="628" y="40.0" fill="var(--color-series-ipc)">IPC</text><text class="series-label" x="628" y="140.0" fill="var(--color-series-wages)">Salarios</text></g></svg>');
-    expect(html).toContain('<g aria-hidden="true"><text x="50.0" y="282" class="axis-x"');
-    const close = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 104] }, { name: 'Salarios', values: [100, 104.2] }] });
-    expect(close).toContain('x="628" y="93.1" fill="var(--color-series-ipc)">IPC<');
-    expect(close).toContain('x="628" y="77.1" fill="var(--color-series-wages)">Salarios<');
+    expect(html).toContain('aria-label="IPC 2021: 110,0"/><text class="series-label" aria-hidden="true" x="630" y="40.0">IPC</text></g><g class="series" data-series="Salarios" fill="var(--color-series-wages)">');
+    expect(html).toContain('aria-label="Salarios 2021: 105,0"/><text class="series-label" aria-hidden="true" x="630" y="140.0">Salarios</text></g></svg>');
+    expect(html.match(/class="series-label"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/class="series-label"[^>]*fill=/);
     expect(html.match(/tabindex=/g)).toHaveLength(5);
+  });
+  it('pushes the two labels apart, around their midpoint, when the series end close together', () => {
+    const close = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 104] }, { name: 'Salarios', values: [100, 104.2] }] });
+    expect(close).toContain('cx="620.0" cy="88.6"');
+    expect(close).toContain('x="616.0" y="77.7"');
+    expect(close).toContain('x="630" y="106.1">IPC<');
+    expect(close).toContain('x="630" y="64.1">Salarios<');
+  });
+  it('puts the label of a single year next to its only point', () => {
+    const one = renderChart({ years: [2020], series: [{ name: 'IPC', values: [100] }, { name: 'Salarios', values: [100] }] });
+    expect(one).toContain('x="345" y="119.0">IPC<');
+    expect(one).toContain('x="345" y="161.0">Salarios<');
+  });
+});
+
+describe('renderChart colours', () => {
+  it('takes every colour from a token: no literal, keyword or none in the markup', () => {
+    const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
+    const svg = html.slice(html.indexOf('<svg'), html.indexOf('</svg>'));
+    const colours = [...svg.matchAll(/ (?:fill|stroke)="([^"]*)"/g)].map((m) => m[1]);
+    expect(colours).toEqual(['var(--color-series-ipc)', 'var(--color-series-ipc)', 'var(--color-series-wages)', 'var(--color-series-wages)']);
+    expect(svg).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(|currentColor|fill:none|fill="none"/);
+    expect(svg).not.toMatch(/\sstyle="/);
   });
 });
 
 describe('renderChart script', () => {
   const html = renderChart({ years: [2020], series: [{ name: 'IPC', values: [100] }, { name: 'Salarios', values: [100] }] });
-  it('marks the chart render for User Timing only when the chart exists', () => {
-    expect(html).toContain("var svg=document.querySelector('.chart');if(svg)performance.mark('chart-rendered');if(svg&&!matchMedia");
+  it('starts by looking for the chart and only animates it when motion is allowed', () => {
+    expect(html).toContain("<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');");
+    expect(html).not.toContain('performance.mark');
   });
   it('announces the focused point with its accessible name', () => {
     expect(html).toContain("function show(p){info.textContent=p.getAttribute('aria-label');}");
@@ -196,16 +224,17 @@ describe('yTicks', () => {
 
 describe('separate', () => {
   it('keeps far apart values', () => {
-    expect(separate(10, 40)).toEqual([10, 40]);
-    expect(separate(40, 10)).toEqual([40, 10]);
-    expect(separate(10, 26)).toEqual([10, 26]);
+    expect(separate(10, 60)).toEqual([10, 60]);
+    expect(separate(60, 10)).toEqual([60, 10]);
+    expect(separate(10, 52)).toEqual([10, 52]);
     expect(separate(26, 10, 16)).toEqual([26, 10]);
   });
-  it('spreads close values around their midpoint keeping order', () => {
-    expect(separate(10, 14)).toEqual([4, 20]);
-    expect(separate(14, 10)).toEqual([20, 4]);
-    expect(separate(10, 10)).toEqual([2, 18]);
+  it('spreads close values around their midpoint keeping order, one mobile text line apart by default', () => {
+    expect(separate(10, 51)).toEqual([9.5, 51.5]);
+    expect(separate(51, 10)).toEqual([51.5, 9.5]);
+    expect(separate(30, 30)).toEqual([9, 51]);
     expect(separate(10, 14, 20)).toEqual([2, 22]);
+    expect(separate(14, 10, 20)).toEqual([22, 2]);
   });
 });
 

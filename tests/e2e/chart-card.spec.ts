@@ -1,0 +1,148 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { ChartData } from '../../src/chart.js';
+import { renderChart } from '../../src/chart.render.js';
+import { renderPage } from '../../src/render.js';
+
+// FACT-19: tarjeta del gráfico, eje Y con rejilla, etiquetas directas, trazos y contraste, medidos en el navegador.
+const series = (ipc: number[], salarios: number[]): ChartData => ({
+  years: ipc.map((_, i) => 2024 + i),
+  series: [{ name: 'IPC', values: ipc }, { name: 'Salarios', values: salarios }],
+});
+const APART = series([100, 101.6, 105], [100, 102.3, 105.8]);
+const TOGETHER = series([100, 102, 104], [100, 101, 104.2]);
+const DESKTOP = { width: 1280, height: 720 };
+const MOBILE = { width: 360, height: 740 };
+
+const open = (page: Page, data: ChartData): Promise<void> => page.setContent(renderPage('frase', renderChart(data)));
+
+interface Rect { left: number; top: number; right: number; bottom: number }
+interface Label { name: string; colour: string; lineColour: string; contrast: number; gap: number; rect: Rect }
+interface Measures {
+  card: string; body: string; token: string; cardRect: Rect;
+  ticks: Array<{ text: string; offset: number; contrast: number }>;
+  textContrasts: number[]; axisContrasts: number[]; lineContrasts: number[]; dashes: string[]; labels: Label[];
+}
+
+/** Mide en la página: colores calculados, razones de contraste WCAG contra la tarjeta y geometría en px. */
+const measure = (page: Page): Promise<Measures> =>
+  page.evaluate(() => {
+    const css = (e: Element): CSSStyleDeclaration => getComputedStyle(e);
+    const luminance = (colour: string): number => {
+      const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).map((v) => {
+        const c = Number(v) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * Number(r) + 0.7152 * Number(g) + 0.0722 * Number(b);
+    };
+    const svg = document.querySelector('svg.chart') as SVGSVGElement;
+    const cardEl = svg.parentElement as HTMLElement;
+    const card = css(cardEl).backgroundColor;
+    const contrast = (colour: string): number => {
+      const [hi, lo] = [luminance(colour), luminance(card)].sort((a, b) => b - a);
+      return (Number(hi) + 0.05) / (Number(lo) + 0.05);
+    };
+    const rect = (e: Element): Rect => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    const all = (sel: string): Element[] => [...svg.querySelectorAll(sel)];
+    const probe = document.createElement('i');
+    probe.style.backgroundColor = 'var(--superficie)';
+    document.body.append(probe);
+    const token = css(probe).backgroundColor;
+    probe.remove();
+    const gridYs = all('line.grid').map((l) => rect(l).top);
+    const ticks = all('text.axis-y').map((t) => {
+      const r = rect(t);
+      const mid = (r.top + r.bottom) / 2;
+      return { text: t.textContent ?? '', offset: Math.min(...gridYs.map((y) => Math.abs(y - mid))), contrast: contrast(css(t).fill) };
+    });
+    const labels = all('.series-label').map((l) => {
+      const group = l.closest('g.series') as Element;
+      const points = group.querySelectorAll('.point');
+      const p = rect(points[points.length - 1] as Element);
+      const r = rect(l);
+      const gap = Math.hypot(Math.max(r.left - p.right, p.left - r.right, 0), Math.max(r.top - p.bottom, p.top - r.bottom, 0));
+      const colour = css(l).fill;
+      return { name: l.textContent ?? '', colour, lineColour: css(group.querySelector('polyline') as Element).stroke, contrast: contrast(colour), gap, rect: r };
+    });
+    return {
+      card, body: css(document.body).backgroundColor, token, cardRect: rect(cardEl), ticks, labels,
+      textContrasts: all('text').map((t) => contrast(css(t).fill)),
+      axisContrasts: all('line.axis-line').map((l) => contrast(css(l).stroke)),
+      lineContrasts: all('polyline').map((l) => contrast(css(l).stroke)),
+      dashes: all('polyline').map((l) => css(l).strokeDasharray),
+    };
+  });
+
+test.describe('escritorio', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('la tarjeta usa el token de superficie, distinto del fondo del body', async ({ page }) => {
+    await open(page, APART);
+    const m = await measure(page);
+    expect(m.card).toBe(m.token);
+    expect(m.card).not.toBe(m.body);
+    await expect(page.locator('figure.chart-card > svg.chart')).toHaveCount(1);
+  });
+
+  test('el eje Y tiene al menos 3 valores, cada uno sobre su línea de rejilla, con contraste ≥ 4,5', async ({ page }) => {
+    await open(page, APART);
+    const { ticks } = await measure(page);
+    expect(ticks.length).toBeGreaterThanOrEqual(3);
+    for (const t of ticks) {
+      expect(t.text).toMatch(/^\d+$/);
+      expect(t.offset).toBeLessThanOrEqual(1);
+      expect(t.contrast).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('una serie es continua y la otra discontinua; líneas, ejes y textos contrastan ≥ 3', async ({ page }) => {
+    await open(page, APART);
+    const m = await measure(page);
+    expect(m.dashes[0]).toBe('none');
+    expect(m.dashes[1]).not.toBe('none');
+    expect(m.axisContrasts).toHaveLength(2);
+    expect(m.textContrasts.length).toBeGreaterThanOrEqual(10);
+    for (const c of [...m.lineContrasts, ...m.axisContrasts, ...m.textContrasts]) expect(c).toBeGreaterThanOrEqual(3);
+  });
+
+  test('el punto enfocado muestra un contorno además del trazo', async ({ page }) => {
+    await open(page, APART);
+    await page.locator('svg.chart .point').first().focus();
+    const style = await page.evaluate(() => {
+      const s = getComputedStyle(document.activeElement as Element);
+      return { outline: s.outlineStyle, width: parseFloat(s.outlineWidth), stroke: parseFloat(s.strokeWidth) };
+    });
+    expect(style).toEqual({ outline: 'solid', width: 3, stroke: 3 });
+  });
+
+  test('las etiquetas y los valores de los ejes no entran en el árbol de accesibilidad', async ({ page }) => {
+    await open(page, APART);
+    const tree = await page.locator('svg.chart').ariaSnapshot();
+    const names = ['IPC 2024: 100,0', 'IPC 2025: 101,6', 'IPC 2026: 105,0', 'Salarios 2024: 100,0', 'Salarios 2025: 102,3', 'Salarios 2026: 105,8'];
+    const lines = tree.split('\n').map((l) => l.trim());
+    expect(lines).toEqual(['- group "IPC frente a salarios, base 100 en 2024":', ...names.map((n) => `- 'img "${n}"'`)]);
+  });
+});
+
+for (const [device, viewport] of [['escritorio', DESKTOP], ['móvil', MOBILE]] as const) {
+  for (const [caso, data] of [['finales separados', APART], ['finales juntos', TOGETHER]] as const) {
+    test(`${device}, ${caso}: cada etiqueta está junto a su último punto, con su color, sin solaparse ni salirse`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, data);
+      const { labels, cardRect } = await measure(page);
+      expect(labels.map((l) => l.name)).toEqual(['IPC', 'Salarios']);
+      for (const l of labels) {
+        expect(l.gap).toBeLessThanOrEqual(24);
+        expect(l.colour).toBe(l.lineColour);
+        expect(l.contrast).toBeGreaterThanOrEqual(4.5);
+        expect(l.rect.right).toBeLessThanOrEqual(cardRect.right);
+        expect(l.rect.top).toBeGreaterThanOrEqual(cardRect.top);
+      }
+      const [a, b] = labels.map((l) => l.rect) as [Rect, Rect];
+      expect(a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+  }
+}

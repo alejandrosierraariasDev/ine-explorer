@@ -4,13 +4,19 @@ import { escapeHtml } from './render.js';
 const W = 640;
 const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
-const GUTTER = 80;
+/** Aire a la izquierda del eje Y y columna de etiquetas a la derecha: caben con la letra más grande de --font-size-chart (móvil). */
+const LEFT = 20;
+const GUTTER = 140;
+/** Separación mínima entre las dos etiquetas de serie: algo más que una línea de texto con esa letra. */
+const LABEL_GAP = 42;
+/** Distancia horizontal del último punto a su etiqueta: deja sitio al marcador ampliado de móvil. */
+const LABEL_DX = 10;
 const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
 const HIDDEN = '<g aria-hidden="true">';
 
-const STYLE = '<style>.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y{fill:var(--color-text)}.axis-x{text-anchor:middle}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:middle}.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
-const INFO = '<text class="focus-info" x="50" y="14" fill="var(--color-text)"></text>';
-const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg)performance.mark('chart-rendered');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,table:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
+const INFO = '<text class="focus-info" x="50" y="14"></text>';
+const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
 function show(p){info.textContent=p.getAttribute('aria-label');}
 function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
 pts.forEach(function(p,i){p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});
@@ -45,11 +51,11 @@ export function yTicks(min: number, max: number): number[] {
   return ticks;
 }
 
-export function separate(a: number, b: number, gap = 16): [number, number] {
-  if (Math.abs(a - b) >= gap) return [a, b];
-  const mid = (a + b) / 2;
-  const half = gap / 2;
-  return a <= b ? [mid - half, mid + half] : [mid + half, mid - half];
+/** Separa dos alturas hasta dejar `gap` entre ellas: reparte el ajuste a ambos lados y conserva su orden. */
+export function separate(a: number, b: number, gap = LABEL_GAP): [number, number] {
+  const shift = Math.max(0, gap - Math.abs(a - b)) / 2;
+  const dir = a <= b ? -1 : 1;
+  return [a + dir * shift, b - dir * shift];
 }
 
 type Y = (v: number) => number;
@@ -68,15 +74,10 @@ function renderGrid(min: number, max: number, y: Y): string {
   return rows.join('');
 }
 
-function renderSeriesLabels(data: ChartData, lx: number, y: Y): string {
-  const ends = data.series.map((s) => y(Number(s.values[s.values.length - 1])));
-  const ys = separate(Number(ends[0]), Number(ends[1]));
-  const labels = data.series.map((s, k) => {
-    const name = escapeHtml(s.name);
-    const ly = Number(ys[k]).toFixed(1);
-    return `<text class="series-label" x="${+lx.toFixed(1)}" y="${ly}" fill="${String(COLORS[k])}">${name}</text>`;
-  });
-  return labels.join('');
+/** Altura de la etiqueta de cada serie: la de su último punto, separadas si quedan demasiado juntas. */
+function labelYs(data: ChartData, y: Y): [number, number] {
+  const ends = data.series.map((v) => y(Number(v.values[v.values.length - 1])));
+  return separate(Number(ends[0]), Number(ends[1]));
 }
 
 export function renderTable(data: ChartData): string {
@@ -88,6 +89,8 @@ export function renderTable(data: ChartData): string {
 }
 
 function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string {
+  const lx = Number(x[x.length - 1]) + LABEL_DX;
+  const lys = labelYs(data, y);
   return data.series
     .map((s, k) => {
       const color = String(COLORS[k]);
@@ -106,7 +109,8 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
           return marker(k, pts[i] as Pt, pre, post);
         })
         .join('');
-      return `<g class="series" data-series="${name}" fill="${color}"><polyline fill="none" stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>`;
+      const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
+      return `<g class="series" data-series="${name}" fill="${color}"><polyline stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}${label}</g>`;
     })
     .join('');
 }
@@ -119,8 +123,7 @@ export function renderChart(data: ChartData, sources = ''): string {
   const x = data.years.map((_, i) => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps));
   const xs = x.map((v) => v.toFixed(1));
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
-  const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${H - 38}" class="axis-x">${yr}</text>`).join('');
-  const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}</g>`;
-  const front = `${HIDDEN}${years}${renderSeriesLabels(data, Number(x[gaps]) + 8, y)}</g>`;
-  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W + GUTTER} ${H}" width="100%" class="chart">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}${front}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${BOTTOM + 12}" class="axis-x">${yr}</text>`).join('');
+  const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
+  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }

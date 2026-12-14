@@ -32,5 +32,5 @@ test('eje Y con rejilla y etiquetas directas de serie ocultas al lector', async 
   expect(await ticks.count()).toBeGreaterThanOrEqual(3);
   await expect(page.locator('svg.chart line.grid')).toHaveCount(await ticks.count());
   await expect(page.locator('svg.chart .series-label')).toHaveText(['IPC', 'Salarios']);
-  await expect(page.locator('svg.chart g[aria-hidden="true"] .series-label')).toHaveCount(2);
+  await expect(page.locator('svg.chart g.series .series-label[aria-hidden="true"]')).toHaveCount(2);
 });
