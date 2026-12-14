@@ -35,10 +35,18 @@ describe('chartData', () => {
   });
 });
 
+describe('renderChart style block', () => {
+  it('keeps the chart style block free of color literals', () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(renderChart(chartData(ipc, sal)!))?.[1] ?? '';
+    expect(css).toContain('.point:focus');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/);
+  });
+});
+
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
+    expect(html).toContain('<style>.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="#1f5fbf" tabindex="0"');

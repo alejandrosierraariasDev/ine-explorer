@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { chartData } from './chart.js';
+import { renderChart } from './chart.render.js';
 
 it('escapes', () => {
   expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -90,5 +92,33 @@ describe('PAGE_STYLE design tokens', () => {
     const vals = [...PAGE_STYLE.matchAll(/--space-\d+:(\d+)px/g)].map((m) => Number(m[1]));
     expect(vals.length).toBeGreaterThan(0);
     expect(vals.every((v) => v % 4 === 0)).toBe(true);
+  });
+});
+
+const COLOR_NAMES = '(?:white|black|red|blue|gray|grey|green|yellow|orange|purple|navy|silver)';
+const COLOR_LITERALS = [
+  /#[0-9a-fA-F]{3,8}\b/g,
+  /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/g,
+  new RegExp(`[:\\s]${COLOR_NAMES}\\s*[;}!]`, 'g'),
+];
+function colorLiteralsOutsideRoot(html: string): string[] {
+  const blocks = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '');
+  return blocks
+    .map((css) => css.replace(/:root\{[^}]*\}/g, ''))
+    .flatMap((css) => COLOR_LITERALS.flatMap((re) => [...css.matchAll(re)].map((m) => m[0])));
+}
+
+describe('literales de color en todos los bloques <style> de la portada', () => {
+  const ipc = new Map([[2020, 100], [2021, 103]]);
+  const sal = new Map([[2020, 1000], [2021, 1020]]);
+  const html = renderPage('frase', renderChart(chartData(ipc, sal)!));
+  it('hay más de un bloque de estilos y ninguno tiene literales fuera de :root', () => {
+    expect(html.match(/<style>/g)?.length).toBeGreaterThan(1);
+    expect(colorLiteralsOutsideRoot(html)).toEqual([]);
+  });
+  it('detecta un literal rgba fuera de :root', () => {
+    expect(colorLiteralsOutsideRoot('<style>:root{--x:#fff}p{color: rgba(0,0,0,.5)}</style>')).toHaveLength(1);
+    expect(colorLiteralsOutsideRoot('<style>p{color:red}</style>')).toHaveLength(1);
+    expect(colorLiteralsOutsideRoot('<style>:root{--x:#fff}</style>')).toEqual([]);
   });
 });
