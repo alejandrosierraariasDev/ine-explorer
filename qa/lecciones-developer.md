@@ -87,3 +87,23 @@ Dos problemas distintos que se reconocen por el síntoma del QE.
 **De paso**
 - La fase de lint solo mira ficheros versionados: un fichero nuevo sin añadir a git no se analiza. Usa `git add -N` para medirlo y deshazlo después.
 - La fase de interfaz ejecuta `npm ci`, que borra todo lo que hayas guardado dentro de `node_modules`.
+
+## FACT-19
+Gate «lint_errors: valor 1» (o pocos) sin más detalle: es un aviso concreto del lint del harness, no del lint del producto. Se localiza y se arregla en minutos.
+
+1. Cómo reconocerlo. Solo falla lint_errors, con un valor pequeño, y el `npm run lint` del producto sale limpio. El harness usa su propia configuración (typescript-eslint con tipos + sonarjs, con `--no-inline-config`), más estricta que la del producto, y también analiza los tests.
+
+2. Causa de fondo. Reglas de sonarjs que el producto no tiene activadas. La más habitual en tests es `sonarjs/prefer-specific-assertions`: una aserción genérica como `expect(x.length).toBe(n)` debe escribirse `expect(x).toHaveLength(n)`. Los comentarios `eslint-disable` no sirven, porque el harness los ignora.
+
+3. Cómo se resuelve.
+   - Ejecuta la fase de análisis estático del harness y lee el informe JSON de ESLint que deja en reports/: da fichero, línea, regla y el texto exacto que propone.
+   - Aplica la forma específica que pide la regla, sin debilitar la comprobación. Sirve para cadenas, arrays y cualquier objeto con `length`.
+   - Si el fichero es un test, decláralo en tests modificados explicando que la comprobación es la misma.
+   - Al escribir tests nuevos usa desde el principio los matchers específicos: `toHaveLength`, `toContain`, `toBeNull`, `toBeUndefined`, `toBeInstanceOf`, en vez de `toBe` sobre una propiedad o una comparación.
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la fase de análisis estático hasta ver lint_errors = 0, y después las de unitarios e integración.
+   - Si /tmp o el home son tmpfs noexec, pon QA_TOOLS_DIR, TMPDIR y npm_config_cache en una carpeta que ignoren git y Stryker a la vez. Stryker solo ignora `node_modules`, `.git` y su temporal (no ignora `reports/` ni `.venv/`), y la fase ejecuta `npm ci`, que vacía el `node_modules` de la raíz. Una carpeta `node_modules` anidada dentro de un directorio ya ignorado por git (p. ej. `reports/node_modules/qa`) cumple las tres condiciones.
+   - No muevas ese directorio después de instalar: los entornos virtuales de Python guardan rutas absolutas y dejan de ejecutarse.
+   - Si Stryker aborta con `spawn ps ENOENT`, añade al PATH un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
+   - Borra reports/, metrics/ y los temporales, y acaba con `git status --short --ignored` mostrando solo tus cambios.
