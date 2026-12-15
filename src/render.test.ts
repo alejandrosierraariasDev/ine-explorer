@@ -197,3 +197,30 @@ describe('tarjeta del gráfico', () => {
     expect(used.filter((u) => !defined.has(u))).toEqual([]);
   });
 });
+
+describe('table card styling', () => {
+  const css = renderPage('f');
+  it('uses surface card, tokens for separators and right-aligned tabular numbers', () => {
+    expect(css).toContain('.table-card{background:var(--color-surface);border:var(--border-width) solid var(--color-border)');
+    expect(css).toContain('overflow-x:auto');
+    expect(css).toContain('th,td{border-bottom:var(--border-width) solid var(--color-border)');
+    expect(css).toContain('thead th{background:var(--color-table-head);font-weight:700');
+    expect(css).toContain('padding-inline:var(--space-3);text-align:right;font-variant-numeric:tabular-nums}th:first-child{width:1%;white-space:nowrap}');
+    expect(css).not.toContain('text-align:left}thead');
+    expect(css).toContain('caption{caption-side:top;text-align:left;color:var(--color-text-muted);padding-block:var(--space-2);padding-inline:var(--space-3);font-weight:700}');
+  });
+});
+
+describe('orden de encabezados', () => {
+  it('no se salta niveles en la portada con gráfico y fuentes', () => {
+    const ipc = new Map([[2020, 100], [2021, 103]]);
+    const sal = new Map([[2020, 1000], [2021, 1020]]);
+    const src = { series: 'ipc', operation: 'O', table: 'T', url: 'https://www.ine.es/t', filters: [] };
+    const html = renderPage('x', renderChart(chartData(ipc, sal)!, renderSources([src, { ...src, series: 'salarios' }])));
+    const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+    expect(levels).toEqual([1, 2, 2]);
+    levels.forEach((l, i) => expect(l - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
+    expect(html).not.toContain('<h3');
+    expect(html).toContain('.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}');
+  });
+});

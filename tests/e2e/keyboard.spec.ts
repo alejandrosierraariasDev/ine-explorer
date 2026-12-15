@@ -66,7 +66,10 @@ const afterChart = (page: Page): Promise<string> =>
     const el = document.activeElement;
     const svg = document.querySelector('svg');
     if (!el || !svg || el === document.body || el.classList.contains('point')) return 'BAD';
-    return svg.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? el.tagName : 'BAD';
+    const isTableContainer =
+      el.classList.contains('table-card') && el.getAttribute('role') === 'region' && el.querySelector(':scope > table') !== null;
+    const tag = isTableContainer ? 'TABLE-CONTAINER' : el.tagName;
+    return svg.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? tag : 'BAD';
   });
 
 for (const start of ['IPC 2010', 'IPC 2015']) {
@@ -77,8 +80,9 @@ for (const start of ['IPC 2010', 'IPC 2015']) {
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('Tab');
       stops.push(await afterChart(page));
+      if (i === 0) await expect(page.locator('.table-card')).toBeFocused();
     }
-    expect(stops).toEqual(['TABLE', 'A', 'A']);
+    expect(stops).toEqual(['TABLE-CONTAINER', 'A', 'A']);
   });
 }
 

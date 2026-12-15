@@ -50,6 +50,16 @@ async function baseUrl(): Promise<string> {
 
 const bodyOf = (raw: Buffer): Buffer => raw.subarray(raw.indexOf('\r\n\r\n') + 4);
 
+/**
+ * Línea de estado y cabeceras, con el valor de content-length sustituido: es lo único de la cabecera que depende
+ * del cuerpo, y ocupa un byte más cuando la portada pasa de 9999 bytes.
+ */
+const headOf = (raw: Buffer): string =>
+  raw
+    .subarray(0, raw.indexOf('\r\n\r\n') + 4)
+    .toString()
+    .replace(/^content-length: \d+$/im, 'content-length: N');
+
 describe('tamaño transferido de la portada frente a la base B', () => {
   it('la aplicación transfiere como mucho 1,10 × lo que transfería la portada de antes', async () => {
     const now = await transferred(await appUrl());
@@ -65,7 +75,8 @@ describe('tamaño transferido de la portada frente a la base B', () => {
     expect(base.subarray(0, 15).toString()).toBe('HTTP/1.1 200 OK');
     expect(bodyOf(base).equals(before())).toBe(true);
     expect(bodyOf(now).equals(await after())).toBe(true);
-    expect(now.length - base.length).toBe((await after()).length - before().length);
+    expect(headOf(now)).toContain('content-length: N');
+    expect(headOf(now).length).toBe(headOf(base).length);
   });
 
   it('la base responde 404 a lo que no es su documento', async () => {

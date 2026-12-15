@@ -11,9 +11,10 @@ export const BUDGET = 1.1;
 export const NOW = new Date('2026-12-01T00:00:00Z');
 
 /**
- * Base B: la portada tal como la servía el producto antes del cambio de diseño del gráfico (commit 8723c6f).
+ * Base B: la portada tal como la servía el producto antes del cambio de diseño del gráfico (commit f559c5b,
+ * la rama dev sobre la que se integra el cambio: ya trae la tabla de datos en su tarjeta).
  * Es la salida, byte a byte, de htmlOf(buildPage(...)) de ese commit con tests/fixtures y la fecha NOW.
- * Para regenerarla: `git archive 8723c6f src tests/fake.ts tests/fixtures`, empaquetar con esbuild un script
+ * Para regenerarla: `git archive f559c5b src tests/fake.ts tests/fixtures`, empaquetar con esbuild un script
  * que escriba ese buffer y ejecutarlo con node. No se edita a mano: lo que se compara se mide de este fichero.
  */
 export function before(): Buffer {
