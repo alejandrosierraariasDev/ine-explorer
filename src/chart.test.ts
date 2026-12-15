@@ -46,11 +46,11 @@ describe('renderChart style block', () => {
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
+    expect(html).toContain('<style>.point:focus{outline:none;stroke:var(--color-focus-chart);stroke-width:3px}.point:focus-visible{outline:none}.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" fill="#1f5fbf" tabindex="0"');
-    expect(html.indexOf('</svg>')).toBeLessThan(html.indexOf('<table tabindex="0">'));
+    expect(html.indexOf('</svg>')).toBeLessThan(html.indexOf('<table>'));
   });
   const render = () => renderChart(chartData(ipc, sal)!);
   it('has points with data attributes and titles', () => {
@@ -165,6 +165,6 @@ describe('renderChart accessibility', () => {
 
 it('places given sources right after the figure, and nothing when absent', () => {
   const d = { years: [2020, 2021], series: [{ name: 'IPC', values: [100, 101] }, { name: 'Salarios', values: [100, 102] }] };
-  expect(renderChart(d, '<S/>')).toContain('</figure><S/><table');
-  expect(renderChart(d)).toContain('</figure><table');
+  expect(renderChart(d, '<S/>')).toContain('</figure><S/><div class="table-card"');
+  expect(renderChart(d)).toContain('</figure><div class="table-card"');
 });
