@@ -145,13 +145,31 @@ export function chartTitle(trend: Trend): string {
   return `Los salarios han ${word} poder adquisitivo frente al IPC`;
 }
 
-/** Primer y último año en que el IPC supera a los salarios, según los datos mostrados. */
+/** Índices (≥ 1) en que el IPC crece más que los salarios respecto al año anterior. */
+function exceedIndexes(ipc: number[], wages: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < ipc.length; i++) {
+    if (Number(ipc[i]) / Number(ipc[i - 1]) > Number(wages[i]) / Number(wages[i - 1])) out.push(i);
+  }
+  return out;
+}
+
+/** Tramo seguido más largo de índices (si empatan, el más reciente). */
+function longestRun(idx: number[]): [number, number] | undefined {
+  let best: [number, number] | undefined;
+  let start = 0;
+  for (let k = 0; k < idx.length; k++) {
+    if (k > 0 && Number(idx[k]) !== Number(idx[k - 1]) + 1) start = k;
+    if (best === undefined || k - start >= best[1] - best[0]) best = [start, k];
+  }
+  return best && [Number(idx[best[0]]), Number(idx[best[1]])];
+}
+
+/** Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. */
 export function exceedSpan(data: ChartData): [number, number] | undefined {
   const [ipc, wages] = data.series;
-  const years = data.years.filter((_, i) => Number(ipc?.values[i]) > Number(wages?.values[i]));
-  const first = years[0];
-  const last = years[years.length - 1];
-  return first === undefined || last === undefined ? undefined : [first, last];
+  const run = longestRun(exceedIndexes(ipc?.values ?? [], wages?.values ?? []));
+  return run && [Number(data.years[run[0]]), Number(data.years[run[1]])];
 }
 
 export function annotationText(span: [number, number]): string {

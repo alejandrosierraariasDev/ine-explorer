@@ -66,6 +66,15 @@ describe('ttlOf', () => {
     expect(ttlOf({ CACHE_TTL_SECONDS: ' 0 ' })).toBe(0);
     for (const bad of ['', '   ', '-5', '-0.5', 'abc', 'Infinity']) expect(ttlOf({ CACHE_TTL_SECONDS: bad })).toBe(3_600_000);
   });
+  it('prefers INE_CACHE_TTL_SECONDS and falls back to CACHE_TTL_SECONDS when empty', () => {
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '1' })).toBe(1000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: ' 2 ', CACHE_TTL_SECONDS: '45' })).toBe(2000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '0', CACHE_TTL_SECONDS: '45' })).toBe(0);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '', CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '  ', CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '' })).toBe(3_600_000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: 'abc', CACHE_TTL_SECONDS: '45' })).toBe(3_600_000);
+  });
 });
 
 describe('ttlOf disabled cache', () => {
@@ -107,6 +116,32 @@ describe('ttlOf disabled cache', () => {
       vi.advanceTimersByTime(1001);
       await (await realFetch(base)).text();
       expect(methods.filter((m) => m === 'tools/call').length).toBeGreaterThan(5);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('INE_CACHE_TTL_SECONDS', () => {
+  it('start uses INE_CACHE_TTL_SECONDS for the warm-up entry', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const realFetch = globalThis.fetch;
+    const { fetcher, methods } = fakeMcp();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const toolCalls = () => methods.filter((m) => m === 'tools/call');
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', INE_CACHE_TTL_SECONDS: '1' });
+      servers.push(s);
+      await vi.waitFor(() => expect(toolCalls()).toHaveLength(5));
+      const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/`;
+      await (await realFetch(base)).text();
+      expect(toolCalls()).toHaveLength(5);
+      vi.advanceTimersByTime(1001);
+      await (await realFetch(base)).text();
+      expect(toolCalls().length).toBeGreaterThan(5);
     } finally {
       log.mockRestore();
       vi.unstubAllGlobals();

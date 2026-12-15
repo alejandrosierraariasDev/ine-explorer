@@ -82,7 +82,8 @@ async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   const sources = renderSources([ipc.source, salarios.source]);
   const stale = isStale([ipc.source.updated, salarios.source.updated], now);
   const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
-  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, r ? figure(r).trend : undefined) : '', notice, ...(r ? { figure: figure(r) } : {}) };
+  const trend = r ? figure(r).trend : undefined;
+  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, trend) : '', notice, ...(r ? { figure: figure(r) } : {}) };
   return { value: page, cacheable: r !== undefined && data !== undefined };
 }
 
@@ -167,11 +168,11 @@ export function portOf(env: NodeJS.ProcessEnv): number {
 }
 
 /**
- * Vigencia de la caché de la portada: CACHE_TTL_SECONDS (segundos).
+ * Vigencia de la caché de la portada, en segundos: INE_CACHE_TTL_SECONDS o, si no está o está vacía, CACHE_TTL_SECONDS.
  * 0 = sin caché (cada visita vuelve a consultar el INE); vacío, no numérico o negativo → 1 hora.
  */
 export function ttlOf(env: NodeJS.ProcessEnv): number {
-  const raw = env.CACHE_TTL_SECONDS?.trim();
+  const raw = env.INE_CACHE_TTL_SECONDS?.trim() || env.CACHE_TTL_SECONDS?.trim();
   if (!raw) return DEFAULT_TTL_MS;
   const s = Number(raw);
   return Number.isFinite(s) && s >= 0 ? s * 1000 : DEFAULT_TTL_MS;

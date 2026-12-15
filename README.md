@@ -62,8 +62,9 @@ INE_MCP_URL=http://localhost:3000/mcp npm start
 | `INE_MCP_URL` | URL del servidor MCP del INE. Obligatoria. | Ninguno (en `compose.yaml` y `.env.example`: `http://ine-mcp:8000/mcp`) |
 | `PORT` | Puerto HTTP de la aplicación. | `8080` |
 | `CACHE_TTL_SECONDS` | Vigencia de la caché de la portada, en segundos. `0` desactiva la caché (cada visita vuelve a consultar el INE); un valor vacío, no numérico o negativo se ignora. El calentamiento inicial caduca igual. | `3600` (1 hora) |
+| `INE_CACHE_TTL_SECONDS` | Igual que `CACHE_TTL_SECONDS`, con las mismas reglas; si está definida y no vacía, manda sobre ella. | vacía (se usa `CACHE_TTL_SECONDS`) |
 
-`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
 
 ## Dependencias externas
 
