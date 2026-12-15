@@ -182,3 +182,26 @@ Gate «sin evidencia» en una métrica que la fase sí sabe medir: antes de toca
    - La fase en local escribe la métrica con un valor dentro del umbral, y el evaluador de gates la da por buena.
    - `git status --short --ignored` solo muestra lo que has cambiado de verdad (o nada), sin restos de informes ni herramientas.
    - Si simulas la avería (por ejemplo, un registro inalcanzable), ponle un tiempo límite: la herramienta puede quedarse reintentando sin fin.
+
+## FACT-22
+Fallo del QE «no verificado: la suite no llegó a ejecutarse, sin informe ni registro de la app» en todos los requisitos a la vez.
+
+1. Cómo reconocerlo. Todos los fallos traen el mismo «obtenido» y ninguno describe un comportamiento (ni un valor, ni un texto, ni un color). No es un defecto de presentación: la app no llegó a construirse o a arrancar, o la rama no se pudo integrar. Reescribir el código de la funcionalidad no lo cura.
+
+2. Causa de fondo. Suele ser una de estas tres, y ninguna está en la funcionalidad:
+   - La rama se quedó atrás respecto a la rama de integración y chocan en la misma línea. Una hoja de estilos o una plantilla escrita en una sola línea larga choca siempre que dos historias la tocan.
+   - El contexto de construcción de la imagen arrastra restos locales (herramientas, navegadores, informes) que git ignora pero `.dockerignore` no.
+   - El entorno de pruebas falló por su cuenta (red, tiempo de arranque de una dependencia).
+
+3. Cómo se resuelve.
+   - Mira si la rama de integración ha avanzado (`git log` de la remota) y prueba la fusión sin tocar el árbol: `git merge-tree --write-tree --name-only HEAD origin/<integración>`.
+   - Si hay conflicto, saca tu cambio de la línea compartida: pon tus reglas en un bloque o constante propia, añadida detrás, y deja la línea común idéntica a la de la base.
+   - Extrae el árbol fusionado a una carpeta temporal (`git archive <árbol> | tar -x`) y ejecuta allí los tests. Los tests que trae la otra rama pueden fallar con tu cambio, por ejemplo un presupuesto de bytes medido contra una portada antigua. Si esos ficheros no existen en tu rama no puedes tocarlos: da las cifras en las notas para que se decida al integrar.
+   - Compara `.gitignore` con `.dockerignore`: todo directorio de herramientas o informes ignorado por git debe estar también fuera de la imagen.
+   - Si no encuentras defecto de producto, declara la disputa y di con claridad qué no has podido probar (por ejemplo, compose sin Docker).
+
+4. Cómo comprobarlo antes de entregar.
+   - Arranca la app con un doble que sirva las respuestas grabadas, pasa la suite de navegador y mide en el navegador lo que pide cada criterio (número de elementos, colores calculados, contrastes, árbol de accesibilidad, peticiones).
+   - Repite la fusión de prueba hasta que no dé conflictos.
+   - Borra todo lo que hayas dejado dentro del repositorio (herramientas, `dist`, informes) y acaba con `git status --short --ignored` mostrando solo tus cambios. Los restos de una sesión se los encuentra la siguiente y pueden acabar dentro de la imagen.
+   - Reparte el tiempo: las fases largas (mutación) al principio, y deja margen para limpiar y entregar.
