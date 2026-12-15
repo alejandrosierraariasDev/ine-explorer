@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { escapeHtml, FICHA_STYLE, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 
@@ -195,27 +195,38 @@ describe('orden de encabezados', () => {
   });
 });
 
-describe('fichas y pie: foco y tamaños desde tokens', () => {
-  const rules = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
-  it('declara los tokens del anillo de foco y del ancho de etiqueta', () => {
-    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch\}/);
-  });
-  it('todos los enlaces muestran un anillo de foco con el color de acento', () => {
-    expect(rules).toContain('}a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}');
-  });
-  it('el pie se separa con un borde de token y mantiene texto y fondo de tokens', () => {
-    expect(rules).toContain(
-      '}footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}',
+describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
+  const root = /^<style>:root\{([^}]*)\}/.exec(FICHA_STYLE)?.[1] ?? '';
+  const rules = FICHA_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
+  it('la hoja de las fichas es exacta', () => {
+    expect(FICHA_STYLE).toBe(
+      '<style>:root{--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch}' +
+        '.source{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}' +
+        '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
+        '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
+        '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
+        'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+        'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
+        '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>',
     );
   });
-  it('las etiquetas de la ficha usan el ancho del token en pantallas anchas', () => {
-    expect(rules).toContain('@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}');
+  it('va en la cabecera, detrás de la hoja general, con y sin gráfico', () => {
+    expect(renderPage('x')).toContain(`${PAGE_STYLE}${FICHA_STYLE}</head>`);
+    expect(renderPage('x', '<svg></svg>')).toContain(`${PAGE_STYLE}${FICHA_STYLE}</head>`);
+    expect(PAGE_STYLE).not.toContain('.pair');
+  });
+  it('declara en :root los tokens del anillo de foco y del ancho de etiqueta', () => {
+    expect(root).toBe('--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch');
+  });
+  it('todo token que usa está declarado en :root, aquí o en la hoja general', () => {
+    const roots = [PAGE_STYLE, FICHA_STYLE].map((sheet) => sheet.slice(sheet.indexOf(':root{'), sheet.indexOf('}'))).join(';');
+    const used = [...rules.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => String(m[1]));
+    expect(used).toHaveLength(25);
+    expect(used.filter((name) => !roots.includes(`${name}:`))).toEqual([]);
   });
   it('las reglas de fichas y pie no usan colores sueltos ni px fuera de :root', () => {
-    const ficha = rules.slice(rules.indexOf('.source{background'));
-    expect(ficha.startsWith('.source{background:var(--color-surface)')).toBe(true);
-    expect(ficha).toContain('}.pairs{margin:0}.pair{display:grid;');
-    expect(ficha).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
-    expect(ficha.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
+    expect(rules.startsWith('.source{background:var(--color-surface)')).toBe(true);
+    expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+    expect(rules.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
   });
 });

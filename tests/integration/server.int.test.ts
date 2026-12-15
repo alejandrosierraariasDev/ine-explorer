@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DataEntry } from '../../src/source.js';
+import { FICHA_STYLE, PAGE_STYLE } from '../../src/render.js';
 import { createApp, createPageCache } from '../../src/server.js';
 import { fakeMcp, fixtures, SID, type Fixtures } from '../fake.js';
 
@@ -122,5 +123,13 @@ describe('ficha técnica y pie en la portada servida', () => {
     expect(html.match(/<footer>/g)).toHaveLength(1);
     expect(html.indexOf('</article></section>')).toBeLessThan(html.indexOf('</main><footer>'));
     expect(html).toMatch(/<\/main><footer><p class="chart-source">Fuente: <a href="https:\/\/www\.ine\.es\/">Instituto Nacional de Estadística \(INE\)<\/a>.*<\/footer><\/body>/);
+  });
+
+  it('la hoja de las fichas se sirve una sola vez, al final de la cabecera y detrás de la hoja general', async () => {
+    const html = await page(fixtures).get();
+    const head = html.slice(0, html.indexOf('</head>'));
+    expect(html.split(FICHA_STYLE)).toHaveLength(2);
+    expect(head).toContain(`${PAGE_STYLE}${FICHA_STYLE}`);
+    expect(head.slice(-FICHA_STYLE.length)).toBe(FICHA_STYLE);
   });
 });
