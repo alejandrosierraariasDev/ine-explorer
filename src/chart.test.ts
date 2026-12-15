@@ -316,6 +316,8 @@ describe('annotation span by yearly growth', () => {
     expect(xOf(2023)).not.toBe(xOf(2021));
     expect(line?.[1]).toBe(xOf(2021));
     expect(line?.[2]).toBe(xOf(2023));
+    expect(html).toMatch(/<line class="ann" x1="[\d.]+" y1="330" x2="[\d.]+" y2="330"\/>/);
+    expect(html).toContain('<text class="ann-t" x="50" y="338" dominant-baseline="text-before-edge">');
   });
   it('detects 2015–2016 even when wage level stays above', () => {
     const e = years(2012, [100, 100, 100, 103, 106, 107, 108], [100, 110, 120, 122, 124, 130, 140]);
@@ -342,6 +344,7 @@ describe('annotation span by yearly growth', () => {
     const e = chartData(m({ 2015: 100, 2016: 101 }), m({ 2015: 100, 2016: 120 }))!;
     expect(exceedSpan(e)).toBeUndefined();
     expect(renderChart(e)).not.toContain('class="ann"');
+    expect(renderChart(e)).toContain('class="chart"><style>');
   });
   it('has no color literals', () => {
     expect(renderChart(chartData(ipc, sal)!)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/);

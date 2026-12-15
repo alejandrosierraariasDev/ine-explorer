@@ -156,13 +156,13 @@ function exceedIndexes(ipc: number[], wages: number[]): number[] {
 
 /** Tramo seguido más largo de índices (si empatan, el más reciente). */
 function longestRun(idx: number[]): [number, number] | undefined {
-  let best: [number, number] | undefined;
-  let start = 0;
-  for (let k = 0; k < idx.length; k++) {
-    if (k > 0 && Number(idx[k]) !== Number(idx[k - 1]) + 1) start = k;
-    if (best === undefined || k - start >= best[1] - best[0]) best = [start, k];
+  const runs: Array<[number, number]> = [];
+  for (const i of idx) {
+    const last = runs[runs.length - 1];
+    if (last?.[1] === i - 1) last[1] = i;
+    else runs.push([i, i]);
   }
-  return best && [Number(idx[best[0]]), Number(idx[best[1]])];
+  return runs.reduce<[number, number] | undefined>((b, r) => (b === undefined || r[1] - r[0] >= b[1] - b[0] ? r : b), undefined);
 }
 
 /** Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. */
