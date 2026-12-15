@@ -95,8 +95,9 @@ describe('renderChart', () => {
 describe('renderChart series fill', () => {
   it('fills the markers from their series group', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<g class="series" data-series="IPC" fill="var(--color-series-ipc)"><polyline');
-    expect(html).toContain('<g class="series" data-series="Salarios" fill="var(--color-series-wages)"><polyline');
+    expect(html).toContain('<g fill="var(--color-series-ipc)"><g class="series" data-series="IPC"><polyline');
+    expect(html).toContain('<g fill="var(--color-series-wages)"><g class="series" data-series="Salarios"><polyline');
+    expect(html).not.toMatch(/class="series"[^>]*fill=/);
     expect(html).not.toMatch(/class="point"[^>]*fill=/);
   });
 });
@@ -145,11 +146,13 @@ describe('renderChart exact', () => {
     expect(html).not.toContain('</circle>');
     expect(html).not.toContain('</rect>');
     expect(html).not.toContain('xmlns');
-    expect(html).toContain('<text x="50.0" y="282" class="axis-x">2020</text><text x="620.0" y="282" class="axis-x">2021</text></g><g class="series" data-series="IPC"');
+    expect(html).toContain('<text x="50.0" y="282" class="axis-x">2020</text><text x="620.0" y="282" class="axis-x">2021</text></g><g fill="var(--color-series-ipc)"><g class="series" data-series="IPC"><polyline');
     expect(html).toContain('aria-label="IPC 2020: 100,0"/><circle class="point" data-series="IPC" data-year="2021"');
-    expect(html).toContain('</g><g class="series" data-series="Salarios"');
+    expect(html).toContain('</g><g fill="var(--color-series-wages)"><g class="series" data-series="Salarios"><polyline');
     expect(html.match(/<g aria-hidden="true">/g)).toHaveLength(1);
     expect(html).toContain('>Salarios</text></g></svg></figure>');
+    expect(html.match(/<g /g)).toHaveLength(5);
+    expect(html.match(/<\/g>/g)).toHaveLength(5);
     expect(html).not.toContain('class="legend"');
     expect(html).toContain('viewBox="-20 0 800 320" width="100%" class="chart">');
   });
@@ -168,13 +171,23 @@ describe('renderChart exact', () => {
 });
 
 describe('renderChart series labels', () => {
-  it('labels each series next to its last point, inside its own series group so it inherits its colour', () => {
+  it('labels each series next to its last point, in the group that gives the series its colour', () => {
     const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
-    expect(html).toContain('aria-label="IPC 2021: 110,0"/><text class="series-label" aria-hidden="true" x="630" y="40.0">IPC</text></g><g class="series" data-series="Salarios" fill="var(--color-series-wages)">');
-    expect(html).toContain('aria-label="Salarios 2021: 105,0"/><text class="series-label" aria-hidden="true" x="630" y="140.0">Salarios</text></g></svg>');
+    expect(html).toContain('aria-label="IPC 2021: 110,0"/></g><text class="series-label" aria-hidden="true" x="630" y="40.0">IPC</text></g><g fill="var(--color-series-wages)">');
+    expect(html).toContain('aria-label="Salarios 2021: 105,0"/></g><text class="series-label" aria-hidden="true" x="630" y="140.0">Salarios</text></g></svg>');
     expect(html.match(/class="series-label"/g)).toHaveLength(2);
     expect(html).not.toMatch(/class="series-label"[^>]*fill=/);
     expect(html.match(/tabindex=/g)).toHaveLength(5);
+  });
+  it('keeps the labels out of the .series groups, which stay clipped until the chart is drawn', () => {
+    const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
+    const clipped = html.match(/<g class="series"[\s\S]*?<\/g>/g) ?? [];
+    expect(clipped).toHaveLength(2);
+    for (const g of clipped) {
+      expect(g).toMatch(/^<g class="series" data-series="(IPC|Salarios)"><polyline /);
+      expect(g.match(/class="point"/g)).toHaveLength(2);
+      expect(g).not.toContain('<text');
+    }
   });
   it('pushes the two labels apart, around their midpoint, when the series end close together', () => {
     const close = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 104] }, { name: 'Salarios', values: [100, 104.2] }] });

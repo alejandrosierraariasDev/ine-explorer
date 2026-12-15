@@ -92,6 +92,11 @@ export function renderTable(data: ChartData): string {
   return `<table tabindex="0"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+/**
+ * Cada serie va en un grupo con su color, que heredan los marcadores y la etiqueta. Dentro, `.series` lleva solo
+ * la línea y los puntos: es lo que se recorta mientras el gráfico se dibuja (y hasta que entra en pantalla). La
+ * etiqueta queda fuera de ese recorte, para que el nombre de la serie se lea desde el primer momento.
+ */
 function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string {
   const lx = Number(x[x.length - 1]) + LABEL_DX;
   const lys = labelYs(data, y);
@@ -114,7 +119,8 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
         })
         .join('');
       const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
-      return `<g class="series" data-series="${name}" fill="${color}"><polyline stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}${label}</g>`;
+      const drawn = `<g class="series" data-series="${name}"><polyline stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>`;
+      return `<g fill="${color}">${drawn}${label}</g>`;
     })
     .join('');
 }

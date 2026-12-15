@@ -58,7 +58,7 @@ const measure = (page: Page): Promise<Measures> =>
       return { text: t.textContent ?? '', offset: Math.min(...gridYs.map((y) => Math.abs(y - mid))), contrast: contrast(css(t).fill) };
     });
     const labels = all('.series-label').map((l) => {
-      const group = l.closest('g.series') as Element;
+      const group = l.parentElement as Element;
       const points = group.querySelectorAll('.point');
       const p = rect(points[points.length - 1] as Element);
       const r = rect(l);
@@ -180,3 +180,21 @@ for (const [device, viewport] of [['escritorio', DESKTOP], ['móvil', MOBILE]] a
     });
   }
 }
+
+// Las series se recortan mientras se dibujan y hasta que el gráfico entra en pantalla; sus nombres, no.
+test('antes de dibujarse el gráfico, las etiquetas de serie ya se ven: el recorte solo afecta a líneas y puntos', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const html = renderPage('frase', renderChart(APART));
+  await page.setContent(html.replace('<section class="chart-section">', '<div style="height:3000px"></div><section class="chart-section">'));
+  await expect(page.locator('svg.chart')).toHaveClass(/js-draw/);
+  await expect(page.locator('svg.chart')).not.toHaveClass(/drawn/);
+  const clips = await page.evaluate(() => {
+    const clipped = (e: Element | null): boolean => e !== null && e.tagName !== 'svg' && (getComputedStyle(e).clipPath !== 'none' || clipped(e.parentElement));
+    const all = (sel: string): boolean[] => [...document.querySelectorAll(`svg.chart ${sel}`)].map(clipped);
+    return { labels: all('.series-label'), lines: all('polyline'), points: all('.point') };
+  });
+  expect(clips.labels).toEqual([false, false]);
+  expect(clips.lines).toEqual([true, true]);
+  expect(clips.points).toEqual([true, true, true, true, true, true]);
+});
