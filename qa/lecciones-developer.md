@@ -134,3 +134,25 @@ Fallo del QE del tipo «con los datos de prueba X no aparece lo esperado», cuan
    - Ejecuta las fases del harness. Si el home es un tmpfs pequeño, fija también `PLAYWRIGHT_BROWSERS_PATH` en una carpeta con espacio: si no, la instalación de navegadores falla por falta de sitio y todas las pruebas de interfaz caen en milisegundos.
    - No lances la fase de mutación con el plazo por defecto de un proceso en segundo plano: dale margen de sobra, o se corta a medias.
    - Si matas procesos buscando por su línea de órdenes, excluye las shells: tu propia orden contiene el patrón y te matas a ti mismo.
+
+## FACT-20
+Gate «trinquete branch_coverage_global: 0,99… (ref. 1,0)»: la cobertura de ramas global no puede bajar de la referencia, aunque siga por encima de 0,9.
+
+1. Cómo reconocerlo.
+   - Falla solo el trinquete de ramas, con un valor muy cercano a 1 (una o dos ramas de cientos). Líneas y funciones siguen al 100 %.
+   - Casi siempre son valores por defecto defensivos añadidos en el código nuevo: `a?.b ?? []`, `x || 0`, un parámetro con valor por defecto o un `else` «por si acaso».
+
+2. Causa de fondo.
+   - Con `noUncheckedIndexedAccess`, al leer un elemento de un array TypeScript obliga a tratar el `undefined`, y lo cómodo es poner `?? valor`. Cada `??`, `||`, `&&`, ternario y valor por defecto es una rama, y esa rama no se ejecuta nunca si los tests siempre pasan datos completos.
+   - El umbral que aplica no es el 0,9 de la lista, sino la referencia guardada en `qa/baseline.json`: si está en 1,0, una sola rama sin cubrir tumba la entrega.
+
+3. Cómo se resuelve.
+   - Mira la referencia en `qa/baseline.json` antes de empezar: ese es tu mínimo real.
+   - Ejecuta vitest con la configuración del harness y cobertura, y busca en `lcov.info` las líneas `BRDA:` que acaban en `,0`: dan fichero y línea exactos.
+   - Para cada rama, decide: si el caso no puede darse, quita la rama (por ejemplo con `Number(x[i])` o `?.`, que v8 no cuenta como rama). Si puede darse con una entrada válida para el tipo, define qué debe pasar y escribe un test que lo ejerza.
+   - Prefiere una guarda explícita con retorno temprano a un valor por defecto silencioso: un `?? []` puede acabar en `NaN` y dar un resultado falso en vez de «no hay resultado».
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la cobertura hasta ver ramas N/N, no solo «≥ 90 %».
+   - Confirma que el test nuevo falla con el código anterior (guarda el cambio con `git stash` solo del fichero de código y ejecuta el test).
+   - Lanza la fase completa de unitarios y mutación con tiempo de sobra desde el principio de la sesión: tarda mucho más que la cobertura (más de diez minutos), y no debes entregar sin su resultado.
