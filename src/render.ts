@@ -56,10 +56,10 @@ export const FICHA_STYLE =
   'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
   '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>';
 
-/** Rejilla de tarjetas: el DOM no cambia, solo la colocación. La separación sale de --space-4 (16 px). */
+/** Rejilla de tarjetas: cada tarjeta conserva su caja; el DOM no cambia, solo la colocación. La separación sale de --space-4 (16 px). */
 export const GRID_STYLE =
-  '<style>main{display:grid;gap:var(--space-4)}section:not(.phrase){display:contents}' +
-  '@media (min-width:1024px){main{grid-template-columns:1fr 2fr}h1,p,.table-card{grid-column:span 2}}</style>';
+  '<style>main,main>section:has(>figure),.sources{display:grid;gap:var(--space-4);grid-template-columns:minmax(0,1fr)}' +
+  '@media (min-width:75rem){.sources{grid-template-columns:1fr 1fr}}</style>';
 
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
