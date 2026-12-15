@@ -107,3 +107,30 @@ Gate «lint_errors: valor 1» (o pocos) sin más detalle: es un aviso concreto d
    - No muevas ese directorio después de instalar: los entornos virtuales de Python guardan rutas absolutas y dejan de ejecutarse.
    - Si Stryker aborta con `spawn ps ENOENT`, añade al PATH un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
    - Borra reports/, metrics/ y los temporales, y acaba con `git status --short --ignored` mostrando solo tus cambios.
+
+## FACT-20
+Fallo del QE del tipo «con los datos de prueba X no aparece lo esperado», cuando la regla es «según los datos mostrados».
+
+1. Cómo reconocerlo.
+   - El propio fallo dice que la implementación sigue la regla, pero que el ejemplo de la prueba cae fuera de lo que la pantalla muestra.
+   - Para pasarlo habría que pedir más datos a la dependencia, y la especificación prohíbe cambiar datos o cálculos.
+   - Otra pista: el caso «real» de la especificación trae cifras concretas (un signo, unos años) que nadie ha comprobado contra el servicio de verdad.
+
+2. Causa de fondo. Hay dos problemas distintos y conviene separarlos.
+   - El ejemplo de la prueba no respeta la ventana de datos que el producto pide (un tope de observaciones por consulta fijado en una entrega anterior). Eso es un defecto de los datos de prueba, no del producto.
+   - Al mirar el servicio real aparecen defectos que los datos de prueba no ejercitan: el caso degenerado (un tramo de un solo elemento se dibuja con longitud cero y no se ve), un texto que afirma algo distinto de lo que se calcula, y un desempate que elige el caso menos relevante.
+
+3. Cómo se resuelve.
+   - Localiza en el código qué periodo se pide a la dependencia y mira en el contrato grabado el máximo permitido. Calcula cuánto tiempo cubre con cada periodicidad (mensual, trimestral).
+   - Arranca la dependencia real y comprueba la ventana y el tope con una llamada. Mide también qué cambiaría si se ampliara (años, valores, cifra principal). Si cambia algo que la especificación declara intocable, no fuerces el código: declara la disputa y pon esas cifras en las notas.
+   - Deja un test de integración por HTTP con un doble que recorta igual que el servicio real y la misma serie dos veces: una con el tramo fuera de la ventana y otra con el tramo dentro. Así se ve que el producto cumple cuando los datos se pueden mostrar.
+   - Abre la página con los datos reales y mírala en el navegador. Mide el rectángulo de cada marca gráfica: anchura o altura 0 significa que no se ve.
+   - Para cada figura que une dos puntos, piensa en el caso en que los dos coinciden y dale una extensión mínima sin cambiar el caso normal.
+   - Lee el texto junto al gráfico: si el cálculo compara variaciones, el texto no puede hablar de niveles.
+
+4. Cómo comprobarlo antes de entregar.
+   - Tests unitarios para cada regla de selección: más largo, empate por magnitud, empate total, igualdad que no cuenta.
+   - Tests de navegador a 375, 768 y 1280 px que midan la anchura de la marca y que el texto quepa. Confirma que fallan con el código anterior.
+   - Ejecuta las fases del harness. Si el home es un tmpfs pequeño, fija también `PLAYWRIGHT_BROWSERS_PATH` en una carpeta con espacio: si no, la instalación de navegadores falla por falta de sitio y todas las pruebas de interfaz caen en milisegundos.
+   - No lances la fase de mutación con el plazo por defecto de un proceso en segundo plano: dale margen de sobra, o se corta a medias.
+   - Si matas procesos buscando por su línea de órdenes, excluye las shells: tu propia orden contiene el patrón y te matas a ti mismo.
