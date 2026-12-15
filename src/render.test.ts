@@ -42,8 +42,8 @@ it('renders source blocks with link, period and filters, escaping text', () => {
   expect(html).toContain('Op &lt;x&gt;');
   expect(html).toContain('<li class="filter">G: V</li>');
   expect(html).toContain('<p class="period">Último dato: <time datetime="2025-10" data-period="2025-10">octubre 2025</time></p>');
-  expect(html).toContain('<h3>IPC</h3>');
-  expect(html).toContain('<h3>otra</h3>');
+  expect(html).toContain('<h2>IPC</h2>');
+  expect(html).toContain('<h2>otra</h2>');
   expect(html).toContain('Tabla: T2</p>');
   expect(html).not.toContain('javascript');
   expect(html.match(/class="period"/g)).toHaveLength(1);
@@ -54,7 +54,7 @@ const HTTP = ['http', 'ine.es/t'].join('://');
 it('renders exact html for sources without period and with several filters', () => {
   const src = { series: 'salarios', operation: 'O', table: 'T', url: HTTP, filters: [{ group: 'A', value: '1' }, { group: 'B', value: '2' }] };
   const html = renderSources([src, { ...src, series: 'ipc' }]);
-  expect(html).toContain('<h3>Salarios</h3>');
+  expect(html).toContain('<h2>Salarios</h2>');
   expect(html).toContain(`<a href="${HTTP}">T</a></p><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></article><article`);
   expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
   expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
@@ -163,5 +163,19 @@ describe('table card styling', () => {
     expect(css).toContain('thead th{background:var(--color-table-head);font-weight:700');
     expect(css).toContain('td,thead th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}');
     expect(css).toContain('caption{caption-side:top');
+  });
+});
+
+describe('orden de encabezados', () => {
+  it('no se salta niveles en la portada con gráfico y fuentes', () => {
+    const ipc = new Map([[2020, 100], [2021, 103]]);
+    const sal = new Map([[2020, 1000], [2021, 1020]]);
+    const src = { series: 'ipc', operation: 'O', table: 'T', url: 'https://www.ine.es/t', filters: [] };
+    const html = renderPage('x', renderChart(chartData(ipc, sal)!, renderSources([src, { ...src, series: 'salarios' }])));
+    const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+    expect(levels).toEqual([1, 2, 2]);
+    levels.forEach((l, i) => expect(l - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
+    expect(html).not.toContain('<h3');
+    expect(html).toContain('.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}');
   });
 });
