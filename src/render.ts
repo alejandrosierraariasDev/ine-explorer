@@ -56,6 +56,11 @@ export const FICHA_STYLE =
   'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
   '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>';
 
+/** Rejilla de tarjetas: el DOM no cambia, solo la colocación. La separación sale de --space-4 (16 px). */
+export const GRID_STYLE =
+  '<style>main{display:grid;gap:var(--space-4)}section:not(.phrase){display:contents}' +
+  '@media (min-width:1024px){main{grid-template-columns:1fr 2fr}h1,p,.table-card{grid-column:span 2}}</style>';
+
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
 
@@ -85,7 +90,7 @@ export function renderPage(phrase: string, chart = '', notice = '', figure?: Fig
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}${FICHA_STYLE}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
 <body><header class="site-header"><p class="brand">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }
