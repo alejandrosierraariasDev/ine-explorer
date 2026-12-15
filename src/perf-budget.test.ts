@@ -1,34 +1,52 @@
 import { describe, expect, it } from 'vitest';
-import { fakeMcp } from '../tests/fake.js';
-import { chartData } from './chart.js';
-import { renderChart } from './chart.render.js';
-import { fetchSeries } from './flow.js';
-import { buildPage, htmlOf } from './server.js';
-import { connect } from './session.js';
+import { after, before, BUDGET, chartOf } from '../tests/baseline.js';
 
 /**
- * Base B medida en 8723c6f (antes de FACT-19) con los mismos datos fijos (tests/fixtures, fecha 2026-12-01):
- * bytes UTF-8 de htmlOf(buildPage(...)) y de renderChart(chartData(ipc, salarios)) sin fuentes,
- * empaquetando src/ de ese commit con esbuild y ejecutándolo con node.
+ * Presupuesto de bytes de AC-CHART-8-3. La base B no es un número escrito a mano: se mide en cada ejecución de
+ * la portada de antes del cambio (tests/fixtures/baseline/portada-antes.html), y la de después se genera aquí
+ * con los mismos datos grabados y la misma fecha. El tamaño transferido por HTTP se mide en
+ * tests/integration/perf.int.test.ts y, con el tiempo de pintado en el navegador, en tests/e2e/performance.spec.ts.
  */
-const BASE_PAGE_BYTES = 8972;
-const BASE_CHART_BYTES = 4329;
-const BUDGET = 1.1;
-const NOW = new Date('2026-12-01T00:00:00Z');
-const opts = (): { url: string; fetcher: ReturnType<typeof fakeMcp>['fetcher'] } => ({ url: 'http://mcp.test/mcp', fetcher: fakeMcp().fetcher });
+const bytes = (s: string): number => Buffer.byteLength(s, 'utf8');
+const points = (html: string): string[] => html.match(/data-series="[^"]*" data-year="\d+" data-value="[^"]*"/g) ?? [];
+const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [];
+const table = (html: string): string => /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
+
+describe('base B: la portada de antes del cambio', () => {
+  it('es la portada con el gráfico anterior, sin tarjeta ni etiquetas de serie', () => {
+    const html = before().toString('utf8');
+    expect(html.startsWith('<!doctype html>')).toBe(true);
+    expect(html.endsWith('</html>')).toBe(true);
+    expect(chartOf(before())).toContain('<svg');
+    expect(html).not.toContain('chart-card');
+    expect(html).not.toContain('series-label');
+  });
+});
 
 describe('presupuesto de bytes de la portada (≤ 1,10 × B)', () => {
-  it('la portada servida no supera 1,10 × la base', async () => {
-    const page = await buildPage(opts(), NOW);
-    expect(page.chart).toContain('<svg');
-    expect(htmlOf(page).length).toBeLessThanOrEqual(Math.floor(BUDGET * BASE_PAGE_BYTES));
+  it('la portada no supera 1,10 × la base', async () => {
+    const b = before().length;
+    const a = (await after()).length;
+    expect(chartOf(await after())).toContain('class="chart-card"');
+    expect(b).toBeGreaterThan(0);
+    expect(a / b).toBeLessThanOrEqual(BUDGET);
   });
-  it('el gráfico no supera 1,10 × la base', async () => {
-    const { ipc, salarios } = await fetchSeries(await connect(opts()));
-    const data = chartData(ipc.years, salarios.years);
-    expect(data).toBeDefined();
-    const bytes = Buffer.byteLength(renderChart(data!), 'utf8');
-    expect(bytes).toBeGreaterThan(BASE_CHART_BYTES / 2);
-    expect(bytes).toBeLessThanOrEqual(Math.floor(BUDGET * BASE_CHART_BYTES));
+  it('el bloque del gráfico no supera 1,10 × la base', async () => {
+    const b = bytes(chartOf(before()));
+    const a = bytes(chartOf(await after()));
+    expect(b).toBeGreaterThan(0);
+    expect(a / b).toBeLessThanOrEqual(BUDGET);
+  });
+});
+
+describe('puntos y alternativa textual iguales que antes (AC-CHART-6-1)', () => {
+  it('dibuja los mismos puntos, con los mismos nombres accesibles, y la misma tabla', async () => {
+    const old = chartOf(before());
+    const now = chartOf(await after());
+    expect(points(old).length).toBeGreaterThan(0);
+    expect(points(now)).toEqual(points(old));
+    expect(names(now)).toEqual(names(old));
+    expect(table(now)).toBe(table(old));
+    expect(table(old)).toContain('<caption>');
   });
 });

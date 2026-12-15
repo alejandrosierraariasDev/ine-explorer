@@ -82,6 +82,8 @@ npm run build     # tsc + copia de index.html a dist/
 
 Los tests están junto al código (`src/*.test.ts`), la integración en `tests/integration/` y la interfaz en `tests/e2e/`.
 
+Rendimiento del gráfico frente a la versión anterior: `tests/fixtures/baseline/portada-antes.html` es la portada tal como se servía antes del rediseño del gráfico (commit `8723c6f`, con los datos grabados de `tests/fixtures`). Las pruebas la usan como base B y miden contra ella, en la misma ejecución, la portada actual: bytes del documento y del bloque del gráfico (`src/perf-budget.test.ts`), bytes transferidos por HTTP (`tests/integration/perf.int.test.ts`) y, en el navegador, tiempo de renderizado y tamaño transferido (`tests/e2e/render-budget.spec.ts`). Ninguna medida puede superar 1,10 veces la base. El tiempo de renderizado es el que el motor del navegador dedica a estilos, maquetación y script al cargar la portada (métricas de DevTools); el primer pintado se anota sin umbral porque Chrome lo redondea a 4 ms. La prueba del navegador va en el proyecto `rendimiento` de Playwright, que se ejecuta cuando el resto de la suite ha terminado para medir sin otros tests en marcha, y deja las cifras medidas en una anotación del informe.
+
 Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh` ejecuta las fases F1–F8 de `qa/phases/typescript/`: F1 análisis estático, seguridad y dependencias; F2 unitarias, cobertura y mutación (Stryker); F3 integración y contratos; F4 contrato y seguridad de API; F5 comportamiento de API (F4 y F5 no miden nada porque no hay API: `qa/gates.json` tiene `"api": false`); F6 rendimiento (k6, Lighthouse); F7 interfaz (Playwright y accesibilidad con axe); F8 sin herramientas. `qa/evaluate_gates.py` evalúa los resultados contra `qa/gates.json`; `qa/` es propiedad del QE.
 
 ## Estructura del código
@@ -95,7 +97,7 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
   - `compute.ts`: cálculo y frase. `stale.ts`: detección de datos antiguos.
   - `chart.ts`, `chart.render.ts`, `render.ts`: datos del gráfico, SVG y HTML.
 - `index.html`, `scripts/`: página estática, arranque (`start.mjs`), copia a `dist/` y MCP de prueba.
-- `tests/`: `e2e/` (Playwright), `integration/`, `fixtures/` (respuestas grabadas del MCP) y `fake.ts`.
+- `tests/`: `e2e/` (Playwright), `integration/`, `fixtures/` (respuestas grabadas del MCP y, en `baseline/`, la portada anterior que sirve de base de rendimiento), `fake.ts` y `baseline.ts`.
 - `qa/`: calidad (gates, fases, evidencias, publicación). `docs/`: documentación.
 - `Dockerfile`, `compose.yaml`, `.env.example`: contenedores y configuración. `.github/workflows/`: pipeline y publicación.
 
