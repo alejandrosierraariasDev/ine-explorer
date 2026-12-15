@@ -182,3 +182,52 @@ Gate «sin evidencia» en una métrica que la fase sí sabe medir: antes de toca
    - La fase en local escribe la métrica con un valor dentro del umbral, y el evaluador de gates la da por buena.
    - `git status --short --ignored` solo muestra lo que has cambiado de verdad (o nada), sin restos de informes ni herramientas.
    - Si simulas la avería (por ejemplo, un registro inalcanzable), ponle un tiempo límite: la herramienta puede quedarse reintentando sin fin.
+
+## FACT-22
+Fallo del QE «no verificado: la suite no llegó a ejecutarse, sin informe ni registro de la app» en todos los requisitos a la vez.
+
+1. Cómo reconocerlo. Todos los fallos traen el mismo «obtenido» y ninguno describe un comportamiento (ni un valor, ni un texto, ni un color). No es un defecto de presentación: la app no llegó a construirse o a arrancar, o la rama no se pudo integrar. Reescribir el código de la funcionalidad no lo cura.
+
+2. Causa de fondo. Suele ser una de estas tres, y ninguna está en la funcionalidad:
+   - La rama se quedó atrás respecto a la rama de integración y chocan en la misma línea. Una hoja de estilos o una plantilla escrita en una sola línea larga choca siempre que dos historias la tocan.
+   - El contexto de construcción de la imagen arrastra restos locales (herramientas, navegadores, informes) que git ignora pero `.dockerignore` no.
+   - El entorno de pruebas falló por su cuenta (red, tiempo de arranque de una dependencia).
+
+3. Cómo se resuelve.
+   - Mira si la rama de integración ha avanzado (`git log` de la remota) y prueba la fusión sin tocar el árbol: `git merge-tree --write-tree --name-only HEAD origin/<integración>`.
+   - Si hay conflicto, saca tu cambio de la línea compartida: pon tus reglas en un bloque o constante propia, añadida detrás, y deja la línea común idéntica a la de la base.
+   - Extrae el árbol fusionado a una carpeta temporal (`git archive <árbol> | tar -x`) y ejecuta allí los tests. Los tests que trae la otra rama pueden fallar con tu cambio, por ejemplo un presupuesto de bytes medido contra una portada antigua. Si esos ficheros no existen en tu rama no puedes tocarlos: da las cifras en las notas para que se decida al integrar.
+   - Compara `.gitignore` con `.dockerignore`: todo directorio de herramientas o informes ignorado por git debe estar también fuera de la imagen.
+   - Si no encuentras defecto de producto, declara la disputa y di con claridad qué no has podido probar (por ejemplo, compose sin Docker).
+
+4. Cómo comprobarlo antes de entregar.
+   - Arranca la app con un doble que sirva las respuestas grabadas, pasa la suite de navegador y mide en el navegador lo que pide cada criterio (número de elementos, colores calculados, contrastes, árbol de accesibilidad, peticiones).
+   - Repite la fusión de prueba hasta que no dé conflictos.
+   - Borra todo lo que hayas dejado dentro del repositorio (herramientas, `dist`, informes) y acaba con `git status --short --ignored` mostrando solo tus cambios. Los restos de una sesión se los encuentra la siguiente y pueden acabar dentro de la imagen.
+   - Reparte el tiempo: las fases largas (mutación) al principio, y deja margen para limpiar y entregar.
+
+## FACT-22
+Fallan tests unitarios que tu historia no ha tocado, justo después de fusionar la rama de integración: un presupuesto «≤ 1,10 × la base» heredado de otra historia.
+
+1. Cómo reconocerlo.
+   - La gate dice `unit_test_failures` con un número pequeño, y los tests que fallan no son los de tu funcionalidad: comparan la página actual con una base congelada (fixture) y dan un ratio por encima del umbral (por ejemplo 1,25 frente a 1,10).
+   - En tu rama pasaban antes de fusionar la rama de integración. El test llegó con la fusión.
+   - Suele fallar también el test de integración o de navegador que mide lo mismo por HTTP.
+
+2. Causa de fondo.
+   - Un presupuesto relativo a una base fija mide «todo lo que ha cambiado desde entonces», no solo el cambio que quería vigilar. Si la historia que lo creó ya consumió casi todo el margen, cualquier historia posterior que añada contenido legítimo lo rompe, aunque no toque lo vigilado.
+   - No es un defecto de tu código, y recortar bytes no lo arregla si el margen libre es menor que lo que tu historia tiene que añadir por especificación.
+
+3. Cómo se resuelve.
+   - Mide antes de decidir: tamaño de la base, de la página en la rama de integración y de la página en tu rama. Usa un `git worktree` de cada una y un test temporal que escriba las cifras en un fichero. Así sabes cuánto margen había y cuánto añades tú.
+   - Si cabe recortando sin perder nada que pida la especificación, recorta.
+   - Si no cabe, regenera la base para que incluya lo que añade tu historia y siga sin incluir el cambio vigilado: extrae el commit original de la base, aplícale solo el parche de tu historia y genera el fichero con los mismos datos grabados y la misma fecha. No lo edites a mano y no subas el umbral.
+   - Añade un test que exija que la parte nueva sea idéntica en la base y en la página actual. Así la base no puede esconder otra diferencia.
+   - Documenta los pasos de regeneración junto al helper que lee la base, y declara la base y el test en `tests_skipped_or_modified` con las cifras.
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la regeneración desde cero en una carpeta temporal y compara con `cmp`: tiene que salir idéntica. Sin tu parche tiene que salir la base antigua.
+   - Ejecuta unitarias, integración y navegador: los tres miden contra la misma base.
+   - Si las herramientas del harness solo caben dentro del repositorio, ponlas bajo una carpeta llamada `node_modules` dentro de `reports/`. Stryker copia todo el árbol al sandbox salvo `node_modules` y `.git`, y se rompe con los enlaces simbólicos de un entorno Python o de librerías extraídas.
+   - Si el home es un tmpfs pequeño, lleva también la caché de npm (`npm_config_cache`) a un disco con espacio. Si `/tmp` está montado sin permiso de ejecución, lleva allí también `TMPDIR`.
+   - Al acabar, para los servidores de prueba y borra `dist`, informes y herramientas: `git status --short --ignored` solo debe mostrar tus cambios.

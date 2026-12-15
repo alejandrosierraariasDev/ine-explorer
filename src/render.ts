@@ -13,25 +13,48 @@ function safeHref(url: string): string | undefined {
   return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
 }
 
+function pair(cls: string, label: string, value: string): string {
+  return `<div class="pair ${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+}
+
 function renderPeriod(s: SeriesSource): string {
   if (s.period === undefined) return '';
   const iso = escapeHtml(s.period.iso);
-  return `<p class="period">Último dato: <time datetime="${iso}" data-period="${iso}">${escapeHtml(s.period.label)}</time></p>`;
+  return pair('period', 'Último dato', `<time datetime="${iso}" data-period="${iso}">${escapeHtml(s.period.label)}</time>`);
 }
 
 function renderSource(s: SeriesSource): string {
   const href = safeHref(s.url);
   const table = href === undefined ? escapeHtml(s.table) : `<a href="${escapeHtml(href)}">${escapeHtml(s.table)}</a>`;
   const filters = s.filters.map((f) => `<li class="filter">${escapeHtml(f.group)}: ${escapeHtml(f.value)}</li>`).join('');
-  const period = renderPeriod(s);
   const title = escapeHtml(TITLES[s.series] ?? s.series);
-  return `<article class="source" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><p class="operation">Operación: <span>${escapeHtml(s.operation)}</span></p><p class="table">Tabla: ${table}</p>${period}<ul class="filters" aria-label="Filtros aplicados">${filters}</ul></article>`;
+  const pairs =
+    pair('operation', 'Operación', escapeHtml(s.operation)) +
+    pair('table', 'Tabla', table) +
+    renderPeriod(s) +
+    pair('filters', 'Filtros', `<ul class="filters" aria-label="Filtros aplicados">${filters}</ul>`);
+  // La ficha es la tarjeta entera (<article>: título, fondo de superficie y pares); la lista interior solo agrupa los pares.
+  return `<article class="source" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><dl class="pairs">${pairs}</dl></article>`;
 }
 
 export function renderSources(sources: SeriesSource[]): string {
   if (sources.length === 0) return '';
   return `<section class="sources" aria-label="Fuente de los datos">${sources.map(renderSource).join('')}</section>`;
 }
+
+/**
+ * Fichas técnicas, enlaces y pie: tokens propios en :root y reglas que solo usan tokens. Va en su propio bloque
+ * <style>, detrás de PAGE_STYLE, para que la hoja general y esta se puedan cambiar por separado.
+ */
+export const FICHA_STYLE =
+  '<style>:root{--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch}' +
+  '.source{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}' +
+  '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
+  '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
+  '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
+  'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+  'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
+  '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>';
 
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
@@ -59,10 +82,10 @@ function renderFigure(figure?: Figure): string {
 
 export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
-  const footer = chart === '' ? FOOTER : '';
+  const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}${FICHA_STYLE}</head>
 <body><header class="site-header"><p class="brand">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }
