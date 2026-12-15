@@ -119,8 +119,8 @@ test('pie contentinfo tras las fichas, cita al INE y con contraste AA', async ({
     return follows(document.querySelector('article.source:last-of-type')) && follows(document.querySelector('main'));
   });
   expect(after).toBe(true);
-  const [fg, bg] = await footer.evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
-  expect(contrast(fg!, bg!)).toBeGreaterThanOrEqual(4.5);
+  const colors = await footer.evaluate((e) => ({ fg: getComputedStyle(e).color, bg: getComputedStyle(e).backgroundColor }));
+  expect(contrast(colors.fg, colors.bg)).toBeGreaterThanOrEqual(4.5);
 });
 
 test('los enlaces de las fichas se enfocan con Tab y muestran el foco', async ({ page }) => {
