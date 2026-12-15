@@ -4,3 +4,9 @@ dist
 .env
 reports
 metrics
+target
+coverage
+playwright-report
+test-results
+.qa-tools
+.stryker-tmp

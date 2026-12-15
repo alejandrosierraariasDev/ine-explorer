@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { escapeHtml, FICHA_STYLE, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 
@@ -18,9 +18,9 @@ it('renders headline and phrase', () => {
 it('puts the source inside the chart section when there is a chart', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main></body>`);
-  expect(html).not.toContain('<footer>');
-  expect(html.match(/Fuente: /g)).toHaveLength(1);
+  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main>`);
+  expect(html).toContain(`</main>${FOOTER}</body>`);
+  expect(html.match(/<footer>/g)).toHaveLength(1);
 });
 it('keeps the footer when there is no chart', () => {
   const html = renderPage('frase', '');
@@ -41,12 +41,13 @@ it('renders source blocks with link, period and filters, escaping text', () => {
   expect(html).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=1">Tabla</a>');
   expect(html).toContain('Op &lt;x&gt;');
   expect(html).toContain('<li class="filter">G: V</li>');
-  expect(html).toContain('<p class="period">Último dato: <time datetime="2025-10" data-period="2025-10">octubre 2025</time></p>');
+  expect(html).toContain('<div class="pair period"><dt>Último dato</dt><dd><time datetime="2025-10" data-period="2025-10">octubre 2025</time></dd></div>');
+  expect(html).toContain('<div class="pair operation"><dt>Operación</dt><dd>Op &lt;x&gt;</dd></div>');
   expect(html).toContain('<h2>IPC</h2>');
   expect(html).toContain('<h2>otra</h2>');
-  expect(html).toContain('Tabla: T2</p>');
+  expect(html).toContain('<dt>Tabla</dt><dd>T2</dd>');
   expect(html).not.toContain('javascript');
-  expect(html.match(/class="period"/g)).toHaveLength(1);
+  expect(html.match(/class="pair period"/g)).toHaveLength(1);
   expect(renderSources([])).toBe('');
 });
 
@@ -55,9 +56,20 @@ it('renders exact html for sources without period and with several filters', () 
   const src = { series: 'salarios', operation: 'O', table: 'T', url: HTTP, filters: [{ group: 'A', value: '1' }, { group: 'B', value: '2' }] };
   const html = renderSources([src, { ...src, series: 'ipc' }]);
   expect(html).toContain('<h2>Salarios</h2>');
-  expect(html).toContain(`<a href="${HTTP}">T</a></p><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></article><article`);
-  expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
-  expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
+  expect(html).toContain(`<a href="${HTTP}">T</a></dd></div><div class="pair filters"><dt>Filtros</dt><dd><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></dd></div></dl></article><article`);
+  expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('<dt>Tabla</dt><dd>T</dd>');
+  expect(renderSources([{ ...src, url: 'no es url' }])).toContain('<dt>Tabla</dt><dd>T</dd>');
+});
+it('renders each card as an exact data sheet with four label–value pairs', () => {
+  const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
+  expect(renderSources([src])).toBe(
+    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
+      '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
+      `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
+      '<div class="pair period"><dt>Último dato</dt><dd><time datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
+      '<div class="pair filters"><dt>Filtros</dt><dd><ul class="filters" aria-label="Filtros aplicados"><li class="filter">G: V</li></ul></dd></div>' +
+      '</dl></article></section>',
+  );
 });
 it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
@@ -227,6 +239,44 @@ describe('orden de encabezados', () => {
     expect(levels).toEqual([1, 2, 2]);
     levels.forEach((l, i) => expect(l - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
     expect(html).not.toContain('<h3');
+    expect(html).toContain('.source{background:var(--color-surface)');
+    expect(html).toContain('.source a,footer a{color:var(--color-accent);text-decoration:underline');
     expect(html).toContain('.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}');
+  });
+});
+
+describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
+  const root = /^<style>:root\{([^}]*)\}/.exec(FICHA_STYLE)?.[1] ?? '';
+  const rules = FICHA_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
+  it('la hoja de las fichas es exacta', () => {
+    expect(FICHA_STYLE).toBe(
+      '<style>:root{--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch}' +
+        '.source{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}' +
+        '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
+        '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
+        '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
+        'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+        'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
+        '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>',
+    );
+  });
+  it('va en la cabecera, detrás de la hoja general, con y sin gráfico', () => {
+    expect(renderPage('x')).toContain(`${PAGE_STYLE}${FICHA_STYLE}</head>`);
+    expect(renderPage('x', '<svg></svg>')).toContain(`${PAGE_STYLE}${FICHA_STYLE}</head>`);
+    expect(PAGE_STYLE).not.toContain('.pair');
+  });
+  it('declara en :root los tokens del anillo de foco y del ancho de etiqueta', () => {
+    expect(root).toBe('--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch');
+  });
+  it('todo token que usa está declarado en :root, aquí o en la hoja general', () => {
+    const roots = [PAGE_STYLE, FICHA_STYLE].map((sheet) => sheet.slice(sheet.indexOf(':root{'), sheet.indexOf('}'))).join(';');
+    const used = [...rules.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => String(m[1]));
+    expect(used).toHaveLength(25);
+    expect(used.filter((name) => !roots.includes(`${name}:`))).toEqual([]);
+  });
+  it('las reglas de fichas y pie no usan colores sueltos ni px fuera de :root', () => {
+    expect(rules.startsWith('.source{background:var(--color-surface)')).toBe(true);
+    expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+    expect(rules.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
   });
 });
