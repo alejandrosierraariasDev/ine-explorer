@@ -74,8 +74,18 @@ it('renders each card as an exact data sheet with four label–value pairs', () 
 it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
   expect(html).toContain('@media (max-width:640px)');
-  expect(html).toContain('svg.chart text{font-size:var(--font-size-chart)}');
-  expect(html).toContain('figure{margin:0}');
+  expect(html).toContain('}body,.brand,h1,.phrase p,figure{margin:var(--space-0)}figure.chart-card{');
+  expect(html).toContain('--space-0:0;');
+  expect(html).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;--color-grid:#2a3352;');
+  expect(html).toContain('svg.chart{max-width:var(--chart-max);height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
+  expect(html).toContain(';--font-size-chart:clamp(.75rem,2.675rem - 3vw,2rem);--chart-max:60rem;');
+  expect(html).not.toContain('svg.chart text{');
+  expect(html).toContain('@media (max-width:640px){figure.chart-card{padding:var(--space-2)}.point{transform-box:fill-box;transform-origin:center;scale:1.6}}</style>');
+  const rules = (html.match(/(svg\.chart|figure)[^{}]*\{[^}]*\}/g) ?? []).join('');
+  expect(rules).toContain('figure.chart-card{text-align:center;background:var(--superficie)');
+  expect(rules).not.toMatch(/(margin|padding|gap)[a-z-]*:\s*\d/);
+  expect(rules).not.toMatch(/font-size:\d/);
+  expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
   expect(html).toContain('overflow-wrap:anywhere');
   expect(html).toContain('table{max-width:100%;font-size:var(--font-size-base)');
 });
@@ -97,8 +107,9 @@ describe('PAGE_STYLE design tokens', () => {
   });
   it('usa pila del sistema, body sin margen, listas sin viñetas y tabla colapsada', () => {
     expect(PAGE_STYLE).toContain("system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
-    expect(outside).toContain('body{margin:0');
-    expect(outside).toContain('ul,ol{list-style:none;padding-left:0}');
+    expect(outside).toContain('body{padding:var(--space-4);background:var(--color-bg)');
+    expect(outside).toContain('body,.brand,h1,.phrase p,figure{margin:var(--space-0)}');
+    expect(outside).toContain('ul,ol{list-style:none;padding-left:var(--space-0)}');
     expect(outside).toContain('border-collapse:collapse');
   });
   it('los espacios son múltiplos de 4px', () => {
@@ -162,7 +173,40 @@ describe('key figure', () => {
     expect(PAGE_STYLE).toContain('.phrase{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}');
     expect(PAGE_STYLE).toContain('.key-figure{font-size:var(--font-size-figure);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}');
     expect(PAGE_STYLE).toContain('.key-figure--gain{color:var(--color-gain)}.key-figure--loss{color:var(--color-loss)}');
-    expect(PAGE_STYLE).toContain('.phrase p{margin:0}.phrase .key-figure{margin-bottom:var(--space-2)}');
+    expect(PAGE_STYLE).toContain('margin-block:var(--space-4)}.phrase .key-figure{margin-bottom:var(--space-2)}');
+    expect(PAGE_STYLE).toContain(',.phrase p,figure{margin:var(--space-0)}');
+  });
+});
+
+describe('tarjeta del gráfico', () => {
+  const fuera = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
+  it('usa el token de superficie, definido con su color en :root (el mismo que --color-surface), y no tiene colores literales fuera de :root', () => {
+    expect(PAGE_STYLE).toContain('figure.chart-card{text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);padding:var(--space-4)}');
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--superficie:#151c33;/);
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-surface:#151c33;/);
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-bg:#0b1020;/);
+    expect(fuera).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i);
+  });
+  it('toma de tokens todo padding, margin, gap y font-size de la página', () => {
+    const decls = [...fuera.matchAll(/[{;]((?:padding|margin|gap|row-gap|column-gap|font-size)[a-z-]*):([^;}]*)/g)];
+    expect(decls.length).toBeGreaterThanOrEqual(15);
+    expect(decls.filter((d) => !/^var\(--[a-z0-9-]+\)$/.test(String(d[2]))).map((d) => d[0])).toEqual([]);
+  });
+  it('da a cada token de color de :root su valor literal, sin otro token dentro', () => {
+    const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
+    const colours = root.split(';').filter((d) => /^--(color-|superficie:)/.test(d));
+    expect(colours.length).toBeGreaterThanOrEqual(17);
+    expect(colours.filter((d) => !/^--[a-z-]+:#[0-9a-f]{6}$/.test(d))).toEqual([]);
+    expect(root).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;');
+    expect(root).toContain('--color-text:#e8ecf8;--color-text-muted:#b4bdd6;');
+  });
+  it('solo usa tokens definidos en :root', () => {
+    const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
+    const defined = new Set(root.split(';').map((d) => d.slice(0, d.indexOf(':'))));
+    expect(defined.has('--superficie')).toBe(true);
+    const used = [...PAGE_STYLE.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => String(m[1]));
+    expect(used.length).toBeGreaterThan(30);
+    expect(used.filter((u) => !defined.has(u))).toEqual([]);
   });
 });
 

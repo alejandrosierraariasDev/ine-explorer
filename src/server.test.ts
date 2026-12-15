@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUp } from './server.js';
+import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
+import type { Fetcher } from './mcp.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 
 const servers: Array<{ close: () => unknown }> = [];
@@ -65,6 +66,15 @@ describe('ttlOf', () => {
     expect(ttlOf({ CACHE_TTL_SECONDS: ' 0 ' })).toBe(0);
     for (const bad of ['', '   ', '-5', '-0.5', 'abc', 'Infinity']) expect(ttlOf({ CACHE_TTL_SECONDS: bad })).toBe(3_600_000);
   });
+  it('prefers INE_CACHE_TTL_SECONDS and falls back to CACHE_TTL_SECONDS when empty', () => {
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '1' })).toBe(1000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: ' 2 ', CACHE_TTL_SECONDS: '45' })).toBe(2000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '0', CACHE_TTL_SECONDS: '45' })).toBe(0);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '', CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '  ', CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: '' })).toBe(3_600_000);
+    expect(ttlOf({ INE_CACHE_TTL_SECONDS: 'abc', CACHE_TTL_SECONDS: '45' })).toBe(3_600_000);
+  });
 });
 
 describe('ttlOf disabled cache', () => {
@@ -106,6 +116,32 @@ describe('ttlOf disabled cache', () => {
       vi.advanceTimersByTime(1001);
       await (await realFetch(base)).text();
       expect(methods.filter((m) => m === 'tools/call').length).toBeGreaterThan(5);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('INE_CACHE_TTL_SECONDS', () => {
+  it('start uses INE_CACHE_TTL_SECONDS for the warm-up entry', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const realFetch = globalThis.fetch;
+    const { fetcher, methods } = fakeMcp();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const toolCalls = () => methods.filter((m) => m === 'tools/call');
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', INE_CACHE_TTL_SECONDS: '1' });
+      servers.push(s);
+      await vi.waitFor(() => expect(toolCalls()).toHaveLength(5));
+      const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/`;
+      await (await realFetch(base)).text();
+      expect(toolCalls()).toHaveLength(5);
+      vi.advanceTimersByTime(1001);
+      await (await realFetch(base)).text();
+      expect(toolCalls().length).toBeGreaterThan(5);
     } finally {
       log.mockRestore();
       vi.unstubAllGlobals();
@@ -280,5 +316,179 @@ describe('key figure on the page', () => {
   it('serves the figure on the home page', async () => {
     const { text } = await get('/');
     expect(text).toContain('class="key-figure key-figure--');
+  });
+});
+
+/** MCP que no responde mientras `down` es true (como un MCP aún arrancando) y después sirve las respuestas grabadas. */
+function coldMcp() {
+  const fake = fakeMcp();
+  const state = { down: true, attempts: 0 };
+  const fetcher: Fetcher = (url, init) => {
+    if (!state.down) return fake.fetcher(url, init);
+    state.attempts++;
+    return Promise.reject(new Error('down'));
+  };
+  return { fake, state, fetcher };
+}
+
+const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
+const tick = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+/** Espera con reloj real: `vi.waitFor` adelanta el reloj falso en cada sondeo y aquí la fecha la mueve el test. */
+async function until(check: () => boolean | Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 300 && !(await check()); i++) await tick(2);
+  expect(await check()).toBe(true);
+}
+
+describe('health while the app warms up', () => {
+  async function health(ready: boolean) {
+    const app = createApp({ url: 'u', fetcher: fakeMcp().fetcher }, createPageCache(), { ready }).listen(0);
+    servers.push(app);
+    const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/health`);
+    return { status: res.status, type: res.headers.get('content-type'), text: await res.text() };
+  }
+  it('answers 503 until the app is ready and 200 afterwards', async () => {
+    expect(await health(false)).toEqual({ status: 503, type: 'text/plain', text: 'starting' });
+    expect(await health(true)).toEqual({ status: 200, type: 'text/plain', text: 'ok' });
+  });
+  it('is ready by default, without a warm-up', async () => {
+    const { res, text } = await get('/health');
+    expect(res.status).toBe(200);
+    expect(text).toBe('ok');
+  });
+});
+
+describe('warmUntilReady', () => {
+  it('retries until a complete page is stored and then stops', async () => {
+    const err = quiet();
+    const { fake, state, fetcher } = coldMcp();
+    const cache = createPageCache();
+    const giveUp = vi.fn(() => {
+      if (state.attempts === 2) state.down = false;
+      return false;
+    });
+    await warmUntilReady({ url: 'u', fetcher }, cache, giveUp, 1);
+    expect(state.attempts).toBe(2);
+    expect(err).toHaveBeenCalledTimes(2);
+    expect(fake.methods.filter((m) => m === 'initialize')).toHaveLength(1);
+    expect(fake.calls).toHaveLength(5);
+    expect(cache.store.good?.page.chart).toContain('<svg');
+    expect(giveUp).toHaveBeenCalledTimes(3);
+    err.mockRestore();
+  });
+  it('does not try at all when it has to give up from the start', async () => {
+    const { state, fetcher } = coldMcp();
+    await warmUntilReady({ url: 'u', fetcher }, createPageCache(), () => true, 1);
+    expect(state.attempts).toBe(0);
+  });
+  it('gives up when told to, leaving no page stored', async () => {
+    const err = quiet();
+    const { state, fetcher } = coldMcp();
+    const cache = createPageCache();
+    await warmUntilReady({ url: 'u', fetcher }, cache, () => state.attempts >= 3, 1);
+    expect(state.attempts).toBe(3);
+    expect(cache.store.good).toBeUndefined();
+    err.mockRestore();
+  });
+});
+
+describe('warmUntilReady pause', () => {
+  it('waits the default pause between two attempts', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const err = quiet();
+    const { state, fetcher } = coldMcp();
+    try {
+      const done = warmUntilReady({ url: 'u', fetcher }, createPageCache(), () => state.attempts >= 2);
+      await vi.advanceTimersByTimeAsync(WARMUP_PAUSE_MS - 1);
+      expect(state.attempts).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(state.attempts).toBe(2);
+      await vi.advanceTimersByTimeAsync(WARMUP_PAUSE_MS);
+      await expect(done).resolves.toBeUndefined();
+      expect(WARMUP_PAUSE_MS).toBe(2000);
+    } finally {
+      err.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+});
+
+const PAUSE = 5;
+
+/** Arranca la app con `start` contra un MCP que aún no responde; la fecha es falsa y solo la mueve el test. */
+function boot() {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const realFetch = globalThis.fetch;
+  const mcp = coldMcp();
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? mcp.fetcher(url, init) : realFetch(url, init)));
+  const silenced = [quiet(), vi.spyOn(console, 'log').mockImplementation(() => undefined)];
+  const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0' }, PAUSE);
+  servers.push(s);
+  const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
+  const status = async (): Promise<number> => (await realFetch(`${base}/health`)).status;
+  const home = async (): Promise<string> => (await realFetch(`${base}/`)).text();
+  const restore = () => {
+    silenced.forEach((spy) => spy.mockRestore());
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  };
+  return { ...mcp, s, status, home, restore };
+}
+
+describe('start: health follows the warm-up', () => {
+  it('is 503 while the MCP is not answering and the first visit after 200 has the chart', async () => {
+    const { fake, state, status, home, restore } = boot();
+    try {
+      expect(await status()).toBe(503);
+      await until(() => state.attempts >= 2);
+      expect(await status()).toBe(503);
+      state.down = false;
+      await until(async () => (await status()) === 200);
+      const flows = fake.methods.filter((m) => m === 'initialize').length;
+      const html = await home();
+      expect(html).toContain('<svg');
+      expect(html).toContain('data-series="IPC"');
+      expect(html).toContain('data-series="Salarios"');
+      expect(fake.methods.filter((m) => m === 'initialize')).toHaveLength(flows);
+      expect(flows).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe('start: when the MCP never answers', () => {
+  it('becomes ready without data once the warm-up budget is over, and stops retrying', async () => {
+    const { state, status, home, restore } = boot();
+    try {
+      vi.advanceTimersByTime(WARMUP_BUDGET_MS - 1);
+      const before = state.attempts;
+      await until(() => state.attempts >= before + 2);
+      expect(await status()).toBe(503);
+      vi.advanceTimersByTime(1);
+      await until(async () => (await status()) === 200);
+      const after = state.attempts;
+      await tick(PAUSE * 6);
+      expect(state.attempts).toBe(after);
+      expect(await home()).toContain('Datos no disponibles');
+      expect(WARMUP_BUDGET_MS).toBe(60_000);
+    } finally {
+      restore();
+    }
+  });
+
+  it('stops retrying when the server is closed', async () => {
+    const { state, s, restore } = boot();
+    try {
+      await until(() => state.attempts >= 2);
+      await new Promise((resolve) => s.close(resolve));
+      const closed = state.attempts;
+      await tick(PAUSE * 6);
+      expect(state.attempts).toBe(closed);
+    } finally {
+      restore();
+    }
   });
 });

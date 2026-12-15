@@ -10,7 +10,8 @@ Al abrirla (`/`) se ve:
 
 - El título «IPC frente a salarios».
 - Una frase con el resultado, por ejemplo «Entre 2022 y 2024, los salarios han perdido un X,X % de poder adquisitivo frente al IPC». Se calcula con la variación del coste salarial y del IPC entre el primer y el último año comunes de ambas series.
-- Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas).
+- Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas). Va dentro de una tarjeta con el fondo del token `--superficie`, con el eje Y numerado sobre una rejilla suave y con el nombre de cada serie junto a su último punto (visible desde el primer momento, también mientras las líneas se dibujan al entrar en pantalla). El IPC se dibuja con línea continua y los salarios con línea discontinua (trazo de 4 px, con huecos tan largos como los guiones), para distinguirlos sin depender del color, también en una captura en escala de grises. Todos los colores, espacios y tamaños de letra salen de los tokens de `:root`.
+- Sobre el gráfico, un título que dice si los salarios han ganado o perdido poder adquisitivo frente al IPC; sale del signo de la cifra clave, así que siempre coinciden. Bajo el eje de años, una anotación marca el tramo en que el IPC sube más que los salarios y lo dice con sus años («IPC sube más que salarios: 2021–2023»). Se calcula con los datos mostrados, comparando cuánto varía cada serie de un año al siguiente: si hay varios tramos se anota el más largo y, si duran lo mismo, aquel en que el IPC saca más ventaja. Si en ningún año mostrado el IPC sube más, no hay anotación. El gráfico muestra los años comunes de las últimas 100 observaciones de cada serie (el máximo que admite el INE por consulta): con el IPC mensual, algo más de ocho años.
 - La fuente de cada serie: operación y tabla del INE (con enlace), filtros aplicados y fecha del último dato.
 - Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
 - Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
@@ -46,6 +47,8 @@ docker compose up --build
 
 También se abre en <http://localhost:8080/>. El MCP tarda en estar listo (instala `uv` y descarga el servidor; hasta ~3 minutos) y la app espera a que esté sano.
 
+**Cuándo está lista:** `GET /health` responde `503` (`starting`) mientras la app calienta la portada y `200` (`ok`) cuando ya puede servirla con datos. Al arrancar, la app pide los datos al MCP y, si falla o tarda más que el límite de la página (la primera consulta a un MCP recién arrancado es lenta), lo reintenta cada 2 s. Así, quien espera a `/health` (Compose, la publicación, las pruebas) encuentra el gráfico en su primera visita. Si pasados 60 s sigue sin datos, `/health` pasa a `200` igualmente y la portada muestra el mensaje de datos no disponibles hasta que el INE responda.
+
 Sin acceso al INE se puede usar el MCP de prueba, que sirve respuestas grabadas (`tests/fixtures`):
 
 ```bash
@@ -60,8 +63,9 @@ INE_MCP_URL=http://localhost:3000/mcp npm start
 | `INE_MCP_URL` | URL del servidor MCP del INE. Obligatoria. | Ninguno (en `compose.yaml` y `.env.example`: `http://ine-mcp:8000/mcp`) |
 | `PORT` | Puerto HTTP de la aplicación. | `8080` |
 | `CACHE_TTL_SECONDS` | Vigencia de la caché de la portada, en segundos. `0` desactiva la caché (cada visita vuelve a consultar el INE); un valor vacío, no numérico o negativo se ignora. El calentamiento inicial caduca igual. | `3600` (1 hora) |
+| `INE_CACHE_TTL_SECONDS` | Igual que `CACHE_TTL_SECONDS`, con las mismas reglas; si está definida y no vacía, manda sobre ella. | vacía (se usa `CACHE_TTL_SECONDS`) |
 
-`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
 
 ## Dependencias externas
 
@@ -82,12 +86,14 @@ npm run build     # tsc + copia de index.html a dist/
 
 Los tests están junto al código (`src/*.test.ts`), la integración en `tests/integration/` y la interfaz en `tests/e2e/`.
 
+Rendimiento del gráfico frente a la versión anterior: `tests/fixtures/baseline/portada-antes.html` es la portada tal como se servía antes del rediseño del gráfico (commit `f559c5b` de `dev`, que ya incluye la tabla de datos en su tarjeta, con los datos grabados de `tests/fixtures`). Las pruebas la usan como base B y miden contra ella, en la misma ejecución, la portada actual: bytes del documento y del bloque del gráfico (`src/perf-budget.test.ts`), bytes transferidos por HTTP (`tests/integration/perf.int.test.ts`) y, en el navegador, tiempo de renderizado y tamaño transferido (`tests/e2e/render-budget.spec.ts`). Ninguna medida puede superar 1,10 veces la base. El tiempo de renderizado es el que el motor del navegador dedica a estilos, maquetación y script al cargar la portada (métricas de DevTools); el primer pintado se anota sin umbral porque Chrome lo redondea a 4 ms. La prueba del navegador va en el proyecto `rendimiento` de Playwright, que se ejecuta cuando el resto de la suite ha terminado para medir sin otros tests en marcha, y deja las cifras medidas en una anotación del informe.
+
 Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh` ejecuta las fases F1–F8 de `qa/phases/typescript/`: F1 análisis estático, seguridad y dependencias; F2 unitarias, cobertura y mutación (Stryker); F3 integración y contratos; F4 contrato y seguridad de API; F5 comportamiento de API (F4 y F5 no miden nada porque no hay API: `qa/gates.json` tiene `"api": false`); F6 rendimiento (k6, Lighthouse); F7 interfaz (Playwright y accesibilidad con axe); F8 sin herramientas. `qa/evaluate_gates.py` evalúa los resultados contra `qa/gates.json`; `qa/` es propiedad del QE.
 
 ## Estructura del código
 
 - `src/`: código del servidor y sus tests.
-  - `server.ts`: servidor HTTP (`/` y `/health`), caché, respaldo y arranque.
+  - `server.ts`: servidor HTTP (`/` y `/health`), caché, respaldo y arranque (calentamiento con reintentos; `/health` da 503 hasta que termina).
   - `cache.ts`: caché de un valor con vigencia.
   - `session.ts`, `mcp.ts`: handshake y llamadas JSON-RPC al MCP.
   - `steps.ts`, `flow.ts`: las 5 llamadas y la selección de operaciones, tablas y filtros.
@@ -95,7 +101,7 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
   - `compute.ts`: cálculo y frase. `stale.ts`: detección de datos antiguos.
   - `chart.ts`, `chart.render.ts`, `render.ts`: datos del gráfico, SVG y HTML.
 - `index.html`, `scripts/`: página estática, arranque (`start.mjs`), copia a `dist/` y MCP de prueba.
-- `tests/`: `e2e/` (Playwright), `integration/`, `fixtures/` (respuestas grabadas del MCP) y `fake.ts`.
+- `tests/`: `e2e/` (Playwright), `integration/`, `fixtures/` (respuestas grabadas del MCP y, en `baseline/`, la portada anterior que sirve de base de rendimiento), `fake.ts` y `baseline.ts`.
 - `qa/`: calidad (gates, fases, evidencias, publicación). `docs/`: documentación.
 - `Dockerfile`, `compose.yaml`, `.env.example`: contenedores y configuración. `.github/workflows/`: pipeline y publicación.
 
