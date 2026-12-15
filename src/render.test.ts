@@ -60,6 +60,17 @@ it('renders exact html for sources without period and with several filters', () 
   expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('<dt>Tabla</dt><dd>T</dd>');
   expect(renderSources([{ ...src, url: 'no es url' }])).toContain('<dt>Tabla</dt><dd>T</dd>');
 });
+it('renders each card as an exact data sheet with four label–value pairs', () => {
+  const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
+  expect(renderSources([src])).toBe(
+    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-series="ipc"><h2>IPC</h2><dl class="ficha">' +
+      '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
+      `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
+      '<div class="pair period"><dt>Último dato</dt><dd><time datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
+      '<div class="pair filters"><dt>Filtros</dt><dd><ul class="filters" aria-label="Filtros aplicados"><li class="filter">G: V</li></ul></dd></div>' +
+      '</dl></article></section>',
+  );
+});
 it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
   expect(html).toContain('@media (max-width:640px)');
