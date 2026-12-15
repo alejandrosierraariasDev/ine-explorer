@@ -390,6 +390,14 @@ describe('annotation mark and absence', () => {
     expect(renderChart(e)).not.toContain('class="ann"');
     expect(renderChart(e)).toContain('class="chart"><style>');
   });
+  it('no span unless both series are there to compare', () => {
+    const rising = { name: 'IPC', values: [100, 110, 121] };
+    const flat = { name: 'Salarios', values: [100, 100, 100] };
+    const yrs = [2010, 2011, 2012];
+    expect(exceedSpan({ years: yrs, series: [rising, flat] })).toEqual([2011, 2012]);
+    expect(exceedSpan({ years: yrs, series: [rising] })).toBeUndefined();
+    expect(exceedSpan({ years: yrs, series: [] })).toBeUndefined();
+  });
   it('has no color literals', () => {
     expect(renderChart(chartData(ipc, sal)!)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/);
   });

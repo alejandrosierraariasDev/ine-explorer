@@ -178,11 +178,12 @@ function beats(r: Run, best: Run): boolean {
 /**
  * Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. Si hay
  * varios, el más largo; si duran lo mismo, aquel en que el IPC saca más ventaja (el hecho más relevante) y, si
- * también empatan, el más reciente.
+ * también empatan, el más reciente. Sin las dos series no hay nada que comparar y, por tanto, no hay tramo.
  */
 export function exceedSpan(data: ChartData): [number, number] | undefined {
   const [ipc, wages] = data.series;
-  const runs = exceedRuns(ipc?.values ?? [], wages?.values ?? []);
+  if (ipc === undefined || wages === undefined) return undefined;
+  const runs = exceedRuns(ipc.values, wages.values);
   const run = runs.reduce<Run | undefined>((best, r) => (best === undefined || beats(r, best) ? r : best), undefined);
   return run && [Number(data.years[run.from]), Number(data.years[run.to])];
 }
