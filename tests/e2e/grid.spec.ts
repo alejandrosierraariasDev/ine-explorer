@@ -12,7 +12,7 @@ interface Box {
 const CARDS = 'section.phrase, figure.chart-card, section.sources, .table-card';
 
 async function expectFocusOrder(page: Page): Promise<void> {
-  let prev: { left: number; top: number } | undefined;
+  let prev: { left: number; top: number; etop: number } | undefined;
   await page.evaluate(() => {
     (window as unknown as { __prev: Element | null }).__prev = null;
   });
@@ -26,12 +26,13 @@ async function expectFocusOrder(page: Page): Promise<void> {
       const r = card.getBoundingClientRect();
       const following = w.__prev === null || (w.__prev.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
       w.__prev = e;
-      return { left: r.left, top: r.top + window.scrollY, following };
+      return { left: r.left, top: r.top + window.scrollY, etop: e.getBoundingClientRect().top + window.scrollY, following };
     }, CARDS);
     if (cur === undefined) break;
     expect(cur.following).toBe(true);
     if (prev !== undefined) {
-      const ok = cur.top >= prev.top || (cur.top === prev.top && cur.left > prev.left);
+      const same = cur.top === prev.top && cur.left === prev.left;
+      const ok = same ? cur.etop >= prev.etop : cur.top > prev.top || (cur.top === prev.top && cur.left > prev.left);
       expect(ok).toBe(true);
     }
     prev = cur;
@@ -81,6 +82,11 @@ test('a 1280 px fuentes y tabla van lado a lado', async ({ page }) => {
   const table = (await boxes(page, '.table-card'))[0]!;
   const chart = (await boxes(page, 'figure.chart-card'))[0]!;
   const phrase = (await boxes(page, 'section.phrase'))[0]!;
+  const order = await page.evaluate((cards) => {
+    const els = [...document.querySelectorAll(cards)];
+    return els.every((e, i) => i === 0 || (els[i - 1]!.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+  }, CARDS);
+  expect(order).toBe(true);
   expect(src.top).toBe(table.top);
   expect(src.left).toBeLessThan(table.left);
   expect(chart.bottom).toBeLessThanOrEqual(src.top);
