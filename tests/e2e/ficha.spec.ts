@@ -144,3 +144,19 @@ test('el árbol de accesibilidad asocia cada etiqueta con su valor', async ({ pa
   await expect(page.getByRole('term')).toHaveCount(8);
   await expect(page.getByRole('definition')).toHaveCount(8);
 });
+
+test('todos los enlaces de la portada muestran el anillo de foco de acento', async ({ page }) => {
+  await load(page);
+  const accent = await token(page, '--color-accent');
+  const links = page.locator('a[href]');
+  const count = await links.count();
+  expect(count).toBeGreaterThanOrEqual(6);
+  await page.keyboard.press('Tab');
+  for (let i = 0; i < count; i++) {
+    const link = links.nth(i);
+    for (let n = 0; n < 40 && !(await link.evaluate((e) => e === document.activeElement)); n++) await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    const ring = await link.evaluate((e) => ({ style: getComputedStyle(e).outlineStyle, color: getComputedStyle(e).outlineColor, width: getComputedStyle(e).outlineWidth }));
+    expect(ring).toEqual({ style: 'solid', color: accent, width: '3px' });
+  }
+});

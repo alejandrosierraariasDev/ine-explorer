@@ -194,3 +194,27 @@ describe('orden de encabezados', () => {
     expect(html).toContain('.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}');
   });
 });
+
+describe('fichas y pie: foco y tamaños desde tokens', () => {
+  const rules = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
+  it('declara los tokens del anillo de foco y del ancho de etiqueta', () => {
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch\}/);
+  });
+  it('todos los enlaces muestran un anillo de foco con el color de acento', () => {
+    expect(rules).toContain('}a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}');
+  });
+  it('el pie se separa con un borde de token y mantiene texto y fondo de tokens', () => {
+    expect(rules).toContain(
+      '}footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}',
+    );
+  });
+  it('las etiquetas de la ficha usan el ancho del token en pantallas anchas', () => {
+    expect(rules).toContain('@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}');
+  });
+  it('las reglas de fichas y pie no usan colores sueltos ni px fuera de :root', () => {
+    const ficha = rules.slice(rules.indexOf('.source{background'));
+    expect(ficha.startsWith('.source{background:var(--color-surface)')).toBe(true);
+    expect(ficha).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+    expect(ficha.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
+  });
+});

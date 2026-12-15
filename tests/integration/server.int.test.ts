@@ -82,3 +82,45 @@ function mutate(fx: Fixtures): void {
   fx[2].results_by_table[1]?.selected_variables.push({ Id: 9, Nombre: 'Sector' });
   fx[3].results.push({ table_id: '6030', group_id: '9', selected_values: [{ Id: 2, FK_Variable: 1, Nombre: 'Servicios' }] });
 }
+
+describe('ficha técnica y pie en la portada servida', () => {
+  // Texto sin etiquetas, sin expresiones regulares con retroceso: corta en cada «<» y descarta hasta su «>».
+  const text = (html: string): string =>
+    html
+      .split('<')
+      .map((part, i) => (i === 0 ? part : part.slice(part.indexOf('>') + 1)))
+      .join('');
+  const between = (html: string, open: string, close: string): string => html.slice(html.indexOf(open) + open.length, html.lastIndexOf(close));
+  const pairs = (card: string): string[][] =>
+    card
+      .split('<div class="pair ')
+      .slice(1)
+      .map((chunk) => [between(chunk, '<dt>', '</dt>'), text(between(chunk, '<dd>', '</dd>'))]);
+
+  it('cada tarjeta tiene los 4 pares etiqueta–valor con los valores de la fuente', async () => {
+    const html = await page(fixtures).get();
+    const [ipc = '', sal = ''] = blocks(html);
+    expect(ipc).toContain('<h2>IPC</h2><dl class="ficha">');
+    expect(sal).toContain('<h2>Salarios</h2><dl class="ficha">');
+    expect(pairs(ipc)).toEqual([
+      ['Operación', 'Índice de Precios de Consumo (IPC)'],
+      ['Tabla', 'Índices nacionales: general y de grupos ECOICOP ver.2'],
+      ['Último dato', 'octubre 2026'],
+      ['Filtros', 'Grupos ECOICOP ver.2: Índice generalTipo de dato: Índice'],
+    ]);
+    expect(pairs(sal).map(([label]) => label)).toEqual(['Operación', 'Tabla', 'Último dato', 'Filtros']);
+    expect(pairs(sal)[2]).toEqual(['Último dato', 'segundo trimestre 2026']);
+  });
+
+  it('los metadatos solo aparecen dentro de su tarjeta y el pie cita al INE tras el contenido principal', async () => {
+    const html = await page(fixtures).get();
+    const outside = blocks(html).reduce((rest, card) => rest.replace(card, ''), html).replace(/<style>.*?<\/style>/g, '');
+    for (const text of ['Índice de Precios de Consumo (IPC)', 'ECOICOP', 'octubre 2026', 'Encuesta Trimestral', 'segundo trimestre 2026', 'Coste salarial total']) {
+      expect(outside).not.toContain(text);
+      expect(html.split(text).length).toBeGreaterThan(1);
+    }
+    expect(html.match(/<footer>/g)).toHaveLength(1);
+    expect(html.indexOf('</article></section>')).toBeLessThan(html.indexOf('</main><footer>'));
+    expect(html).toMatch(/<\/main><footer><p class="chart-source">Fuente: <a href="https:\/\/www\.ine\.es\/">Instituto Nacional de Estadística \(INE\)<\/a>.*<\/footer><\/body>/);
+  });
+});
