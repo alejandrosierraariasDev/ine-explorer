@@ -100,8 +100,8 @@ describe('ficha técnica y pie en la portada servida', () => {
   it('cada tarjeta tiene los 4 pares etiqueta–valor con los valores de la fuente', async () => {
     const html = await page(fixtures).get();
     const [ipc = '', sal = ''] = blocks(html);
-    expect(ipc).toContain('<h2>IPC</h2><dl class="ficha">');
-    expect(sal).toContain('<h2>Salarios</h2><dl class="ficha">');
+    expect(ipc).toContain('<h2>IPC</h2><dl class="pairs">');
+    expect(sal).toContain('<h2>Salarios</h2><dl class="pairs">');
     expect(pairs(ipc)).toEqual([
       ['Operación', 'Índice de Precios de Consumo (IPC)'],
       ['Tabla', 'Índices nacionales: general y de grupos ECOICOP ver.2'],

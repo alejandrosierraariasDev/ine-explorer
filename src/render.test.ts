@@ -63,7 +63,7 @@ it('renders exact html for sources without period and with several filters', () 
 it('renders each card as an exact data sheet with four label–value pairs', () => {
   const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
   expect(renderSources([src])).toBe(
-    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-series="ipc"><h2>IPC</h2><dl class="ficha">' +
+    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
       '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
       `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
       '<div class="pair period"><dt>Último dato</dt><dd><time datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
@@ -214,6 +214,7 @@ describe('fichas y pie: foco y tamaños desde tokens', () => {
   it('las reglas de fichas y pie no usan colores sueltos ni px fuera de :root', () => {
     const ficha = rules.slice(rules.indexOf('.source{background'));
     expect(ficha.startsWith('.source{background:var(--color-surface)')).toBe(true);
+    expect(ficha).toContain('}.pairs{margin:0}.pair{display:grid;');
     expect(ficha).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(ficha.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
   });
