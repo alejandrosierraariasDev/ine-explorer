@@ -76,7 +76,7 @@ describe('tamaño transferido de la portada frente a la base B', () => {
     expect(bodyOf(base).equals(before())).toBe(true);
     expect(bodyOf(now).equals(await after())).toBe(true);
     expect(headOf(now)).toContain('content-length: N');
-    expect(headOf(now).length).toBe(headOf(base).length);
+    expect(headOf(now)).toHaveLength(headOf(base).length);
   });
 
   it('la base responde 404 a lo que no es su documento', async () => {
