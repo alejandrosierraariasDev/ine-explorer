@@ -11,11 +11,16 @@ export const BUDGET = 1.1;
 export const NOW = new Date('2026-12-01T00:00:00Z');
 
 /**
- * Base B: la portada tal como la servía el producto antes del cambio de diseño del gráfico (commit f559c5b,
- * la rama dev sobre la que se integra el cambio: ya trae la tabla de datos en su tarjeta).
- * Es la salida, byte a byte, de htmlOf(buildPage(...)) de ese commit con tests/fixtures y la fecha NOW.
- * Para regenerarla: `git archive f559c5b src tests/fake.ts tests/fixtures`, empaquetar con esbuild un script
- * que escriba ese buffer y ejecutarlo con node. No se edita a mano: lo que se compara se mide de este fichero.
+ * Base B: la portada de antes del cambio de diseño del gráfico (commit f559c5b, que ya trae la tabla de datos en
+ * su tarjeta), con todo lo que han añadido después las historias que no tocan el gráfico: hoy, las fichas técnicas
+ * y el pie (src/render.ts). Así lo único que separa la base de la portada de ahora es el cambio del gráfico, que es
+ * lo que mide el presupuesto; src/perf-budget.test.ts comprueba que fichas, hoja de fichas y pie son idénticos.
+ * Es la salida, byte a byte, de htmlOf(buildPage(...)) con tests/fixtures y la fecha NOW. Para regenerarla:
+ *   1. `git archive f559c5b | tar -x -C <carpeta>`
+ *   2. en esa carpeta, `git apply` de `git diff b6fa241 861af95 -- src/render.ts` (861af95 integra las fichas en
+ *      dev y b6fa241 es esa rama justo antes; el parche no toca la hoja general ni el gráfico)
+ *   3. ejecutar allí un script que escriba ese buffer en este fichero.
+ * Sin el paso 2 sale la base original de 9727 bytes. No se edita a mano: lo que se compara se mide de este fichero.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));
