@@ -9,19 +9,21 @@ describe('rejilla de tarjetas', () => {
   it('no reordena visualmente: sin order, grid-area ni *-reverse', () => {
     expect(GRID_STYLE).not.toMatch(/order:|grid-area|reverse/);
   });
-  it('el padre directo de cada tarjeta es una rejilla de una columna con separación de token', () => {
+  it('el bloque base es flex con separación de token', () => {
     expect(GRID_STYLE).toContain(
-      '<style>main,main>section:has(>figure),.sources{display:grid;gap:var(--space-4);grid-template-columns:minmax(0,1fr)}',
+      '<style>main,.phrase~*{display:flex;flex-wrap:wrap;gap:var(--space-4)}main>*,.phrase~*>*{flex:100%;min-width:0}',
     );
   });
-  it('las tarjetas conservan su caja: sin display:contents, grid-column ni nombre de clase opcional', () => {
+  it('sin display:contents, grid-column, grid-area, order ni chart-section', () => {
     expect(GRID_STYLE).not.toContain('display:contents');
     expect(GRID_STYLE).not.toContain('grid-column');
+    expect(GRID_STYLE).not.toContain('grid-area');
+    expect(GRID_STYLE).not.toContain('order:');
+    expect(GRID_STYLE).not.toContain('reverse');
     expect(GRID_STYLE).not.toContain('chart-section');
   });
-  it('las dos fichas de fuentes van lado a lado desde 75rem', () => {
-    expect(GRID_STYLE).toContain('@media (min-width:75rem){.sources{grid-template-columns:1fr 1fr}}</style>');
-    expect(GRID_STYLE).not.toMatch(/1fr 2fr/);
+  it('fuentes y tabla se reparten una fila desde 75rem', () => {
+    expect(GRID_STYLE).toContain('@media (min-width:75rem){.sources,div.table-card{flex:1;margin:0}}</style>');
   });
   it('el token de separación está en :root y es múltiplo de 4 px', () => {
     const px = /:root\{[^}]*--space-4:(\d+)px/.exec(PAGE_STYLE)?.[1];
