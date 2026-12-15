@@ -107,3 +107,78 @@ Gate «lint_errors: valor 1» (o pocos) sin más detalle: es un aviso concreto d
    - No muevas ese directorio después de instalar: los entornos virtuales de Python guardan rutas absolutas y dejan de ejecutarse.
    - Si Stryker aborta con `spawn ps ENOENT`, añade al PATH un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
    - Borra reports/, metrics/ y los temporales, y acaba con `git status --short --ignored` mostrando solo tus cambios.
+
+## FACT-20
+Fallo del QE del tipo «con los datos de prueba X no aparece lo esperado», cuando la regla es «según los datos mostrados».
+
+1. Cómo reconocerlo.
+   - El propio fallo dice que la implementación sigue la regla, pero que el ejemplo de la prueba cae fuera de lo que la pantalla muestra.
+   - Para pasarlo habría que pedir más datos a la dependencia, y la especificación prohíbe cambiar datos o cálculos.
+   - Otra pista: el caso «real» de la especificación trae cifras concretas (un signo, unos años) que nadie ha comprobado contra el servicio de verdad.
+
+2. Causa de fondo. Hay dos problemas distintos y conviene separarlos.
+   - El ejemplo de la prueba no respeta la ventana de datos que el producto pide (un tope de observaciones por consulta fijado en una entrega anterior). Eso es un defecto de los datos de prueba, no del producto.
+   - Al mirar el servicio real aparecen defectos que los datos de prueba no ejercitan: el caso degenerado (un tramo de un solo elemento se dibuja con longitud cero y no se ve), un texto que afirma algo distinto de lo que se calcula, y un desempate que elige el caso menos relevante.
+
+3. Cómo se resuelve.
+   - Localiza en el código qué periodo se pide a la dependencia y mira en el contrato grabado el máximo permitido. Calcula cuánto tiempo cubre con cada periodicidad (mensual, trimestral).
+   - Arranca la dependencia real y comprueba la ventana y el tope con una llamada. Mide también qué cambiaría si se ampliara (años, valores, cifra principal). Si cambia algo que la especificación declara intocable, no fuerces el código: declara la disputa y pon esas cifras en las notas.
+   - Deja un test de integración por HTTP con un doble que recorta igual que el servicio real y la misma serie dos veces: una con el tramo fuera de la ventana y otra con el tramo dentro. Así se ve que el producto cumple cuando los datos se pueden mostrar.
+   - Abre la página con los datos reales y mírala en el navegador. Mide el rectángulo de cada marca gráfica: anchura o altura 0 significa que no se ve.
+   - Para cada figura que une dos puntos, piensa en el caso en que los dos coinciden y dale una extensión mínima sin cambiar el caso normal.
+   - Lee el texto junto al gráfico: si el cálculo compara variaciones, el texto no puede hablar de niveles.
+
+4. Cómo comprobarlo antes de entregar.
+   - Tests unitarios para cada regla de selección: más largo, empate por magnitud, empate total, igualdad que no cuenta.
+   - Tests de navegador a 375, 768 y 1280 px que midan la anchura de la marca y que el texto quepa. Confirma que fallan con el código anterior.
+   - Ejecuta las fases del harness. Si el home es un tmpfs pequeño, fija también `PLAYWRIGHT_BROWSERS_PATH` en una carpeta con espacio: si no, la instalación de navegadores falla por falta de sitio y todas las pruebas de interfaz caen en milisegundos.
+   - No lances la fase de mutación con el plazo por defecto de un proceso en segundo plano: dale margen de sobra, o se corta a medias.
+   - Si matas procesos buscando por su línea de órdenes, excluye las shells: tu propia orden contiene el patrón y te matas a ti mismo.
+
+## FACT-20
+Gate «trinquete branch_coverage_global: 0,99… (ref. 1,0)»: la cobertura de ramas global no puede bajar de la referencia, aunque siga por encima de 0,9.
+
+1. Cómo reconocerlo.
+   - Falla solo el trinquete de ramas, con un valor muy cercano a 1 (una o dos ramas de cientos). Líneas y funciones siguen al 100 %.
+   - Casi siempre son valores por defecto defensivos añadidos en el código nuevo: `a?.b ?? []`, `x || 0`, un parámetro con valor por defecto o un `else` «por si acaso».
+
+2. Causa de fondo.
+   - Con `noUncheckedIndexedAccess`, al leer un elemento de un array TypeScript obliga a tratar el `undefined`, y lo cómodo es poner `?? valor`. Cada `??`, `||`, `&&`, ternario y valor por defecto es una rama, y esa rama no se ejecuta nunca si los tests siempre pasan datos completos.
+   - El umbral que aplica no es el 0,9 de la lista, sino la referencia guardada en `qa/baseline.json`: si está en 1,0, una sola rama sin cubrir tumba la entrega.
+
+3. Cómo se resuelve.
+   - Mira la referencia en `qa/baseline.json` antes de empezar: ese es tu mínimo real.
+   - Ejecuta vitest con la configuración del harness y cobertura, y busca en `lcov.info` las líneas `BRDA:` que acaban en `,0`: dan fichero y línea exactos.
+   - Para cada rama, decide: si el caso no puede darse, quita la rama (por ejemplo con `Number(x[i])` o `?.`, que v8 no cuenta como rama). Si puede darse con una entrada válida para el tipo, define qué debe pasar y escribe un test que lo ejerza.
+   - Prefiere una guarda explícita con retorno temprano a un valor por defecto silencioso: un `?? []` puede acabar en `NaN` y dar un resultado falso en vez de «no hay resultado».
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la cobertura hasta ver ramas N/N, no solo «≥ 90 %».
+   - Confirma que el test nuevo falla con el código anterior (guarda el cambio con `git stash` solo del fichero de código y ejecuta el test).
+   - Lanza la fase completa de unitarios y mutación con tiempo de sobra desde el principio de la sesión: tarda mucho más que la cobertura (más de diez minutos), y no debes entregar sin su resultado.
+
+## FACT-20
+Gate «sin evidencia» en una métrica que la fase sí sabe medir: antes de tocar código, averigua si falló la herramienta o el repositorio.
+
+1. Cómo reconocerlo.
+   - Solo falla una gate y dice «sin evidencia (valor None)», no un valor por encima del umbral.
+   - El resto de métricas de la misma fase sí se midieron, así que la instalación de dependencias y el código funcionan.
+   - La métrica se calcula con una herramienta que descarga algo en cada ejecución (reglas de análisis, base de vulnerabilidades, un binario).
+
+2. Causa de fondo.
+   - «Sin evidencia» tiene dos orígenes distintos: falta en el repositorio algo que la fase espera (lo arreglas tú), o la herramienta no pudo ejecutarse en ese momento (red, registro de reglas caído o con límite de peticiones). En el segundo caso no hay nada que cambiar en el producto.
+   - Una métrica que suma dos fuentes solo se escribe si se midieron las dos: basta con que falle una para que desaparezca entera.
+
+3. Cómo se resuelve.
+   - Lee el script de la fase y localiza qué paso escribe la métrica y qué necesita para hacerlo.
+   - Mira las anotaciones del job de la CI (la API pública de check-runs las devuelve sin credenciales): dan el paso exacto y el código de salida de la herramienta.
+   - Busca ese código de salida en la ayuda de la propia herramienta, no lo supongas.
+   - Ejecuta la misma fase en local sobre el mismo commit. Si mide y sale dentro del umbral, repítela dos o tres veces para descartar que sea inestable.
+   - Comprueba que el harness y la rama base no han cambiado desde la última ejecución verde de la CI.
+   - Si todo apunta al entorno, no inventes un cambio para «hacer algo»: entrega sin cambios, declara la disputa y pon en las notas el identificador de la ejecución, el mensaje literal, el significado del código y tu medida local.
+   - Si en cambio falta un fichero o una configuración que la fase espera, créalo dentro de tus ficheros permitidos.
+
+4. Cómo comprobarlo antes de entregar.
+   - La fase en local escribe la métrica con un valor dentro del umbral, y el evaluador de gates la da por buena.
+   - `git status --short --ignored` solo muestra lo que has cambiado de verdad (o nada), sin restos de informes ni herramientas.
+   - Si simulas la avería (por ejemplo, un registro inalcanzable), ponle un tiempo límite: la herramienta puede quedarse reintentando sin fin.

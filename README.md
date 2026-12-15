@@ -11,6 +11,7 @@ Al abrirla (`/`) se ve:
 - El título «IPC frente a salarios».
 - Una frase con el resultado, por ejemplo «Entre 2022 y 2024, los salarios han perdido un X,X % de poder adquisitivo frente al IPC». Se calcula con la variación del coste salarial y del IPC entre el primer y el último año comunes de ambas series.
 - Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas). Va dentro de una tarjeta con el fondo del token `--superficie`, con el eje Y numerado sobre una rejilla suave y con el nombre de cada serie junto a su último punto (visible desde el primer momento, también mientras las líneas se dibujan al entrar en pantalla). El IPC se dibuja con línea continua y los salarios con línea discontinua (trazo de 4 px, con huecos tan largos como los guiones), para distinguirlos sin depender del color, también en una captura en escala de grises. Todos los colores, espacios y tamaños de letra salen de los tokens de `:root`.
+- Sobre el gráfico, un título que dice si los salarios han ganado o perdido poder adquisitivo frente al IPC; sale del signo de la cifra clave, así que siempre coinciden. Bajo el eje de años, una anotación marca el tramo en que el IPC sube más que los salarios y lo dice con sus años («IPC sube más que salarios: 2021–2023»). Se calcula con los datos mostrados, comparando cuánto varía cada serie de un año al siguiente: si hay varios tramos se anota el más largo y, si duran lo mismo, aquel en que el IPC saca más ventaja. Si en ningún año mostrado el IPC sube más, no hay anotación. El gráfico muestra los años comunes de las últimas 100 observaciones de cada serie (el máximo que admite el INE por consulta): con el IPC mensual, algo más de ocho años.
 - La fuente de cada serie: operación y tabla del INE (con enlace), filtros aplicados y fecha del último dato.
 - Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
 - Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
@@ -62,8 +63,9 @@ INE_MCP_URL=http://localhost:3000/mcp npm start
 | `INE_MCP_URL` | URL del servidor MCP del INE. Obligatoria. | Ninguno (en `compose.yaml` y `.env.example`: `http://ine-mcp:8000/mcp`) |
 | `PORT` | Puerto HTTP de la aplicación. | `8080` |
 | `CACHE_TTL_SECONDS` | Vigencia de la caché de la portada, en segundos. `0` desactiva la caché (cada visita vuelve a consultar el INE); un valor vacío, no numérico o negativo se ignora. El calentamiento inicial caduca igual. | `3600` (1 hora) |
+| `INE_CACHE_TTL_SECONDS` | Igual que `CACHE_TTL_SECONDS`, con las mismas reglas; si está definida y no vacía, manda sobre ella. | vacía (se usa `CACHE_TTL_SECONDS`) |
 
-`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
 
 ## Dependencias externas
 

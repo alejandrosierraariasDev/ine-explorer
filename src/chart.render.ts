@@ -132,7 +132,92 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
     .join('');
 }
 
-export function renderChart(data: ChartData, sources = ''): string {
+export type Trend = 'gain' | 'loss';
+
+/** Tendencia deducida de los datos mostrados: la serie de salarios termina por encima (ganancia) o por debajo del IPC. */
+export function trendOf(data: ChartData): Trend {
+  const last = (i: number): number => Number(data.series[i]?.values[data.years.length - 1]);
+  return last(1) < last(0) ? 'loss' : 'gain';
+}
+
+export function chartTitle(trend: Trend): string {
+  const word = trend === 'loss' ? 'perdido' : 'ganado';
+  return `Los salarios han ${word} poder adquisitivo frente al IPC`;
+}
+
+/** Tramo seguido de años (por su índice) en que el IPC crece más que los salarios; `lead` suma esa ventaja anual. */
+interface Run {
+  from: number;
+  to: number;
+  lead: number;
+}
+
+/** Tramos en que la variación anual del IPC es mayor que la de los salarios (cada año frente al anterior). */
+function exceedRuns(ipc: number[], wages: number[]): Run[] {
+  const runs: Run[] = [];
+  for (let i = 1; i < ipc.length; i++) {
+    const lead = Number(ipc[i]) / Number(ipc[i - 1]) - Number(wages[i]) / Number(wages[i - 1]);
+    if (lead <= 0) continue;
+    const last = runs[runs.length - 1];
+    if (last?.to === i - 1) {
+      last.to = i;
+      last.lead += lead;
+    } else {
+      runs.push({ from: i, to: i, lead });
+    }
+  }
+  return runs;
+}
+
+/** `r` desplaza a `best` si es más largo o, con la misma duración, si el IPC saca al menos la misma ventaja. */
+function beats(r: Run, best: Run): boolean {
+  const longer = r.to - r.from - (best.to - best.from);
+  return longer > 0 || (longer === 0 && r.lead >= best.lead);
+}
+
+/**
+ * Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. Si hay
+ * varios, el más largo; si duran lo mismo, aquel en que el IPC saca más ventaja (el hecho más relevante) y, si
+ * también empatan, el más reciente. Sin las dos series no hay nada que comparar y, por tanto, no hay tramo.
+ */
+export function exceedSpan(data: ChartData): [number, number] | undefined {
+  const [ipc, wages] = data.series;
+  if (ipc === undefined || wages === undefined) return undefined;
+  const runs = exceedRuns(ipc.values, wages.values);
+  const run = runs.reduce<Run | undefined>((best, r) => (best === undefined || beats(r, best) ? r : best), undefined);
+  return run && [Number(data.years[run.from]), Number(data.years[run.to])];
+}
+
+/** Dice lo que se compara (cuánto sube cada serie ese año), no qué línea queda más alta en el gráfico. */
+export function annotationText(span: [number, number]): string {
+  const [a, b] = span;
+  return a === b ? `IPC sube más que salarios en ${a}` : `IPC sube más que salarios: ${a}–${b}`;
+}
+
+const ANN_Y = H + 10;
+const ANN_H = 50;
+
+/**
+ * Extremos de la marca: del primer año del tramo al último. Con un solo año los dos coinciden y la línea no se
+ * vería: se alarga medio paso entre años a cada lado, sin pasar del último año del eje. (Por la izquierda no hace
+ * falta límite: un tramo nunca empieza en el primer año, que no tiene año anterior con el que compararse.)
+ */
+function markEnds(x1: number, x2: number, step: number): [number, number] {
+  if (x1 !== x2) return [x1, x2];
+  return [x1 - step / 2, Math.min(W - PAD.r, x2 + step / 2)];
+}
+
+function renderAnnotation(data: ChartData, x: number[]): string {
+  const span = exceedSpan(data);
+  if (span === undefined) return '';
+  const at = (year: number): number => Number(x[data.years.indexOf(year)]);
+  const [x1, x2] = markEnds(at(span[0]), at(span[1]), Number(x[1]) - Number(x[0]));
+  const line = `<line class="ann" x1="${x1.toFixed(1)}" y1="${ANN_Y}" x2="${x2.toFixed(1)}" y2="${ANN_Y}"/>`;
+  const text = `<text class="ann-t" x="${PAD.l}" y="${ANN_Y + 8}" dominant-baseline="text-before-edge">${annotationText(span)}</text>`;
+  return line + text;
+}
+
+export function renderChart(data: ChartData, sources = '', trend: Trend = trendOf(data)): string {
   const { min, max } = scale(data.series.flatMap((s) => s.values));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
@@ -142,5 +227,6 @@ export function renderChart(data: ChartData, sources = ''): string {
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
   const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x">${yr}</text>`).join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
-  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  const title = `<figcaption>${chartTitle(trend)}</figcaption>`;
+  return `<figure class="chart-card">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H + ANN_H}" width="100%" class="chart">${renderAnnotation(data, x)}${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }
