@@ -57,12 +57,16 @@ function renderFigure(figure?: Figure): string {
   return `<p class="key-figure key-figure--${figure.trend}">${escapeHtml(figure.text)}</p>`;
 }
 
+export const FAVICON_PATH = '/favicon.svg';
+export const FAVICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0b1020"/><polyline points="4,24 12,16 18,20 28,7" fill="none" stroke="#8ab4ff" stroke-width="3"/></svg>';
+
 export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
   const footer = chart === '' ? FOOTER : '';
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
 <body><header class="site-header"><p class="brand">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }
