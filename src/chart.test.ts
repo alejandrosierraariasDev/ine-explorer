@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartData } from './chart.js';
-import { renderChart, separate, yTicks } from './chart.render.js';
+import { annotationText, chartTitle, exceedSpan, renderChart, separate, trendOf, yTicks } from './chart.render.js';
 import { renderPage } from './render.js';
 
 const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
@@ -154,7 +154,7 @@ describe('renderChart exact', () => {
     expect(html.match(/<g /g)).toHaveLength(5);
     expect(html.match(/<\/g>/g)).toHaveLength(5);
     expect(html).not.toContain('class="legend"');
-    expect(html).toContain('viewBox="-20 0 800 320" width="100%" class="chart">');
+    expect(html).toContain('viewBox="-20 0 800 370" width="100%" class="chart">');
   });
   it('draws a y axis grid with one label per line at the same height', () => {
     const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
@@ -278,4 +278,36 @@ it('places given sources right after the figure, and nothing when absent', () =>
   const d = { years: [2020, 2021], series: [{ name: 'IPC', values: [100, 101] }, { name: 'Salarios', values: [100, 102] }] };
   expect(renderChart(d, '<S/>')).toContain('</figure><S/><div class="table-card"');
   expect(renderChart(d)).toContain('</figure><div class="table-card"');
+});
+
+describe('title and annotation', () => {
+  const d = chartData(ipc, sal)!;
+  it('title follows trend', () => {
+    expect(chartTitle('loss')).toContain('perdido');
+    expect(chartTitle('loss')).not.toContain('ganado');
+    expect(chartTitle('gain')).toContain('ganado');
+    expect(chartTitle('gain')).not.toContain('perdido');
+    expect(renderChart(d, '', 'gain')).toContain('ganado poder');
+    expect(renderChart(d)).toContain('perdido poder');
+    expect(trendOf(d)).toBe('loss');
+  });
+  it('annotation years come from data', () => {
+    expect(exceedSpan(d)).toEqual([2022, 2023]);
+    const html = renderChart(d);
+    expect(html).toContain('IPC por encima de salarios: 2022–2023');
+    expect(html).toContain('class="ann"');
+    const e = chartData(m({ 2015: 100, 2016: 110, 2017: 111 }), m({ 2015: 100, 2016: 105, 2017: 120 }))!;
+    expect(exceedSpan(e)).toEqual([2016, 2016]);
+    expect(trendOf(e)).toBe('gain');
+    expect(annotationText([2015, 2016])).toContain('2015–2016');
+    expect(annotationText([2016, 2016])).toBe('IPC por encima de salarios en 2016');
+  });
+  it('no annotation when wages never trail', () => {
+    const e = chartData(m({ 2015: 100, 2016: 101 }), m({ 2015: 100, 2016: 120 }))!;
+    expect(exceedSpan(e)).toBeUndefined();
+    expect(renderChart(e)).not.toContain('class="ann"');
+  });
+  it('has no color literals', () => {
+    expect(renderChart(d)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/);
+  });
 });

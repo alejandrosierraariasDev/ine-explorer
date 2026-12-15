@@ -132,7 +132,47 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
     .join('');
 }
 
-export function renderChart(data: ChartData, sources = ''): string {
+export type Trend = 'gain' | 'loss';
+
+/** Tendencia deducida de los datos mostrados: la serie de salarios termina por encima (ganancia) o por debajo del IPC. */
+export function trendOf(data: ChartData): Trend {
+  const last = (i: number): number => Number(data.series[i]?.values[data.years.length - 1]);
+  return last(1) < last(0) ? 'loss' : 'gain';
+}
+
+export function chartTitle(trend: Trend): string {
+  const word = trend === 'loss' ? 'perdido' : 'ganado';
+  return `Los salarios han ${word} poder adquisitivo frente al IPC`;
+}
+
+/** Primer y último año en que el IPC supera a los salarios, según los datos mostrados. */
+export function exceedSpan(data: ChartData): [number, number] | undefined {
+  const [ipc, wages] = data.series;
+  const years = data.years.filter((_, i) => Number(ipc?.values[i]) > Number(wages?.values[i]));
+  const first = years[0];
+  const last = years[years.length - 1];
+  return first === undefined || last === undefined ? undefined : [first, last];
+}
+
+export function annotationText(span: [number, number]): string {
+  const [a, b] = span;
+  return a === b ? `IPC por encima de salarios en ${a}` : `IPC por encima de salarios: ${a}–${b}`;
+}
+
+const ANN_Y = H + 10;
+const ANN_H = 50;
+
+function renderAnnotation(data: ChartData, x: number[]): string {
+  const span = exceedSpan(data);
+  if (span === undefined) return '';
+  const x1 = Number(x[data.years.indexOf(span[0])]);
+  const x2 = Number(x[data.years.indexOf(span[1])]);
+  const line = `<line class="ann" x1="${x1.toFixed(1)}" y1="${ANN_Y}" x2="${x2.toFixed(1)}" y2="${ANN_Y}"/>`;
+  const text = `<text class="ann-t" x="${PAD.l}" y="${ANN_Y + 8}" dominant-baseline="text-before-edge">${annotationText(span)}</text>`;
+  return line + text;
+}
+
+export function renderChart(data: ChartData, sources = '', trend: Trend = trendOf(data)): string {
   const { min, max } = scale(data.series.flatMap((s) => s.values));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
@@ -142,5 +182,6 @@ export function renderChart(data: ChartData, sources = ''): string {
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
   const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x">${yr}</text>`).join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
-  return `<figure class="chart-card"><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  const title = `<figcaption>${chartTitle(trend)}</figcaption>`;
+  return `<figure class="chart-card">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H + ANN_H}" width="100%" class="chart">${renderAnnotation(data, x)}${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }

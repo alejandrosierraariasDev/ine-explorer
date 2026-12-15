@@ -82,7 +82,7 @@ async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   const sources = renderSources([ipc.source, salarios.source]);
   const stale = isStale([ipc.source.updated, salarios.source.updated], now);
   const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
-  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice, ...(r ? { figure: figure(r) } : {}) };
+  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, r ? figure(r).trend : undefined) : '', notice, ...(r ? { figure: figure(r) } : {}) };
   return { value: page, cacheable: r !== undefined && data !== undefined };
 }
 
