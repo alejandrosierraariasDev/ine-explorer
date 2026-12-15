@@ -161,8 +161,9 @@ describe('table card styling', () => {
     expect(css).toContain('overflow-x:auto');
     expect(css).toContain('th,td{border-bottom:var(--border-width) solid var(--color-border)');
     expect(css).toContain('thead th{background:var(--color-table-head);font-weight:700');
-    expect(css).toContain('td,thead th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}');
-    expect(css).toContain('caption{caption-side:top');
+    expect(css).toContain('padding-inline:var(--space-3);text-align:right;font-variant-numeric:tabular-nums}th:first-child{width:1%;white-space:nowrap}');
+    expect(css).not.toContain('text-align:left}thead');
+    expect(css).toContain('caption{caption-side:top;text-align:left;color:var(--color-text-muted);padding-block:var(--space-2);padding-inline:var(--space-3);font-weight:700}');
   });
 });
 
