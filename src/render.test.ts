@@ -18,9 +18,9 @@ it('renders headline and phrase', () => {
 it('puts the source inside the chart section when there is a chart', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main></body>`);
-  expect(html).not.toContain('<footer>');
-  expect(html.match(/Fuente: /g)).toHaveLength(1);
+  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main>`);
+  expect(html).toContain(`</main>${FOOTER}</body>`);
+  expect(html.match(/<footer>/g)).toHaveLength(1);
 });
 it('keeps the footer when there is no chart', () => {
   const html = renderPage('frase', '');
@@ -41,12 +41,13 @@ it('renders source blocks with link, period and filters, escaping text', () => {
   expect(html).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=1">Tabla</a>');
   expect(html).toContain('Op &lt;x&gt;');
   expect(html).toContain('<li class="filter">G: V</li>');
-  expect(html).toContain('<p class="period">Último dato: <time datetime="2025-10" data-period="2025-10">octubre 2025</time></p>');
+  expect(html).toContain('<div class="pair period"><dt>Último dato</dt><dd><time datetime="2025-10" data-period="2025-10">octubre 2025</time></dd></div>');
+  expect(html).toContain('<div class="pair operation"><dt>Operación</dt><dd>Op &lt;x&gt;</dd></div>');
   expect(html).toContain('<h2>IPC</h2>');
   expect(html).toContain('<h2>otra</h2>');
-  expect(html).toContain('Tabla: T2</p>');
+  expect(html).toContain('<dt>Tabla</dt><dd>T2</dd>');
   expect(html).not.toContain('javascript');
-  expect(html.match(/class="period"/g)).toHaveLength(1);
+  expect(html.match(/class="pair period"/g)).toHaveLength(1);
   expect(renderSources([])).toBe('');
 });
 
@@ -55,9 +56,9 @@ it('renders exact html for sources without period and with several filters', () 
   const src = { series: 'salarios', operation: 'O', table: 'T', url: HTTP, filters: [{ group: 'A', value: '1' }, { group: 'B', value: '2' }] };
   const html = renderSources([src, { ...src, series: 'ipc' }]);
   expect(html).toContain('<h2>Salarios</h2>');
-  expect(html).toContain(`<a href="${HTTP}">T</a></p><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></article><article`);
-  expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('Tabla: T</p>');
-  expect(renderSources([{ ...src, url: 'no es url' }])).toContain('Tabla: T</p>');
+  expect(html).toContain(`<a href="${HTTP}">T</a></dd></div><div class="pair filters"><dt>Filtros</dt><dd><ul class="filters" aria-label="Filtros aplicados"><li class="filter">A: 1</li><li class="filter">B: 2</li></ul></dd></div></dl></article><article`);
+  expect(renderSources([{ ...src, url: 'file:///t' }])).toContain('<dt>Tabla</dt><dd>T</dd>');
+  expect(renderSources([{ ...src, url: 'no es url' }])).toContain('<dt>Tabla</dt><dd>T</dd>');
 });
 it('includes responsive rules for narrow viewports', () => {
   const html = renderPage('frase');
@@ -177,6 +178,8 @@ describe('orden de encabezados', () => {
     expect(levels).toEqual([1, 2, 2]);
     levels.forEach((l, i) => expect(l - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
     expect(html).not.toContain('<h3');
+    expect(html).toContain('.source{background:var(--color-surface)');
+    expect(html).toContain('.source a,footer a{color:var(--color-accent);text-decoration:underline');
     expect(html).toContain('.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}');
   });
 });
