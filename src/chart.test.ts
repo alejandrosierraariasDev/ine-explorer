@@ -105,10 +105,10 @@ describe('renderChart series fill', () => {
 describe('renderChart draw animation', () => {
   const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
   it('has pathLength and reduced-motion guarded css', () => {
-    expect(html.match(/<polyline stroke="var\(--color-series-(ipc|wages)\)" stroke-width="2"/g)).toHaveLength(2);
-    expect(html.match(/<polyline[^>]*stroke-dasharray="8 5"/g)).toHaveLength(1);
-    expect(html).toContain('stroke="var(--color-series-ipc)" stroke-width="2" points=');
-    expect(html).toContain('stroke="var(--color-series-wages)" stroke-width="2" stroke-dasharray="8 5" points=');
+    expect(html.match(/<polyline stroke="var\(--color-series-(ipc|wages)\)" stroke-width="4"/g)).toHaveLength(2);
+    expect(html.match(/<polyline[^>]*stroke-dasharray="8 8"/g)).toHaveLength(1);
+    expect(html).toContain('stroke="var(--color-series-ipc)" stroke-width="4" points=');
+    expect(html).toContain('stroke="var(--color-series-wages)" stroke-width="4" stroke-dasharray="8 8" points=');
     expect(html).not.toContain('pathLength');
     expect(html).not.toContain('stroke-dashoffset');
     expect(html).toContain('@media (prefers-reduced-motion: no-preference)');

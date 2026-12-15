@@ -10,7 +10,7 @@ Al abrirla (`/`) se ve:
 
 - El título «IPC frente a salarios».
 - Una frase con el resultado, por ejemplo «Entre 2022 y 2024, los salarios han perdido un X,X % de poder adquisitivo frente al IPC». Se calcula con la variación del coste salarial y del IPC entre el primer y el último año comunes de ambas series.
-- Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas). Va dentro de una tarjeta con el fondo del token `--superficie`, con el eje Y numerado sobre una rejilla suave y con el nombre de cada serie junto a su último punto (visible desde el primer momento, también mientras las líneas se dibujan al entrar en pantalla). El IPC se dibuja con línea continua y los salarios con línea discontinua, para distinguirlos sin depender del color. Todos los colores, espacios y tamaños de letra salen de los tokens de `:root`.
+- Un gráfico SVG con las dos series (IPC y Salarios) en base 100 en el primer año común. Sus puntos se pueden recorrer con el teclado (Tab y flechas). Va dentro de una tarjeta con el fondo del token `--superficie`, con el eje Y numerado sobre una rejilla suave y con el nombre de cada serie junto a su último punto (visible desde el primer momento, también mientras las líneas se dibujan al entrar en pantalla). El IPC se dibuja con línea continua y los salarios con línea discontinua (trazo de 4 px, con huecos tan largos como los guiones), para distinguirlos sin depender del color, también en una captura en escala de grises. Todos los colores, espacios y tamaños de letra salen de los tokens de `:root`.
 - La fuente de cada serie: operación y tabla del INE (con enlace), filtros aplicados y fecha del último dato.
 - Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
 - Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
@@ -45,6 +45,8 @@ docker compose up --build
 ```
 
 También se abre en <http://localhost:8080/>. El MCP tarda en estar listo (instala `uv` y descarga el servidor; hasta ~3 minutos) y la app espera a que esté sano.
+
+**Cuándo está lista:** `GET /health` responde `503` (`starting`) mientras la app calienta la portada y `200` (`ok`) cuando ya puede servirla con datos. Al arrancar, la app pide los datos al MCP y, si falla o tarda más que el límite de la página (la primera consulta a un MCP recién arrancado es lenta), lo reintenta cada 2 s. Así, quien espera a `/health` (Compose, la publicación, las pruebas) encuentra el gráfico en su primera visita. Si pasados 60 s sigue sin datos, `/health` pasa a `200` igualmente y la portada muestra el mensaje de datos no disponibles hasta que el INE responda.
 
 Sin acceso al INE se puede usar el MCP de prueba, que sirve respuestas grabadas (`tests/fixtures`):
 
@@ -89,7 +91,7 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
 ## Estructura del código
 
 - `src/`: código del servidor y sus tests.
-  - `server.ts`: servidor HTTP (`/` y `/health`), caché, respaldo y arranque.
+  - `server.ts`: servidor HTTP (`/` y `/health`), caché, respaldo y arranque (calentamiento con reintentos; `/health` da 503 hasta que termina).
   - `cache.ts`: caché de un valor con vigencia.
   - `session.ts`, `mcp.ts`: handshake y llamadas JSON-RPC al MCP.
   - `steps.ts`, `flow.ts`: las 5 llamadas y la selección de operaciones, tablas y filtros.

@@ -198,3 +198,60 @@ test('antes de dibujarse el gráfico, las etiquetas de serie ya se ven: el recor
   expect(clips.lines).toEqual([true, true]);
   expect(clips.points).toEqual([true, true, true, true, true, true]);
 });
+
+/**
+ * AC-CHART-4-2: en una captura de la tarjeta pasada a gris, se mira el píxel de cada punto del recorrido de cada
+ * serie. La continua está pintada en (casi) todo su recorrido y la discontinua solo a trozos. El píxel se busca
+ * truncando la posición respecto al origen de la tarjeta, que aquí se coloca a propósito con decimales: la medida
+ * tiene que aguantar ese desfase de hasta 1 px sin mirar los píxeles vecinos.
+ */
+const painted = async (page: Page, offset: number): Promise<number[]> => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // sin la animación de dibujado: la captura ve las líneas enteras
+  const html = renderPage('frase', renderChart(APART));
+  await page.setContent(html.replace('<section class="chart-section">', `<div style="height:${offset}px"></div><section class="chart-section">`));
+  const card = page.locator('figure.chart-card');
+  await card.scrollIntoViewIfNeeded();
+  const png = (await card.screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    const gray = (x: number, y: number): number => {
+      const i = (y * img.width + x) * 4;
+      return 0.299 * Number(px[i]) + 0.587 * Number(px[i + 1]) + 0.114 * Number(px[i + 2]);
+    };
+    const origin = (document.querySelector('figure.chart-card') as Element).getBoundingClientRect();
+    const background = gray(4, 4);
+    return [...document.querySelectorAll<SVGPolylineElement>('svg.chart polyline')].map((line) => {
+      const toScreen = line.getScreenCTM() as DOMMatrix;
+      const length = line.getTotalLength();
+      let hits = 0;
+      let total = 0;
+      for (let at = 0; at <= length; at += 0.5) {
+        const p = line.getPointAtLength(at).matrixTransform(toScreen);
+        total++;
+        if (Math.abs(gray(Math.trunc(p.x - origin.x), Math.trunc(p.y - origin.y)) - background) > 80) hits++;
+      }
+      return hits / total;
+    });
+  }, png);
+};
+
+for (const [device, viewport] of [['escritorio', DESKTOP], ['tableta', { width: 768, height: 1024 }], ['móvil', MOBILE]] as const) {
+  for (const offset of [0, 0.3, 0.6, 0.9]) {
+    test(`${device}, tarjeta desplazada ${offset} px: en gris se distingue la serie continua de la discontinua`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const [solid, dashed] = (await painted(page, offset)) as [number, number];
+      expect(solid).toBeGreaterThanOrEqual(0.98);
+      expect(dashed).toBeGreaterThanOrEqual(0.3);
+      expect(dashed).toBeLessThanOrEqual(0.7);
+      expect(solid - dashed).toBeGreaterThanOrEqual(0.3);
+    });
+  }
+}

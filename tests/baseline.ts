@@ -52,5 +52,8 @@ export async function serve(pages: Record<string, Buffer>): Promise<Served> {
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  return { url: `http://127.0.0.1:${port}/`, close: () => void server.close() };
+  const close = (): void => {
+    server.close();
+  };
+  return { url: `http://127.0.0.1:${port}/`, close };
 }

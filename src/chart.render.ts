@@ -22,7 +22,14 @@ function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p
 pts.forEach(function(p,i){p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});
 p.addEventListener('keydown',function(e){var d={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:pts.length-1}[e.key];if(d===undefined)return;e.preventDefault();go(d);});});})();</script>`;
 
-const dash = (k: number): string => (k === 0 ? '' : ' stroke-dasharray="8 5"');
+/**
+ * Trazo de 4 px: cubre por completo el píxel de cada punto del recorrido y sus vecinos inmediatos, así que la línea
+ * continua se ve entera aunque la tarjeta caiga en una posición con decimales y la captura quede desplazada 1 px
+ * (con 2 px quedaban huecos). Los huecos de la discontinua miden lo mismo que sus guiones, para que se distinga de
+ * la continua también en gris y en pantallas estrechas.
+ */
+const STROKE = ' stroke-width="4"';
+const dash = (k: number): string => (k === 0 ? '' : ' stroke-dasharray="8 8"');
 
 interface Pt {
   x: number;
@@ -119,7 +126,7 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
         })
         .join('');
       const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
-      const drawn = `<g class="series" data-series="${name}"><polyline stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>`;
+      const drawn = `<g class="series" data-series="${name}"><polyline stroke="${color}"${STROKE}${dash(k)} points="${line}"/>${dots}</g>`;
       return `<g fill="${color}">${drawn}${label}</g>`;
     })
     .join('');

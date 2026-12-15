@@ -36,7 +36,9 @@ function transferred(url: string): Promise<Buffer> {
 async function appUrl(): Promise<string> {
   const app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeMcp().fetcher });
   await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
-  closers.push(() => void app.close());
+  closers.push(() => {
+    app.close();
+  });
   return `http://127.0.0.1:${(app.address() as AddressInfo).port}/`;
 }
 
