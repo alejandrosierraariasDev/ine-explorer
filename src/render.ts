@@ -58,8 +58,10 @@ export const FICHA_STYLE =
 
 /** Rejilla de tarjetas: cada tarjeta conserva su caja; el DOM no cambia, solo la colocación. La separación sale de --space-4 (16 px). */
 export const GRID_STYLE =
-  '<style>main,.phrase~*{display:flex;flex-wrap:wrap;gap:var(--space-4)}main>*,.phrase~*>*{flex:100%;min-width:0}' +
-  '@media (min-width:75rem){.sources,div.table-card{flex:1;margin:0}}</style>';
+  '<style>main,.phrase~*{display:flex;flex-flow:wrap;gap:var(--space-4)}main>*,main>*>*{flex:100%;min-width:0}' +
+  // Un enlace que no cabe baja entero a la línea siguiente: su caja nunca empieza a la izquierda del enlace anterior.
+  'a{display:inline-block}' +
+  '@media(width>=75rem){.sources,.sources+div{flex:1;margin:0}}</style>';
 
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';

@@ -11,7 +11,7 @@ describe('rejilla de tarjetas', () => {
   });
   it('el bloque base es flex con separación de token', () => {
     expect(GRID_STYLE).toContain(
-      '<style>main,.phrase~*{display:flex;flex-wrap:wrap;gap:var(--space-4)}main>*,.phrase~*>*{flex:100%;min-width:0}',
+      '<style>main,.phrase~*{display:flex;flex-flow:wrap;gap:var(--space-4)}main>*,main>*>*{flex:100%;min-width:0}a{',
     );
   });
   it('sin display:contents, grid-column, grid-area, order ni chart-section', () => {
@@ -23,7 +23,10 @@ describe('rejilla de tarjetas', () => {
     expect(GRID_STYLE).not.toContain('chart-section');
   });
   it('fuentes y tabla se reparten una fila desde 75rem', () => {
-    expect(GRID_STYLE).toContain('@media (min-width:75rem){.sources,div.table-card{flex:1;margin:0}}</style>');
+    expect(GRID_STYLE).toContain('}@media(width>=75rem){.sources,.sources+div{flex:1;margin:0}}</style>');
+  });
+  it('ningún enlace se parte entre líneas: baja entero a la siguiente', () => {
+    expect(GRID_STYLE).toContain('min-width:0}a{display:inline-block}@media(');
   });
   it('el token de separación está en :root y es múltiplo de 4 px', () => {
     const px = /:root\{[^}]*--space-4:(\d+)px/.exec(PAGE_STYLE)?.[1];
