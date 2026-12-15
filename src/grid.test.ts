@@ -39,3 +39,19 @@ describe('rejilla de tarjetas', () => {
     expect(html.indexOf(GRID_STYLE)).toBeLessThan(html.indexOf(PAGE_STYLE));
   });
 });
+
+describe('forma de la hoja de la rejilla', () => {
+  it('fuera de la regla de escritorio no hay ninguna tarjeta a media fila', () => {
+    const base = GRID_STYLE.slice(0, GRID_STYLE.indexOf('@media'));
+    expect(base).not.toContain('flex:1;');
+    expect(base).not.toContain('.sources');
+  });
+  it('no usa el selector universal descendiente: encarece el cálculo de estilos de toda la portada', () => {
+    expect(GRID_STYLE).not.toMatch(/[a-z] \*/);
+  });
+  it('es un único bloque de estilo, con la regla de escritorio al final', () => {
+    expect(GRID_STYLE.match(/<style>/g)).toHaveLength(1);
+    expect(GRID_STYLE.match(/@media/g)).toHaveLength(1);
+    expect(GRID_STYLE.endsWith('}}</style>')).toBe(true);
+  });
+});
