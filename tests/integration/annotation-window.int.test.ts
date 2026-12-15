@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Obs } from '../../src/points.js';
-import { buildPage } from '../../src/server.js';
+import { buildPage, start } from '../../src/server.js';
 import { fakeMcp, fixtures, type Fake, type Fixtures } from '../fake.js';
 
 /** Años en que el IPC crece más que los salarios; el resto, los salarios crecen 0,3 puntos más. */
@@ -50,7 +52,7 @@ interface Req {
 /** Paso 5 sintético recortado a las `nult` observaciones más recientes de cada tabla, como hace el INE real. */
 function synthetic(from: number, to: number, lastMonth: number, fake: () => Fake): Fixtures {
   const fx = fixtures();
-  const reqs = (fake().args[4]?.requests ?? []) as Req[];
+  const reqs = (fake().args.at(-1)?.requests ?? []) as Req[];
   fx[4].results.forEach((entry, k) => {
     const nult = reqs[k]?.nult ?? 100;
     entry.results = [{ Data: series(from, to, lastMonth, k as 0 | 1).slice(0, nult) }];
@@ -91,5 +93,82 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
     expect(line?.[1]).toBe(xOf(html, 2015));
     expect(line?.[2]).toBe(xOf(html, 2016));
+  });
+});
+
+const servers: http.Server[] = [];
+afterEach(() => {
+  servers.splice(0).forEach((s) => s.close());
+  vi.restoreAllMocks();
+});
+
+const portOf = (s: http.Server): number => (s.address() as AddressInfo).port;
+
+interface End {
+  to: number;
+  lastMonth: number;
+}
+
+/** MCP por HTTP con la serie sintética 2010…`end`, recortada a `nult` en cada petición de datos como el INE real. */
+async function mcpServer(end: End): Promise<{ fake: Fake; url: string }> {
+  const ref: { fake?: Fake } = {};
+  const fake = fakeMcp(() => synthetic(2010, end.to, end.lastMonth, () => ref.fake as Fake));
+  ref.fake = fake;
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
+    req.on('end', () => {
+      void fake.fetcher('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
+        res.writeHead(answer.status, Object.fromEntries(answer.headers));
+        res.end(await answer.text());
+      });
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  servers.push(server);
+  return { fake, url: `http://127.0.0.1:${portOf(server)}/mcp` };
+}
+
+async function waitForHealth(base: string): Promise<void> {
+  for (let polls = 0; polls < 500; polls++) {
+    if ((await fetch(`${base}/health`)).status === 200) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('la app no llegó a estar sana');
+}
+
+const annotation = (html: string): string | undefined => /<text class="ann-t"[^>]*>([^<]*)<\/text>/.exec(html)?.[1];
+
+describe('served page, refreshed over HTTP from an MCP that trims to nult (cache off)', () => {
+  it('C: the same series is annotated 2015–2016 only when those years are among the last 100 monthly observations', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const end: End = { to: 2026, lastMonth: 10 };
+    const mcp = await mcpServer(end);
+    const app = start({ INE_MCP_URL: mcp.url, PORT: '0', INE_CACHE_TTL_SECONDS: '0' }, 20);
+    servers.push(app);
+    const base = `http://127.0.0.1:${portOf(app)}`;
+    await waitForHealth(base);
+
+    // Serie hasta octubre de 2026: las 100 últimas observaciones mensuales empiezan en julio de 2018.
+    const recent = await (await fetch(`${base}/`)).text();
+    expect(mcp.fake.args.at(-1)?.requests).toMatchObject([{ nult: 100 }, { nult: 100 }]);
+    expect(axisYears(recent)).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    expect(annotation(recent)).toBeUndefined();
+    expect(recent).not.toContain('class="ann"');
+
+    // La misma serie, publicada solo hasta diciembre de 2019: ahora 2015 y 2016 están entre los años mostrados.
+    end.to = 2019;
+    end.lastMonth = 12;
+    const older = await (await fetch(`${base}/`)).text();
+    expect(axisYears(older)).toEqual([2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019]);
+    expect(annotation(older)).toBe('IPC sube más que salarios: 2015–2016');
+    expect(annotation(older)).not.toContain('2021');
+    expect(annotation(older)).not.toContain('2023');
+    const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(older);
+    expect(line?.[1]).toBe(xOf(older, 2015));
+    expect(line?.[2]).toBe(xOf(older, 2016));
+    // El título sigue a la cifra clave de esa misma carga (aquí −0,2 %).
+    expect(/class="key-figure key-figure--(\w+)"/.exec(older)?.[1]).toBe('loss');
+    expect(/<figcaption>([^<]*)</.exec(older)?.[1]).toBe('Los salarios han perdido poder adquisitivo frente al IPC');
   });
 });

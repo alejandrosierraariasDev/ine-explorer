@@ -145,46 +145,72 @@ export function chartTitle(trend: Trend): string {
   return `Los salarios han ${word} poder adquisitivo frente al IPC`;
 }
 
-/** Índices (≥ 1) en que el IPC crece más que los salarios respecto al año anterior. */
-function exceedIndexes(ipc: number[], wages: number[]): number[] {
-  const out: number[] = [];
+/** Tramo seguido de años (por su índice) en que el IPC crece más que los salarios; `lead` suma esa ventaja anual. */
+interface Run {
+  from: number;
+  to: number;
+  lead: number;
+}
+
+/** Tramos en que la variación anual del IPC es mayor que la de los salarios (cada año frente al anterior). */
+function exceedRuns(ipc: number[], wages: number[]): Run[] {
+  const runs: Run[] = [];
   for (let i = 1; i < ipc.length; i++) {
-    if (Number(ipc[i]) / Number(ipc[i - 1]) > Number(wages[i]) / Number(wages[i - 1])) out.push(i);
-  }
-  return out;
-}
-
-/** Tramo seguido más largo de índices (si empatan, el más reciente). */
-function longestRun(idx: number[]): [number, number] | undefined {
-  const runs: Array<[number, number]> = [];
-  for (const i of idx) {
+    const lead = Number(ipc[i]) / Number(ipc[i - 1]) - Number(wages[i]) / Number(wages[i - 1]);
+    if (lead <= 0) continue;
     const last = runs[runs.length - 1];
-    if (last?.[1] === i - 1) last[1] = i;
-    else runs.push([i, i]);
+    if (last?.to === i - 1) {
+      last.to = i;
+      last.lead += lead;
+    } else {
+      runs.push({ from: i, to: i, lead });
+    }
   }
-  return runs.reduce<[number, number] | undefined>((b, r) => (b === undefined || r[1] - r[0] >= b[1] - b[0] ? r : b), undefined);
+  return runs;
 }
 
-/** Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. */
+/** `r` desplaza a `best` si es más largo o, con la misma duración, si el IPC saca al menos la misma ventaja. */
+function beats(r: Run, best: Run): boolean {
+  const longer = r.to - r.from - (best.to - best.from);
+  return longer > 0 || (longer === 0 && r.lead >= best.lead);
+}
+
+/**
+ * Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. Si hay
+ * varios, el más largo; si duran lo mismo, aquel en que el IPC saca más ventaja (el hecho más relevante) y, si
+ * también empatan, el más reciente.
+ */
 export function exceedSpan(data: ChartData): [number, number] | undefined {
   const [ipc, wages] = data.series;
-  const run = longestRun(exceedIndexes(ipc?.values ?? [], wages?.values ?? []));
-  return run && [Number(data.years[run[0]]), Number(data.years[run[1]])];
+  const runs = exceedRuns(ipc?.values ?? [], wages?.values ?? []);
+  const run = runs.reduce<Run | undefined>((best, r) => (best === undefined || beats(r, best) ? r : best), undefined);
+  return run && [Number(data.years[run.from]), Number(data.years[run.to])];
 }
 
+/** Dice lo que se compara (cuánto sube cada serie ese año), no qué línea queda más alta en el gráfico. */
 export function annotationText(span: [number, number]): string {
   const [a, b] = span;
-  return a === b ? `IPC por encima de salarios en ${a}` : `IPC por encima de salarios: ${a}–${b}`;
+  return a === b ? `IPC sube más que salarios en ${a}` : `IPC sube más que salarios: ${a}–${b}`;
 }
 
 const ANN_Y = H + 10;
 const ANN_H = 50;
 
+/**
+ * Extremos de la marca: del primer año del tramo al último. Con un solo año los dos coinciden y la línea no se
+ * vería: se alarga medio paso entre años a cada lado, sin pasar del último año del eje. (Por la izquierda no hace
+ * falta límite: un tramo nunca empieza en el primer año, que no tiene año anterior con el que compararse.)
+ */
+function markEnds(x1: number, x2: number, step: number): [number, number] {
+  if (x1 !== x2) return [x1, x2];
+  return [x1 - step / 2, Math.min(W - PAD.r, x2 + step / 2)];
+}
+
 function renderAnnotation(data: ChartData, x: number[]): string {
   const span = exceedSpan(data);
   if (span === undefined) return '';
-  const x1 = Number(x[data.years.indexOf(span[0])]);
-  const x2 = Number(x[data.years.indexOf(span[1])]);
+  const at = (year: number): number => Number(x[data.years.indexOf(year)]);
+  const [x1, x2] = markEnds(at(span[0]), at(span[1]), Number(x[1]) - Number(x[0]));
   const line = `<line class="ann" x1="${x1.toFixed(1)}" y1="${ANN_Y}" x2="${x2.toFixed(1)}" y2="${ANN_Y}"/>`;
   const text = `<text class="ann-t" x="${PAD.l}" y="${ANN_Y + 8}" dominant-baseline="text-before-edge">${annotationText(span)}</text>`;
   return line + text;

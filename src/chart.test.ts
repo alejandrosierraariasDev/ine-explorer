@@ -291,24 +291,33 @@ describe('title and annotation', () => {
     expect(renderChart(d)).toContain('perdido poder');
     expect(trendOf(d)).toBe('loss');
   });
+  it('without a given trend, the title follows the last year shown: loss only when wages end below the CPI', () => {
+    expect(trendOf(years(2020, [100, 101], [100, 105]))).toBe('gain');
+    expect(trendOf(years(2020, [100, 105], [100, 105]))).toBe('gain');
+    expect(trendOf(years(2020, [100, 105], [100, 101]))).toBe('loss');
+    expect(renderChart(years(2020, [100, 101], [100, 105]))).toContain('<figcaption>Los salarios han ganado poder adquisitivo frente al IPC</figcaption>');
+  });
   it('annotation years come from data', () => {
     expect(exceedSpan(d)).toEqual([2022, 2023]);
     const html = renderChart(d);
-    expect(html).toContain('IPC por encima de salarios: 2022–2023');
+    expect(html).toContain('IPC sube más que salarios: 2022–2023');
     expect(html).toContain('class="ann"');
     expect(annotationText([2015, 2016])).toContain('2015–2016');
-    expect(annotationText([2016, 2016])).toBe('IPC por encima de salarios en 2016');
+    expect(annotationText([2015, 2016])).toBe('IPC sube más que salarios: 2015–2016');
+    expect(annotationText([2016, 2016])).toBe('IPC sube más que salarios en 2016');
   });
 });
 
+/** Datos del gráfico con años consecutivos desde `from` y los niveles dados de cada serie. */
+const years = (from: number, ipcV: number[], salV: number[]) =>
+  chartData(m(Object.fromEntries(ipcV.map((v, i) => [from + i, v]))), m(Object.fromEntries(salV.map((v, i) => [from + i, v]))))!;
+
 describe('annotation span by yearly growth', () => {
-  const years = (from: number, ipcV: number[], salV: number[]) =>
-    chartData(m(Object.fromEntries(ipcV.map((v, i) => [from + i, v]))), m(Object.fromEntries(salV.map((v, i) => [from + i, v]))))!;
   it('annotation compares yearly growth, not levels', () => {
     const e = years(2018, [100, 101, 102, 104, 108, 112, 113], [100, 102, 104, 105, 106, 107, 112]);
     expect(exceedSpan(e)).toEqual([2021, 2023]);
     const html = renderChart(e);
-    expect(html).toContain('IPC por encima de salarios: 2021–2023');
+    expect(html).toContain('IPC sube más que salarios: 2021–2023');
     expect(html).not.toContain('2024–');
     const xOf = (yr: number) => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x">${yr}<`).exec(html)?.[1];
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
@@ -324,21 +333,56 @@ describe('annotation span by yearly growth', () => {
     expect(e.series[1]?.values.every((v, i) => v >= Number(e.series[0]?.values[i]))).toBe(true);
     expect(exceedSpan(e)).toEqual([2015, 2016]);
     const html = renderChart(e);
-    expect(html).toContain('IPC por encima de salarios: 2015–2016');
+    expect(html).toContain('IPC sube más que salarios: 2015–2016');
     expect(html).not.toContain('2021');
     expect(html).not.toContain('2023');
   });
-  it('picks the longest run, the latest on ties, and single years', () => {
+});
+
+describe('annotation span when the CPI grows more in several runs', () => {
+  it('picks the longest run, whatever the lead of the others', () => {
     // runs: 2011–2012 (2) and 2014–2016 (3)
     expect(exceedSpan(years(2010, [100, 105, 110, 110, 115, 120, 126, 126], [100, 100, 100, 101, 101, 101, 101, 130]))).toEqual([2014, 2016]);
-    // runs: 2011–2012 (2) and 2015–2016 (2) → latest
-    expect(exceedSpan(years(2010, [100, 105, 110, 110, 110, 115, 120], [100, 100, 100, 101, 102, 102, 102]))).toEqual([2015, 2016]);
-    // runs: 2011–2013 (3) and 2015 (1) → longest, earlier
-    expect(exceedSpan(years(2010, [100, 105, 110, 115, 115, 120, 120], [100, 100, 100, 100, 101, 101, 103]))).toEqual([2011, 2013]);
+    // runs: 2011–2013 (3, small lead) and 2015 (1, big lead) → the longest, though earlier and with less lead
+    expect(exceedSpan(years(2010, [100, 101, 102, 103, 103, 120, 120], [100, 100, 100, 100, 110, 110, 130]))).toEqual([2011, 2013]);
+    // runs: 2011 (1, big lead) and 2013–2015 (3, small lead)
+    expect(exceedSpan(years(2010, [100, 120, 120, 121, 122, 123], [100, 100, 130, 130, 130, 130]))).toEqual([2013, 2015]);
+  });
+  it('on runs of the same length, picks the one where the CPI leads most (yearly leads added up)', () => {
+    // runs: 2011–2012 (leads 5,0 + 4,8 points) and 2015–2016 (4,5 + 4,3) → the earlier one leads more
+    expect(exceedSpan(years(2010, [100, 105, 110, 110, 110, 115, 120], [100, 100, 100, 101, 102, 102, 102]))).toEqual([2011, 2012]);
+    // runs: 2011–2012 (leads 1 + 10 points) and 2014–2015 (5 + 1): the sum decides, not the difference
+    expect(exceedSpan(years(2010, [100, 101, 111.1, 111.1, 116.655, 117.82], [100, 100, 100, 120, 120, 120]))).toEqual([2011, 2012]);
+    // runs: 2011 (1 point) and 2013 (8,9 points) → the later one leads more
+    expect(exceedSpan(years(2010, [100, 101, 101, 110], [100, 100, 105, 105]))).toEqual([2013, 2013]);
+  });
+  it('on a full tie (same length, same lead) picks the latest run', () => {
+    // exact in floating point: both runs double the CPI while wages stay flat
+    expect(exceedSpan(years(2010, [100, 200, 200, 400], [100, 100, 200, 200]))).toEqual([2013, 2013]);
+  });
+  it('a year in which both grow the same is not part of any run', () => {
+    expect(exceedSpan(years(2010, [100, 110], [100, 110]))).toBeUndefined();
+    expect(exceedSpan(years(2010, [100, 110, 121, 140], [100, 100, 110, 110]))).toEqual([2013, 2013]);
+    expect(exceedSpan(years(2010, [100], [100]))).toBeUndefined();
+  });
+});
+
+describe('annotation mark and absence', () => {
+  it('a single-year run gets a visible mark: half a step to each side of its year', () => {
     const one = years(2010, [100, 101, 110, 111], [100, 105, 106, 120]);
     expect(exceedSpan(one)).toEqual([2012, 2012]);
-    expect(renderChart(one)).toContain('IPC por encima de salarios en 2012');
-    expect(exceedSpan(years(2010, [100], [100]))).toBeUndefined();
+    const html = renderChart(one);
+    expect(html).toContain('IPC sube más que salarios en 2012');
+    expect(html).toContain('class="axis-x">2012</text>');
+    expect(html).toContain('<text x="430.0" y="282" class="axis-x">2012</text>');
+    expect(html).toContain('<line class="ann" x1="335.0" y1="330" x2="525.0" y2="330"/>');
+  });
+  it('the mark of a single-year run at the last year stops at the end of the axis', () => {
+    const last = years(2010, [100, 100, 110], [100, 100, 100]);
+    expect(exceedSpan(last)).toEqual([2012, 2012]);
+    const html = renderChart(last);
+    expect(html).toContain('<text x="620.0" y="282" class="axis-x">2012</text>');
+    expect(html).toContain('<line class="ann" x1="477.5" y1="330" x2="620.0" y2="330"/>');
   });
   it('no annotation when wages never trail', () => {
     const e = chartData(m({ 2015: 100, 2016: 101 }), m({ 2015: 100, 2016: 120 }))!;
