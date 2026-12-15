@@ -156,3 +156,29 @@ Gate «trinquete branch_coverage_global: 0,99… (ref. 1,0)»: la cobertura de r
    - Repite la cobertura hasta ver ramas N/N, no solo «≥ 90 %».
    - Confirma que el test nuevo falla con el código anterior (guarda el cambio con `git stash` solo del fichero de código y ejecuta el test).
    - Lanza la fase completa de unitarios y mutación con tiempo de sobra desde el principio de la sesión: tarda mucho más que la cobertura (más de diez minutos), y no debes entregar sin su resultado.
+
+## FACT-20
+Gate «sin evidencia» en una métrica que la fase sí sabe medir: antes de tocar código, averigua si falló la herramienta o el repositorio.
+
+1. Cómo reconocerlo.
+   - Solo falla una gate y dice «sin evidencia (valor None)», no un valor por encima del umbral.
+   - El resto de métricas de la misma fase sí se midieron, así que la instalación de dependencias y el código funcionan.
+   - La métrica se calcula con una herramienta que descarga algo en cada ejecución (reglas de análisis, base de vulnerabilidades, un binario).
+
+2. Causa de fondo.
+   - «Sin evidencia» tiene dos orígenes distintos: falta en el repositorio algo que la fase espera (lo arreglas tú), o la herramienta no pudo ejecutarse en ese momento (red, registro de reglas caído o con límite de peticiones). En el segundo caso no hay nada que cambiar en el producto.
+   - Una métrica que suma dos fuentes solo se escribe si se midieron las dos: basta con que falle una para que desaparezca entera.
+
+3. Cómo se resuelve.
+   - Lee el script de la fase y localiza qué paso escribe la métrica y qué necesita para hacerlo.
+   - Mira las anotaciones del job de la CI (la API pública de check-runs las devuelve sin credenciales): dan el paso exacto y el código de salida de la herramienta.
+   - Busca ese código de salida en la ayuda de la propia herramienta, no lo supongas.
+   - Ejecuta la misma fase en local sobre el mismo commit. Si mide y sale dentro del umbral, repítela dos o tres veces para descartar que sea inestable.
+   - Comprueba que el harness y la rama base no han cambiado desde la última ejecución verde de la CI.
+   - Si todo apunta al entorno, no inventes un cambio para «hacer algo»: entrega sin cambios, declara la disputa y pon en las notas el identificador de la ejecución, el mensaje literal, el significado del código y tu medida local.
+   - Si en cambio falta un fichero o una configuración que la fase espera, créalo dentro de tus ficheros permitidos.
+
+4. Cómo comprobarlo antes de entregar.
+   - La fase en local escribe la métrica con un valor dentro del umbral, y el evaluador de gates la da por buena.
+   - `git status --short --ignored` solo muestra lo que has cambiado de verdad (o nada), sin restos de informes ni herramientas.
+   - Si simulas la avería (por ejemplo, un registro inalcanzable), ponle un tiempo límite: la herramienta puede quedarse reintentando sin fin.
