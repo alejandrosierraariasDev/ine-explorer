@@ -52,3 +52,38 @@ Fallo de gate «suelo:<métrica>: falta (valor None, umbral 0)» en varias métr
    - Elige ese directorio de modo que puedas borrarlo después: no lo pongas dentro de `.git`, porque el sandbox puede denegar borrar ahí. Una carpeta ya ignorada por `.gitignore` y por Stryker sirve.
    - Si Stryker aborta al final con `spawn ps ENOENT`, la tabla que imprime antes sirve de evidencia, pero la métrica no queda escrita. Para que la escriba, pon en el PATH de esa ejecución un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
    - Acaba con `git status --short --ignored` vacío y declara en `notes` cualquier resto que no hayas podido borrar, con su ruta y tamaño.
+
+## FACT-19
+Dos problemas distintos que se reconocen por el síntoma del QE.
+
+**A. «La primera carga tras /health no trae el contenido, las siguientes sí»**
+1. Cómo reconocerlo. El fallo solo ocurre en la primera visita justo después de que `/health` dé 200. Las visitas posteriores con los mismos datos funcionan. El código de presentación no tiene nada que ver.
+2. Causa de fondo. `/health` dice «listo» en cuanto se abre el puerto, pero la página depende de una dependencia externa cuya primera consulta en frío es lenta o aún no está disponible. Si el calentamiento se lanza una sola vez y falla o agota su límite, la primera visita recibe la página de respaldo.
+3. Cómo se resuelve.
+   - Separa «el proceso responde» de «la app puede servir la página»: `/health` devuelve 503 hasta que el calentamiento ha dejado una página completa.
+   - Reintenta el calentamiento con una pausa corta hasta que haya datos.
+   - Pon un plazo máximo: pasado ese tiempo, `/health` pasa a 200 y se sirve el aviso, para que una dependencia caída no impida arrancar.
+   - Detén los reintentos cuando el servidor se cierre, o los tests dejarán temporizadores y llamadas colgando.
+   - Mantén el valor por defecto «listo» en la fábrica del servidor que usan los tests, para no romper los que ya existen.
+   - Comprueba que el plazo cabe en el healthcheck de compose (`start_period` + `retries × interval`).
+4. Cómo comprobarlo antes de entregar.
+   - Test de integración por HTTP real: un doble de la dependencia que responde 503 al principio, arrancar la app, ver `/health` en 503, «encender» el doble, esperar al 200 y comprobar que la primera visita ya trae el contenido.
+   - Si puedes, arranca la dependencia real en frío y mide cuánto tarda la primera consulta frente al límite de la página.
+   - Ojo con los relojes: el harness congela `Date` en los tests unitarios, y `vi.waitFor` adelanta el reloj falso en cada sondeo. Si el test mueve la fecha a mano, espera con un bucle de `setTimeout` real.
+
+**B. «En la captura, la línea continua no llega al umbral de píxeles pintados»**
+1. Cómo reconocerlo. Un test muestrea el píxel de cada punto del recorrido de una línea sobre una captura y la continua da 0,7–0,8 en vez de casi 1, aunque a la vista está entera.
+2. Causa de fondo. El elemento capturado cae en una coordenada con decimales (alturas de texto fraccionarias por encima) y la captura empieza en un píxel entero. Un muestreo que trunca puede caer 1 px al lado, y un trazo de 2 px no cubre ese píxel vecino.
+3. Cómo se resuelve.
+   - Reproduce la medida tal como la describe el fallo: captura del elemento, gris y truncado respecto al origen fraccionario. Hazlo en el navegador con un `<canvas>`, sin librerías.
+   - Mide varios grosores con varios desfases y con umbrales de «pintado» más estrictos que el tuyo. Elige el menor grosor que dé 1,00 en todos los casos (4 px cubre el píxel vecino entero; 3 px solo la mitad).
+   - Ajusta los guiones de la discontinua (huecos tan largos como los guiones) para que su proporción quede lejos de la continua.
+   - Si el umbral no está en la spec, declara además la disputa `test_defect`.
+4. Cómo comprobarlo antes de entregar.
+   - Deja un test e2e que coloque la tarjeta con desfases de 0, 0,3, 0,6 y 0,9 px en escritorio, tableta y móvil, con movimiento reducido (si no, la animación de dibujado recorta las líneas).
+   - Confirma que ese test falla con el trazo anterior y pasa con el nuevo.
+   - Mira las capturas a 375 y 1280 px.
+
+**De paso**
+- La fase de lint solo mira ficheros versionados: un fichero nuevo sin añadir a git no se analiza. Usa `git add -N` para medirlo y deshazlo después.
+- La fase de interfaz ejecuta `npm ci`, que borra todo lo que hayas guardado dentro de `node_modules`.
