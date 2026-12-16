@@ -260,3 +260,29 @@ Fallo del QE «no se midió: la preparación del test no encuentra los elementos
    - Si no hay `pkill`, mata los servidores por PID leyendo /proc. Un servidor antiguo que sigue vivo hace que midas la versión vieja.
    - No pongas copias de trabajo con TypeScript dentro de una carpeta `node_modules` (Node no las ejecuta) ni dentro del árbol que recorre vitest.
    - Acaba borrando dist, informes, herramientas y node_modules si no estaba: `git status --short --ignored` solo debe mostrar tus cambios.
+
+## FACT-23
+Fallan de golpe todos los tests de navegador de tu historia en la gate de regresión de interfaz, aunque el QE da los criterios por verificados.
+
+1. Cómo reconocerlo.
+   - La gate dice `regression_failures` con un número que coincide exactamente con el número de tests de un único fichero de la suite de navegador: el tuyo. Cuéntalos con `playwright test --list <fichero>`.
+   - Todos fallan en la preparación (esperan un elemento que no aparece), no en las aserciones.
+   - En tu máquina pasaban porque tenías arrancado el servidor con el doble de la dependencia.
+
+2. Causa de fondo.
+   - La fase de interfaz no ejecuta tu servidor: construye la web con el comando de `qa/publish.json` y sirve esa carpeta en estático. Si el producto genera la página en el servidor, lo publicado es solo el `index.html` mínimo, sin el contenido dinámico.
+   - Un test que navega a `baseURL` y espera contenido generado por el servidor no puede pasar ahí.
+
+3. Cómo se resuelve.
+   - Antes de escribir un test de navegador, mira cómo abren la página los que ya existen. Si casi todos usan `setContent` con el HTML que genera el código y solo unos pocos navegan a `baseURL` (titular, respuesta 200), haz lo mismo.
+   - Monta la página completa que genera el servidor con las respuestas grabadas de la dependencia (el helper de pruebas que ya construye «la portada de ahora»), no un recorte hecho a mano: así mides la misma página que verá el usuario.
+   - Cambia solo cómo se abre la página; no toques las aserciones.
+   - Documenta en el README contra qué se ejecuta la suite de interfaz.
+
+4. Cómo comprobarlo antes de entregar.
+   - Ejecuta la fase de interfaz tal cual (`F7.sh`), no solo `playwright test` contra tu servidor. O sirve la carpeta publicada en estático y apunta `QA_APP_URL` a ella.
+   - Reproduce el fallo con la versión anterior del test contra esa web estática: confirma la causa.
+   - Comprueba que el test sigue detectando el defecto: en una copia temporal fuera de la suite, rompe la regla CSS que vigila y mira que falla.
+   - Repite la suite completa varias veces: los tests de presupuesto de tiempo pueden fallar de forma intermitente.
+   - Si la mutación queda «sin medir» por `spawn ps ENOENT`, al contenedor le falta `ps`: pon en el PATH un script temporal que liste los hijos de un proceso leyendo /proc, fuera del repositorio.
+   - Borra `dist`, informes y herramientas al acabar.
