@@ -178,6 +178,12 @@ describe('key figure', () => {
   });
 });
 
+describe('foco visible global', () => {
+  it('aplica el anillo con el token de acento', () => {
+    expect(PAGE_STYLE).toContain(':focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}');
+  });
+});
+
 describe('tarjeta del gráfico', () => {
   const fuera = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
   it('usa el token de superficie, definido con su color en :root (el mismo que --color-surface), y no tiene colores literales fuera de :root', () => {

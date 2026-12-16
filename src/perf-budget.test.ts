@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { after, before, BUDGET, chartOf } from '../tests/baseline.js';
-import { FICHA_STYLE, FOOTER } from './render.js';
+import { FAVICON_PATH, FICHA_STYLE, FOOTER, GRID_STYLE, PAGE_STYLE } from './render.js';
 
 /**
  * Presupuesto de bytes de AC-CHART-8-3. La base B no es un número escrito a mano: se mide en cada ejecución de
@@ -13,6 +13,9 @@ const points = (html: string): string[] => html.match(/data-series="[^"]*" data-
 const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [];
 const table = (html: string): string => /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
 const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+/** Lo que añadió a la portada la historia del icono, que no toca el gráfico: está igual en la base y en la de ahora. */
+const ICON = `<meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
+const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}';
 
 describe('base B: la portada de antes del cambio', () => {
   it('es la portada con el gráfico anterior, sin tarjeta ni etiquetas de serie', () => {
@@ -32,6 +35,20 @@ describe('base B: la portada de antes del cambio', () => {
     expect(now.split(FICHA_STYLE)).toHaveLength(2);
     expect(old.endsWith(`</main>${FOOTER}</body>\n</html>`)).toBe(true);
     expect(now.endsWith(`</main>${FOOTER}</body>\n</html>`)).toBe(true);
+  });
+  it('lleva el mismo icono, el mismo theme-color y el mismo anillo de foco global que la portada de ahora, una vez cada uno', async () => {
+    const old = before().toString('utf8');
+    const now = (await after()).toString('utf8');
+    for (const part of [ICON, FOCUS]) {
+      expect(old.split(part)).toHaveLength(2);
+      expect(now.split(part)).toHaveLength(2);
+    }
+    expect(old.indexOf(ICON)).toBe(now.indexOf(ICON));
+    expect(PAGE_STYLE.split(FOCUS)).toHaveLength(2);
+  });
+  it('no lleva la hoja de la rejilla: esa sí cuenta contra el presupuesto', async () => {
+    expect(before().toString('utf8')).not.toContain(GRID_STYLE);
+    expect((await after()).toString('utf8').split(GRID_STYLE)).toHaveLength(2);
   });
 });
 

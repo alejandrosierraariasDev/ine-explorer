@@ -492,3 +492,31 @@ describe('start: when the MCP never answers', () => {
     }
   });
 });
+
+describe('favicon y theme-color', () => {
+  it('la portada declara icono SVG y theme-color igual al fondo, y el icono responde 200', async () => {
+    const { renderPage, FAVICON_PATH, FAVICON_SVG } = await import('./render.js');
+    const html = renderPage('x');
+    expect(html).toContain(`<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`);
+    expect(html).toContain('<meta name="theme-color" content="#0b1020">');
+    expect(html).toContain('--color-bg:#0b1020');
+    const app = createApp({ url: 'http://127.0.0.1:1/mcp' });
+    servers.push(app);
+    await new Promise<void>((r) => app.listen(0, r));
+    const { port } = app.address() as { port: number };
+    const res = await fetch(`http://127.0.0.1:${port}${FAVICON_PATH}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/svg+xml');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=86400');
+    const body = await res.text();
+    expect(body).toBe(FAVICON_SVG);
+    expect(body).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 32 32">.+<\/svg>$/);
+  });
+
+  it('el icono solo se sirve por GET: otro método da 404', async () => {
+    const { FAVICON_PATH } = await import('./render.js');
+    const p = await get(FAVICON_PATH, 'POST');
+    expect(p.res.status).toBe(404);
+    expect(p.text).toBe('Not found');
+  });
+});
