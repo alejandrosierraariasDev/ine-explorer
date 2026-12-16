@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartData } from './chart.js';
-import { annotationText, chartTitle, exceedSpan, renderChart, separate, trendOf, yTicks } from './chart.render.js';
+import { annotationText, chartTitle, exceedSpan, majorYears, renderChart, separate, trendOf, yTicks } from './chart.render.js';
 import { renderPage } from './render.js';
 
 const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
@@ -46,7 +46,7 @@ describe('renderChart style block', () => {
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style><text class="focus-info" x="50" y="14"></text><g aria-hidden="true">');
+    expect(html).toContain('<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style><text class="focus-info" x="50" y="14"></text><g aria-hidden="true">');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" tabindex="0"');
@@ -113,7 +113,7 @@ describe('renderChart draw animation', () => {
     expect(html).not.toContain('stroke-dashoffset');
     expect(html).toContain('@media (prefers-reduced-motion: no-preference)');
     expect(html).toContain('.series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}');
-    expect(html).toContain('.drawn .series{clip-path:inset(-20px -20px -20px -20px)}');
+    expect(html).toContain('.drawn .series{clip-path:inset(-20px)}');
     expect(html).not.toContain('infinite');
     expect(html).not.toContain('scroll-behavior');
   });
@@ -146,7 +146,7 @@ describe('renderChart exact', () => {
     expect(html).not.toContain('</circle>');
     expect(html).not.toContain('</rect>');
     expect(html).not.toContain('xmlns');
-    expect(html).toContain('<text x="50.0" y="282" class="axis-x">2020</text><text x="620.0" y="282" class="axis-x">2021</text></g><g fill="var(--color-series-ipc)"><g class="series" data-series="IPC"><polyline');
+    expect(html).toContain('<text x="50.0" y="282" class="axis-x" data-testid="eje-x-anio">2020</text><text x="620.0" y="282" class="axis-x" data-testid="eje-x-anio">2021</text></g><g fill="var(--color-series-ipc)"><g class="series" data-series="IPC"><polyline');
     expect(html).toContain('aria-label="IPC 2020: 100,0"/><circle class="point" data-series="IPC" data-year="2021"');
     expect(html).toContain('</g><g fill="var(--color-series-wages)"><g class="series" data-series="Salarios"><polyline');
     expect(html.match(/<g aria-hidden="true">/g)).toHaveLength(1);
@@ -166,7 +166,7 @@ describe('renderChart exact', () => {
     expect(labels.map((l) => l[2])).toEqual(['99', '102', '105', '108', '111']);
     expect(html).toContain('<g aria-hidden="true"><line class="grid" x1="50" x2="620" y1="260"');
     expect(html).toContain('99</text><line class="grid"');
-    expect(html).toContain('111</text><line class="axis-line axis-line-x" x1="50" y1="270" x2="620" y2="270"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="270"/><text x="50.0" y="282" class="axis-x">2020</text>');
+    expect(html).toContain('111</text><line class="axis-line axis-line-x" x1="50" y1="270" x2="620" y2="270"/><line class="axis-line axis-line-y" x1="50" y1="20" x2="50" y2="270"/><text x="50.0" y="282" class="axis-x" data-testid="eje-x-anio">2020</text>');
   });
 });
 
@@ -221,8 +221,8 @@ describe('renderChart script', () => {
     expect(html).not.toContain('performance.mark');
   });
   it('announces the focused point with its accessible name', () => {
-    expect(html).toContain("function show(p){info.textContent=p.getAttribute('aria-label');}");
-    expect(html).toContain("p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});");
+    expect(html).toContain("p.addEventListener('focus',function(){info.textContent=p.getAttribute('aria-label');});");
+    expect(html).toContain("p.addEventListener('focus',function(){info.textContent=p.getAttribute('aria-label');});p.addEventListener('blur',function(){info.textContent='';});");
   });
 });
 
@@ -319,7 +319,7 @@ describe('annotation span by yearly growth', () => {
     const html = renderChart(e);
     expect(html).toContain('IPC sube más que salarios: 2021–2023');
     expect(html).not.toContain('2024–');
-    const xOf = (yr: number) => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x">${yr}<`).exec(html)?.[1];
+    const xOf = (yr: number) => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x[^"]*"[^>]*>${yr}<`).exec(html)?.[1];
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
     expect(xOf(2021)).toMatch(/^\d/);
     expect(xOf(2023)).not.toBe(xOf(2021));
@@ -373,15 +373,15 @@ describe('annotation mark and absence', () => {
     expect(exceedSpan(one)).toEqual([2012, 2012]);
     const html = renderChart(one);
     expect(html).toContain('IPC sube más que salarios en 2012');
-    expect(html).toContain('class="axis-x">2012</text>');
-    expect(html).toContain('<text x="430.0" y="282" class="axis-x">2012</text>');
+    expect(html).toContain('class="axis-x" data-testid="eje-x-anio">2012</text>');
+    expect(html).toContain('<text x="430.0" y="282" class="axis-x" data-testid="eje-x-anio">2012</text>');
     expect(html).toContain('<line class="ann" x1="335.0" y1="330" x2="525.0" y2="330"/>');
   });
   it('the mark of a single-year run at the last year stops at the end of the axis', () => {
     const last = years(2010, [100, 100, 110], [100, 100, 100]);
     expect(exceedSpan(last)).toEqual([2012, 2012]);
     const html = renderChart(last);
-    expect(html).toContain('<text x="620.0" y="282" class="axis-x">2012</text>');
+    expect(html).toContain('<text x="620.0" y="282" class="axis-x" data-testid="eje-x-anio">2012</text>');
     expect(html).toContain('<line class="ann" x1="477.5" y1="330" x2="620.0" y2="330"/>');
   });
   it('no annotation when wages never trail', () => {
@@ -400,5 +400,21 @@ describe('annotation mark and absence', () => {
   });
   it('has no color literals', () => {
     expect(renderChart(chartData(ipc, sal)!)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/);
+  });
+});
+
+describe('majorYears', () => {
+  it('keeps every year when they fit', () => {
+    expect([...majorYears(3, 285)]).toEqual([0, 1, 2]);
+  });
+  it('thins crowded years keeping first and last', () => {
+    const m = majorYears(11, 57);
+    expect(m.has(0)).toBe(true);
+    expect(m.has(10)).toBe(true);
+    const idx = [...m].sort((a, b) => a - b);
+    idx.slice(1).forEach((v, i) => expect((v - Number(idx[i])) * 57).toBeGreaterThanOrEqual(100));
+  });
+  it('handles a single year', () => {
+    expect([...majorYears(1, 570)]).toEqual([0]);
   });
 });

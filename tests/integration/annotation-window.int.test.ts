@@ -68,8 +68,8 @@ async function chartFor(from: number, to: number, lastMonth: number): Promise<st
   return page.chart;
 }
 
-const axisYears = (html: string): number[] => [...html.matchAll(/class="axis-x">(\d{4})</g)].map((m) => Number(m[1]));
-const xOf = (html: string, yr: number): string | undefined => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x">${yr}<`).exec(html)?.[1];
+const axisYears = (html: string): number[] => [...html.matchAll(/class="axis-x[^"]*"[^>]*>(\d{4})</g)].map((m) => Number(m[1]));
+const xOf = (html: string, yr: number): string | undefined => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x[^"]*"[^>]*>${yr}<`).exec(html)?.[1];
 
 describe('annotation over the years shown by the chart (yearMap → chartData → renderChart)', () => {
   it('A: with nult=100 on the monthly CPI the chart starts in 2018, so 2015–2016 are not shown', async () => {
