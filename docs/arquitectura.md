@@ -18,7 +18,7 @@
 1. Llega `GET /`. Se consulta la caché.
 2. Si hay un valor vigente, se responde ya con él.
 3. Si no, se carga (o se espera la carga en curso): `connect` hace `initialize` y `notifications/initialized` y conserva `mcp-session-id`.
-4. `fetchSeries` hace las 5 llamadas en orden en esa sesión: operaciones (IPC id 25 y ETCL id 303), tablas, grupos de variables, valores de cada grupo (IPC general, tipo de dato «Índice», sectores y coste salarial total) y datos (24 periodos mensuales IPC, 8 trimestrales de salarios).
+4. `fetchSeries` hace las 5 llamadas en orden en esa sesión: operaciones (IPC id 25 y ETCL id 303), tablas, grupos de variables, valores de cada grupo (IPC general, tipo de dato «Índice», sectores y coste salarial total) y datos (las últimas 100 observaciones de cada serie, `nult: 100` en `PLANS` de `src/steps.ts`).
 5. Se agrupan los datos por año, se calcula la variación del poder adquisitivo (salario relativo al IPC entre el primer y el último año comunes) y se construyen la frase, el gráfico base 100 y las fuentes. Si el dato más reciente tiene más de 365 días se añade el aviso de desactualizado.
 6. Todo se limita a 10 s. Si el resultado está completo se guarda en la caché y en el respaldo.
 7. Si falla, se agota el tiempo o el resultado es incompleto: se registra el error; si hay respaldo se sirve con el aviso «Se muestran los últimos datos guardados: datos del …», y si no, el mensaje de datos no disponibles. Eso no se cachea.
