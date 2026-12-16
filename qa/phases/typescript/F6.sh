@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # F6 — Rendimiento (preset TypeScript) sobre la app efímera (qa/publish.json construida y servida, o QA_APP_URL).
-# dev:  k6 v2 carga corta (5m, http_req_failed rate<0.01, p(95)<2000) y Lighthouse CI.
-# main: además k6 estrés (2× carga), picos (p95<2000), resistencia (≥1h, tendencia de p95 y RSS, ≤10 %)
+# dev:  k6 v2 carga corta (QA_LOAD_DURATION, http_req_failed rate<0.01, p(95)<2000) y Lighthouse CI.
+# main: además k6 estrés (2× carga), picos (p95<2000), resistencia (tendencia de p95 y RSS, ≤10 %)
 #       y regresión (≤5 % frente a la referencia).
 #       En dev también se ejecutan las de main cuyas métricas qa/gates.json exige ya en dev.
+# Duraciones (SIZE-1): las exporta qa/run-phases.sh según el tamaño del producto (qa/sizes.json); si no están,
+# se usan las de siempre: QA_LOAD_DURATION (5m), QA_STRESS_DURATION (7m), QA_SPIKE_DURATION (80s),
+# QA_SOAK_DURATION (1h), QA_SOAK_WINDOW_S (600: ventana del p95 de la resistencia) y QA_SOAK_WARMUP_S
+# (300: calentamiento antes de medir la memoria).
 # Carga esperada: QA_K6_VUS usuarios concurrentes (por defecto 20). Páginas: QA_PAGES (rutas, por defecto la raíz).
 # Métricas: load_p95_ms, load_error_rate, lighthouse_performance_score, stress_error_rate, spike_p95_ms,
 #           soak_degradation_ratio, soak_memory_growth_ratio, perf_regression_ratio.
@@ -13,6 +17,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 qa_phase_init F6
 
 K6_SCRIPT="$QA_HERE/k6.qa.js"
+
+LOAD_DURATION="${QA_LOAD_DURATION:-5m}"
+STRESS_DURATION="${QA_STRESS_DURATION:-7m}"
+SPIKE_DURATION="${QA_SPIKE_DURATION:-80s}"
+SOAK_DURATION="${QA_SOAK_DURATION:-1h}"
+SOAK_WINDOW_S="${QA_SOAK_WINDOW_S:-600}"
+SOAK_WARMUP_S="${QA_SOAK_WARMUP_S:-300}"
+
+# Duración k6 válida (p. ej. 80s, 5m, 1h30m): si no lo es, el paso no mide (no se cambia por otra).
+qa_k6_duration_ok() { [[ "$1" =~ ^([0-9]+(ms|s|m|h))+$ && ! "$1" =~ ^(0+(ms|s|m|h))+$ ]]; }
+qa_positive_int() { [[ "$1" =~ ^[0-9]+$ ]] && (( 10#$1 > 0 )); }
 
 k6_bin() {
   qa_bin_download k6 \
@@ -24,6 +39,7 @@ k6_bin() {
 run_k6() {
   local profile="$1" duration="$2"; shift 2
   local bin out="$QA_REPORTS/k6-${profile}.json"
+  qa_k6_duration_ok "$duration" || { qa_err "duración k6 no válida para ${profile}: '${duration}'"; return 1; }
   bin="$(k6_bin)"
   rm -f "$out"
   set +e
@@ -38,35 +54,33 @@ run_k6() {
 }
 
 step_load() {
-  run_k6 load 5m
+  run_k6 load "$LOAD_DURATION"
   qa_py k6 --summary "$QA_REPORTS/k6-load.json" \
     --emit "load_p95_ms:http_req_duration:p(95)" --emit "load_error_rate:http_req_failed:rate" > "$QA_TMP/load.tsv"
   qa_metrics_from "$QA_TMP/load.tsv"
 }
 
 step_stress() {
-  run_k6 stress 7m
+  run_k6 stress "$STRESS_DURATION"
   qa_py k6 --summary "$QA_REPORTS/k6-stress.json" --emit "stress_error_rate:http_req_failed:rate" > "$QA_TMP/stress.tsv"
   qa_metrics_from "$QA_TMP/stress.tsv"
 }
 
 step_spike() {
-  run_k6 spike 80s
+  run_k6 spike "$SPIKE_DURATION"
   qa_py k6 --summary "$QA_REPORTS/k6-spike.json" --emit "spike_p95_ms:http_req_duration:p(95)" > "$QA_TMP/spike.tsv"
   qa_metrics_from "$QA_TMP/spike.tsv"
 }
 
-# Resistencia (tendencia, no extremos): 1h a la carga esperada. p95 de cada ventana de 10 min (≥ 6) y RSS del
-# proceso que sirve la app (con sus hijos) cada minuto. Recta por mínimos cuadrados a cada serie:
+# Resistencia (tendencia, no extremos): SOAK_DURATION a la carga esperada. p95 de cada ventana de SOAK_WINDOW_S
+# segundos (≥ 6) y RSS del proceso que sirve la app (con sus hijos) cada minuto. Recta por mínimos cuadrados a
+# cada serie:
 #   soak_degradation_ratio   = p95 ajustado al final (t = fin) / p95 ajustado al principio (t = 0) − 1
-#   soak_memory_growth_ratio = RSS ajustada al final / RSS ajustada tras el calentamiento (t = 5 min) − 1
+#   soak_memory_growth_ratio = RSS ajustada al final / RSS ajustada tras el calentamiento (t = SOAK_WARMUP_S) − 1
 #                              (la recta de RSS se ajusta con las muestras posteriores al calentamiento)
 # Series en reports/soak-series.json. Sin proceso local conocido (QA_APP_URL externa sin QA_APP_PID) no se
 # mide la memoria: soak_memory_growth_ratio se omite.
-SOAK_DURATION="1h"
-SOAK_WINDOW_S=600
 SOAK_MIN_WINDOWS=6
-SOAK_WARMUP_S=300
 SOAK_RSS_EVERY_S=60
 
 # soak_rss_sampler PID SALIDA: "segundos<TAB>bytes" cada minuto hasta recibir SIGTERM (toma una última muestra).
@@ -122,6 +136,9 @@ PY
 
 step_soak() {
   local rss="$QA_TMP/soak-rss.tsv" sampler=""
+  qa_positive_int "$SOAK_WINDOW_S" || { qa_err "QA_SOAK_WINDOW_S no válida: '${SOAK_WINDOW_S}'"; return 1; }
+  [[ "$SOAK_WARMUP_S" =~ ^[0-9]+$ ]] || { qa_err "QA_SOAK_WARMUP_S no válida: '${SOAK_WARMUP_S}'"; return 1; }
+  qa_k6_duration_ok "$SOAK_DURATION" || { qa_err "QA_SOAK_DURATION no válida: '${SOAK_DURATION}'"; return 1; }
   : > "$rss"
   if [[ -n "${QA_APP_PID:-}" ]] && kill -0 "$QA_APP_PID" 2>/dev/null; then
     soak_rss_sampler "$QA_APP_PID" "$rss" &
@@ -130,7 +147,7 @@ step_soak() {
   else
     qa_err "no se conoce el proceso que sirve la app (QA_APP_URL externa sin QA_APP_PID): soak_memory_growth_ratio no se mide"
   fi
-  run_k6 soak "$SOAK_DURATION"
+  run_k6 soak "$SOAK_DURATION" QA_SOAK_WINDOW_S="$SOAK_WINDOW_S"
   if [[ -n "$sampler" ]]; then
     kill -TERM "$sampler" 2>/dev/null || true
     wait "$sampler" 2>/dev/null || true
@@ -176,11 +193,11 @@ try:
 except OSError:
     pass
 
-series = {"method": "recta por mínimos cuadrados; p95 por ventana de 10 min y RSS por minuto",
+series = {"method": f"recta por mínimos cuadrados; p95 por ventana de {window_s:g} s y RSS por minuto",
           "window_s": window_s, "warmup_s": warmup_s, "p95_windows": windows, "rss_samples": rss}
 out = []
 if len(windows) < min_windows:
-    print(f"qa: solo {len(windows)} ventanas de 10 min con medidas (mínimo {min_windows}): "
+    print(f"qa: solo {len(windows)} ventanas de {window_s:g} s con medidas (mínimo {min_windows}): "
           "soak_degradation_ratio no se mide", file=sys.stderr)
 else:
     end_s = windows[-1]["end_s"]
@@ -284,11 +301,11 @@ if [[ -z "${QA_APP_PID:-}" && -z "${QA_APP_URL:-}" && -s "$QA_TMP/bg.pids" ]]; t
 fi
 export QA_APP_PID="${QA_APP_PID:-}"
 
-qa_step "k6 carga corta (5m, ${QA_K6_VUS:-20} usuarios)" step_load
+qa_step "k6 carga corta (${LOAD_DURATION}, ${QA_K6_VUS:-20} usuarios)" step_load
 qa_step "Lighthouse CI" step_lighthouse
-if qa_main_tool_wanted stress_error_rate; then qa_step "k6 estrés (2× carga)" step_stress; fi
-if qa_main_tool_wanted spike_p95_ms; then qa_step "k6 picos" step_spike; fi
+if qa_main_tool_wanted stress_error_rate; then qa_step "k6 estrés (2× carga, ${STRESS_DURATION})" step_stress; fi
+if qa_main_tool_wanted spike_p95_ms; then qa_step "k6 picos (${SPIKE_DURATION})" step_spike; fi
 if qa_main_tool_wanted perf_regression_ratio; then qa_step "k6 regresión frente a la referencia" step_regression; fi
 if qa_main_tool_wanted soak_degradation_ratio soak_memory_growth_ratio; then
-  qa_step "k6 resistencia (1h, tendencia de p95 y RSS)" step_soak
+  qa_step "k6 resistencia (${SOAK_DURATION}, tendencia de p95 y RSS)" step_soak
 fi
