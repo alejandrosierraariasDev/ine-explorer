@@ -16,6 +16,7 @@ Al abrirla (`/`) se ve:
 - Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
 - Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
 - Pie con la atribución al Instituto Nacional de Estadística (INE).
+- Todo ello en una rejilla de tarjetas (cifra clave, gráfico, fuentes y tabla) que solo cambia la colocación, no el orden del documento: una columna en móvil y tableta y, desde 1026 px de ancho, las fuentes y la tabla lado a lado. La separación sale del token `--space-4` (16 px) y nunca hay scroll horizontal.
 
 Los datos proceden del servidor MCP oficial del INE: operación IPC (id 25, tabla general nacional) y Encuesta Trimestral de Coste Laboral (id 303, coste salarial total).
 

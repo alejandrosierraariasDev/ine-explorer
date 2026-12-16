@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Rejilla de tarjetas sobre la app servida (baseURL): cada tarjeta es una caja real, sin scroll horizontal,
 // una columna en móvil, fuentes y tabla lado a lado en escritorio y el foco en orden de lectura.
+// Las tarjetas se identifican por su papel: la cifra clave (section.phrase), el gráfico (figure.chart-card),
+// las fuentes (section.sources, con sus dos fichas dentro) y la tabla (.table-card).
 interface Box {
   left: number;
   top: number;
@@ -129,13 +131,70 @@ test('a 768 px sigue habiendo una sola columna', async ({ page }) => {
   });
 });
 
-test('las tarjetas son cajas y su padre separa con el token', async ({ page }) => {
-  await open(page, 1280);
-  const gaps = await page.locator(CARDS).evaluateAll((els) =>
-    els.map((e) => [getComputedStyle(e).display, getComputedStyle(e.parentElement!).rowGap]),
-  );
-  gaps.forEach(([display, gap]) => {
-    expect(display).not.toBe('contents');
-    expect(gap).toBe('16px');
+for (const width of [375, 768, 1280]) {
+  test(`las tarjetas son cajas y se separan con el token de 16 px a ${width} px`, async ({ page }) => {
+    await open(page, width);
+    const displays = await page.locator(CARDS).evaluateAll((els) => els.map((e) => getComputedStyle(e).display));
+    expect(displays).toHaveLength(4);
+    displays.forEach((display) => expect(display).not.toBe('contents'));
+    // Gráfico, fuentes y tabla: la sección que los contiene es la rejilla y separa filas y columnas con --space-4.
+    const grid = await page.locator('section.chart-section').evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return [cs.display, cs.rowGap, cs.columnGap, getComputedStyle(document.documentElement).getPropertyValue('--space-4').trim()];
+    });
+    expect(grid).toEqual(['flex', '16px', '16px', '16px']);
+    // La cifra clave va antes de la rejilla: la separan su margen (--space-4) y el relleno de la sección (--space-6).
+    const phrase = (await boxes(page, 'section.phrase'))[0]!;
+    const chart = (await boxes(page, 'figure.chart-card'))[0]!;
+    expect(chart.top - phrase.bottom).toBeCloseTo(16 + 24, 3);
   });
+}
+
+test('a 1280 px la tabla no se estira y las dos columnas se separan 16 px', async ({ page }) => {
+  await open(page, 1280);
+  const rect = (sel: string): Promise<{ left: number; right: number; top: number; height: number }> =>
+    page.locator(sel).evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, height: r.height };
+    });
+  const src = await rect('section.sources');
+  const card = await rect('.table-card');
+  const table = await rect('.table-card table');
+  expect(card.left - src.right).toBeCloseTo(16, 3);
+  expect(card.top).toBe(src.top);
+  expect(card.height).toBeLessThan(src.height);
+  expect(card.height - table.height).toBeLessThan(24);
 });
+
+// Dos columnas de 30em (480 px), el relleno y el borde de la tarjeta de la tabla (18 px), la separación (16 px)
+// y el relleno del body (32 px) suman 1026 px de ventana.
+test('fuentes y tabla comparten fila desde que caben dos columnas de 30em', async ({ page }) => {
+  for (const [width, sideBySide] of [[1024, false], [1026, true]] as const) {
+    await open(page, width);
+    const src = (await boxes(page, 'section.sources'))[0]!;
+    const table = (await boxes(page, '.table-card'))[0]!;
+    expect(src.top === table.top && src.left < table.left).toBe(sideBySide);
+    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(sw).toBeLessThanOrEqual(iw);
+  }
+});
+
+for (const width of [320, 375, 768, 1280]) {
+  test(`los dos enlaces de la nota de la fuente no retroceden a ${width} px`, async ({ page }) => {
+    await open(page, width);
+    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(sw).toBeLessThanOrEqual(iw);
+    const notes = await page.locator('p.chart-source').evaluateAll((ps) =>
+      ps.map((p) => [...p.querySelectorAll('a')].map((a) => ({ left: a.getBoundingClientRect().left, top: a.getBoundingClientRect().top, lines: a.getClientRects().length }))),
+    );
+    expect(notes).toHaveLength(2);
+    for (const links of notes) {
+      expect(links).toHaveLength(2);
+      const [first, second] = links as [(typeof links)[number], (typeof links)[number]];
+      // Cada enlace es una sola caja; el segundo queda a la derecha del primero o en una línea posterior.
+      expect(first.lines).toBe(1);
+      expect(second.lines).toBe(1);
+      expect(second.top > first.top || (second.top === first.top && second.left > first.left)).toBe(true);
+    }
+  });
+}
