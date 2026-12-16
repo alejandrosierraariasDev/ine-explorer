@@ -1,13 +1,17 @@
 // Escenarios k6 del harness (propiedad del QE). F6 elige el perfil con QA_K6_PROFILE.
-//   load        carga esperada, 5m              -> load_p95_ms, load_error_rate
-//   stress      2× la carga esperada            -> stress_error_rate
-//   spike       pico brusco a 10× la carga      -> spike_p95_ms
-//   soak        carga esperada ≥ 1h             -> p95 de cada ventana de 10 min (soak_window:<i>, ≥ 6 ventanas);
+//   load        carga esperada (5m)             -> load_p95_ms, load_error_rate
+//   stress      2× la carga esperada (7m)       -> stress_error_rate
+//               subida 1/7, mantenimiento 5/7 y bajada 1/7 de la duración (1m, 5m, 1m con 7m)
+//   spike       pico brusco a 10× la carga (80s) -> spike_p95_ms
+//               subida 10 s, mantenimiento (duración − 20 s, mínimo 10 s) y bajada 10 s
+//   soak        carga esperada (1h)             -> p95 de cada ventana de QA_SOAK_WINDOW_S s (600 por defecto;
+//                                                 soak_window:<i>, ≥ 6 ventanas);
 //                                                 F6 ajusta la tendencia -> soak_degradation_ratio
 //   regression  misma carga contra la referencia (target:base) y la rama (target:current) a la vez
 // Cada iteración es la visita de un usuario: la página y los recursos que enlaza (JS, CSS…), y 1 s de pausa.
 // Entorno: QA_APP_URL, QA_BASE_APP_URL (regression), QA_K6_VUS (carga esperada en usuarios concurrentes),
-//          QA_PAGES (rutas relativas separadas por comas), QA_K6_DURATION (load/soak), QA_K6_SUMMARY (salida).
+//          QA_PAGES (rutas relativas separadas por comas), QA_K6_DURATION (duración del perfil; entre paréntesis,
+//          la de respaldo), QA_SOAK_WINDOW_S (soak), QA_K6_SUMMARY (salida).
 import http from 'k6/http';
 import { sleep } from 'k6';
 
@@ -16,25 +20,39 @@ const VUS = parseInt(__ENV.QA_K6_VUS || '20', 10);
 const APP = __ENV.QA_APP_URL;
 const BASE_APP = __ENV.QA_BASE_APP_URL;
 const PAGES = (__ENV.QA_PAGES || '').split(',').map((p) => p.trim().replace(/^\//, ''));
-const SOAK_WINDOW_MS = 10 * 60 * 1000;
+const SOAK_WINDOW_MS = parseFloat(__ENV.QA_SOAK_WINDOW_S || '600') * 1000;
+if (!(SOAK_WINDOW_MS > 0)) throw new Error(`QA_SOAK_WINDOW_S no válida: ${__ENV.QA_SOAK_WINDOW_S}`);
 
-// Resistencia: cada petición lleva la etiqueta soak_window con su ventana de 10 min desde el inicio de la prueba.
+// Resistencia: cada petición lleva la etiqueta soak_window con su ventana desde el inicio de la prueba.
 const SOAK_WINDOWS = Math.max(1, Math.floor(parseDurationMs(__ENV.QA_K6_DURATION || '1h') / SOAK_WINDOW_MS));
 
 function scenarioFor(profile) {
   switch (profile) {
     case 'load':
       return { executor: 'constant-vus', vus: VUS, duration: __ENV.QA_K6_DURATION || '5m' };
-    case 'stress':
+    case 'stress': {
+      const total = parseDurationMs(__ENV.QA_K6_DURATION || '7m');
+      const ramp = `${Math.round(total / 7)}ms`;
       return {
         executor: 'ramping-vus', startVUs: 0,
-        stages: [{ duration: '1m', target: 2 * VUS }, { duration: '5m', target: 2 * VUS }, { duration: '1m', target: 0 }],
+        stages: [
+          { duration: ramp, target: 2 * VUS },
+          { duration: `${Math.round((5 * total) / 7)}ms`, target: 2 * VUS },
+          { duration: ramp, target: 0 },
+        ],
       };
-    case 'spike':
+    }
+    case 'spike': {
+      const hold = Math.max(10000, parseDurationMs(__ENV.QA_K6_DURATION || '80s') - 20000);
       return {
         executor: 'ramping-vus', startVUs: VUS,
-        stages: [{ duration: '10s', target: 10 * VUS }, { duration: '1m', target: 10 * VUS }, { duration: '10s', target: VUS }],
+        stages: [
+          { duration: '10s', target: 10 * VUS },
+          { duration: `${hold}ms`, target: 10 * VUS },
+          { duration: '10s', target: VUS },
+        ],
       };
+    }
     case 'soak':
       return { executor: 'constant-vus', vus: VUS, duration: __ENV.QA_K6_DURATION || '1h' };
     case 'regression':

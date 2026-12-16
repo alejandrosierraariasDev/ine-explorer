@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compute, sentence } from './compute.js';
+import { compute, figure, sentence } from './compute.js';
 
 const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
 
@@ -70,5 +70,30 @@ describe('sentence rounding', () => {
   it('handles the extreme case end to end', () => {
     const r = compute(m({ 2019: 24000, 2022: 26400 }), m({ 2019: 100, 2022: 110.04 }));
     expect(sentence(r!)).toContain('ganado un 0,0 %');
+  });
+});
+
+describe('figure', () => {
+  const f = (change: number) => figure({ first: 2019, last: 2022, change });
+  it('signs gains with + and the gain trend', () => {
+    expect(f(1.9)).toEqual({ text: '+1,9 %', trend: 'gain' });
+  });
+  it('signs losses with U+2212 and the loss trend', () => {
+    const r = f(-1.9);
+    expect(r).toEqual({ text: '\u22121,9 %', trend: 'loss' });
+    expect(r.text.charCodeAt(0)).toBe(0x2212);
+    expect(r.text).not.toContain('-');
+  });
+  it('treats zero and values rounding to zero as gain', () => {
+    expect(f(0)).toEqual({ text: '+0,0 %', trend: 'gain' });
+    expect(f(-0.04)).toEqual({ text: '+0,0 %', trend: 'gain' });
+    expect(f(-0.06)).toEqual({ text: '\u22120,1 %', trend: 'loss' });
+  });
+  it('uses the same number as the sentence', () => {
+    for (const c of [1.95, -2.17, 5.98, 12.345]) {
+      const r = { first: 2019, last: 2022, change: c };
+      const n = figure(r).text.slice(1);
+      expect(sentence(r)).toContain(`un ${n} de poder`);
+    }
   });
 });

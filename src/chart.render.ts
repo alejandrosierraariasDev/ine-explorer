@@ -4,21 +4,43 @@ import { escapeHtml } from './render.js';
 const W = 640;
 const H = 320;
 const PAD = { l: 50, r: 20, t: 20, b: 60 };
-const COLORS = ['#1f5fbf', '#b34700'];
+/** Aire a la izquierda del eje Y y columna de etiquetas a la derecha: caben con la letra más grande de --font-size-chart (móvil). */
+const LEFT = 20;
+const GUTTER = 140;
+/** Separación mínima entre las dos etiquetas de serie: algo más que una línea de texto con esa letra. */
+const LABEL_GAP = 42;
+/** Distancia horizontal del último punto a su etiqueta: deja sitio al marcador ampliado de móvil. */
+const LABEL_DX = 10;
+const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
+const HIDDEN = '<g aria-hidden="true">';
 
-const STYLE = '<style>.point:focus{outline:none;stroke:#000000;stroke-width:3px}.point:focus-visible{outline:none}table:focus{outline:3px solid #000000;outline-offset:2px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
-const INFO = '<text class="focus-info" x="50" y="14" font-size="14" fill="#111111"></text>';
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
+const INFO = '<text class="focus-info" x="50" y="14"></text>';
 const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
-function show(p){info.textContent=p.getAttribute('data-series')+' '+p.getAttribute('data-year')+': '+p.getAttribute('data-value').replace('.',',');}
+function show(p){info.textContent=p.getAttribute('aria-label');}
 function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
 pts.forEach(function(p,i){p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});
 p.addEventListener('keydown',function(e){var d={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:pts.length-1}[e.key];if(d===undefined)return;e.preventDefault();go(d);});});})();</script>`;
 
-const dash = (k: number): string => (k === 0 ? '' : ' stroke-dasharray="8 5"');
+/**
+ * Trazo de 4 px: cubre por completo el píxel de cada punto del recorrido y sus vecinos inmediatos, así que la línea
+ * continua se ve entera aunque la tarjeta caiga en una posición con decimales y la captura quede desplazada 1 px
+ * (con 2 px quedaban huecos). Los huecos de la discontinua miden lo mismo que sus guiones, para que se distinga de
+ * la continua también en gris y en pantallas estrechas.
+ */
+const STROKE = ' stroke-width="4"';
+const dash = (k: number): string => (k === 0 ? '' : ' stroke-dasharray="8 8"');
 
-function marker(k: number, cx: number, cy: number, pre: string, post: string): string {
-  if (k === 0) return `<circle ${pre}cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" ${post}></circle>`;
-  return `<rect ${pre}x="${(cx - 4).toFixed(1)}" y="${(cy - 4).toFixed(1)}" width="8" height="8" ${post}></rect>`;
+interface Pt {
+  x: number;
+  y: number;
+  xs: string;
+  ys: string;
+}
+
+function marker(k: number, p: Pt, pre: string, post: string): string {
+  if (k === 0) return `<circle ${pre}cx="${p.xs}" cy="${p.ys}" r="4" ${post}/>`;
+  return `<rect ${pre}x="${(p.x - 4).toFixed(1)}" y="${(p.y - 4).toFixed(1)}" width="8" height="8" ${post}/>`;
 }
 
 const fmt = (v: number): string => v.toFixed(1).replace('.', ',');
@@ -29,43 +51,182 @@ function scale(values: number[]): { min: number; max: number } {
   return { min: Math.floor(min - 1), max: Math.ceil(max + 1) };
 }
 
+export function yTicks(min: number, max: number): number[] {
+  const step = Math.max(1, Math.ceil((max - min) / 4));
+  const ticks: number[] = [];
+  for (let t = min; t <= max; t += step) ticks.push(t);
+  return ticks;
+}
+
+/** Separa dos alturas hasta dejar `gap` entre ellas: reparte el ajuste a ambos lados y conserva su orden. */
+export function separate(a: number, b: number, gap = LABEL_GAP): [number, number] {
+  const shift = Math.max(0, gap - Math.abs(a - b)) / 2;
+  const dir = a <= b ? -1 : 1;
+  return [a + dir * shift, b - dir * shift];
+}
+
+type Y = (v: number) => number;
+
+/**
+ * Altura del eje X: algo por debajo de la marca más baja del eje Y. Así su línea no coincide con ninguna de
+ * rejilla (se distingue cuál es el eje) y los años no rozan el valor más bajo con la letra grande de móvil.
+ */
+const AXIS_Y = H - PAD.b + 10;
+const AXES = `<line class="axis-line axis-line-x" x1="${PAD.l}" y1="${AXIS_Y}" x2="${W - PAD.r}" y2="${AXIS_Y}"/><line class="axis-line axis-line-y" x1="${PAD.l}" y1="${PAD.t}" x2="${PAD.l}" y2="${AXIS_Y}"/>`;
+const GRID_X = `x1="${PAD.l}" x2="${W - PAD.r}"`;
+
+function renderGrid(min: number, max: number, y: Y): string {
+  const rows = yTicks(min, max).map((t) => {
+    const ty = +y(t).toFixed(1);
+    const grid = `<line class="grid" ${GRID_X} y1="${ty}" y2="${ty}"/>`;
+    const label = `<text class="axis-y" x="42" y="${ty}">${t}</text>`;
+    return grid + label;
+  });
+  return rows.join('');
+}
+
+/** Altura de la etiqueta de cada serie: la de su último punto, separadas si quedan demasiado juntas. */
+function labelYs(data: ChartData, y: Y): [number, number] {
+  const ends = data.series.map((v) => y(Number(v.values[v.values.length - 1])));
+  return separate(Number(ends[0]), Number(ends[1]));
+}
+
 export function renderTable(data: ChartData): string {
   const head = ['Año', ...data.series.map((s) => escapeHtml(s.name))];
   const cells = (i: number): string => data.series.map((s) => '<td>' + fmt(Number(s.values[i])) + '</td>').join('');
   const rows = data.years.map((yr, i) => `<tr><th scope="row">${yr}</th>${cells(i)}</tr>`).join('');
   const ths = head.map((h) => `<th scope="col">${h}</th>`).join('');
-  return `<table tabindex="0"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
+  return `<div class="table-card" role="region" aria-label="Tabla de datos" tabindex="0"><table><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-export function renderChart(data: ChartData, sources = ''): string {
+/**
+ * Cada serie va en un grupo con su color, que heredan los marcadores y la etiqueta. Dentro, `.series` lleva solo
+ * la línea y los puntos: es lo que se recorta mientras el gráfico se dibuja (y hasta que entra en pantalla). La
+ * etiqueta queda fuera de ese recorte, para que el nombre de la serie se lea desde el primer momento.
+ */
+function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string {
+  const lx = Number(x[x.length - 1]) + LABEL_DX;
+  const lys = labelYs(data, y);
+  return data.series
+    .map((s, k) => {
+      const color = String(COLORS[k]);
+      const name = escapeHtml(s.name);
+      const pts = s.values.map((v, i): Pt => {
+        const py = y(v);
+        return { x: Number(x[i]), y: py, xs: String(xs[i]), ys: py.toFixed(1) };
+      });
+      const line = pts.map((p) => `${p.xs},${p.ys}`).join(' ');
+      const dots = s.values
+        .map((v, i) => {
+          const year = String(data.years[i]);
+          const value = v.toFixed(1);
+          const pre = `class="point" data-series="${name}" data-year="${year}" data-value="${value}" `;
+          const post = `tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${value.replace('.', ',')}"`;
+          return marker(k, pts[i] as Pt, pre, post);
+        })
+        .join('');
+      const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
+      const drawn = `<g class="series" data-series="${name}"><polyline stroke="${color}"${STROKE}${dash(k)} points="${line}"/>${dots}</g>`;
+      return `<g fill="${color}">${drawn}${label}</g>`;
+    })
+    .join('');
+}
+
+export type Trend = 'gain' | 'loss';
+
+/** Tendencia deducida de los datos mostrados: la serie de salarios termina por encima (ganancia) o por debajo del IPC. */
+export function trendOf(data: ChartData): Trend {
+  const last = (i: number): number => Number(data.series[i]?.values[data.years.length - 1]);
+  return last(1) < last(0) ? 'loss' : 'gain';
+}
+
+export function chartTitle(trend: Trend): string {
+  const word = trend === 'loss' ? 'perdido' : 'ganado';
+  return `Los salarios han ${word} poder adquisitivo frente al IPC`;
+}
+
+/** Tramo seguido de años (por su índice) en que el IPC crece más que los salarios; `lead` suma esa ventaja anual. */
+interface Run {
+  from: number;
+  to: number;
+  lead: number;
+}
+
+/** Tramos en que la variación anual del IPC es mayor que la de los salarios (cada año frente al anterior). */
+function exceedRuns(ipc: number[], wages: number[]): Run[] {
+  const runs: Run[] = [];
+  for (let i = 1; i < ipc.length; i++) {
+    const lead = Number(ipc[i]) / Number(ipc[i - 1]) - Number(wages[i]) / Number(wages[i - 1]);
+    if (lead <= 0) continue;
+    const last = runs[runs.length - 1];
+    if (last?.to === i - 1) {
+      last.to = i;
+      last.lead += lead;
+    } else {
+      runs.push({ from: i, to: i, lead });
+    }
+  }
+  return runs;
+}
+
+/** `r` desplaza a `best` si es más largo o, con la misma duración, si el IPC saca al menos la misma ventaja. */
+function beats(r: Run, best: Run): boolean {
+  const longer = r.to - r.from - (best.to - best.from);
+  return longer > 0 || (longer === 0 && r.lead >= best.lead);
+}
+
+/**
+ * Tramo de años en que el IPC crece más que los salarios (variación anual), según los datos mostrados. Si hay
+ * varios, el más largo; si duran lo mismo, aquel en que el IPC saca más ventaja (el hecho más relevante) y, si
+ * también empatan, el más reciente. Sin las dos series no hay nada que comparar y, por tanto, no hay tramo.
+ */
+export function exceedSpan(data: ChartData): [number, number] | undefined {
+  const [ipc, wages] = data.series;
+  if (ipc === undefined || wages === undefined) return undefined;
+  const runs = exceedRuns(ipc.values, wages.values);
+  const run = runs.reduce<Run | undefined>((best, r) => (best === undefined || beats(r, best) ? r : best), undefined);
+  return run && [Number(data.years[run.from]), Number(data.years[run.to])];
+}
+
+/** Dice lo que se compara (cuánto sube cada serie ese año), no qué línea queda más alta en el gráfico. */
+export function annotationText(span: [number, number]): string {
+  const [a, b] = span;
+  return a === b ? `IPC sube más que salarios en ${a}` : `IPC sube más que salarios: ${a}–${b}`;
+}
+
+const ANN_Y = H + 10;
+const ANN_H = 50;
+
+/**
+ * Extremos de la marca: del primer año del tramo al último. Con un solo año los dos coinciden y la línea no se
+ * vería: se alarga medio paso entre años a cada lado, sin pasar del último año del eje. (Por la izquierda no hace
+ * falta límite: un tramo nunca empieza en el primer año, que no tiene año anterior con el que compararse.)
+ */
+function markEnds(x1: number, x2: number, step: number): [number, number] {
+  if (x1 !== x2) return [x1, x2];
+  return [x1 - step / 2, Math.min(W - PAD.r, x2 + step / 2)];
+}
+
+function renderAnnotation(data: ChartData, x: number[]): string {
+  const span = exceedSpan(data);
+  if (span === undefined) return '';
+  const at = (year: number): number => Number(x[data.years.indexOf(year)]);
+  const [x1, x2] = markEnds(at(span[0]), at(span[1]), Number(x[1]) - Number(x[0]));
+  const line = `<line class="ann" x1="${x1.toFixed(1)}" y1="${ANN_Y}" x2="${x2.toFixed(1)}" y2="${ANN_Y}"/>`;
+  const text = `<text class="ann-t" x="${PAD.l}" y="${ANN_Y + 8}" dominant-baseline="text-before-edge">${annotationText(span)}</text>`;
+  return line + text;
+}
+
+export function renderChart(data: ChartData, sources = '', trend: Trend = trendOf(data)): string {
   const { min, max } = scale(data.series.flatMap((s) => s.values));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const gaps = data.years.length - 1;
-  const x = (i: number): number => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps);
+  const x = data.years.map((_, i) => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps));
+  const xs = x.map((v) => v.toFixed(1));
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
-  const parts = data.series.map((s, k) => {
-    const color = String(COLORS[k]);
-    const name = escapeHtml(s.name);
-    const line = s.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-    const dots = s.values
-      .map((v, i) => {
-        const year = String(data.years[i]);
-        const value = v.toFixed(1);
-        const pre = `class="point" data-series="${name}" data-year="${year}" data-value="${value}" `;
-        const post = `fill="${color}" tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${fmt(v)}"`;
-        return marker(k, x(i), y(v), pre, post);
-      })
-      .join('');
-    const ly = H - 8;
-    const lx = PAD.l + k * 120;
-    const sample = `<line x1="${lx}" y1="${ly - 5}" x2="${lx + 24}" y2="${ly - 5}" stroke="${color}" stroke-width="2"${dash(k)}/>`;
-    const swatch = marker(k, lx + 12, ly - 5, '', `fill="${color}"`);
-    const legend = `${sample}${swatch}<text class="legend" x="${lx + 30}" y="${ly}" font-size="14" fill="#111111">${name}</text>`;
-    return `<g class="series" data-series="${name}"><polyline fill="none" stroke="${color}" stroke-width="2"${dash(k)} points="${line}"/>${dots}</g>${legend}`;
-  });
-  const labels = data.years
-    .map((yr, i) => `<text x="${x(i).toFixed(1)}" y="${H - 38}" font-size="12" text-anchor="middle" fill="#111111">${yr}</text>`)
-    .join('');
-  return `<figure><svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" class="chart">${STYLE}${INFO}${parts.join('')}${labels}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x">${yr}</text>`).join('');
+  const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
+  const title = `<figcaption>${chartTitle(trend)}</figcaption>`;
+  return `<figure class="chart-card">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H + ANN_H}" width="100%" class="chart">${renderAnnotation(data, x)}${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }

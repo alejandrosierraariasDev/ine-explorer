@@ -1,3 +1,4 @@
+import type { Figure } from './compute.js';
 import type { SeriesSource } from './source.js';
 
 export function escapeHtml(s: string): string {
@@ -12,19 +13,28 @@ function safeHref(url: string): string | undefined {
   return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
 }
 
+function pair(cls: string, label: string, value: string): string {
+  return `<div class="pair ${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+}
+
 function renderPeriod(s: SeriesSource): string {
   if (s.period === undefined) return '';
   const iso = escapeHtml(s.period.iso);
-  return `<p class="period">Último dato: <time datetime="${iso}" data-period="${iso}">${escapeHtml(s.period.label)}</time></p>`;
+  return pair('period', 'Último dato', `<time datetime="${iso}" data-period="${iso}">${escapeHtml(s.period.label)}</time>`);
 }
 
 function renderSource(s: SeriesSource): string {
   const href = safeHref(s.url);
   const table = href === undefined ? escapeHtml(s.table) : `<a href="${escapeHtml(href)}">${escapeHtml(s.table)}</a>`;
   const filters = s.filters.map((f) => `<li class="filter">${escapeHtml(f.group)}: ${escapeHtml(f.value)}</li>`).join('');
-  const period = renderPeriod(s);
   const title = escapeHtml(TITLES[s.series] ?? s.series);
-  return `<article class="source" data-series="${escapeHtml(s.series)}"><h3>${title}</h3><p class="operation">Operación: <span>${escapeHtml(s.operation)}</span></p><p class="table">Tabla: ${table}</p>${period}<ul class="filters" aria-label="Filtros aplicados">${filters}</ul></article>`;
+  const pairs =
+    pair('operation', 'Operación', escapeHtml(s.operation)) +
+    pair('table', 'Tabla', table) +
+    renderPeriod(s) +
+    pair('filters', 'Filtros', `<ul class="filters" aria-label="Filtros aplicados">${filters}</ul>`);
+  // La ficha es la tarjeta entera (<article>: título, fondo de superficie y pares); la lista interior solo agrupa los pares.
+  return `<article class="source" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><dl class="pairs">${pairs}</dl></article>`;
 }
 
 export function renderSources(sources: SeriesSource[]): string {
@@ -32,25 +42,74 @@ export function renderSources(sources: SeriesSource[]): string {
   return `<section class="sources" aria-label="Fuente de los datos">${sources.map(renderSource).join('')}</section>`;
 }
 
+/**
+ * Fichas técnicas, enlaces y pie: tokens propios en :root y reglas que solo usan tokens. Va en su propio bloque
+ * <style>, detrás de PAGE_STYLE, para que la hoja general y esta se puedan cambiar por separado.
+ */
+export const FICHA_STYLE =
+  '<style>:root{--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch}' +
+  '.source{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}' +
+  '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
+  '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
+  '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
+  'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+  'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
+  '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>';
+
+/**
+ * Rejilla de tarjetas: el DOM no cambia, solo la colocación. La sección del gráfico reparte sus tarjetas en filas
+ * y las separa con --space-4 (16 px); la cifra clave va antes, separada por sus márgenes (también tokens).
+ *  - El gráfico y la nota de la fuente ocupan una fila entera.
+ *  - Fuentes y tabla comparten fila cuando cada una dispone de 30em (desde 1026 px de ventana); si no, se
+ *    apilan. Las dos empiezan a la misma altura y ninguna se estira: el margen inferior automático absorbe el hueco.
+ *  - min-width:0 evita que el navegador mida el contenido de cada tarjeta para fijarle un ancho mínimo: nada
+ *    desborda en pantallas estrechas y la maquetación cuesta menos.
+ *  - Los enlaces de la nota son cajas enteras: el que no cabe baja completo a la línea siguiente, y el foco nunca
+ *    salta a la izquierda del enlace anterior dentro de una misma línea.
+ * Solo selectores de etiqueta y de clase (sin `*`): el presupuesto de renderizado frente a la base es de 1,10 ×.
+ * La sección del gráfico se nombra por su posición (la que sigue a la cifra clave): la portada sin gráfico no
+ * puede llevar su clase en ningún sitio, tampoco en la hoja.
+ */
+export const GRID_STYLE =
+  '<style>.phrase+section{display:flex;flex-flow:wrap;gap:var(--space-4)}' +
+  'figure,figure~p,.sources{flex:100%;min-width:0}' +
+  '.sources,.sources+div{flex:1 30em;margin:0 0 auto}' +
+  'p a{display:inline-block}</style>';
+
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
 
 export const FOOTER = '<footer>' + SOURCE_NOTE + '</footer>';
 
+/**
+ * Tokens en :root y reglas de la página. Cada token de color lleva su valor literal (sin var() anidado), para que
+ * se pueda leer tal cual de :root. El texto del gráfico va en unidades del viewBox (800 de ancho), que el
+ * SVG escala con la tarjeta: --font-size-chart crece al estrecharse la pantalla (2rem a 360 px, .75rem desde
+ * 1026 px) para que la letra pintada se quede entre 12 y 18 px en cualquier ancho.
+ */
 export const PAGE_STYLE =
-  '<style>body{font-size:1rem}h1{font-size:3rem;line-height:1.1;margin:0;overflow-wrap:anywhere}section{padding:1.5rem 0}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}table{max-width:100%;font-size:1rem;border-collapse:collapse}svg.chart{max-width:100%;height:auto;overflow:visible}figure{margin:0}.notice{font-size:1rem;background:#fff4ce;color:#3d2e00;border-left:4px solid #6b5200;padding:.5rem 1rem;margin:1rem 0;overflow-wrap:anywhere}@media (max-width:640px){h1{font-size:2.5rem}svg.chart text{font-size:24px}}</style>';
+  "<style>:root{--color-bg:#0b1020;--color-surface:#151c33;--color-text:#e8ecf8;--color-text-muted:#b4bdd6;--color-border:#3a4468;--color-table-head:#232d52;--color-accent:#8ab4ff;--color-series-ipc:#4da3ff;--color-series-wages:#f5a524;--color-gain:#34d399;--color-loss:#f87171;--superficie:#151c33;--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;--color-grid:#2a3352;--color-notice-bg:#fff4ce;--color-notice-text:#3d2e00;--color-notice-border:#6b5200;--font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-size-base:1rem;--font-size-title:clamp(2.5rem,2rem + 2.5vw,3rem);--font-size-chart:clamp(.75rem,2.675rem - 3vw,2rem);--chart-max:60rem;--space-0:0;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--radius-md:8px;--font-size-figure:3rem;--border-width:1px;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}body{padding:var(--space-4);background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--font-size-base)}.site-header{padding-block:var(--space-2);border-bottom:1px solid var(--color-border);margin-bottom:var(--space-4)}.brand{font-weight:700;color:var(--color-text)}h1{font-size:var(--font-size-title);line-height:1.1;overflow-wrap:anywhere}section{padding-block:var(--space-6)}main,footer{max-width:100%}p,li,td,th,caption,a{overflow-wrap:anywhere}a{color:var(--color-accent)}:focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}ul,ol{list-style:none;padding-left:var(--space-0)}table{max-width:100%;font-size:var(--font-size-base);border-collapse:collapse;width:100%}th,td{border-bottom:var(--border-width) solid var(--color-border);padding-block:var(--space-2);padding-inline:var(--space-3);text-align:right;font-variant-numeric:tabular-nums}th:first-child{width:1%;white-space:nowrap}thead th{background:var(--color-table-head);font-weight:700;color:var(--color-text)}tbody tr:last-child>*{border-bottom:0}caption{caption-side:top;text-align:left;color:var(--color-text-muted);padding-block:var(--space-2);padding-inline:var(--space-3);font-weight:700}.table-card{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2);margin-block:var(--space-4);overflow-x:auto;max-width:100%}svg.chart{max-width:var(--chart-max);height:auto;overflow:visible;font-size:var(--font-size-chart)}body,.brand,h1,.phrase p,figure{margin:var(--space-0)}figure.chart-card{text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);padding:var(--space-4)}.ann{stroke:var(--color-accent);stroke-width:4px}.ann-t{fill:var(--color-text);dominant-baseline:text-before-edge}figcaption{font-weight:700;margin-bottom:var(--space-3)}.phrase{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}.phrase .key-figure{margin-bottom:var(--space-2)}.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}.key-figure{font-size:var(--font-size-figure);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.key-figure--gain{color:var(--color-gain)}.key-figure--loss{color:var(--color-loss)}.notice{font-size:var(--font-size-base);background:var(--color-notice-bg);color:var(--color-notice-text);border-left:4px solid var(--color-notice-border);padding-block:var(--space-2);padding-inline:var(--space-4);margin-block:var(--space-4);overflow-wrap:anywhere}@media (max-width:640px){figure.chart-card{padding:var(--space-2)}.point{transform-box:fill-box;transform-origin:center;scale:1.6}}</style>";
 
 export function renderStaleNotice(periodLabel?: string): string {
   const last = periodLabel === undefined ? '' : ` El último dato publicado es de ${escapeHtml(periodLabel)}.`;
   return `<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
 }
 
-export function renderPage(phrase: string, chart = '', notice = ''): string {
+function renderFigure(figure?: Figure): string {
+  if (figure === undefined) return '';
+  return `<p class="key-figure key-figure--${figure.trend}">${escapeHtml(figure.text)}</p>`;
+}
+
+export const FAVICON_PATH = '/favicon.svg';
+export const FAVICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0b1020"/><polyline points="4,24 12,16 18,20 28,7" fill="none" stroke="#8ab4ff" stroke-width="3"/></svg>';
+
+export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
-  const footer = chart === '' ? FOOTER : '';
+  const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}</head>
-<body><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase"><p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}"><title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
+<body><header class="site-header"><p class="brand">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }

@@ -52,3 +52,237 @@ Fallo de gate «suelo:<métrica>: falta (valor None, umbral 0)» en varias métr
    - Elige ese directorio de modo que puedas borrarlo después: no lo pongas dentro de `.git`, porque el sandbox puede denegar borrar ahí. Una carpeta ya ignorada por `.gitignore` y por Stryker sirve.
    - Si Stryker aborta al final con `spawn ps ENOENT`, la tabla que imprime antes sirve de evidencia, pero la métrica no queda escrita. Para que la escriba, pon en el PATH de esa ejecución un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
    - Acaba con `git status --short --ignored` vacío y declara en `notes` cualquier resto que no hayas podido borrar, con su ruta y tamaño.
+
+## FACT-19
+Dos problemas distintos que se reconocen por el síntoma del QE.
+
+**A. «La primera carga tras /health no trae el contenido, las siguientes sí»**
+1. Cómo reconocerlo. El fallo solo ocurre en la primera visita justo después de que `/health` dé 200. Las visitas posteriores con los mismos datos funcionan. El código de presentación no tiene nada que ver.
+2. Causa de fondo. `/health` dice «listo» en cuanto se abre el puerto, pero la página depende de una dependencia externa cuya primera consulta en frío es lenta o aún no está disponible. Si el calentamiento se lanza una sola vez y falla o agota su límite, la primera visita recibe la página de respaldo.
+3. Cómo se resuelve.
+   - Separa «el proceso responde» de «la app puede servir la página»: `/health` devuelve 503 hasta que el calentamiento ha dejado una página completa.
+   - Reintenta el calentamiento con una pausa corta hasta que haya datos.
+   - Pon un plazo máximo: pasado ese tiempo, `/health` pasa a 200 y se sirve el aviso, para que una dependencia caída no impida arrancar.
+   - Detén los reintentos cuando el servidor se cierre, o los tests dejarán temporizadores y llamadas colgando.
+   - Mantén el valor por defecto «listo» en la fábrica del servidor que usan los tests, para no romper los que ya existen.
+   - Comprueba que el plazo cabe en el healthcheck de compose (`start_period` + `retries × interval`).
+4. Cómo comprobarlo antes de entregar.
+   - Test de integración por HTTP real: un doble de la dependencia que responde 503 al principio, arrancar la app, ver `/health` en 503, «encender» el doble, esperar al 200 y comprobar que la primera visita ya trae el contenido.
+   - Si puedes, arranca la dependencia real en frío y mide cuánto tarda la primera consulta frente al límite de la página.
+   - Ojo con los relojes: el harness congela `Date` en los tests unitarios, y `vi.waitFor` adelanta el reloj falso en cada sondeo. Si el test mueve la fecha a mano, espera con un bucle de `setTimeout` real.
+
+**B. «En la captura, la línea continua no llega al umbral de píxeles pintados»**
+1. Cómo reconocerlo. Un test muestrea el píxel de cada punto del recorrido de una línea sobre una captura y la continua da 0,7–0,8 en vez de casi 1, aunque a la vista está entera.
+2. Causa de fondo. El elemento capturado cae en una coordenada con decimales (alturas de texto fraccionarias por encima) y la captura empieza en un píxel entero. Un muestreo que trunca puede caer 1 px al lado, y un trazo de 2 px no cubre ese píxel vecino.
+3. Cómo se resuelve.
+   - Reproduce la medida tal como la describe el fallo: captura del elemento, gris y truncado respecto al origen fraccionario. Hazlo en el navegador con un `<canvas>`, sin librerías.
+   - Mide varios grosores con varios desfases y con umbrales de «pintado» más estrictos que el tuyo. Elige el menor grosor que dé 1,00 en todos los casos (4 px cubre el píxel vecino entero; 3 px solo la mitad).
+   - Ajusta los guiones de la discontinua (huecos tan largos como los guiones) para que su proporción quede lejos de la continua.
+   - Si el umbral no está en la spec, declara además la disputa `test_defect`.
+4. Cómo comprobarlo antes de entregar.
+   - Deja un test e2e que coloque la tarjeta con desfases de 0, 0,3, 0,6 y 0,9 px en escritorio, tableta y móvil, con movimiento reducido (si no, la animación de dibujado recorta las líneas).
+   - Confirma que ese test falla con el trazo anterior y pasa con el nuevo.
+   - Mira las capturas a 375 y 1280 px.
+
+**De paso**
+- La fase de lint solo mira ficheros versionados: un fichero nuevo sin añadir a git no se analiza. Usa `git add -N` para medirlo y deshazlo después.
+- La fase de interfaz ejecuta `npm ci`, que borra todo lo que hayas guardado dentro de `node_modules`.
+
+## FACT-19
+Gate «lint_errors: valor 1» (o pocos) sin más detalle: es un aviso concreto del lint del harness, no del lint del producto. Se localiza y se arregla en minutos.
+
+1. Cómo reconocerlo. Solo falla lint_errors, con un valor pequeño, y el `npm run lint` del producto sale limpio. El harness usa su propia configuración (typescript-eslint con tipos + sonarjs, con `--no-inline-config`), más estricta que la del producto, y también analiza los tests.
+
+2. Causa de fondo. Reglas de sonarjs que el producto no tiene activadas. La más habitual en tests es `sonarjs/prefer-specific-assertions`: una aserción genérica como `expect(x.length).toBe(n)` debe escribirse `expect(x).toHaveLength(n)`. Los comentarios `eslint-disable` no sirven, porque el harness los ignora.
+
+3. Cómo se resuelve.
+   - Ejecuta la fase de análisis estático del harness y lee el informe JSON de ESLint que deja en reports/: da fichero, línea, regla y el texto exacto que propone.
+   - Aplica la forma específica que pide la regla, sin debilitar la comprobación. Sirve para cadenas, arrays y cualquier objeto con `length`.
+   - Si el fichero es un test, decláralo en tests modificados explicando que la comprobación es la misma.
+   - Al escribir tests nuevos usa desde el principio los matchers específicos: `toHaveLength`, `toContain`, `toBeNull`, `toBeUndefined`, `toBeInstanceOf`, en vez de `toBe` sobre una propiedad o una comparación.
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la fase de análisis estático hasta ver lint_errors = 0, y después las de unitarios e integración.
+   - Si /tmp o el home son tmpfs noexec, pon QA_TOOLS_DIR, TMPDIR y npm_config_cache en una carpeta que ignoren git y Stryker a la vez. Stryker solo ignora `node_modules`, `.git` y su temporal (no ignora `reports/` ni `.venv/`), y la fase ejecuta `npm ci`, que vacía el `node_modules` de la raíz. Una carpeta `node_modules` anidada dentro de un directorio ya ignorado por git (p. ej. `reports/node_modules/qa`) cumple las tres condiciones.
+   - No muevas ese directorio después de instalar: los entornos virtuales de Python guardan rutas absolutas y dejan de ejecutarse.
+   - Si Stryker aborta con `spawn ps ENOENT`, añade al PATH un `ps` mínimo que liste los hijos de un proceso leyendo /proc.
+   - Borra reports/, metrics/ y los temporales, y acaba con `git status --short --ignored` mostrando solo tus cambios.
+
+## FACT-20
+Fallo del QE del tipo «con los datos de prueba X no aparece lo esperado», cuando la regla es «según los datos mostrados».
+
+1. Cómo reconocerlo.
+   - El propio fallo dice que la implementación sigue la regla, pero que el ejemplo de la prueba cae fuera de lo que la pantalla muestra.
+   - Para pasarlo habría que pedir más datos a la dependencia, y la especificación prohíbe cambiar datos o cálculos.
+   - Otra pista: el caso «real» de la especificación trae cifras concretas (un signo, unos años) que nadie ha comprobado contra el servicio de verdad.
+
+2. Causa de fondo. Hay dos problemas distintos y conviene separarlos.
+   - El ejemplo de la prueba no respeta la ventana de datos que el producto pide (un tope de observaciones por consulta fijado en una entrega anterior). Eso es un defecto de los datos de prueba, no del producto.
+   - Al mirar el servicio real aparecen defectos que los datos de prueba no ejercitan: el caso degenerado (un tramo de un solo elemento se dibuja con longitud cero y no se ve), un texto que afirma algo distinto de lo que se calcula, y un desempate que elige el caso menos relevante.
+
+3. Cómo se resuelve.
+   - Localiza en el código qué periodo se pide a la dependencia y mira en el contrato grabado el máximo permitido. Calcula cuánto tiempo cubre con cada periodicidad (mensual, trimestral).
+   - Arranca la dependencia real y comprueba la ventana y el tope con una llamada. Mide también qué cambiaría si se ampliara (años, valores, cifra principal). Si cambia algo que la especificación declara intocable, no fuerces el código: declara la disputa y pon esas cifras en las notas.
+   - Deja un test de integración por HTTP con un doble que recorta igual que el servicio real y la misma serie dos veces: una con el tramo fuera de la ventana y otra con el tramo dentro. Así se ve que el producto cumple cuando los datos se pueden mostrar.
+   - Abre la página con los datos reales y mírala en el navegador. Mide el rectángulo de cada marca gráfica: anchura o altura 0 significa que no se ve.
+   - Para cada figura que une dos puntos, piensa en el caso en que los dos coinciden y dale una extensión mínima sin cambiar el caso normal.
+   - Lee el texto junto al gráfico: si el cálculo compara variaciones, el texto no puede hablar de niveles.
+
+4. Cómo comprobarlo antes de entregar.
+   - Tests unitarios para cada regla de selección: más largo, empate por magnitud, empate total, igualdad que no cuenta.
+   - Tests de navegador a 375, 768 y 1280 px que midan la anchura de la marca y que el texto quepa. Confirma que fallan con el código anterior.
+   - Ejecuta las fases del harness. Si el home es un tmpfs pequeño, fija también `PLAYWRIGHT_BROWSERS_PATH` en una carpeta con espacio: si no, la instalación de navegadores falla por falta de sitio y todas las pruebas de interfaz caen en milisegundos.
+   - No lances la fase de mutación con el plazo por defecto de un proceso en segundo plano: dale margen de sobra, o se corta a medias.
+   - Si matas procesos buscando por su línea de órdenes, excluye las shells: tu propia orden contiene el patrón y te matas a ti mismo.
+
+## FACT-20
+Gate «trinquete branch_coverage_global: 0,99… (ref. 1,0)»: la cobertura de ramas global no puede bajar de la referencia, aunque siga por encima de 0,9.
+
+1. Cómo reconocerlo.
+   - Falla solo el trinquete de ramas, con un valor muy cercano a 1 (una o dos ramas de cientos). Líneas y funciones siguen al 100 %.
+   - Casi siempre son valores por defecto defensivos añadidos en el código nuevo: `a?.b ?? []`, `x || 0`, un parámetro con valor por defecto o un `else` «por si acaso».
+
+2. Causa de fondo.
+   - Con `noUncheckedIndexedAccess`, al leer un elemento de un array TypeScript obliga a tratar el `undefined`, y lo cómodo es poner `?? valor`. Cada `??`, `||`, `&&`, ternario y valor por defecto es una rama, y esa rama no se ejecuta nunca si los tests siempre pasan datos completos.
+   - El umbral que aplica no es el 0,9 de la lista, sino la referencia guardada en `qa/baseline.json`: si está en 1,0, una sola rama sin cubrir tumba la entrega.
+
+3. Cómo se resuelve.
+   - Mira la referencia en `qa/baseline.json` antes de empezar: ese es tu mínimo real.
+   - Ejecuta vitest con la configuración del harness y cobertura, y busca en `lcov.info` las líneas `BRDA:` que acaban en `,0`: dan fichero y línea exactos.
+   - Para cada rama, decide: si el caso no puede darse, quita la rama (por ejemplo con `Number(x[i])` o `?.`, que v8 no cuenta como rama). Si puede darse con una entrada válida para el tipo, define qué debe pasar y escribe un test que lo ejerza.
+   - Prefiere una guarda explícita con retorno temprano a un valor por defecto silencioso: un `?? []` puede acabar en `NaN` y dar un resultado falso en vez de «no hay resultado».
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la cobertura hasta ver ramas N/N, no solo «≥ 90 %».
+   - Confirma que el test nuevo falla con el código anterior (guarda el cambio con `git stash` solo del fichero de código y ejecuta el test).
+   - Lanza la fase completa de unitarios y mutación con tiempo de sobra desde el principio de la sesión: tarda mucho más que la cobertura (más de diez minutos), y no debes entregar sin su resultado.
+
+## FACT-20
+Gate «sin evidencia» en una métrica que la fase sí sabe medir: antes de tocar código, averigua si falló la herramienta o el repositorio.
+
+1. Cómo reconocerlo.
+   - Solo falla una gate y dice «sin evidencia (valor None)», no un valor por encima del umbral.
+   - El resto de métricas de la misma fase sí se midieron, así que la instalación de dependencias y el código funcionan.
+   - La métrica se calcula con una herramienta que descarga algo en cada ejecución (reglas de análisis, base de vulnerabilidades, un binario).
+
+2. Causa de fondo.
+   - «Sin evidencia» tiene dos orígenes distintos: falta en el repositorio algo que la fase espera (lo arreglas tú), o la herramienta no pudo ejecutarse en ese momento (red, registro de reglas caído o con límite de peticiones). En el segundo caso no hay nada que cambiar en el producto.
+   - Una métrica que suma dos fuentes solo se escribe si se midieron las dos: basta con que falle una para que desaparezca entera.
+
+3. Cómo se resuelve.
+   - Lee el script de la fase y localiza qué paso escribe la métrica y qué necesita para hacerlo.
+   - Mira las anotaciones del job de la CI (la API pública de check-runs las devuelve sin credenciales): dan el paso exacto y el código de salida de la herramienta.
+   - Busca ese código de salida en la ayuda de la propia herramienta, no lo supongas.
+   - Ejecuta la misma fase en local sobre el mismo commit. Si mide y sale dentro del umbral, repítela dos o tres veces para descartar que sea inestable.
+   - Comprueba que el harness y la rama base no han cambiado desde la última ejecución verde de la CI.
+   - Si todo apunta al entorno, no inventes un cambio para «hacer algo»: entrega sin cambios, declara la disputa y pon en las notas el identificador de la ejecución, el mensaje literal, el significado del código y tu medida local.
+   - Si en cambio falta un fichero o una configuración que la fase espera, créalo dentro de tus ficheros permitidos.
+
+4. Cómo comprobarlo antes de entregar.
+   - La fase en local escribe la métrica con un valor dentro del umbral, y el evaluador de gates la da por buena.
+   - `git status --short --ignored` solo muestra lo que has cambiado de verdad (o nada), sin restos de informes ni herramientas.
+   - Si simulas la avería (por ejemplo, un registro inalcanzable), ponle un tiempo límite: la herramienta puede quedarse reintentando sin fin.
+
+## FACT-22
+Fallo del QE «no verificado: la suite no llegó a ejecutarse, sin informe ni registro de la app» en todos los requisitos a la vez.
+
+1. Cómo reconocerlo. Todos los fallos traen el mismo «obtenido» y ninguno describe un comportamiento (ni un valor, ni un texto, ni un color). No es un defecto de presentación: la app no llegó a construirse o a arrancar, o la rama no se pudo integrar. Reescribir el código de la funcionalidad no lo cura.
+
+2. Causa de fondo. Suele ser una de estas tres, y ninguna está en la funcionalidad:
+   - La rama se quedó atrás respecto a la rama de integración y chocan en la misma línea. Una hoja de estilos o una plantilla escrita en una sola línea larga choca siempre que dos historias la tocan.
+   - El contexto de construcción de la imagen arrastra restos locales (herramientas, navegadores, informes) que git ignora pero `.dockerignore` no.
+   - El entorno de pruebas falló por su cuenta (red, tiempo de arranque de una dependencia).
+
+3. Cómo se resuelve.
+   - Mira si la rama de integración ha avanzado (`git log` de la remota) y prueba la fusión sin tocar el árbol: `git merge-tree --write-tree --name-only HEAD origin/<integración>`.
+   - Si hay conflicto, saca tu cambio de la línea compartida: pon tus reglas en un bloque o constante propia, añadida detrás, y deja la línea común idéntica a la de la base.
+   - Extrae el árbol fusionado a una carpeta temporal (`git archive <árbol> | tar -x`) y ejecuta allí los tests. Los tests que trae la otra rama pueden fallar con tu cambio, por ejemplo un presupuesto de bytes medido contra una portada antigua. Si esos ficheros no existen en tu rama no puedes tocarlos: da las cifras en las notas para que se decida al integrar.
+   - Compara `.gitignore` con `.dockerignore`: todo directorio de herramientas o informes ignorado por git debe estar también fuera de la imagen.
+   - Si no encuentras defecto de producto, declara la disputa y di con claridad qué no has podido probar (por ejemplo, compose sin Docker).
+
+4. Cómo comprobarlo antes de entregar.
+   - Arranca la app con un doble que sirva las respuestas grabadas, pasa la suite de navegador y mide en el navegador lo que pide cada criterio (número de elementos, colores calculados, contrastes, árbol de accesibilidad, peticiones).
+   - Repite la fusión de prueba hasta que no dé conflictos.
+   - Borra todo lo que hayas dejado dentro del repositorio (herramientas, `dist`, informes) y acaba con `git status --short --ignored` mostrando solo tus cambios. Los restos de una sesión se los encuentra la siguiente y pueden acabar dentro de la imagen.
+   - Reparte el tiempo: las fases largas (mutación) al principio, y deja margen para limpiar y entregar.
+
+## FACT-22
+Fallan tests unitarios que tu historia no ha tocado, justo después de fusionar la rama de integración: un presupuesto «≤ 1,10 × la base» heredado de otra historia.
+
+1. Cómo reconocerlo.
+   - La gate dice `unit_test_failures` con un número pequeño, y los tests que fallan no son los de tu funcionalidad: comparan la página actual con una base congelada (fixture) y dan un ratio por encima del umbral (por ejemplo 1,25 frente a 1,10).
+   - En tu rama pasaban antes de fusionar la rama de integración. El test llegó con la fusión.
+   - Suele fallar también el test de integración o de navegador que mide lo mismo por HTTP.
+
+2. Causa de fondo.
+   - Un presupuesto relativo a una base fija mide «todo lo que ha cambiado desde entonces», no solo el cambio que quería vigilar. Si la historia que lo creó ya consumió casi todo el margen, cualquier historia posterior que añada contenido legítimo lo rompe, aunque no toque lo vigilado.
+   - No es un defecto de tu código, y recortar bytes no lo arregla si el margen libre es menor que lo que tu historia tiene que añadir por especificación.
+
+3. Cómo se resuelve.
+   - Mide antes de decidir: tamaño de la base, de la página en la rama de integración y de la página en tu rama. Usa un `git worktree` de cada una y un test temporal que escriba las cifras en un fichero. Así sabes cuánto margen había y cuánto añades tú.
+   - Si cabe recortando sin perder nada que pida la especificación, recorta.
+   - Si no cabe, regenera la base para que incluya lo que añade tu historia y siga sin incluir el cambio vigilado: extrae el commit original de la base, aplícale solo el parche de tu historia y genera el fichero con los mismos datos grabados y la misma fecha. No lo edites a mano y no subas el umbral.
+   - Añade un test que exija que la parte nueva sea idéntica en la base y en la página actual. Así la base no puede esconder otra diferencia.
+   - Documenta los pasos de regeneración junto al helper que lee la base, y declara la base y el test en `tests_skipped_or_modified` con las cifras.
+
+4. Cómo comprobarlo antes de entregar.
+   - Repite la regeneración desde cero en una carpeta temporal y compara con `cmp`: tiene que salir idéntica. Sin tu parche tiene que salir la base antigua.
+   - Ejecuta unitarias, integración y navegador: los tres miden contra la misma base.
+   - Si las herramientas del harness solo caben dentro del repositorio, ponlas bajo una carpeta llamada `node_modules` dentro de `reports/`. Stryker copia todo el árbol al sandbox salvo `node_modules` y `.git`, y se rompe con los enlaces simbólicos de un entorno Python o de librerías extraídas.
+   - Si el home es un tmpfs pequeño, lleva también la caché de npm (`npm_config_cache`) a un disco con espacio. Si `/tmp` está montado sin permiso de ejecución, lleva allí también `TMPDIR`.
+   - Al acabar, para los servidores de prueba y borra `dist`, informes y herramientas: `git status --short --ignored` solo debe mostrar tus cambios.
+
+## FACT-23
+Fallo del QE «no se midió: la preparación del test no encuentra los elementos» en todos los requisitos a la vez, y de paso un presupuesto de rendimiento heredado que tu CSS rompe sin que nadie lo diga.
+
+1. Cómo reconocerlo.
+   - Todos los «obtenido» dicen lo mismo (el test no llegó a medir) y el propio texto admite que lo que busca (una clase, que sean hermanos) no sale de la especificación. O dicen que su copia no es un repositorio git.
+   - Que el QE no haya medido no significa que la entrega esté bien: hay que medirla uno mismo.
+
+2. Causa de fondo.
+   - Si la suite previa fija el marcado con cadenas literales y la historia prohíbe tocar esa suite y el DOM, no puedes añadir clases ni cambiar de padre a los elementos. Un test que lo exija es un defecto del test.
+   - Los presupuestos relativos a una base fija (bytes y tiempo de renderizado ≤ 1,10 ×) se van gastando historia a historia. Unas pocas reglas CSS pueden agotarlos, y el de tiempo falla de forma intermitente cuando te quedas cerca del límite.
+
+3. Cómo se resuelve.
+   - Antes de tocar nada, busca en los tests previos qué cadenas de marcado y qué cadenas prohibidas fijan (por ejemplo, una clase que no puede aparecer en la página sin gráfico, tampoco dentro de la hoja de estilos). Eso te dice qué es imposible y qué selectores no puedes usar.
+   - Arranca la app con el doble de la dependencia y pasa toda la suite de navegador varias veces. Un test de rendimiento que pasa una vez y falla otra es un fallo.
+   - Mide el coste de tu CSS con un script propio: sirve la base, la página de la rama de integración y tus variantes, navega alternando el orden cientos de veces y compara el cuartil inferior de estilos + maquetación + script. Con menos de unas 200 navegaciones el ruido tapa las diferencias.
+   - Lo que encarece: selectores que acaban en `*`, convertir en flex o grid contenedores que no lo necesitan, `inline-block` en muchos elementos y elementos flexibles sin `min-width:0` (obligan a medir su contenido).
+   - Lo que abarata: selectores que acaban en etiqueta o clase, un solo contenedor flexible y `flex: 1 <ancho mínimo>` con `flex-wrap` en vez de media query (además ahorra bytes).
+   - Cuenta los bytes de cada variante contra el presupuesto antes de medir tiempos.
+   - Para que una tarjeta no se estire en una fila flex sin gastar bytes en `align-items`, usa margen inferior `auto`.
+   - Si el fallo del QE es imposible de cumplir, no fuerces el código: disputa cada fallo y deja en las notas las líneas de los tests previos que lo impiden y tus medidas.
+
+4. Cómo comprobarlo antes de entregar.
+   - Compara tu página con la de la rama de integración en el navegador: cuerpo del documento, árbol de accesibilidad, textos y número de peticiones idénticos, y la geometría que pide cada criterio a cada ancho.
+   - Repite el test de presupuesto al menos cinco veces seguidas.
+   - Si el navegador descargado no arranca por falta de librerías y no eres root, baja los paquetes del sistema con curl, extráelos con `dpkg-deb -x` y apunta `LD_LIBRARY_PATH` y `FONTCONFIG_FILE` a esa carpeta (hacen falta también fuentes).
+   - Si no hay `pkill`, mata los servidores por PID leyendo /proc. Un servidor antiguo que sigue vivo hace que midas la versión vieja.
+   - No pongas copias de trabajo con TypeScript dentro de una carpeta `node_modules` (Node no las ejecuta) ni dentro del árbol que recorre vitest.
+   - Acaba borrando dist, informes, herramientas y node_modules si no estaba: `git status --short --ignored` solo debe mostrar tus cambios.
+
+## FACT-23
+Fallan de golpe todos los tests de navegador de tu historia en la gate de regresión de interfaz, aunque el QE da los criterios por verificados.
+
+1. Cómo reconocerlo.
+   - La gate dice `regression_failures` con un número que coincide exactamente con el número de tests de un único fichero de la suite de navegador: el tuyo. Cuéntalos con `playwright test --list <fichero>`.
+   - Todos fallan en la preparación (esperan un elemento que no aparece), no en las aserciones.
+   - En tu máquina pasaban porque tenías arrancado el servidor con el doble de la dependencia.
+
+2. Causa de fondo.
+   - La fase de interfaz no ejecuta tu servidor: construye la web con el comando de `qa/publish.json` y sirve esa carpeta en estático. Si el producto genera la página en el servidor, lo publicado es solo el `index.html` mínimo, sin el contenido dinámico.
+   - Un test que navega a `baseURL` y espera contenido generado por el servidor no puede pasar ahí.
+
+3. Cómo se resuelve.
+   - Antes de escribir un test de navegador, mira cómo abren la página los que ya existen. Si casi todos usan `setContent` con el HTML que genera el código y solo unos pocos navegan a `baseURL` (titular, respuesta 200), haz lo mismo.
+   - Monta la página completa que genera el servidor con las respuestas grabadas de la dependencia (el helper de pruebas que ya construye «la portada de ahora»), no un recorte hecho a mano: así mides la misma página que verá el usuario.
+   - Cambia solo cómo se abre la página; no toques las aserciones.
+   - Documenta en el README contra qué se ejecuta la suite de interfaz.
+
+4. Cómo comprobarlo antes de entregar.
+   - Ejecuta la fase de interfaz tal cual (`F7.sh`), no solo `playwright test` contra tu servidor. O sirve la carpeta publicada en estático y apunta `QA_APP_URL` a ella.
+   - Reproduce el fallo con la versión anterior del test contra esa web estática: confirma la causa.
+   - Comprueba que el test sigue detectando el defecto: en una copia temporal fuera de la suite, rompe la regla CSS que vigila y mira que falla.
+   - Repite la suite completa varias veces: los tests de presupuesto de tiempo pueden fallar de forma intermitente.
+   - Si la mutación queda «sin medir» por `spawn ps ENOENT`, al contenedor le falta `ps`: pon en el PATH un script temporal que liste los hijos de un proceso leyendo /proc, fuera del repositorio.
+   - Borra `dist`, informes y herramientas al acabar.

@@ -1,10 +1,10 @@
 import http from 'node:http';
-import { compute, sentence } from './compute.js';
+import { compute, figure, sentence, type Figure } from './compute.js';
 import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
-import { renderPage, renderSources, renderStaleNotice } from './render.js';
+import { FAVICON_PATH, FAVICON_SVG, renderPage, renderSources, renderStaleNotice } from './render.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
@@ -25,6 +25,7 @@ export interface Page {
   phrase: string;
   chart: string;
   notice: string;
+  figure?: Figure;
 }
 
 export type PageCache = Cache<Page> & { store: Store };
@@ -81,7 +82,8 @@ async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   const sources = renderSources([ipc.source, salarios.source]);
   const stale = isStale([ipc.source.updated, salarios.source.updated], now);
   const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
-  const page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources) : '', notice };
+  const trend = r ? figure(r).trend : undefined;
+  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, trend) : '', notice, ...(r ? { figure: figure(r) } : {}) };
   return { value: page, cacheable: r !== undefined && data !== undefined };
 }
 
@@ -90,27 +92,65 @@ export async function warmUp(opts: McpOptions, cache: PageCache = createPageCach
   await cache.get(() => loadPage(opts, new Date(), cache.store));
 }
 
+/** Plazo del calentamiento inicial: pasado este tiempo sin datos, la app se da por lista y sirve el aviso. */
+export const WARMUP_BUDGET_MS = 60_000;
+/** Pausa entre dos intentos de calentamiento. */
+export const WARMUP_PAUSE_MS = 2_000;
+
+/** Estado de arranque que publica `/health`: `ready` indica que la portada ya se puede servir. */
+export interface Health {
+  ready: boolean;
+}
+
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * Repite el calentamiento hasta que hay una portada completa guardada o `giveUp()` dice que ya no hay que seguir.
+ * La primera carga contra un MCP recién arrancado puede superar el límite de la página: sin reintento, la primera
+ * visita se quedaría sin gráfico.
+ */
+export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp: () => boolean, pauseMs = WARMUP_PAUSE_MS): Promise<void> {
+  while (!giveUp()) {
+    await warmUp(opts, cache);
+    if (cache.store.good !== undefined) return;
+    await pause(pauseMs);
+  }
+}
+
 const RENDERED = new WeakMap<Page, Buffer>();
 
 /** HTML de la portada, generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice), 'utf8');
+    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice, page.figure), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache()): http.Server {
+/** `/health`: 200 cuando la app está lista para servir la portada; 503 mientras dura el calentamiento inicial. */
+function replyHealth(res: http.ServerResponse, health: Health): void {
+  const [status, text] = health.ready ? ([200, 'ok'] as const) : ([503, 'starting'] as const);
+  res.writeHead(status, { 'content-type': 'text/plain' }).end(text);
+}
+
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
+    if (req.method === 'GET' && path === FAVICON_PATH) {
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' }).end(FAVICON_SVG);
+      return;
+    }
     if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {
       res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
       return;
     }
     if (path === '/health') {
-      res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+      replyHealth(res, health);
       return;
     }
     void cache.get(() => loadPage(opts, new Date(), cache.store)).then((page) => {
@@ -131,22 +171,37 @@ export function portOf(env: NodeJS.ProcessEnv): number {
   return Number(env.PORT ?? DEFAULT_PORT);
 }
 
-/** Vigencia de la caché de la portada: CACHE_TTL_SECONDS (segundos) o 1 hora por defecto. */
+/**
+ * Vigencia de la caché de la portada, en segundos: INE_CACHE_TTL_SECONDS o, si no está o está vacía, CACHE_TTL_SECONDS.
+ * 0 = sin caché (cada visita vuelve a consultar el INE); vacío, no numérico o negativo → 1 hora.
+ */
 export function ttlOf(env: NodeJS.ProcessEnv): number {
-  const s = Number(env.CACHE_TTL_SECONDS);
-  return Number.isFinite(s) && s > 0 ? s * 1000 : DEFAULT_TTL_MS;
+  const raw = env.INE_CACHE_TTL_SECONDS?.trim() || env.CACHE_TTL_SECONDS?.trim();
+  if (!raw) return DEFAULT_TTL_MS;
+  const s = Number(raw);
+  return Number.isFinite(s) && s >= 0 ? s * 1000 : DEFAULT_TTL_MS;
 }
 
 export function logCall(tool: string, series: string): void {
   console.log(`mcp ${series} ${tool}`);
 }
 
-export function start(env: NodeJS.ProcessEnv): http.Server {
+/**
+ * Arranca el servidor y calienta la portada. `/health` responde 503 hasta que hay una portada con datos (o se
+ * agota el plazo de calentamiento o se cierra el servidor): quien espere a la salud encuentra el gráfico en su
+ * primera visita.
+ */
+export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.Server {
   const url = env.INE_MCP_URL;
   if (!url) throw new Error('INE_MCP_URL no definida');
   const opts = { url, log: logCall };
   const cache = createPageCache(ttlOf(env));
-  const server = createApp(opts, cache).listen(portOf(env));
-  void warmUp(opts, cache);
+  const health: Health = { ready: false };
+  const server = createApp(opts, cache, health).listen(portOf(env));
+  const limit = Date.now() + WARMUP_BUDGET_MS;
+  const giveUp = (): boolean => !server.listening || Date.now() >= limit;
+  void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
+    health.ready = true;
+  });
   return server;
 }
