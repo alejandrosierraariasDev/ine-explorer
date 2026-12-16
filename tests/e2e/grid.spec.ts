@@ -194,7 +194,7 @@ for (const width of [320, 375, 768, 1280]) {
     const notes = await page.locator('p.chart-source').evaluateAll((ps) =>
       ps.map((p) => [...p.querySelectorAll('a')].map((a) => ({ left: a.getBoundingClientRect().left, top: a.getBoundingClientRect().top, lines: a.getClientRects().length }))),
     );
-    expect(notes).toHaveLength(2);
+    expect(notes).toHaveLength(1);
     for (const links of notes) {
       expect(links).toHaveLength(2);
       const [first, second] = links as [(typeof links)[number], (typeof links)[number]];

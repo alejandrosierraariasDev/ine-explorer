@@ -15,10 +15,10 @@ it('renders headline and phrase', () => {
   expect(html).toContain('<section class="phrase"><p>frase</p></section>');
   expect(html).toContain('h1{font-size:var(--font-size-title)');
 });
-it('puts the source inside the chart section when there is a chart', () => {
+it('puts the source only in the footer, not in the chart section', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main>`);
+  expect(html).toContain(`<section class="chart-section"><svg></svg></section></main>`);
   expect(html).toContain(`</main>${FOOTER}</body>`);
   expect(html.match(/<footer>/g)).toHaveLength(1);
 });
@@ -77,7 +77,7 @@ it('includes responsive rules for narrow viewports', () => {
   expect(html).toContain('}body,.brand,h1,.phrase p,figure{margin:var(--space-0)}figure.chart-card{');
   expect(html).toContain('--space-0:0;');
   expect(html).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;--color-grid:#2a3352;');
-  expect(html).toContain('svg.chart{max-width:var(--chart-max);height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
+  expect(html).toContain('svg.chart{display:block;width:100%;height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
   expect(html).toContain(';--font-size-chart:clamp(.75rem,2.675rem - 3vw,2rem);--chart-max:60rem;');
   expect(html).not.toContain('svg.chart text{');
   expect(html).toContain('@media (max-width:640px){figure.chart-card{padding:var(--space-2)}.point{transform-box:fill-box;transform-origin:center;scale:1.6}}</style>');
@@ -278,5 +278,13 @@ describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
     expect(rules.startsWith('.source{background:var(--color-surface)')).toBe(true);
     expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(rules.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
+  });
+});
+
+describe('fuente única en el pie', () => {
+  it('aparece una sola vez, dentro del footer y tras el contenido', () => {
+    const html = renderPage('frase', '<figure></figure>');
+    expect(html.split('Operaciones estadísticas del INE')).toHaveLength(2);
+    expect(html.indexOf('chart-source')).toBeGreaterThan(html.indexOf('</main>'));
   });
 });

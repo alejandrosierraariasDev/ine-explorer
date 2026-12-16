@@ -19,7 +19,7 @@ const WIDTHS = [375, 768, 1280];
 interface Box { left: number; right: number; top: number; bottom: number }
 interface Measures {
   text: string; textBox: Box; markBox: Box; svgBox: Box; cardBox: Box;
-  textContrast: number; markContrast: number; scrollWidth: number; yearX: Record<string, number>;
+  textContrast: number; noteGap: number; markContrast: number; scrollWidth: number; yearX: Record<string, number>; labelX: Record<string, number>;
 }
 
 /** Geometría en px y contraste WCAG del texto y de la marca de la anotación frente al fondo de la tarjeta. */
@@ -43,15 +43,21 @@ const measure = (page: Page): Promise<Measures> =>
     const contrast = (colour: string): number => (Math.max(luminance(colour), against) + 0.05) / (Math.min(luminance(colour), against) + 0.05);
     const text = svg.querySelector('.ann-t') as SVGTextElement;
     const mark = svg.querySelector('.ann') as SVGLineElement;
+    const centre = (e: Element): number => (box(e).left + box(e).right) / 2;
+    // Dónde cae cada año en el eje: en su punto de la serie. En pantallas estrechas el eje rotula solo algunos
+    // años (FACT-27) y una etiqueta oculta no tiene posición, pero todos los años tienen su punto.
     const yearX: Record<string, number> = {};
+    for (const p of svg.querySelectorAll('.point[data-series="IPC"]')) yearX[String(p.getAttribute('data-year'))] = centre(p);
+    // Las etiquetas del eje que sí se pintan: cada una tiene que estar centrada en su año.
+    const labelX: Record<string, number> = {};
     for (const t of svg.querySelectorAll('.axis-x')) {
-      const r = t.getBoundingClientRect();
-      yearX[String(t.textContent)] = (r.left + r.right) / 2;
+      if (getComputedStyle(t).display !== 'none') labelX[String(t.textContent)] = centre(t);
     }
     return {
-      text: String(text.textContent), textBox: box(text), markBox: box(mark), svgBox: box(svg), cardBox: box(card), yearX,
+      text: String(text.textContent), textBox: box(text), markBox: box(mark), svgBox: box(svg), cardBox: box(card), yearX, labelX,
       textContrast: contrast(getComputedStyle(text).fill), markContrast: contrast(getComputedStyle(mark).stroke),
       scrollWidth: document.documentElement.scrollWidth,
+      noteGap: Math.min(Math.abs(box(text).top - box(mark).bottom), Math.abs(box(text).bottom - box(mark).top)),
     };
   });
 
@@ -65,42 +71,46 @@ async function open(page: Page, data: ChartData, width: number): Promise<Measure
 function expectInsideChart(m: Measures, width: number): void {
   expect(m.textBox.left).toBeGreaterThanOrEqual(m.svgBox.left);
   expect(m.textBox.right).toBeLessThanOrEqual(m.svgBox.right);
-  expect(m.textBox.bottom).toBeLessThanOrEqual(m.cardBox.bottom);
-  expect(m.markBox.left).toBeGreaterThanOrEqual(m.svgBox.left);
-  expect(m.markBox.right).toBeLessThanOrEqual(m.svgBox.right);
-  expect(m.markBox.bottom).toBeLessThanOrEqual(m.textBox.top + 1);
+  expect(m.textBox.top).toBeGreaterThanOrEqual(m.svgBox.top);
+  expect(m.textBox.bottom).toBeLessThanOrEqual(m.svgBox.bottom);
+  expect(m.textBox.right).toBeLessThanOrEqual(m.cardBox.right);
+  expect(m.textBox.left).toBeGreaterThanOrEqual(m.cardBox.left);
+  expect(m.markBox.bottom).toBeLessThanOrEqual(m.svgBox.bottom);
   expect(m.scrollWidth).toBeLessThanOrEqual(width);
+  expectLabelsOnTheirYear(m);
+}
+
+/** El eje tiene un punto por año (2018–2024) y rotula al menos el primero y el último; cada rótulo, sobre su año. */
+function expectLabelsOnTheirYear(m: Measures): void {
+  expect(Object.keys(m.yearX)).toEqual(['2018', '2019', '2020', '2021', '2022', '2023', '2024']);
+  expect(Object.keys(m.labelX)).toEqual(expect.arrayContaining(['2018', '2024']));
+  for (const [year, x] of Object.entries(m.labelX)) expect(Math.abs(x - Number(m.yearX[year]))).toBeLessThan(1.5);
 }
 
 for (const width of WIDTHS) {
-  test(`la anotación de varios años cabe en el gráfico y su marca va del primer año al último (${width} px)`, async ({ page }) => {
+  test(`la nota de varios años cabe en el gráfico y su guía cae en el último año (${width} px)`, async ({ page }) => {
     const m = await open(page, THREE_YEARS, width);
     expect(m.text).toBe('IPC sube más que salarios: 2021–2023');
     expectInsideChart(m, width);
-    expect(Math.abs(m.markBox.left - Number(m.yearX['2021']))).toBeLessThan(1.5);
-    expect(Math.abs(m.markBox.right - Number(m.yearX['2023']))).toBeLessThan(1.5);
+    expect(Math.abs((m.markBox.left + m.markBox.right) / 2 - Number(m.yearX['2023']))).toBeLessThan(1.5);
     expect(m.textContrast).toBeGreaterThanOrEqual(4.5);
     expect(m.markContrast).toBeGreaterThanOrEqual(3);
   });
 
-  test(`la marca de un solo año se ve y queda centrada en su año (${width} px)`, async ({ page }) => {
+  test(`la nota de un solo año está pegada a su punto, dentro del gráfico (${width} px)`, async ({ page }) => {
     const m = await open(page, ONE_YEAR, width);
     expect(m.text).toBe('IPC sube más que salarios en 2022');
     expectInsideChart(m, width);
-    expect(m.markBox.right - m.markBox.left).toBeGreaterThanOrEqual(24);
     expect(Math.abs((m.markBox.left + m.markBox.right) / 2 - Number(m.yearX['2022']))).toBeLessThan(1.5);
-    expect(m.markBox.left).toBeGreaterThan(Number(m.yearX['2021']));
-    expect(m.markBox.right).toBeLessThan(Number(m.yearX['2023']));
+    expect(m.noteGap).toBeLessThan(60);
     expect(m.markContrast).toBeGreaterThanOrEqual(3);
   });
 
-  test(`la marca del último año se ve y no pasa del final del eje (${width} px)`, async ({ page }) => {
+  test(`la nota del último año queda dentro del gráfico (${width} px)`, async ({ page }) => {
     const m = await open(page, LAST_YEAR, width);
     expect(m.text).toBe('IPC sube más que salarios en 2024');
     expectInsideChart(m, width);
-    expect(m.markBox.right - m.markBox.left).toBeGreaterThanOrEqual(12);
-    expect(Math.abs(m.markBox.right - Number(m.yearX['2024']))).toBeLessThan(1.5);
-    expect(m.markBox.left).toBeGreaterThan(Number(m.yearX['2023']));
+    expect(Math.abs((m.markBox.left + m.markBox.right) / 2 - Number(m.yearX['2024']))).toBeLessThan(1.5);
   });
 }
 

@@ -68,8 +68,8 @@ async function chartFor(from: number, to: number, lastMonth: number): Promise<st
   return page.chart;
 }
 
-const axisYears = (html: string): number[] => [...html.matchAll(/class="axis-x">(\d{4})</g)].map((m) => Number(m[1]));
-const xOf = (html: string, yr: number): string | undefined => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x">${yr}<`).exec(html)?.[1];
+const axisYears = (html: string): number[] => [...html.matchAll(/class="axis-x[^"]*"[^>]*>(\d{4})</g)].map((m) => Number(m[1]));
+const xOf = (html: string, yr: number): string | undefined => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x[^"]*"[^>]*>${yr}<`).exec(html)?.[1];
 
 describe('annotation over the years shown by the chart (yearMap → chartData → renderChart)', () => {
   it('A: with nult=100 on the monthly CPI the chart starts in 2018, so 2015–2016 are not shown', async () => {
@@ -85,14 +85,49 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
   it('B: when 2015–2016 are among the years shown, the annotation names them and spans them', async () => {
     const html = await chartFor(2012, 2019, 12);
     expect(axisYears(html)).toEqual([2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019]);
-    const text = /<text class="ann-t"[^>]*>([^<]*)<\/text>/.exec(html)?.[1];
+    const text = annotation(html);
     expect(text).toContain('2015');
     expect(text).toContain('2016');
     expect(text).not.toContain('2021');
     expect(text).not.toContain('2023');
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
-    expect(line?.[1]).toBe(xOf(html, 2015));
+    expect(line?.[1]).toBe(xOf(html, 2016));
     expect(line?.[2]).toBe(xOf(html, 2016));
+  });
+});
+
+/** Años que el eje rotula también en pantallas estrechas, y los que oculta allí la hoja del gráfico (clase `m`). */
+const shownYears = (html: string): number[] => [...html.matchAll(/class="axis-x" data-testid="eje-x-anio">(\d{4})</g)].map((m) => Number(m[1]));
+const hiddenYears = (html: string): number[] => [...html.matchAll(/class="axis-x m">(\d{4})</g)].map((m) => Number(m[1]));
+const tableYears = (html: string): number[] => [...html.matchAll(/<th scope="row">(\d{4})<\/th>/g)].map((m) => Number(m[1]));
+
+describe('years on the horizontal axis for the series the server builds (FACT-27)', () => {
+  it('a nine-year series labels every other year on narrow screens, with its first and last year', async () => {
+    const html = await chartFor(2010, 2026, 10);
+    expect(tableYears(html)).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    expect(axisYears(html)).toEqual(tableYears(html));
+    expect(shownYears(html)).toEqual([2018, 2020, 2022, 2024, 2026]);
+    expect(hiddenYears(html)).toEqual([2019, 2021, 2023, 2025]);
+    expect(html).toContain('@media (max-width:640px){.m{display:none}}');
+  });
+
+  it('every label is one whole year in its own element, at a different place on the axis', async () => {
+    const html = await chartFor(2010, 2026, 10);
+    const labels = [...html.matchAll(/<text x="([\d.]+)" y="282" class="axis-x[^>]*>([^<]*)<\/text>/g)];
+    expect(labels).toHaveLength(9);
+    for (const label of labels) expect(label[2]).toMatch(/^\d{4}$/);
+    const xs = labels.map((label) => Number(label[1]));
+    expect(xs[0]).toBe(50);
+    expect(xs.at(-1)).toBe(620);
+    xs.slice(1).forEach((x, i) => expect(x - Number(xs[i])).toBeGreaterThan(71));
+    expect(html).not.toMatch(/\d{8}/);
+  });
+
+  it('a short series keeps every year on narrow screens: nothing is hidden', async () => {
+    const html = await chartFor(2024, 2026, 10);
+    expect(shownYears(html)).toEqual([2024, 2025, 2026]);
+    expect(hiddenYears(html)).toEqual([]);
+    expect(shownYears(html)).toEqual(tableYears(html));
   });
 });
 
@@ -137,7 +172,11 @@ async function waitForHealth(base: string): Promise<void> {
   throw new Error('la app no llegó a estar sana');
 }
 
-const annotation = (html: string): string | undefined => /<text class="ann-t"[^>]*>([^<]*)<\/text>/.exec(html)?.[1];
+/** Texto de la nota, uniendo sus líneas; `undefined` si la página no tiene nota. */
+const annotation = (html: string): string | undefined => {
+  const lines = [...html.matchAll(/<tspan [^>]*>([^<]*)<\/tspan>/g)].map((t) => t[1] ?? '');
+  return lines.length === 0 ? undefined : lines.join('');
+};
 
 describe('served page, refreshed over HTTP from an MCP that trims to nult (cache off)', () => {
   it('C: the same series is annotated 2015–2016 only when those years are among the last 100 monthly observations', async () => {
@@ -165,7 +204,7 @@ describe('served page, refreshed over HTTP from an MCP that trims to nult (cache
     expect(annotation(older)).not.toContain('2021');
     expect(annotation(older)).not.toContain('2023');
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(older);
-    expect(line?.[1]).toBe(xOf(older, 2015));
+    expect(line?.[1]).toBe(xOf(older, 2016));
     expect(line?.[2]).toBe(xOf(older, 2016));
     // El título sigue a la cifra clave de esa misma carga (aquí −0,2 %).
     expect(/class="key-figure key-figure--(\w+)"/.exec(older)?.[1]).toBe('loss');

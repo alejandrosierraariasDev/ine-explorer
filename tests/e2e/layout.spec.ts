@@ -24,9 +24,9 @@ test('secciones en orden vertical', async ({ page }) => {
   expect(b).toBeLessThan(c);
 });
 
-test('fuente en la sección del gráfico y tabla presente', async ({ page }) => {
+test('fuente en el pie y tabla presente', async ({ page }) => {
   await load(page);
-  const src = page.locator('section.chart-section p.chart-source');
+  const src = page.locator('footer p.chart-source');
   await src.scrollIntoViewIfNeeded();
   await expect(src).toBeVisible();
   await expect(page.locator('table')).toHaveCount(1);
