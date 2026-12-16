@@ -15,7 +15,7 @@ it('renders headline and phrase', () => {
   expect(html).toContain('<section class="phrase"><p>frase</p></section>');
   expect(html).toContain('h1{font-size:var(--font-size-title)');
 });
-it('puts the source inside the chart section when there is a chart', () => {
+it('puts the source only in the footer, not in the chart section', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
   expect(html).toContain(`<section class="chart-section"><svg></svg></section></main>`);
