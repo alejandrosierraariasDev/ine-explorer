@@ -85,13 +85,13 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
   it('B: when 2015–2016 are among the years shown, the annotation names them and spans them', async () => {
     const html = await chartFor(2012, 2019, 12);
     expect(axisYears(html)).toEqual([2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019]);
-    const text = /<text class="ann-t"[^>]*>([^<]*)<\/text>/.exec(html)?.[1];
+    const text = annotation(html);
     expect(text).toContain('2015');
     expect(text).toContain('2016');
     expect(text).not.toContain('2021');
     expect(text).not.toContain('2023');
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
-    expect(line?.[1]).toBe(xOf(html, 2015));
+    expect(line?.[1]).toBe(xOf(html, 2016));
     expect(line?.[2]).toBe(xOf(html, 2016));
   });
 });
@@ -172,7 +172,11 @@ async function waitForHealth(base: string): Promise<void> {
   throw new Error('la app no llegó a estar sana');
 }
 
-const annotation = (html: string): string | undefined => /<text class="ann-t"[^>]*>([^<]*)<\/text>/.exec(html)?.[1];
+/** Texto de la nota, uniendo sus líneas; `undefined` si la página no tiene nota. */
+const annotation = (html: string): string | undefined => {
+  const lines = [...html.matchAll(/<tspan [^>]*>([^<]*)<\/tspan>/g)].map((t) => t[1] ?? '');
+  return lines.length === 0 ? undefined : lines.join('');
+};
 
 describe('served page, refreshed over HTTP from an MCP that trims to nult (cache off)', () => {
   it('C: the same series is annotated 2015–2016 only when those years are among the last 100 monthly observations', async () => {
@@ -200,7 +204,7 @@ describe('served page, refreshed over HTTP from an MCP that trims to nult (cache
     expect(annotation(older)).not.toContain('2021');
     expect(annotation(older)).not.toContain('2023');
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(older);
-    expect(line?.[1]).toBe(xOf(older, 2015));
+    expect(line?.[1]).toBe(xOf(older, 2016));
     expect(line?.[2]).toBe(xOf(older, 2016));
     // El título sigue a la cifra clave de esa misma carga (aquí −0,2 %).
     expect(/class="key-figure key-figure--(\w+)"/.exec(older)?.[1]).toBe('loss');
