@@ -117,6 +117,7 @@ export function renderTable(data: ChartData): string {
  * etiqueta queda fuera de ese recorte, para que el nombre de la serie se lea desde el primer momento.
  */
 function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string {
+  const noteAt = noteIndex(data);
   const lx = Number(x[x.length - 1]) + LABEL_DX;
   const lys = labelYs(data, y);
   return data.series
@@ -132,7 +133,8 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
         .map((v, i) => {
           const year = String(data.years[i]);
           const value = v.toFixed(1);
-          const pre = `class="point" data-series="${name}" data-year="${year}" data-value="${value}" `;
+          const hook = k === 0 && i === noteAt ? 'data-testid="punto-ipc-2022" ' : '';
+          const pre = `${hook}class="point" data-series="${name}" data-year="${year}" data-value="${value}" `;
           const post = `tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${value.replace('.', ',')}"`;
           return marker(k, pts[i] as Pt, pre, post);
         })
@@ -206,27 +208,42 @@ export function annotationText(span: [number, number]): string {
   return a === b ? `IPC sube más que salarios en ${a}` : `IPC sube más que salarios: ${a}–${b}`;
 }
 
-const ANN_Y = H + 10;
-const ANN_H = 50;
+/** Altura de cada línea de la nota (unidades del gráfico: con la letra grande de móvil) y semianchura reservada. */
+const NOTE_LH = 38;
+const NOTE_HALF = 170;
+const NOTE_GAP = 14;
 
-/**
- * Extremos de la marca: del primer año del tramo al último. Con un solo año los dos coinciden y la línea no se
- * vería: se alarga medio paso entre años a cada lado, sin pasar del último año del eje. (Por la izquierda no hace
- * falta límite: un tramo nunca empieza en el primer año, que no tiene año anterior con el que compararse.)
- */
-function markEnds(x1: number, x2: number, step: number): [number, number] {
-  if (x1 !== x2) return [x1, x2];
-  return [x1 - step / 2, Math.min(W - PAD.r, x2 + step / 2)];
+/** Parte la nota en dos líneas por el espacio más cercano a la mitad; el espacio queda al final de la primera. */
+export function splitNote(text: string): [string, string] {
+  const cut = text.lastIndexOf(' ', Math.floor(text.length / 2)) + 1;
+  return [text.slice(0, cut), text.slice(cut)];
 }
 
-function renderAnnotation(data: ChartData, x: number[]): string {
+/** Índice del año donde se ancla la nota: el último del tramo en que el IPC sube más que los salarios. */
+function noteIndex(data: ChartData): number {
   const span = exceedSpan(data);
-  if (span === undefined) return '';
-  const at = (year: number): number => Number(x[data.years.indexOf(year)]);
-  const [x1, x2] = markEnds(at(span[0]), at(span[1]), Number(x[1]) - Number(x[0]));
-  const line = `<line class="ann" x1="${x1.toFixed(1)}" y1="${ANN_Y}" x2="${x2.toFixed(1)}" y2="${ANN_Y}"/>`;
-  const text = `<text class="ann-t" x="${PAD.l}" y="${ANN_Y + 8}" dominant-baseline="text-before-edge">${annotationText(span)}</text>`;
-  return line + text;
+  return span === undefined ? -1 : data.years.indexOf(span[1]);
+}
+
+/**
+ * Nota pegada al punto del IPC del último año del tramo: dos líneas de texto encima del punto (o debajo si no
+ * caben por arriba) y una guía vertical hasta él, todo dentro del área del gráfico.
+ */
+function renderAnnotation(data: ChartData, x: number[], y: Y): string {
+  const span = exceedSpan(data);
+  const i = noteIndex(data);
+  if (span === undefined || i < 0) return '';
+  const px = Number(x[i]);
+  const py = y(Number((data.series[0] as { values: number[] }).values[i]));
+  const above = py - NOTE_GAP - 2 * NOTE_LH >= PAD.t;
+  const top = above ? py - NOTE_GAP - 2 * NOTE_LH : py + NOTE_GAP;
+  const cx = Math.min(Math.max(px, PAD.l + NOTE_HALF), W - PAD.r - NOTE_HALF);
+  const [l1, l2] = splitNote(annotationText(span));
+  const edge = above ? top + 2 * NOTE_LH : top;
+  const guide = `<line class="ann" x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${px.toFixed(1)}" y2="${edge.toFixed(1)}"/>`;
+  const tspan = (t: string, dy: number): string => `<tspan x="${cx.toFixed(1)}" y="${(top + dy).toFixed(1)}">${t}</tspan>`;
+  const text = `<text class="ann-t" text-anchor="middle" dominant-baseline="text-before-edge">${tspan(l1, 0)}${tspan(l2, NOTE_LH)}</text>`;
+  return `<g class="note" data-testid="nota-ipc-2022">${guide}${text}</g>`;
 }
 
 export function renderChart(data: ChartData, sources = '', trend: Trend = trendOf(data)): string {
@@ -243,5 +260,5 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
     .join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
   const title = `<figcaption>${chartTitle(trend)}</figcaption>`;
-  return `<figure class="chart-card" data-testid="grafico-portada">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H + ANN_H}" width="100%" class="chart">${renderAnnotation(data, x)}${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  return `<figure class="chart-card" data-testid="tarjeta-grafico">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart" data-testid="grafico">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}${renderAnnotation(data, x, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
 }
