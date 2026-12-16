@@ -19,7 +19,7 @@ const WIDTHS = [375, 768, 1280];
 interface Box { left: number; right: number; top: number; bottom: number }
 interface Measures {
   text: string; textBox: Box; markBox: Box; svgBox: Box; cardBox: Box;
-  textContrast: number; markContrast: number; scrollWidth: number; yearX: Record<string, number>;
+  textContrast: number; markContrast: number; scrollWidth: number; yearX: Record<string, number>; labelX: Record<string, number>;
 }
 
 /** Geometría en px y contraste WCAG del texto y de la marca de la anotación frente al fondo de la tarjeta. */
@@ -43,13 +43,18 @@ const measure = (page: Page): Promise<Measures> =>
     const contrast = (colour: string): number => (Math.max(luminance(colour), against) + 0.05) / (Math.min(luminance(colour), against) + 0.05);
     const text = svg.querySelector('.ann-t') as SVGTextElement;
     const mark = svg.querySelector('.ann') as SVGLineElement;
+    const centre = (e: Element): number => (box(e).left + box(e).right) / 2;
+    // Dónde cae cada año en el eje: en su punto de la serie. En pantallas estrechas el eje rotula solo algunos
+    // años (FACT-27) y una etiqueta oculta no tiene posición, pero todos los años tienen su punto.
     const yearX: Record<string, number> = {};
+    for (const p of svg.querySelectorAll('.point[data-series="IPC"]')) yearX[String(p.getAttribute('data-year'))] = centre(p);
+    // Las etiquetas del eje que sí se pintan: cada una tiene que estar centrada en su año.
+    const labelX: Record<string, number> = {};
     for (const t of svg.querySelectorAll('.axis-x')) {
-      const r = t.getBoundingClientRect();
-      yearX[String(t.textContent)] = (r.left + r.right) / 2;
+      if (getComputedStyle(t).display !== 'none') labelX[String(t.textContent)] = centre(t);
     }
     return {
-      text: String(text.textContent), textBox: box(text), markBox: box(mark), svgBox: box(svg), cardBox: box(card), yearX,
+      text: String(text.textContent), textBox: box(text), markBox: box(mark), svgBox: box(svg), cardBox: box(card), yearX, labelX,
       textContrast: contrast(getComputedStyle(text).fill), markContrast: contrast(getComputedStyle(mark).stroke),
       scrollWidth: document.documentElement.scrollWidth,
     };
@@ -70,6 +75,14 @@ function expectInsideChart(m: Measures, width: number): void {
   expect(m.markBox.right).toBeLessThanOrEqual(m.svgBox.right);
   expect(m.markBox.bottom).toBeLessThanOrEqual(m.textBox.top + 1);
   expect(m.scrollWidth).toBeLessThanOrEqual(width);
+  expectLabelsOnTheirYear(m);
+}
+
+/** El eje tiene un punto por año (2018–2024) y rotula al menos el primero y el último; cada rótulo, sobre su año. */
+function expectLabelsOnTheirYear(m: Measures): void {
+  expect(Object.keys(m.yearX)).toEqual(['2018', '2019', '2020', '2021', '2022', '2023', '2024']);
+  expect(Object.keys(m.labelX)).toEqual(expect.arrayContaining(['2018', '2024']));
+  for (const [year, x] of Object.entries(m.labelX)) expect(Math.abs(x - Number(m.yearX[year]))).toBeLessThan(1.5);
 }
 
 for (const width of WIDTHS) {
