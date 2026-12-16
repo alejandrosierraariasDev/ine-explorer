@@ -68,8 +68,8 @@ async function chartFor(from: number, to: number, lastMonth: number): Promise<st
   return page.chart;
 }
 
-const axisYears = (html: string): number[] => [...html.matchAll(/class="axis-x">(\d{4})</g)].map((m) => Number(m[1]));
-const xOf = (html: string, yr: number): string | undefined => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x">${yr}<`).exec(html)?.[1];
+const axisYears = (html: string): number[] => [...html.matchAll(/class="axis-x[^"]*"[^>]*>(\d{4})</g)].map((m) => Number(m[1]));
+const xOf = (html: string, yr: number): string | undefined => new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="axis-x[^"]*"[^>]*>${yr}<`).exec(html)?.[1];
 
 describe('annotation over the years shown by the chart (yearMap → chartData → renderChart)', () => {
   it('A: with nult=100 on the monthly CPI the chart starts in 2018, so 2015–2016 are not shown', async () => {
@@ -93,6 +93,41 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
     const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
     expect(line?.[1]).toBe(xOf(html, 2015));
     expect(line?.[2]).toBe(xOf(html, 2016));
+  });
+});
+
+/** Años que el eje rotula también en pantallas estrechas, y los que oculta allí la hoja del gráfico (clase `m`). */
+const shownYears = (html: string): number[] => [...html.matchAll(/class="axis-x" data-testid="eje-x-anio">(\d{4})</g)].map((m) => Number(m[1]));
+const hiddenYears = (html: string): number[] => [...html.matchAll(/class="axis-x m">(\d{4})</g)].map((m) => Number(m[1]));
+const tableYears = (html: string): number[] => [...html.matchAll(/<th scope="row">(\d{4})<\/th>/g)].map((m) => Number(m[1]));
+
+describe('years on the horizontal axis for the series the server builds (FACT-27)', () => {
+  it('a nine-year series labels every other year on narrow screens, with its first and last year', async () => {
+    const html = await chartFor(2010, 2026, 10);
+    expect(tableYears(html)).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    expect(axisYears(html)).toEqual(tableYears(html));
+    expect(shownYears(html)).toEqual([2018, 2020, 2022, 2024, 2026]);
+    expect(hiddenYears(html)).toEqual([2019, 2021, 2023, 2025]);
+    expect(html).toContain('@media (max-width:640px){.m{display:none}}');
+  });
+
+  it('every label is one whole year in its own element, at a different place on the axis', async () => {
+    const html = await chartFor(2010, 2026, 10);
+    const labels = [...html.matchAll(/<text x="([\d.]+)" y="282" class="axis-x[^>]*>([^<]*)<\/text>/g)];
+    expect(labels).toHaveLength(9);
+    for (const label of labels) expect(label[2]).toMatch(/^\d{4}$/);
+    const xs = labels.map((label) => Number(label[1]));
+    expect(xs[0]).toBe(50);
+    expect(xs.at(-1)).toBe(620);
+    xs.slice(1).forEach((x, i) => expect(x - Number(xs[i])).toBeGreaterThan(71));
+    expect(html).not.toMatch(/\d{8}/);
+  });
+
+  it('a short series keeps every year on narrow screens: nothing is hidden', async () => {
+    const html = await chartFor(2024, 2026, 10);
+    expect(shownYears(html)).toEqual([2024, 2025, 2026]);
+    expect(hiddenYears(html)).toEqual([]);
+    expect(shownYears(html)).toEqual(tableYears(html));
   });
 });
 

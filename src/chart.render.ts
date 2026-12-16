@@ -14,12 +14,11 @@ const LABEL_DX = 10;
 const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
 const HIDDEN = '<g aria-hidden="true">';
 
-const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px -20px -20px -20px)}}</style>';
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14"></text>';
-const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(document.querySelectorAll('.chart .point'));var info=document.querySelector('.chart .focus-info');
-function show(p){info.textContent=p.getAttribute('aria-label');}
+const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(svg.querySelectorAll('.point'));var info=svg.querySelector('.focus-info');
 function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
-pts.forEach(function(p,i){p.addEventListener('focus',function(){show(p);});p.addEventListener('blur',function(){info.textContent='';});
+pts.forEach(function(p,i){p.addEventListener('focus',function(){info.textContent=p.getAttribute('aria-label');});p.addEventListener('blur',function(){info.textContent='';});
 p.addEventListener('keydown',function(e){var d={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:pts.length-1}[e.key];if(d===undefined)return;e.preventDefault();go(d);});});})();</script>`;
 
 /**
@@ -63,6 +62,19 @@ export function separate(a: number, b: number, gap = LABEL_GAP): [number, number
   const shift = Math.max(0, gap - Math.abs(a - b)) / 2;
   const dir = a <= b ? -1 : 1;
   return [a + dir * shift, b - dir * shift];
+}
+
+/** Ancho (unidades del gráfico) que necesita cada año con la letra grande de móvil, con holgura. */
+const MOBILE_SLOT = 100;
+
+/** Índices de los años visibles en pantallas estrechas: repartidos por igual, siempre con el primero y el último. */
+export function majorYears(count: number, step: number): Set<number> {
+  const last = count - 1;
+  let n = Math.max(2, last + 1);
+  while (n > 2 && Math.floor(last / (n - 1)) * step < MOBILE_SLOT) n--;
+  const out = new Set<number>();
+  for (let j = 0; j < n; j++) out.add(Math.round((j * last) / Math.max(1, n - 1)));
+  return out;
 }
 
 type Y = (v: number) => number;
@@ -225,7 +237,10 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
   const x = data.years.map((_, i) => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps));
   const xs = x.map((v) => v.toFixed(1));
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
-  const years = data.years.map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x">${yr}</text>`).join('');
+  const major = majorYears(data.years.length, iw / Math.max(1, gaps));
+  const years = data.years
+    .map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x${major.has(i) ? '" data-testid="eje-x-anio' : ' m'}">${yr}</text>`)
+    .join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
   const title = `<figcaption>${chartTitle(trend)}</figcaption>`;
   return `<figure class="chart-card" data-testid="grafico-portada">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H + ANN_H}" width="100%" class="chart">${renderAnnotation(data, x)}${STYLE}${INFO}${back}${renderSeries(data, x, xs, y)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;

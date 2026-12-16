@@ -286,3 +286,31 @@ Fallan de golpe todos los tests de navegador de tu historia en la gate de regres
    - Repite la suite completa varias veces: los tests de presupuesto de tiempo pueden fallar de forma intermitente.
    - Si la mutación queda «sin medir» por `spawn ps ENOENT`, al contenedor le falta `ps`: pon en el PATH un script temporal que liste los hijos de un proceso leyendo /proc, fuera del repositorio.
    - Borra `dist`, informes y herramientas al acabar.
+
+## FACT-27
+Gate de regresión de interfaz en rojo con un número pequeño de fallos, aunque el QE da tus criterios por verificados: has roto tests de navegador de historias anteriores.
+
+1. Cómo reconocerlo.
+   - El fallo es de la gate `regression_failures`, no de un requisito. El número no coincide con los tests de tu historia (o no has escrito ninguno de navegador).
+   - Los tests rotos fallan en una aserción con valores absurdos (una posición 0, una distancia de cientos de píxeles), no en la preparación.
+   - Suelen fallar solo en un ancho de pantalla: el mismo donde tu cambio oculta, mueve o quita elementos.
+
+2. Causa de fondo.
+   - Los tests previos usan elementos del DOM como regla de medir (por ejemplo, la caja de una etiqueta para saber dónde cae un valor en un eje). Si tu cambio oculta ese elemento con `display:none`, su caja pasa a ser 0×0 en (0,0) y todo lo que se mida contra él se rompe.
+   - Las unitarias y la integración no lo ven: comparan cadenas de HTML, no geometría. Solo lo ve el navegador, y la suite de navegador no se ejecuta con `npm test`.
+
+3. Cómo se resuelve.
+   - Antes de ocultar o quitar algo, busca con grep en la suite de navegador quién usa su selector y para qué.
+   - Ejecuta la suite completa de navegador, no solo tus tests: construye la web, sírvela en estático y lanza la fase de interfaz del harness.
+   - Decide dónde está el arreglo. Si la especificación nueva permite expresamente lo que has hecho (mostrar menos elementos), el supuesto del test viejo ya no vale: cambia solo de dónde saca la medida, tomándola de un elemento que siga existiendo para todos los casos, y deja intactas sus aserciones. Añade una aserción que conserve lo que la medida antigua garantizaba de paso (que cada elemento visible sigue alineado con su dato).
+   - Si la especificación no lo permite, cambia el producto, no el test.
+   - Declara el test modificado y explica qué medía antes y qué mide ahora.
+   - Escribe siempre un test de navegador propio para una historia visual: geometría real a cada ancho que pide la especificación, con los datos reales grabados y con un caso más apretado que el real.
+
+4. Cómo comprobarlo antes de entregar.
+   - Comprueba que el test modificado sigue detectando el defecto que vigila: rompe a propósito el producto (desplaza lo que mide), mira que falla y restaura con git.
+   - Haz lo mismo con tu test nuevo: quita tu regla CSS y mira que falla.
+   - Repite la fase de interfaz varias veces seguidas; tiene tests de tiempo que pueden fallar de forma intermitente.
+   - Si falta el navegador o sus librerías y no eres root: instala el navegador en una carpeta ignorada con espacio y permiso de ejecución, baja los paquetes del sistema del repositorio de la distribución, extráelos con `dpkg-deb -x` y apunta `LD_LIBRARY_PATH` y `FONTCONFIG_FILE` a esa carpeta.
+   - La mutación completa puede tardar más que el límite de un comando: lánzala en segundo plano con tiempo de sobra; si se corta, vuelve a lanzarla, que reutiliza el informe incremental.
+   - Acaba borrando dist, informes y herramientas: `git status --short --ignored` solo debe mostrar tus cambios.
