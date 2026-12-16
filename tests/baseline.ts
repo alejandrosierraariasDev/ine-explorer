@@ -12,15 +12,21 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
 
 /**
  * Base B: la portada de antes del cambio de diseño del gráfico (commit f559c5b, que ya trae la tabla de datos en
- * su tarjeta), con todo lo que han añadido después las historias que no tocan el gráfico: hoy, las fichas técnicas
- * y el pie (src/render.ts). Así lo único que separa la base de la portada de ahora es el cambio del gráfico, que es
- * lo que mide el presupuesto; src/perf-budget.test.ts comprueba que fichas, hoja de fichas y pie son idénticos.
+ * su tarjeta), con lo que han añadido después estas historias que no tocan el gráfico (src/render.ts): las fichas
+ * técnicas y el pie, y el icono, el theme-color y el anillo de foco global. Así el presupuesto no cuenta ese
+ * contenido; src/perf-budget.test.ts comprueba que es idéntico en la base y en la portada de ahora. La hoja de la
+ * rejilla (GRID_STYLE) no está en la base: cuenta contra el presupuesto, igual que el cambio del gráfico.
  * Es la salida, byte a byte, de htmlOf(buildPage(...)) con tests/fixtures y la fecha NOW. Para regenerarla:
  *   1. `git archive f559c5b | tar -x -C <carpeta>`
- *   2. en esa carpeta, `git apply` de `git diff b6fa241 861af95 -- src/render.ts` (861af95 integra las fichas en
- *      dev y b6fa241 es esa rama justo antes; el parche no toca la hoja general ni el gráfico)
- *   3. ejecutar allí un script que escriba ese buffer en este fichero.
- * Sin el paso 2 sale la base original de 9727 bytes. No se edita a mano: lo que se compara se mide de este fichero.
+ *   2. `git apply --directory=<carpeta>` de `git diff b6fa241 861af95 -- src/render.ts` (861af95 integra las fichas
+ *      en dev y b6fa241 es esa rama justo antes; el parche no toca la hoja general ni el gráfico)
+ *   3. en esa carpeta, las dos inserciones del icono y del foco (la hoja general de f559c5b es otra línea, así que
+ *      el parche de esa historia no se le puede aplicar con git):
+ *        sed -i -e 's|a{color:var(--color-accent)}|&:focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}|' \
+ *          -e 's|<title>|<meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="/favicon.svg">&|' src/render.ts
+ *   4. ejecutar allí un script que escriba ese buffer en este fichero.
+ * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449. No se edita
+ * a mano: lo que se compara se mide de este fichero.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));
