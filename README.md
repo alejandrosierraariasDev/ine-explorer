@@ -16,6 +16,7 @@ Al abrirla (`/`) se ve:
 - Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
 - Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
 - Pie con la atribución al Instituto Nacional de Estadística (INE).
+- Todo ello en una rejilla de tarjetas (cifra clave, gráfico, fuentes y tabla) que solo cambia la colocación, no el orden del documento: una columna en móvil y tableta y, desde 1026 px de ancho, las fuentes y la tabla lado a lado. La separación sale del token `--space-4` (16 px) y nunca hay scroll horizontal.
 
 Los datos proceden del servidor MCP oficial del INE: operación IPC (id 25, tabla general nacional) y Encuesta Trimestral de Coste Laboral (id 303, coste salarial total).
 
@@ -85,6 +86,8 @@ npm run build     # tsc + copia de index.html a dist/
 ```
 
 Los tests están junto al código (`src/*.test.ts`), la integración en `tests/integration/` y la interfaz en `tests/e2e/`.
+
+La suite de interfaz se ejecuta contra la web estática de `dist/` (solo `index.html`, sin gráfico ni tarjetas). Por eso solo navegan a `baseURL` las pruebas de `home.spec.ts` y la de la respuesta HTTP de `performance.spec.ts`; las demás montan la portada con `setContent`. La rejilla (`tests/e2e/grid.spec.ts`) monta la portada completa que genera el servidor con las respuestas grabadas del INE (`after()` de `tests/baseline.ts`).
 
 Rendimiento del gráfico frente a la versión anterior: `tests/fixtures/baseline/portada-antes.html` es la portada de antes del rediseño del gráfico (commit `f559c5b` de `dev`, que ya incluye la tabla de datos en su tarjeta, con los datos grabados de `tests/fixtures`) con lo que han añadido después las historias que no tocan el gráfico: las fichas técnicas y el pie. Así la base y la portada actual solo se diferencian en el gráfico, que es lo que se mide; cuando otra historia añada contenido ajeno al gráfico, la base se regenera con los pasos que explica `tests/baseline.ts`. Las pruebas la usan como base B y miden contra ella, en la misma ejecución, la portada actual: bytes del documento y del bloque del gráfico (`src/perf-budget.test.ts`), bytes transferidos por HTTP (`tests/integration/perf.int.test.ts`) y, en el navegador, tiempo de renderizado y tamaño transferido (`tests/e2e/render-budget.spec.ts`). Ninguna medida puede superar 1,10 veces la base. El tiempo de renderizado es el que el motor del navegador dedica a estilos, maquetación y script al cargar la portada (métricas de DevTools); el primer pintado se anota sin umbral porque Chrome lo redondea a 4 ms. La prueba del navegador va en el proyecto `rendimiento` de Playwright, que se ejecuta cuando el resto de la suite ha terminado para medir sin otros tests en marcha, y deja las cifras medidas en una anotación del informe.
 

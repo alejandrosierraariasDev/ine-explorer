@@ -231,3 +231,58 @@ Fallan tests unitarios que tu historia no ha tocado, justo después de fusionar 
    - Si las herramientas del harness solo caben dentro del repositorio, ponlas bajo una carpeta llamada `node_modules` dentro de `reports/`. Stryker copia todo el árbol al sandbox salvo `node_modules` y `.git`, y se rompe con los enlaces simbólicos de un entorno Python o de librerías extraídas.
    - Si el home es un tmpfs pequeño, lleva también la caché de npm (`npm_config_cache`) a un disco con espacio. Si `/tmp` está montado sin permiso de ejecución, lleva allí también `TMPDIR`.
    - Al acabar, para los servidores de prueba y borra `dist`, informes y herramientas: `git status --short --ignored` solo debe mostrar tus cambios.
+
+## FACT-23
+Fallo del QE «no se midió: la preparación del test no encuentra los elementos» en todos los requisitos a la vez, y de paso un presupuesto de rendimiento heredado que tu CSS rompe sin que nadie lo diga.
+
+1. Cómo reconocerlo.
+   - Todos los «obtenido» dicen lo mismo (el test no llegó a medir) y el propio texto admite que lo que busca (una clase, que sean hermanos) no sale de la especificación. O dicen que su copia no es un repositorio git.
+   - Que el QE no haya medido no significa que la entrega esté bien: hay que medirla uno mismo.
+
+2. Causa de fondo.
+   - Si la suite previa fija el marcado con cadenas literales y la historia prohíbe tocar esa suite y el DOM, no puedes añadir clases ni cambiar de padre a los elementos. Un test que lo exija es un defecto del test.
+   - Los presupuestos relativos a una base fija (bytes y tiempo de renderizado ≤ 1,10 ×) se van gastando historia a historia. Unas pocas reglas CSS pueden agotarlos, y el de tiempo falla de forma intermitente cuando te quedas cerca del límite.
+
+3. Cómo se resuelve.
+   - Antes de tocar nada, busca en los tests previos qué cadenas de marcado y qué cadenas prohibidas fijan (por ejemplo, una clase que no puede aparecer en la página sin gráfico, tampoco dentro de la hoja de estilos). Eso te dice qué es imposible y qué selectores no puedes usar.
+   - Arranca la app con el doble de la dependencia y pasa toda la suite de navegador varias veces. Un test de rendimiento que pasa una vez y falla otra es un fallo.
+   - Mide el coste de tu CSS con un script propio: sirve la base, la página de la rama de integración y tus variantes, navega alternando el orden cientos de veces y compara el cuartil inferior de estilos + maquetación + script. Con menos de unas 200 navegaciones el ruido tapa las diferencias.
+   - Lo que encarece: selectores que acaban en `*`, convertir en flex o grid contenedores que no lo necesitan, `inline-block` en muchos elementos y elementos flexibles sin `min-width:0` (obligan a medir su contenido).
+   - Lo que abarata: selectores que acaban en etiqueta o clase, un solo contenedor flexible y `flex: 1 <ancho mínimo>` con `flex-wrap` en vez de media query (además ahorra bytes).
+   - Cuenta los bytes de cada variante contra el presupuesto antes de medir tiempos.
+   - Para que una tarjeta no se estire en una fila flex sin gastar bytes en `align-items`, usa margen inferior `auto`.
+   - Si el fallo del QE es imposible de cumplir, no fuerces el código: disputa cada fallo y deja en las notas las líneas de los tests previos que lo impiden y tus medidas.
+
+4. Cómo comprobarlo antes de entregar.
+   - Compara tu página con la de la rama de integración en el navegador: cuerpo del documento, árbol de accesibilidad, textos y número de peticiones idénticos, y la geometría que pide cada criterio a cada ancho.
+   - Repite el test de presupuesto al menos cinco veces seguidas.
+   - Si el navegador descargado no arranca por falta de librerías y no eres root, baja los paquetes del sistema con curl, extráelos con `dpkg-deb -x` y apunta `LD_LIBRARY_PATH` y `FONTCONFIG_FILE` a esa carpeta (hacen falta también fuentes).
+   - Si no hay `pkill`, mata los servidores por PID leyendo /proc. Un servidor antiguo que sigue vivo hace que midas la versión vieja.
+   - No pongas copias de trabajo con TypeScript dentro de una carpeta `node_modules` (Node no las ejecuta) ni dentro del árbol que recorre vitest.
+   - Acaba borrando dist, informes, herramientas y node_modules si no estaba: `git status --short --ignored` solo debe mostrar tus cambios.
+
+## FACT-23
+Fallan de golpe todos los tests de navegador de tu historia en la gate de regresión de interfaz, aunque el QE da los criterios por verificados.
+
+1. Cómo reconocerlo.
+   - La gate dice `regression_failures` con un número que coincide exactamente con el número de tests de un único fichero de la suite de navegador: el tuyo. Cuéntalos con `playwright test --list <fichero>`.
+   - Todos fallan en la preparación (esperan un elemento que no aparece), no en las aserciones.
+   - En tu máquina pasaban porque tenías arrancado el servidor con el doble de la dependencia.
+
+2. Causa de fondo.
+   - La fase de interfaz no ejecuta tu servidor: construye la web con el comando de `qa/publish.json` y sirve esa carpeta en estático. Si el producto genera la página en el servidor, lo publicado es solo el `index.html` mínimo, sin el contenido dinámico.
+   - Un test que navega a `baseURL` y espera contenido generado por el servidor no puede pasar ahí.
+
+3. Cómo se resuelve.
+   - Antes de escribir un test de navegador, mira cómo abren la página los que ya existen. Si casi todos usan `setContent` con el HTML que genera el código y solo unos pocos navegan a `baseURL` (titular, respuesta 200), haz lo mismo.
+   - Monta la página completa que genera el servidor con las respuestas grabadas de la dependencia (el helper de pruebas que ya construye «la portada de ahora»), no un recorte hecho a mano: así mides la misma página que verá el usuario.
+   - Cambia solo cómo se abre la página; no toques las aserciones.
+   - Documenta en el README contra qué se ejecuta la suite de interfaz.
+
+4. Cómo comprobarlo antes de entregar.
+   - Ejecuta la fase de interfaz tal cual (`F7.sh`), no solo `playwright test` contra tu servidor. O sirve la carpeta publicada en estático y apunta `QA_APP_URL` a ella.
+   - Reproduce el fallo con la versión anterior del test contra esa web estática: confirma la causa.
+   - Comprueba que el test sigue detectando el defecto: en una copia temporal fuera de la suite, rompe la regla CSS que vigila y mira que falla.
+   - Repite la suite completa varias veces: los tests de presupuesto de tiempo pueden fallar de forma intermitente.
+   - Si la mutación queda «sin medir» por `spawn ps ENOENT`, al contenedor le falta `ps`: pon en el PATH un script temporal que liste los hijos de un proceso leyendo /proc, fuera del repositorio.
+   - Borra `dist`, informes y herramientas al acabar.

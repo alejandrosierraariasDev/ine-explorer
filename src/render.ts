@@ -56,6 +56,26 @@ export const FICHA_STYLE =
   'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
   '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>';
 
+/**
+ * Rejilla de tarjetas: el DOM no cambia, solo la colocación. La sección del gráfico reparte sus tarjetas en filas
+ * y las separa con --space-4 (16 px); la cifra clave va antes, separada por sus márgenes (también tokens).
+ *  - El gráfico y la nota de la fuente ocupan una fila entera.
+ *  - Fuentes y tabla comparten fila cuando cada una dispone de 30em (desde 1026 px de ventana); si no, se
+ *    apilan. Las dos empiezan a la misma altura y ninguna se estira: el margen inferior automático absorbe el hueco.
+ *  - min-width:0 evita que el navegador mida el contenido de cada tarjeta para fijarle un ancho mínimo: nada
+ *    desborda en pantallas estrechas y la maquetación cuesta menos.
+ *  - Los enlaces de la nota son cajas enteras: el que no cabe baja completo a la línea siguiente, y el foco nunca
+ *    salta a la izquierda del enlace anterior dentro de una misma línea.
+ * Solo selectores de etiqueta y de clase (sin `*`): el presupuesto de renderizado frente a la base es de 1,10 ×.
+ * La sección del gráfico se nombra por su posición (la que sigue a la cifra clave): la portada sin gráfico no
+ * puede llevar su clase en ningún sitio, tampoco en la hoja.
+ */
+export const GRID_STYLE =
+  '<style>.phrase+section{display:flex;flex-flow:wrap;gap:var(--space-4)}' +
+  'figure,figure~p,.sources{flex:100%;min-width:0}' +
+  '.sources,.sources+div{flex:1 30em;margin:0 0 auto}' +
+  'p a{display:inline-block}</style>';
+
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
 
@@ -85,7 +105,7 @@ export function renderPage(phrase: string, chart = '', notice = '', figure?: Fig
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${PAGE_STYLE}${FICHA_STYLE}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
 <body><header class="site-header"><p class="brand">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p>${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }
