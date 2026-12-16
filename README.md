@@ -20,7 +20,7 @@ Al abrirla (`/`) se ve:
 
 Los datos proceden del servidor MCP oficial del INE: operación IPC (id 25, tabla general nacional) y Encuesta Trimestral de Coste Laboral (id 303, coste salarial total).
 
-**Historias entregadas:** el repositorio guarda evidencias de calidad de las historias FACT-8 a FACT-15 (`qa/evidence/`); el código recoge: frase de poder adquisitivo, gráfico comparativo accesible por teclado y responsive, fuentes y periodo de cada serie, aviso de datos desactualizados, caché de la portada con calentamiento al arrancar, y datos guardados como respaldo si el INE falla. El texto original de cada historia no está en el repositorio, por lo que no se detalla historia por historia. FACT-1 es la que pasa ahora a producción.
+**Historias entregadas:** el repositorio guarda evidencias de calidad de las historias FACT-8 a FACT-24 (`qa/evidence/`; incluye FACT-16, de tamaño del producto y duración del rendimiento); el código recoge: frase de poder adquisitivo, gráfico comparativo accesible por teclado y responsive, fuentes y periodo de cada serie, aviso de datos desactualizados, caché de la portada con calentamiento al arrancar, y datos guardados como respaldo si el INE falla. El texto original de cada historia no está en el repositorio, por lo que no se detalla historia por historia. FACT-16 es la que pasa ahora a producción.
 
 ## Cómo arrancarla
 
