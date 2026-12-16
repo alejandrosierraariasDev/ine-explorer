@@ -254,5 +254,14 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
   /** Tramo de la nota y el índice de su último año, donde se ancla (-1 si no hay tramo). */
   const span = exceedSpan(data);
   const noteAt = span === undefined ? -1 : data.years.indexOf(span[1]);
-  return `<figure class="chart-card" data-testid="tarjeta-grafico">${title}<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart" data-testid="grafico">${STYLE}${INFO}${back}${renderSeries(data, x, xs, y, noteAt)}${renderAnnotation(span, noteAt, x, y, data)}</svg></figure>${sources}${renderTable(data)}${SCRIPT}`;
+  /**
+   * Dos juegos de marcas de prueba conviven sobre el mismo gráfico, y un elemento solo admite un data-testid:
+   *  - `chart-card` y `chart` van en la tarjeta y en el <svg>, que son los que llevan el estilo y el tamaño.
+   *  - `tarjeta-grafico` va en una figura exterior sin estilo propio ni papel para lectores de pantalla: ocupa
+   *    exactamente la caja de la tarjeta. `grafico` va en el grupo que reúne todo lo que se pinta en el <svg>.
+   */
+  const drawn = `<g data-testid="grafico">${INFO}${back}${renderSeries(data, x, xs, y, noteAt)}${renderAnnotation(span, noteAt, x, y, data)}</g>`;
+  const svg = `<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart" data-testid="chart">${STYLE}${drawn}</svg>`;
+  const card = `<figure class="chart-card" data-testid="chart-card">${title}${svg}</figure>`;
+  return `<figure role="none" data-testid="tarjeta-grafico">${card}</figure>${sources}${renderTable(data)}${SCRIPT}`;
 }

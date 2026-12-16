@@ -46,7 +46,7 @@ describe('renderChart style block', () => {
 describe('renderChart', () => {
   it('styles focus and keeps a single tab stop before the table', () => {
     const html = renderChart(chartData(ipc, sal)!);
-    expect(html).toContain('<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style><text class="focus-info" x="50" y="14"></text><g aria-hidden="true">');
+    expect(html).toContain('<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style><g data-testid="grafico"><text class="focus-info" x="50" y="14"></text><g aria-hidden="true">');
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50.0" cy="246.7" r="4" tabindex="0"');
@@ -151,10 +151,16 @@ describe('renderChart exact', () => {
     expect(html).toContain('</g><g fill="var(--color-series-wages)"><g class="series" data-series="Salarios"><polyline');
     expect(html.match(/<g aria-hidden="true">/g)).toHaveLength(1);
     expect(html).toContain('>Salarios</text></g><g class="note"');
-    expect(html.match(/<g /g)).toHaveLength(6);
-    expect(html.match(/<\/g>/g)).toHaveLength(6);
+    expect(html.match(/<g /g)).toHaveLength(7);
+    expect(html.match(/<\/g>/g)).toHaveLength(7);
     expect(html).not.toContain('class="legend"');
-    expect(html).toContain('viewBox="-20 0 800 320" width="100%" class="chart"');
+    expect(html).toContain('viewBox="-20 0 800 320" width="100%" class="chart" data-testid="chart">');
+    // Las marcas de las dos historias conviven: tarjeta y <svg> (chart-card, chart) y sus envoltorios (tarjeta-grafico, grafico).
+    expect(html.startsWith('<figure role="none" data-testid="tarjeta-grafico"><figure class="chart-card" data-testid="chart-card"><figcaption>')).toBe(true);
+    expect(html).toContain('</tspan></text></g></g></svg></figure></figure><div class="table-card"');
+    for (const id of ['tarjeta-grafico', 'chart-card', 'chart', 'grafico']) expect(html.split(`data-testid="${id}"`)).toHaveLength(2);
+    expect(html.match(/<figure[ >]/g)).toHaveLength(2);
+    expect(html.match(/<\/figure>/g)).toHaveLength(2);
   });
   it('draws a y axis grid with one label per line at the same height', () => {
     const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
@@ -276,8 +282,8 @@ describe('renderChart accessibility', () => {
 
 it('places given sources right after the figure, and nothing when absent', () => {
   const d = { years: [2020, 2021], series: [{ name: 'IPC', values: [100, 101] }, { name: 'Salarios', values: [100, 102] }] };
-  expect(renderChart(d, '<S/>')).toContain('</figure><S/><div class="table-card"');
-  expect(renderChart(d)).toContain('</figure><div class="table-card"');
+  expect(renderChart(d, '<S/>')).toContain('</svg></figure></figure><S/><div class="table-card"');
+  expect(renderChart(d)).toContain('</svg></figure></figure><div class="table-card"');
 });
 
 /** Texto de la nota, sin las marcas de sus líneas. */
@@ -440,8 +446,9 @@ describe('annotation absence', () => {
     expect(renderChart(e)).not.toContain('nota-ipc-2022');
     expect(renderChart(e)).not.toContain('punto-ipc-2022');
     expect(renderChart(e)).not.toContain('class="note"');
-    expect(renderChart(e)).toContain('>Salarios</text></g></svg></figure>');
-    expect(renderChart(e)).toContain('data-testid="grafico"><style>');
+    expect(renderChart(e)).toContain('>Salarios</text></g></g></svg></figure></figure>');
+    expect(renderChart(e)).toContain('class="chart" data-testid="chart"><style>');
+    expect(renderChart(e)).toContain('</style><g data-testid="grafico"><text class="focus-info"');
   });
   it('no span unless both series are there to compare', () => {
     const rising = { name: 'IPC', values: [100, 110, 121] };
