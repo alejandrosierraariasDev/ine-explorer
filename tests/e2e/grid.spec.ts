@@ -1,7 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { after } from '../baseline.js';
 
-// Rejilla de tarjetas sobre la app servida (baseURL): cada tarjeta es una caja real, sin scroll horizontal,
-// una columna en móvil, fuentes y tabla lado a lado en escritorio y el foco en orden de lectura.
+// Rejilla de tarjetas: cada tarjeta es una caja real, sin scroll horizontal, una columna en móvil, fuentes y
+// tabla lado a lado en escritorio y el foco en orden de lectura.
+// La app efímera de la fase de interfaz es la web estática de dist, sin gráfico ni tarjetas: por eso la portada
+// se monta aquí con setContent, como en el resto de la suite. Es la portada completa que genera el servidor
+// con las respuestas grabadas del INE (tests/fixtures), no un recorte: cifra clave, gráfico, fuentes, tabla y pie.
 // Las tarjetas se identifican por su papel: la cifra clave (section.phrase), el gráfico (figure.chart-card),
 // las fuentes (section.sources, con sus dos fichas dentro) y la tabla (.table-card).
 interface Box {
@@ -49,9 +53,12 @@ const boxes = (page: Page, sel: string): Promise<Box[]> =>
     }),
   );
 
+let portada: Promise<string> | undefined;
+const html = (): Promise<string> => (portada ??= after().then((page) => page.toString('utf8')));
+
 async function open(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 800 });
-  await page.goto('./');
+  await page.setContent(await html());
   await expect(page.locator('figure.chart-card')).toBeVisible();
 }
 
