@@ -18,7 +18,7 @@ it('renders headline and phrase', () => {
 it('puts the source inside the chart section when there is a chart', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section"><svg></svg>${SOURCE_NOTE}</section></main>`);
+  expect(html).toContain(`<section class="chart-section"><svg></svg></section></main>`);
   expect(html).toContain(`</main>${FOOTER}</body>`);
   expect(html.match(/<footer>/g)).toHaveLength(1);
 });
@@ -278,5 +278,13 @@ describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
     expect(rules.startsWith('.source{background:var(--color-surface)')).toBe(true);
     expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(rules.replace(/@media \((?:min|max)-width:\d+px\)/g, '')).not.toMatch(/\dpx/);
+  });
+});
+
+describe('fuente única en el pie', () => {
+  it('aparece una sola vez, dentro del footer y tras el contenido', () => {
+    const html = renderPage('frase', '<figure></figure>');
+    expect(html.split('Operaciones estadísticas del INE')).toHaveLength(2);
+    expect(html.indexOf('chart-source')).toBeGreaterThan(html.indexOf('</main>'));
   });
 });
