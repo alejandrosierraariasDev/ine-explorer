@@ -105,7 +105,7 @@ export const FAVICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0b1020"/><polyline points="4,24 12,16 18,20 28,7" fill="none" stroke="#8ab4ff" stroke-width="3"/></svg>';
 
 export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
-  const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}${SOURCE_NOTE}</section>`;
+  const chartSection = chart === '' ? '' : `<section class="chart-section">${chart}</section>`;
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">

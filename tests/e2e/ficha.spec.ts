@@ -150,7 +150,8 @@ test('todos los enlaces de la portada muestran el anillo de foco de acento', asy
   const accent = await token(page, '--color-accent');
   const links = page.locator('a[href]');
   const count = await links.count();
-  expect(count).toBeGreaterThanOrEqual(6);
+  // 2 enlaces de tabla en las fichas + 2 de la única línea de fuente del pie (FACT-26 quita la copia que había en la sección del gráfico)
+  expect(count).toBe(4);
   await page.keyboard.press('Tab');
   for (let i = 0; i < count; i++) {
     const link = links.nth(i);
