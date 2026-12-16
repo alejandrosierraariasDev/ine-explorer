@@ -414,7 +414,36 @@ describe('majorYears', () => {
     const idx = [...m].sort((a, b) => a - b);
     idx.slice(1).forEach((v, i) => expect((v - Number(idx[i])) * 57).toBeGreaterThanOrEqual(100));
   });
+  it('spreads the kept years evenly', () => {
+    expect([...majorYears(11, 57)].sort((a, b) => a - b)).toEqual([0, 2, 4, 6, 8, 10]);
+  });
+  it('keeps every year when each one gets exactly the slot it needs', () => {
+    expect([...majorYears(3, 100)]).toEqual([0, 1, 2]);
+  });
+  it('keeps at least the first and the last year however crowded', () => {
+    expect([...majorYears(3, 10)].sort((a, b) => a - b)).toEqual([0, 2]);
+    expect([...majorYears(5, 10)].sort((a, b) => a - b)).toEqual([0, 4]);
+  });
   it('handles a single year', () => {
     expect([...majorYears(1, 570)]).toEqual([0]);
+  });
+});
+
+describe('renderChart thinned axis', () => {
+  const ipcV = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
+  const salV = [100, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111];
+  const html = renderChart(years(2010, ipcV, salV));
+  it('marks only the evenly spread years as visible on narrow screens', () => {
+    expect(html.match(/data-testid="eje-x-anio"/g)).toHaveLength(6);
+    expect(html.match(/class="axis-x m"/g)).toHaveLength(5);
+  });
+  it('keeps the first and last year visible at the ends of the axis', () => {
+    expect(html).toContain('<text x="50.0" y="282" class="axis-x" data-testid="eje-x-anio">2010</text>');
+    expect(html).toContain('<text x="620.0" y="282" class="axis-x" data-testid="eje-x-anio">2020</text>');
+    expect(html).toContain('<text x="164.0" y="282" class="axis-x" data-testid="eje-x-anio">2012</text>');
+  });
+  it('hides the in-between years on narrow screens', () => {
+    expect(html).toContain('<text x="107.0" y="282" class="axis-x m">2011</text>');
+    expect(html).not.toMatch(/data-testid="eje-x-anio">2011</);
   });
 });
