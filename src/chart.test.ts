@@ -154,7 +154,7 @@ describe('renderChart exact', () => {
     expect(html.match(/<g /g)).toHaveLength(5);
     expect(html.match(/<\/g>/g)).toHaveLength(5);
     expect(html).not.toContain('class="legend"');
-    expect(html).toContain('viewBox="-20 0 800 370" width="100%" class="chart">');
+    expect(html).toContain('viewBox="-20 0 800 370" width="100%" class="chart" data-testid="chart">');
   });
   it('draws a y axis grid with one label per line at the same height', () => {
     const html = renderChart({ years: [2020, 2021], series: [{ name: 'IPC', values: [100, 110] }, { name: 'Salarios', values: [100, 105] }] });
@@ -388,7 +388,7 @@ describe('annotation mark and absence', () => {
     const e = chartData(m({ 2015: 100, 2016: 101 }), m({ 2015: 100, 2016: 120 }))!;
     expect(exceedSpan(e)).toBeUndefined();
     expect(renderChart(e)).not.toContain('class="ann"');
-    expect(renderChart(e)).toContain('class="chart"><style>');
+    expect(renderChart(e)).toContain('class="chart" data-testid="chart"><style>');
   });
   it('no span unless both series are there to compare', () => {
     const rising = { name: 'IPC', values: [100, 110, 121] };
