@@ -281,7 +281,7 @@ it('places given sources right after the figure, and nothing when absent', () =>
 });
 
 /** Texto de la nota, sin las marcas de sus líneas. */
-const noteText = (html: string): string => (/<text class="ann-t"[^>]*>(.*?)<\/text>/.exec(html)?.[1] ?? '').replace(/<[^>]*>/g, '');
+const noteText = (html: string): string => [...html.matchAll(/<tspan [^>]*>([^<]*)<\/tspan>/g)].map((t) => t[1] ?? '').join('');
 
 describe('title and annotation', () => {
   const d = chartData(ipc, sal)!;
@@ -367,7 +367,7 @@ describe('annotation span when the CPI grows more in several runs', () => {
   });
 });
 
-describe('annotation mark and absence', () => {
+describe('note next to the IPC point', () => {
   it('splitNote breaks at the space nearest the middle and keeps the text whole', () => {
     expect(splitNote('IPC sube más que salarios en 2022')).toEqual(['IPC sube más que ', 'salarios en 2022']);
     expect(splitNote('IPC sube más que salarios: 2021–2023')).toEqual(['IPC sube más que ', 'salarios: 2021–2023']);
@@ -399,11 +399,48 @@ describe('annotation mark and absence', () => {
     expect(ly2).toBeLessThan(ly1);
     expect(renderChart(years(2010, [100, 130, 131], [100, 100, 100]))).toContain('<tspan x="');
   });
+});
+
+/** Bloque completo de la nota: guía [x, y1, y2], centro del texto, altura de su primera línea y segunda línea. */
+const noteBlock = ([px, y1, y2]: [string, string, string], cx: string, top: number, l2: string): string =>
+  `<g class="note" data-testid="nota-ipc-2022"><line class="ann" x1="${px}" y1="${y1}" x2="${px}" y2="${y2}"/>` +
+  `<text class="ann-t" text-anchor="middle" dominant-baseline="text-before-edge"><tspan x="${cx}" y="${top.toFixed(1)}">IPC sube más que </tspan>` +
+  `<tspan x="${cx}" y="${(top + 38).toFixed(1)}">${l2}</tspan></text></g>`;
+
+describe('note geometry, exact', () => {
+  it('fits just above the point at the top limit, centred clear of the right edge', () => {
+    // y(104) = 260 - 5/8 * 240 = 110 = 20 (top) + 14 (gap) + 2 * 38 (lines)
+    expect(renderChart(years(2010, [100, 100, 104], [100, 106, 106]))).toContain(noteBlock(['620.0', '110.0', '96.0'], '450.0', 20, 'salarios en 2012'));
+  });
+  it('goes below the point when it misses the top limit by less than its own height', () => {
+    // y(104,5) = 260 - 5,5/8 * 240 = 95 < 110: does not fit above
+    expect(renderChart(years(2010, [100, 100, 104.5], [100, 106, 106]))).toContain(noteBlock(['620.0', '95.0', '109.0'], '450.0', 109, 'salarios en 2012'));
+  });
+  it('goes below the point when it does not fit above', () => {
+    // y(131) = 260 - 32/33 * 240 = 27.3; the text starts 14 below it
+    expect(renderChart(years(2010, [100, 130, 131], [100, 100, 100]))).toContain(noteBlock(['620.0', '27.3', '41.3'], '450.0', 41.3, 'salarios: 2011–2012'));
+  });
+  it('is centred clear of the left edge when the point is near it', () => {
+    // point of 2011 at x = 50 + 570/4 = 192.5; y(110) = 260 - 11/42 * 240 = 197.1
+    expect(renderChart(years(2010, [100, 110, 110, 110, 110], [100, 100, 120, 130, 140]))).toContain(noteBlock(['192.5', '197.1', '183.1'], '220.0', 107.1, 'salarios en 2011'));
+  });
+  it('is centred on the point when it is far from both edges', () => {
+    const html = renderChart(years(2010, [100, 101, 110, 111], [100, 105, 106, 120]));
+    expect(html).toContain(noteBlock(['430.0', '140.0', '126.0'], '430.0', 50, 'salarios en 2012'));
+    expect(html.match(/data-testid="punto-ipc-2022"/g)).toHaveLength(1);
+    expect(html).toContain('<circle data-testid="punto-ipc-2022" class="point" data-series="IPC" data-year="2012" data-value="110.0" cx="430.0" cy="140.0"');
+  });
+});
+
+describe('annotation absence', () => {
   it('no annotation when wages never trail', () => {
     const e = chartData(m({ 2015: 100, 2016: 101 }), m({ 2015: 100, 2016: 120 }))!;
     expect(exceedSpan(e)).toBeUndefined();
     expect(renderChart(e)).not.toContain('class="ann"');
     expect(renderChart(e)).not.toContain('nota-ipc-2022');
+    expect(renderChart(e)).not.toContain('punto-ipc-2022');
+    expect(renderChart(e)).not.toContain('class="note"');
+    expect(renderChart(e)).toContain('>Salarios</text></g></svg></figure>');
     expect(renderChart(e)).toContain('data-testid="grafico"><style>');
   });
   it('no span unless both series are there to compare', () => {

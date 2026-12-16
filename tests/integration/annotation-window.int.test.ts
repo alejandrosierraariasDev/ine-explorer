@@ -85,7 +85,7 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
   it('B: when 2015–2016 are among the years shown, the annotation names them and spans them', async () => {
     const html = await chartFor(2012, 2019, 12);
     expect(axisYears(html)).toEqual([2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019]);
-    const text = /<text class="ann-t"[^>]*>(.*?)<\/text>/.exec(html)?.[1]?.replace(/<[^>]*>/g, '');
+    const text = annotation(html);
     expect(text).toContain('2015');
     expect(text).toContain('2016');
     expect(text).not.toContain('2021');
@@ -172,7 +172,11 @@ async function waitForHealth(base: string): Promise<void> {
   throw new Error('la app no llegó a estar sana');
 }
 
-const annotation = (html: string): string | undefined => /<text class="ann-t"[^>]*>(.*?)<\/text>/.exec(html)?.[1]?.replace(/<[^>]*>/g, '');
+/** Texto de la nota, uniendo sus líneas; `undefined` si la página no tiene nota. */
+const annotation = (html: string): string | undefined => {
+  const lines = [...html.matchAll(/<tspan [^>]*>([^<]*)<\/tspan>/g)].map((t) => t[1] ?? '');
+  return lines.length === 0 ? undefined : lines.join('');
+};
 
 describe('served page, refreshed over HTTP from an MCP that trims to nult (cache off)', () => {
   it('C: the same series is annotated 2015–2016 only when those years are among the last 100 monthly observations', async () => {
