@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartData } from './chart.js';
 import { annotationText, splitNote, chartTitle, exceedSpan, majorYears, renderChart, separate, trendOf, yTicks } from './chart.render.js';
-import { renderPage } from './render.js';
+import { PAGE_STYLE, renderPage } from './render.js';
 
 const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
 const ipc = m({ 2019: 102, 2020: 104, 2021: 105.5, 2022: 114.4, 2023: 120 });
@@ -414,33 +414,57 @@ describe('note next to the IPC point', () => {
   });
 });
 
-/** Bloque completo de la nota: guía [x, y1, y2], centro del texto, altura de su primera línea y segunda línea. */
-const noteBlock = ([px, y1, y2]: [string, string, string], cx: string, top: number, l2: string): string =>
-  `<g class="note" data-testid="anotacion"><line class="ann" data-testid="anotacion-conector" x1="${px}" y1="${y1}" x2="${px}" y2="${y2}"/>` +
-  `<text class="ann-t" text-anchor="middle" dominant-baseline="text-before-edge"><tspan x="${cx}" y="${+top.toFixed(1)}">IPC sube más que </tspan>` +
-  `<tspan x="${cx}" y="${+(top + 38).toFixed(1)}">${l2}</tspan></text></g>`;
+/**
+ * Bloque completo de la nota: guía [x, y1, y2], centro del texto y segunda línea. Las dos líneas se anclan en el
+ * extremo de la guía (y2) por su línea base y se desplazan en em: encima, -1.45em y -.25em (la 2.ª acaba en y2);
+ * debajo, .95em y 2.15em (la 1.ª empieza en y2). Así la guía toca el texto a cualquier tamaño de letra.
+ */
+const noteBlock = ([px, y1, y2]: [string, string, string], cx: string, l2: string): string => {
+  const at = `x="${cx}" y="${y2}"`;
+  const above = Number(y2) < Number(y1);
+  const text = above
+    ? `<text class="ann-t" text-anchor="middle"><tspan ${at} dy="-1.45em">IPC sube más que </tspan><tspan ${at} dy="-.25em">${l2}</tspan></text>`
+    : `<text class="ann-t" text-anchor="middle"><tspan ${at} dy=".95em">IPC sube más que </tspan><tspan ${at} dy="2.15em">${l2}</tspan></text>`;
+  return `<g class="note" data-testid="anotacion"><line class="ann" data-testid="anotacion-conector" x1="${px}" y1="${y1}" x2="${px}" y2="${y2}"/>${text}</g>`;
+};
 
 describe('note geometry, exact', () => {
   it('fits just above the point at the top limit, centred clear of the right edge', () => {
-    // y(104) = 260 - 5/8 * 240 = 110 = 20 (top) + 14 (gap) + 2 * 38 (lines)
-    expect(renderChart(years(2010, [100, 100, 104], [100, 106, 106]))).toContain(noteBlock(['620', '110', '96'], '450', 20, 'salarios en 2012'));
+    // y(104) = 260 - 5/8 * 240 = 110 = 20 (top) + 14 (gap) + 2 * 38 (worst-case lines)
+    const html = renderChart(years(2010, [100, 100, 104], [100, 106, 106]));
+    expect(html).toContain(
+      '<g class="note" data-testid="anotacion"><line class="ann" data-testid="anotacion-conector" x1="620" y1="110" x2="620" y2="96"/>' +
+        '<text class="ann-t" text-anchor="middle"><tspan x="450" y="96" dy="-1.45em">IPC sube más que </tspan><tspan x="450" y="96" dy="-.25em">salarios en 2012</tspan></text></g>',
+    );
   });
   it('goes below the point when it misses the top limit by less than its own height', () => {
     // y(104,5) = 260 - 5,5/8 * 240 = 95 < 110: does not fit above
-    expect(renderChart(years(2010, [100, 100, 104.5], [100, 106, 106]))).toContain(noteBlock(['620', '95', '109'], '450', 109, 'salarios en 2012'));
+    expect(renderChart(years(2010, [100, 100, 104.5], [100, 106, 106]))).toContain(
+      '<g class="note" data-testid="anotacion"><line class="ann" data-testid="anotacion-conector" x1="620" y1="95" x2="620" y2="109"/>' +
+        '<text class="ann-t" text-anchor="middle"><tspan x="450" y="109" dy=".95em">IPC sube más que </tspan><tspan x="450" y="109" dy="2.15em">salarios en 2012</tspan></text></g>',
+    );
   });
   it('goes below the point when it does not fit above', () => {
     // y(131) = 260 - 32/33 * 240 = 27.3; the text starts 14 below it
-    expect(renderChart(years(2010, [100, 130, 131], [100, 100, 100]))).toContain(noteBlock(['620', '27.3', '41.3'], '450', 41.3, 'salarios: 2011–2012'));
+    expect(renderChart(years(2010, [100, 130, 131], [100, 100, 100]))).toContain(noteBlock(['620', '27.3', '41.3'], '450', 'salarios: 2011–2012'));
   });
   it('is centred clear of the left edge when the point is near it', () => {
-    // point of 2011 at x = 50 + 570/4 = 192.5; y(110) = 260 - 11/42 * 240 = 197.1
-    expect(renderChart(years(2010, [100, 110, 110, 110, 110], [100, 100, 120, 130, 140]))).toContain(noteBlock(['192.5', '197.1', '183.1'], '220', 107.1, 'salarios en 2011'));
+    // point of 2011 at x = 50 + 570/4 = 192.5; y(110) = 260 - 11/42 * 240 = 197.1; the text sits on y = 183.1
+    expect(renderChart(years(2010, [100, 110, 110, 110, 110], [100, 100, 120, 130, 140]))).toContain(noteBlock(['192.5', '197.1', '183.1'], '220', 'salarios en 2011'));
   });
   it('is centred on the point when it is far from both edges', () => {
     const html = renderChart(years(2010, [100, 101, 110, 111], [100, 105, 106, 120]));
-    expect(html).toContain(noteBlock(['430', '140', '126'], '430', 50, 'salarios en 2012'));
+    expect(html).toContain(noteBlock(['430', '140', '126'], '430', 'salarios en 2012'));
     expect(html).toContain('<circle data-testid="marcador-ipc" class="point" data-anio="2012" data-valor="110.0" cx="430" cy="140"');
+  });
+  it('the note lines are offset in em from the guide end: up above the point, down below it', () => {
+    const above = renderChart(years(2010, [100, 101, 110, 111], [100, 105, 106, 120]));
+    expect(above.match(/dy="[^"]*"/g)).toEqual(['dy="-1.45em"', 'dy="-.25em"']);
+    const below = renderChart(years(2010, [100, 130, 131], [100, 100, 100]));
+    expect(below.match(/dy="[^"]*"/g)).toEqual(['dy=".95em"', 'dy="2.15em"']);
+    expect(above).not.toContain('dominant-baseline=');
+    expect(PAGE_STYLE).toContain('.ann-t{fill:var(--color-text)}');
+    expect(PAGE_STYLE).not.toMatch(/\.ann-t\{[^}]*dominant-baseline/);
   });
 });
 

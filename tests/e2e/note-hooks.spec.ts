@@ -115,7 +115,7 @@ for (const width of WIDTHS) {
     expectNoteOnItsPoint(m, NOTE, width);
     // Con una serie como la real la nota cabe encima de su punto.
     expect(m.note.top).toBeLessThan(centre(m.point).y);
-    expect(await page.locator('[data-testid="marcador-ipc"][data-anio="2022"]').count()).toBe(1);
+    await expect(page.locator('[data-testid="marcador-ipc"][data-anio="2022"]')).toHaveCount(1);
   });
 
   test(`punto en lo más alto: la nota baja bajo el punto y sigue dentro del gráfico (${width} px)`, async ({ page }) => {

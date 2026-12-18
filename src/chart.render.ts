@@ -231,13 +231,16 @@ function renderAnnotation(span: [number, number] | undefined, i: number, x: numb
   const px = Number(x[i]);
   const py = y(Number((data.series[0] as { values: number[] }).values[i]));
   const above = py - NOTE_GAP - 2 * NOTE_LH >= PAD.t;
-  const top = above ? py - NOTE_GAP - 2 * NOTE_LH : py + NOTE_GAP;
+  const edge = above ? py - NOTE_GAP : py + NOTE_GAP;
   const cx = Math.min(Math.max(px, PAD.l + NOTE_HALF), W - PAD.r - NOTE_HALF);
   const [l1, l2] = splitNote(annotationText(span));
-  const edge = above ? top + 2 * NOTE_LH : top;
   const guide = `<line class="ann" data-testid="anotacion-conector" x1="${coord(px)}" y1="${coord(py)}" x2="${coord(px)}" y2="${coord(edge)}"/>`;
-  const tspan = (t: string, dy: number): string => `<tspan x="${coord(cx)}" y="${coord(top + dy)}">${t}</tspan>`;
-  const text = `<text class="ann-t" text-anchor="middle" dominant-baseline="text-before-edge">${tspan(l1, 0)}${tspan(l2, NOTE_LH)}</text>`;
+  // Cada línea se ancla por su línea base y se desplaza en em, así sigue a la letra que se pinta a cualquier
+  // ancho: encima, el borde inferior de la 2.ª línea cae en `edge`; debajo, el superior de la 1.ª.
+  const at = `x="${coord(cx)}" y="${coord(edge)}"`;
+  const text = above
+    ? `<text class="ann-t" text-anchor="middle"><tspan ${at} dy="-1.45em">${l1}</tspan><tspan ${at} dy="-.25em">${l2}</tspan></text>`
+    : `<text class="ann-t" text-anchor="middle"><tspan ${at} dy=".95em">${l1}</tspan><tspan ${at} dy="2.15em">${l2}</tspan></text>`;
   return `<g class="note" data-testid="anotacion">${guide}${text}</g>`;
 }
 
