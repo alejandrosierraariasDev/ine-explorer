@@ -226,8 +226,9 @@ export function splitNote(text: string): [string, string] {
  * Nota pegada al punto del IPC del último año del tramo: dos líneas de texto encima del punto (o debajo si no
  * caben por arriba) y una guía vertical hasta él, todo dentro del área del gráfico.
  */
-function renderAnnotation(span: [number, number] | undefined, i: number, x: number[], y: Y, data: ChartData): string {
+function renderAnnotation(span: [number, number] | undefined, x: number[], y: Y, data: ChartData): string {
   if (span === undefined) return '';
+  const i = data.years.indexOf(span[1]);
   const px = Number(x[i]);
   const py = y(Number((data.series[0] as { values: number[] }).values[i]));
   const above = py - NOTE_GAP - 2 * NOTE_LH >= PAD.t;
@@ -258,16 +259,15 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
     .join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
   const title = `<figcaption>${chartTitle(trend)}</figcaption>`;
-  /** Tramo de la nota y el índice de su último año, donde se ancla (-1 si no hay tramo). */
+  /** Tramo de la nota. */
   const span = exceedSpan(data);
-  const noteAt = span === undefined ? -1 : data.years.indexOf(span[1]);
   /**
    * Dos juegos de marcas de prueba conviven sobre el mismo gráfico, y un elemento solo admite un data-testid:
    *  - `chart-card` y `chart` van en la tarjeta y en el <svg>, que son los que llevan el estilo y el tamaño.
    *  - `tarjeta-grafico` va en una figura exterior sin estilo propio ni papel para lectores de pantalla: ocupa
    *    exactamente la caja de la tarjeta. `grafico` va en el grupo que reúne todo lo que se pinta en el <svg>.
    */
-  const drawn = `<g data-testid="grafico">${INFO}${back}${renderSeries(data, x, xs, y)}${renderAnnotation(span, noteAt, x, y, data)}</g>`;
+  const drawn = `<g data-testid="grafico">${INFO}${back}${renderSeries(data, x, xs, y)}${renderAnnotation(span, x, y, data)}</g>`;
   const svg = `<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" class="chart" data-testid="chart">${STYLE}${drawn}</svg>`;
   const card = `<figure class="chart-card" data-testid="chart-card">${title}${svg}</figure>`;
   return `<figure role="none" data-testid="tarjeta-grafico">${card}</figure>${sources}${renderTable(data)}${SCRIPT}`;
