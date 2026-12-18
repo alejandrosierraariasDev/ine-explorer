@@ -568,3 +568,18 @@ describe('fuentes autoalojadas (REQ-DIS-6)', () => {
     expect(text.match(/url\(([^)]*)\)/g)).toEqual(['url(fonts/fraunces.woff2)', 'url(fonts/geist.woff2)']);
   });
 });
+
+describe('script de exploración del gráfico', () => {
+  it('se sirve desde el propio sitio como JavaScript, entero y con caché, y la portada con gráfico lo pide', async () => {
+    const app = createApp({ url: 'http://127.0.0.1:1/mcp' }).listen(0);
+    servers.push(app);
+    const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/explore.js`);
+    const file = readFileSync(new URL('../public/explore.js', import.meta.url), 'utf8');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=86400');
+    expect(await res.text()).toBe(file);
+    const { text } = await get('/');
+    expect(text.split('<script src="explore.js" defer></script>').length - 1).toBe(text.includes('data-testid="chart"') ? 1 : 0);
+  });
+});

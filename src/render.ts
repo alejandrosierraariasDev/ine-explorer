@@ -151,11 +151,16 @@ function renderFigure(figure?: Figure): string {
 export const NAV = '<nav><a href="#grafico">Gráfico</a><a href="#datos">Datos</a><a href="#fuentes">Fuentes</a></nav>';
 
 export const FAVICON_PATH = '/favicon.svg';
+export const EXPLORE_PATH = '/explore.js';
+const EXPLORE_TAG = '<script src="explore.js" defer></script>';
+
+/** Detrás de un gráfico con su script de dibujo va el de exploración (public/explore.js): ratón, toque y flechas. */
+export const withExplore = (chart: string): string => (chart.includes('<script>') ? chart + EXPLORE_TAG : chart);
 export const FAVICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#121416"/><polyline points="4,24 12,16 18,20 28,7" fill="none" stroke="#85CED1" stroke-width="3"/></svg>';
 
 export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
-  const chartSection = chart === '' ? '' : `<section class="chart-section" id="grafico" data-testid="seccion-grafico">${chart}</section>`;
+  const chartSection = chart === '' ? '' : `<section class="chart-section" id="grafico" data-testid="seccion-grafico">${withExplore(chart)}</section>`;
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">

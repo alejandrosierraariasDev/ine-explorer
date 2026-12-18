@@ -44,3 +44,13 @@ describe('superficies de fichas y tabla', () => {
     }
   });
 });
+
+describe('explore script', () => {
+  it('goes after a chart that carries its drawing script, once, and never after another content', async () => {
+    const { withExplore } = await import('./render.js');
+    const tag = '<script src="explore.js" defer></script>';
+    expect(withExplore('<svg></svg><script>x</script>')).toBe(`<svg></svg><script>x</script>${tag}`);
+    expect(withExplore('<svg></svg>')).toBe('<svg></svg>');
+    expect(withExplore('')).toBe('');
+  });
+});

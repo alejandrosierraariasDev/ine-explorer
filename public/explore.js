@@ -1,0 +1,103 @@
+(function () {
+  var svg = document.querySelector('svg.chart');
+  var rows = [].slice.call(document.querySelectorAll('[data-testid="tabla-datos"] tbody tr'));
+  var dots = [].slice.call(document.querySelectorAll('.point[data-testid="marcador-ipc"]'));
+  if (!svg || !svg.createSVGPoint || rows.length === 0 || dots.length !== rows.length) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var data = rows.map(function (tr) {
+    var c = tr.children;
+    return { year: c[0].textContent, ipc: c[1].textContent, wages: c[2].textContent, x: Number(dots[rows.indexOf(tr)].getAttribute('cx')) };
+  });
+  var current = -1;
+  var hover = false;
+
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  svg.setAttribute('tabindex', '0');
+  var live = document.createElement('div');
+  live.setAttribute('aria-live', 'polite');
+  live.setAttribute('data-testid', 'chart-live');
+  live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+  svg.parentNode.appendChild(live);
+
+  var root = el('g', { 'pointer-events': 'none', visibility: 'hidden', 'data-testid': 'chart-tooltip' }, svg);
+  var guide = el('line', { y1: '20', y2: '270', style: 'stroke:var(--color-text-muted);stroke-width:1' }, root);
+  var box = el('g', {}, root);
+  var rect = el('rect', { rx: '6', style: 'fill:var(--color-surface);stroke:var(--color-border);stroke-width:1' }, box);
+  var text = el('text', { style: 'fill:var(--color-text);text-anchor:start;dominant-baseline:auto;font-variant-numeric:tabular-nums' }, box);
+  function line(label, id, first) {
+    var t = el('tspan', { x: '10', dy: first ? '1.2em' : '1.3em' }, text);
+    if (label) t.appendChild(document.createTextNode(label + ' '));
+    return id ? el('tspan', { 'data-testid': id, style: 'font-weight:700' }, t) : t;
+  }
+  var yearEl = line('', 'chart-tooltip-year', true);
+  var ipcEl = line('IPC', 'chart-tooltip-ipc');
+  var wagesEl = line('Salarios', 'chart-tooltip-salarios');
+
+  function place(x) {
+    var b = text.getBBox();
+    var w = b.x + b.width + 10;
+    rect.setAttribute('width', String(w));
+    rect.setAttribute('height', String(b.y + b.height + 8));
+    var left = x > 400 ? x - 14 - w : x + 14;
+    box.setAttribute('transform', 'translate(' + left + ',26)');
+    guide.setAttribute('x1', String(x));
+    guide.setAttribute('x2', String(x));
+  }
+
+  function show(i, announce) {
+    current = i;
+    var d = data[i];
+    yearEl.textContent = d.year;
+    ipcEl.textContent = d.ipc;
+    wagesEl.textContent = d.wages;
+    root.setAttribute('visibility', 'visible');
+    place(d.x);
+    if (announce) live.textContent = d.year + ': IPC ' + d.ipc + '; Salarios ' + d.wages;
+  }
+
+  function hide() {
+    root.setAttribute('visibility', 'hidden');
+  }
+
+  function nearest(e) {
+    var p = svg.createSVGPoint();
+    p.x = e.clientX;
+    p.y = e.clientY;
+    var x = p.matrixTransform(svg.getScreenCTM().inverse()).x;
+    var best = 0;
+    data.forEach(function (d, i) {
+      if (Math.abs(d.x - x) < Math.abs(data[best].x - x)) best = i;
+    });
+    return best;
+  }
+
+  function onPointer(e) {
+    hover = true;
+    show(nearest(e), false);
+  }
+  svg.addEventListener('pointermove', onPointer);
+  svg.addEventListener('pointerdown', onPointer);
+  svg.addEventListener('pointerleave', function (e) {
+    hover = false;
+    if (e.pointerType === 'mouse' && document.activeElement !== svg) hide();
+  });
+  svg.addEventListener('focus', function () {
+    if (!hover) show(current < 0 ? 0 : current, false);
+  });
+  svg.addEventListener('blur', function () {
+    if (!hover) hide();
+  });
+  svg.addEventListener('keydown', function (e) {
+    if (e.target !== svg || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    e.preventDefault();
+    var step = e.key === 'ArrowRight' ? 1 : -1;
+    var from = current < 0 ? 0 : current;
+    show(Math.min(data.length - 1, Math.max(0, from + step)), true);
+  });
+})();
