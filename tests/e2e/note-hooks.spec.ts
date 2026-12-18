@@ -36,9 +36,10 @@ const measure = (page: Page): Promise<Measures> =>
       const r = e instanceof Element ? e.getBoundingClientRect() : e;
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
-    const one = (id: string): Element => document.querySelector(`[data-testid="${id}"]`) as Element;
-    const ids = ['grafico', 'nota-ipc-2022', 'punto-ipc-2022', 'tarjeta-grafico'];
-    const note = one('nota-ipc-2022');
+    const sel = (id: string): string => (id === 'punto' ? '[data-testid="marcador-ipc"][data-anio="2022"]' : `[data-testid="${id}"]`);
+    const one = (id: string): Element => document.querySelector(sel(id)) as Element;
+    const ids = ['grafico', 'anotacion', 'punto', 'tarjeta-grafico'];
+    const note = one('anotacion');
     const text = note.querySelector('text') as SVGTextElement;
     const chars = Array.from({ length: text.getNumberOfChars() }, (_, i) => {
       const e = text.getExtentOfChar(i);
@@ -58,9 +59,9 @@ const measure = (page: Page): Promise<Measures> =>
       .filter((e) => e.getBoundingClientRect().width + e.getBoundingClientRect().height > 0)
       .map((e) => ({ tag: e.tagName, cls: String(e.getAttribute('class')), box: box(e) }));
     return {
-      counts: ids.map((id) => document.querySelectorAll(`[data-testid="${id}"]`).length),
+      counts: ids.map((id) => document.querySelectorAll(sel(id)).length),
       text: String(text.textContent), chars, note: box(note), guide: box(note.querySelector('line') as Element),
-      point: box(one('punto-ipc-2022')), chart: box(one('grafico')), card: box(one('tarjeta-grafico')),
+      point: box(one('punto')), chart: box(one('grafico')), card: box(one('tarjeta-grafico')),
       axisY: box(document.querySelector('.axis-line-x') as Element).top,
       clipped, scrollWidth: document.documentElement.scrollWidth, strokes,
     };
@@ -69,7 +70,7 @@ const measure = (page: Page): Promise<Measures> =>
 async function open(page: Page, html: string, width: number): Promise<Measures> {
   await page.setViewportSize({ width, height: 800 });
   await page.setContent(html);
-  await expect(page.getByTestId('nota-ipc-2022')).toBeVisible();
+  await expect(page.getByTestId('anotacion')).toBeVisible();
   return measure(page);
 }
 
@@ -114,8 +115,7 @@ for (const width of WIDTHS) {
     expectNoteOnItsPoint(m, NOTE, width);
     // Con una serie como la real la nota cabe encima de su punto.
     expect(m.note.top).toBeLessThan(centre(m.point).y);
-    expect(await page.getByTestId('punto-ipc-2022').getAttribute('data-year')).toBe('2022');
-    expect(await page.getByTestId('punto-ipc-2022').getAttribute('data-series')).toBe('IPC');
+    await expect(page.locator('[data-testid="marcador-ipc"][data-anio="2022"]')).toHaveCount(1);
   });
 
   test(`punto en lo más alto: la nota baja bajo el punto y sigue dentro del gráfico (${width} px)`, async ({ page }) => {
