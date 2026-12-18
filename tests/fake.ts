@@ -23,6 +23,21 @@ export function longFixtures(): Fixtures {
   return fx;
 }
 
+/** Fecha de la observación más reciente del coste salarial en la serie larga: el tercer trimestre de 2026. */
+export const THIRD_QUARTER_2026 = '2026-07-01T00:00:00.000+02:00';
+
+/**
+ * La serie larga sin esa observación (2345,02 €), es decir, con los datos que publicaba el INE cuando se escribió
+ * la especificación (portada del 16-12-2026): con ellos la cifra clave es «+1,7 %».
+ */
+export function upToSecondQuarter(): Fixtures {
+  const fx = longFixtures();
+  const wages = fx[4].results[1]?.results[0] as { Data: Array<{ Fecha: string; Valor: number }> } | undefined;
+  if (wages?.Data[0]?.Fecha !== THIRD_QUARTER_2026) throw new Error('la serie larga ya no empieza en el tercer trimestre de 2026');
+  wages.Data = wages.Data.slice(1);
+  return fx;
+}
+
 export const TOOLS = [
   'ine_select_operation',
   'ine_select_multiple_tables',

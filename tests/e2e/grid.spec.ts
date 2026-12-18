@@ -150,10 +150,11 @@ for (const width of [375, 768, 1280]) {
       return [cs.display, cs.rowGap, cs.columnGap, getComputedStyle(document.documentElement).getPropertyValue('--space-4').trim()];
     });
     expect(grid).toEqual(['flex', '16px', '16px', '16px']);
-    // La cifra clave va antes de la rejilla: la separan su margen (--space-4) y el relleno de la sección (--space-6).
+    // La cifra clave va antes de la rejilla: la separan su margen y el relleno de la sección (--space-6). Desde
+    // FACT-33 ese margen es --space-2 (8 px), el aire compacto que deja ver titular, dato y gráfico en 1280×800.
     const phrase = (await boxes(page, 'section.phrase'))[0]!;
     const chart = (await boxes(page, 'figure.chart-card'))[0]!;
-    expect(chart.top - phrase.bottom).toBeCloseTo(16 + 24, 3);
+    expect(chart.top - phrase.bottom).toBeCloseTo(8 + 24, 3);
   });
 }
 

@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/server.js';
 import { beforeRedesign, dataOf, DATASET_NAMES, DATASETS, NOW, type PageData } from '../baseline.js';
-import { fakeMcp, longFixtures, type Fixtures } from '../fake.js';
+import { fakeMcp, longFixtures, THIRD_QUARTER_2026, upToSecondQuarter, type Fixtures } from '../fake.js';
 
 /**
  * REQ-DIS-9, de extremo a extremo: la aplicación arrancada contra el doble del MCP del INE sirve por HTTP una
@@ -48,13 +48,11 @@ describe.each(DATASET_NAMES)('la portada servida lleva los mismos datos que la d
  * 2026 (2345,02 €), que baja la media de 2026: sin ella la cifra es exactamente «+1,7 %» y con ella «+0,2 %».
  */
 describe('la cifra clave cambia con los datos del INE, no con el rediseño', () => {
-  const upToSecondQuarter = (): Fixtures => {
-    const fx = longFixtures();
-    const wages = fx[4].results[1]?.results[0] as { Data: Array<{ Fecha: string; Valor: number }> };
-    expect(wages.Data[0]).toMatchObject({ Fecha: '2026-07-01T00:00:00.000+02:00', Valor: 2345.02 });
-    wages.Data = wages.Data.slice(1);
-    return fx;
-  };
+  it('la serie larga empieza en el tercer trimestre de 2026, con 2345,02 €', () => {
+    const wages = longFixtures()[4].results[1]?.results[0] as { Data: Array<{ Fecha: string; Valor: number }> };
+    expect(wages.Data[0]).toMatchObject({ Fecha: THIRD_QUARTER_2026, Valor: 2345.02 });
+    expect(upToSecondQuarter()[4].results[1]?.results[0]).toMatchObject({ Data: wages.Data.slice(1) });
+  });
 
   it('sin el tercer trimestre de 2026 es «+1,7 %», como la portada publicada el 16-12-2026', async () => {
     const page = await served(upToSecondQuarter);

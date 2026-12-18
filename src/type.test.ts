@@ -25,7 +25,7 @@ describe('hoja de tipografía', () => {
         '.site-header{margin-bottom:var(--space-0)}.headline{padding-block:var(--space-2)}' +
         'main .phrase{padding-block:var(--space-2);margin-block:var(--space-2)}' +
         '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}' +
-        '.hero-chart{flex:100%;min-width:0}</style>',
+        '.phrase .key-figure>span{display:block}.hero-chart{flex:100%;min-width:0}</style>',
     );
   });
   it('va una sola vez en la cabecera, antes del título y de las demás hojas, con y sin gráfico', () => {

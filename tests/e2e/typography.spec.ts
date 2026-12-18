@@ -179,7 +179,10 @@ for (const [name, base] of [['datos grabados', (): string => origin], ['serie la
     await open(page, 1280, base());
     const sizes = await paintedSizes(page);
     for (const s of sizes) expect(Math.abs(s.painted - s.declared)).toBeLessThan(0.01);
-    expect(distinct(sizes.map((s) => s.declared))).toEqual([12.8, 16, 20]);
+    // Desde FACT-33 el tercer tamaño es el del dato clave protagonista (--font-size-hero), no los 20 px de antes.
+    const hero = await page.getByTestId('dato-clave').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    expect(hero).toBeGreaterThanOrEqual(56);
+    expect(distinct(sizes.map((s) => s.declared))).toEqual([12.8, 16, hero]);
     const svg = await page.locator('svg.chart').evaluate((e) => ({ width: e.getBoundingClientRect().width, viewBox: (e as SVGSVGElement).viewBox.baseVal.width }));
     expect(svg.width).toBe(svg.viewBox);
     // Centrado en su tarjeta: el mismo hueco a cada lado.

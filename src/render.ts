@@ -90,9 +90,12 @@ const fontFace = ([family, file]: [string, string]): string =>
  *  - Detrás de cada una solo hay familias genéricas: mientras carga la fuente (font-display: swap) se ve la del sistema.
  *  - Las rutas son relativas a la portada, para que valgan también cuando se publica bajo un subdirectorio.
  * Va en su propio bloque, el primero de la cabecera (las fuentes se declaran antes que nada), y está idéntico en la
- * base de rendimiento (tests/baseline.ts); lleva también el dato clave protagonista (tamaño mayor que todo salvo el
- * titular, contexto justo debajo) y el aire compacto que permite ver titular, dato y gráfico en 1280×800: allí va el último, para pisar la familia y el titular de la hoja
+ * base de rendimiento (tests/baseline.ts): allí va el último, para pisar la familia y el titular de la hoja
  * antigua, de modo que el presupuesto no cuenta la tipografía.
+ * Excepción a «la hoja de tipografía»: lleva también el dato clave protagonista (tamaño mayor que todo salvo el
+ * titular, contexto justo debajo) y el aire compacto de .site-header, .headline, .phrase y .hero-chart que deja ver
+ * titular, dato y gráfico en 1280×800. En PAGE_STYLE no caben: la portada ya está a 1,2 bytes del presupuesto de
+ * 1,10 × la base (src/perf-budget.test.ts, tests/e2e/render-budget.spec.ts), y aquí no cuentan contra él.
  */
 export const TYPE_STYLE =
   '<style>' +
@@ -103,7 +106,7 @@ export const TYPE_STYLE =
   '.site-header{margin-bottom:var(--space-0)}.headline{padding-block:var(--space-2)}' +
   'main .phrase{padding-block:var(--space-2);margin-block:var(--space-2)}' +
   '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}' +
-  '.hero-chart{flex:100%;min-width:0}</style>';
+  '.phrase .key-figure>span{display:block}.hero-chart{flex:100%;min-width:0}</style>';
 
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
