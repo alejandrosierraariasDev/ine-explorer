@@ -99,8 +99,8 @@ export function dataOf(page: Buffer | string): PageData {
   const html = page.toString();
   return {
     title: one(html, /<h1>([^<]*)<\/h1>/),
-    keyFigure: one(html, /<p class="key-figure[^>]*>(?:<span[^>]*>)?([^<]*)/),
-    description: one(html, /<section class="phrase">(?:<p class="key-figure[^>]*>.*?<\/p>)?<p[^>]*>(?:<span[^>]*>)?([^<]*)/),
+    keyFigure: one(html, /<p class="key-figure[^>]*>([^<]*)<\/p>/),
+    description: one(html, /<section class="phrase">(?:<p class="key-figure[^>]*>[^<]*<\/p>)?<p[^>]*>([^<]*)<\/p>/),
     chartTitle: one(html, /<figcaption>([^<]*)<\/figcaption>/),
     points: all(html, /(data-series="[^"]*" data-year="\d+" data-value="[^"]*")/g),
     names: all(html, /aria-label="([^"]*)"/g),

@@ -7,8 +7,8 @@ import { fakeMcp, longFixtures, upToSecondQuarter, type Fixtures } from '../fake
 /**
  * FACT-33 con los datos de la especificación: la serie larga real sin el coste salarial del tercer trimestre de 2026,
  * que es lo que publicaba el INE cuando se escribió (portada del 16-12-2026). La portada completa, servida por la
- * aplicación contra el doble del MCP, lleva en el marcado nuevo del dato clave exactamente «+1,7 %» y, justo detrás,
- * su contexto de siempre. Con la observación nueva del INE la cifra es otra («+0,2 %»), pero el marcado es el mismo.
+ * aplicación contra el doble del MCP, lleva en el dato clave exactamente «+1,7 %» y, justo detrás, su contexto de
+ * siempre. Con la observación nueva del INE la cifra es otra («+0,2 %»), pero el marcado es el mismo.
  */
 const closers: Array<() => void> = [];
 
@@ -33,7 +33,9 @@ async function page(getFixtures: () => Fixtures): Promise<string> {
   return response.text();
 }
 
-const HERO = /<section class="phrase"><p class="key-figure key-figure--(\w+)" data-testid="hero-dato"><span data-testid="dato-clave">([^<]*)<\/span><\/p><p data-testid="hero-contexto"><span data-testid="descripcion">([^<]*)<\/span><\/p><\/section>/;
+// El dato y su contexto son dos párrafos hermanos, sin nada entre ellos: quien busque el dato por su marca, por su
+// clase o por la forma de su texto llega al mismo nodo, y el siguiente es el contexto.
+const HERO = /<section class="phrase"><p class="key-figure key-figure--(\w+)" data-testid="dato-clave">([^<]*)<\/p><p data-testid="descripcion">([^<]*)<\/p><\/section>/;
 
 describe('dato clave y contexto de la portada (FACT-33)', () => {
   it('con los datos de la especificación, el dato es exactamente «+1,7 %» y su contexto va justo detrás', async () => {
@@ -41,7 +43,7 @@ describe('dato clave y contexto de la portada (FACT-33)', () => {
     const match = HERO.exec(html);
     expect(match?.slice(1)).toEqual(['gain', '+1,7 %', 'Entre 2018 y 2026, los salarios han ganado un 1,7 % de poder adquisitivo frente al IPC.']);
     expect(html.match(/data-testid="dato-clave"/g)).toHaveLength(1);
-    expect(html.match(/data-testid="hero-contexto"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="descripcion"/g)).toHaveLength(1);
     expect(html.match(/<h1>IPC frente a salarios<\/h1>/g)).toHaveLength(1);
   });
 

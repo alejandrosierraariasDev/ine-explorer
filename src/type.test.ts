@@ -23,9 +23,8 @@ describe('hoja de tipografía', () => {
         'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}' +
         ':root{--font-size-hero:clamp(3.5rem,2rem + 6vw,4.5rem)}' +
         '.site-header{margin-bottom:var(--space-0)}.headline{padding-block:var(--space-2)}' +
-        'main .phrase{padding-block:var(--space-2);margin-block:var(--space-2)}' +
-        '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}' +
-        '.phrase .key-figure>span{display:block}.hero-chart{flex:100%;min-width:0}</style>',
+        'main .phrase{padding-block:var(--space-2)}' +
+        '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}</style>',
     );
   });
   it('va una sola vez en la cabecera, antes del título y de las demás hojas, con y sin gráfico', () => {

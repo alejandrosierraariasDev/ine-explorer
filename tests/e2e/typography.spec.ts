@@ -154,7 +154,7 @@ const distinct = (values: number[]): number[] => [...new Set(values.map((v) => M
 // Lo que se ve, no solo lo declarado: a cada ancho y con cada juego de datos, el cuerpo se pinta con tres tamaños.
 for (const [name, base] of [['datos grabados', (): string => origin], ['serie larga real', (): string => longOrigin]] as const) {
   for (const width of [360, 375, 768, 1280]) {
-    test(`${width} px, ${name}: el cuerpo se ve con tres tamaños de letra (12,8, 16 y 20 px) y el gráfico usa el pequeño`, async ({ page }) => {
+    test(`${width} px, ${name}: el cuerpo se ve con tres tamaños de letra (12,8 y 16 px y el del dato clave) y el gráfico usa el pequeño`, async ({ page }) => {
       await open(page, width, base());
       const sizes = await paintedSizes(page);
       const chart = sizes.filter((s) => s.chart);
