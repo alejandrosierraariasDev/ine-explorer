@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { buildPage, htmlOf } from '../src/server.js';
-import { fakeMcp } from './fake.js';
+import { fakeMcp, fixtures, longFixtures } from './fake.js';
 
 /** Margen de rendimiento (AC-CHART-8-3): el valor de después no supera 1,10 × la base B. */
 export const BUDGET = 1.1;
@@ -40,9 +40,76 @@ export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));
 }
 
+/**
+ * Juegos de datos con los que se compara la portada de ahora con la de antes del rediseño visual:
+ *  - `grabada`: las respuestas grabadas de tests/fixtures (2024–2026).
+ *  - `larga`: las mismas con la serie larga real del paso 5 (tests/fixtures/serie-larga, 2018–2026), que es lo
+ *    que enseña la portada publicada.
+ * `file` es la portada de `dev` justo antes del rediseño (commit dc2f539) con esos datos y la fecha NOW: la salida
+ * de htmlOf(buildPage(...)), sin tocar. Para regenerarlas: `git archive dc2f539 | tar -x -C <carpeta>` y ejecutar
+ * allí un script que, por cada juego, escriba en su fichero
+ *   htmlOf(await buildPage({ url: 'http://mcp.test/mcp', fetcher: fakeMcp(<fixtures del juego>).fetcher }, NOW))
+ * importando buildPage y htmlOf de <carpeta>/src/server.js y el resto de este repositorio.
+ */
+export const DATASETS = {
+  grabada: { fixtures, file: 'portada-dev.html' },
+  larga: { fixtures: longFixtures, file: 'portada-dev-serie-larga.html' },
+} as const;
+export type Dataset = keyof typeof DATASETS;
+export const DATASET_NAMES = Object.keys(DATASETS) as Dataset[];
+
+/** La portada de antes del rediseño visual (la de `dev`), con uno de los juegos de datos. */
+export function beforeRedesign(dataset: Dataset): Buffer {
+  return readFileSync(new URL(`./fixtures/baseline/${DATASETS[dataset].file}`, import.meta.url));
+}
+
 /** La portada de ahora, con los mismos datos y la misma fecha que la base. */
-export async function after(): Promise<Buffer> {
-  return htmlOf(await buildPage({ url: 'http://mcp.test/mcp', fetcher: fakeMcp().fetcher }, NOW));
+export async function after(dataset: Dataset = 'grabada'): Promise<Buffer> {
+  return htmlOf(await buildPage({ url: 'http://mcp.test/mcp', fetcher: fakeMcp(DATASETS[dataset].fixtures).fetcher }, NOW));
+}
+
+/** Texto de un fragmento de HTML: de cada trozo que empieza en «<» se queda con lo que sigue a su «>». */
+const text = (html: string): string =>
+  html
+    .split('<')
+    .map((part) => part.slice(part.indexOf('>') + 1))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+const all = (html: string, re: RegExp): string[] => [...html.matchAll(re)].map((m) => String(m[1]));
+const one = (html: string, re: RegExp): string => re.exec(html)?.[1] ?? '';
+
+/** Lo que la portada dice con datos: cifra clave, frase, título del gráfico, puntos, tabla y fichas de las fuentes. */
+export interface PageData {
+  title: string;
+  keyFigure: string;
+  description: string;
+  chartTitle: string;
+  points: string[];
+  names: string[];
+  caption: string;
+  columns: string[];
+  rows: string[];
+  sources: string;
+  footer: string;
+}
+
+/** Extrae esos datos del HTML de una portada; vale para la de antes y para la de ahora (solo cambian estilos y marcas de prueba). */
+export function dataOf(page: Buffer | string): PageData {
+  const html = page.toString();
+  return {
+    title: one(html, /<h1>([^<]*)<\/h1>/),
+    keyFigure: one(html, /<p class="key-figure[^>]*>([^<]*)<\/p>/),
+    description: one(html, /<section class="phrase">(?:<p class="key-figure[^>]*>[^<]*<\/p>)?<p[^>]*>([^<]*)<\/p>/),
+    chartTitle: one(html, /<figcaption>([^<]*)<\/figcaption>/),
+    points: all(html, /(data-series="[^"]*" data-year="\d+" data-value="[^"]*")/g),
+    names: all(html, /aria-label="([^"]*)"/g),
+    caption: one(html, /<caption>([^<]*)<\/caption>/),
+    columns: all(html, /<th scope="col">([^<]*)<\/th>/g),
+    rows: all(html, /<tr>(<th scope="row">[\s\S]*?)<\/tr>/g).map(text),
+    sources: text(one(html, /(<section class="sources"[\s\S]*?<\/section>)/)),
+    footer: text(one(html, /(<footer>[\s\S]*<\/footer>)/)),
+  };
 }
 
 /** El bloque del gráfico de una portada: de la figura al script que lo hace navegable (incluye fuentes y tabla). */

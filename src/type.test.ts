@@ -99,6 +99,51 @@ describe('escala modular del cuerpo (REQ-DIS-8)', () => {
   });
 });
 
+/**
+ * El texto del gráfico va en unidades del viewBox y el SVG lo amplía o reduce con la tarjeta: lo que se ve mide
+ * (tamaño declarado) × (ancho del SVG / ancho del viewBox). Aquí se calcula ese tamaño pintado con la fórmula del
+ * token, igual que la resuelve el navegador (tests/e2e/typography.spec.ts lo mide de verdad).
+ */
+describe('texto del gráfico a tamaño real (REQ-DIS-8)', () => {
+  const ROOT_PX = 16;
+  const token = /--font-size-chart:([^;]*);/.exec(css)?.[1] ?? '';
+  const parts = /^clamp\(([\d.]+)rem,([\d.]+)rem\/tan\(atan2\(100cqw,var\(--chart-max\)\)\),([\d.]+)rem\)$/.exec(token) ?? [];
+  const [min, step, max] = parts.slice(1).map((v) => Number(v) * ROOT_PX);
+  const chartMax = Number(/--chart-max:(\d+)px;/.exec(css)?.[1]);
+  const viewBox = Number(/viewBox="-?\d+ 0 (\d+) \d+"/.exec(chart)?.[1]);
+  /** Ancho interior de la tarjeta del gráfico: la ventana menos los márgenes de la página, el borde y el relleno de la tarjeta. */
+  const card = (viewport: number): number => viewport - (viewport <= 640 ? 50 : 66);
+  /** Tamaño en unidades del viewBox que resuelve el token cuando la tarjeta mide `width` px. */
+  const declared = (width: number): number => Math.min(Math.max(Number(min), Number(step) / Math.tan(Math.atan2(width, chartMax))), Number(max));
+  /** Tamaño en px de pantalla: el SVG ocupa la tarjeta hasta --chart-max y escala sus unidades en esa proporción. */
+  const painted = (width: number): number => (declared(width) * Math.min(width, chartMax)) / viewBox;
+
+  it('el token divide el tamaño pequeño de la escala por la proporción entre la tarjeta y el ancho del gráfico', () => {
+    expect(token).toBe('clamp(.8rem,.8rem/tan(atan2(100cqw,var(--chart-max))),2.1rem)');
+    expect([min, step, max]).toEqual([12.8, 12.8, 33.6]);
+  });
+  it('la tarjeta es el contenedor que mide 100cqw, y el SVG no pasa del ancho de su viewBox: desde ahí 1 unidad = 1 px', () => {
+    expect(chartMax).toBe(800);
+    expect(viewBox).toBe(chartMax);
+    expect(rule('figure\\.chart-card', PAGE_STYLE)).toMatch(/^container-type:inline-size;/);
+    expect(rule('svg\\.chart', PAGE_STYLE)).toBe('display:block;width:100%;max-width:var(--chart-max);margin-inline:auto;height:auto;overflow:visible;font-size:var(--font-size-chart)');
+  });
+  it.each([360, 375, 414, 640, 641, 768, 866, 1024, 1280, 1920])('a %i px de ventana el texto del gráfico se pinta a 12,8 px, el tamaño pequeño de la escala', (viewport) => {
+    expect(painted(card(viewport))).toBeCloseTo(12.8, 10);
+  });
+  it('desde 866 px de ventana el tamaño declarado ya es el pintado (el que lee getComputedStyle): 12,8 px', () => {
+    expect(card(866)).toBe(chartMax);
+    expect(declared(card(866))).toBeCloseTo(12.8, 10);
+    for (const viewport of [867, 1024, 1280, 1920]) expect(declared(card(viewport))).toBeCloseTo(12.8, 12);
+    expect(declared(card(768))).toBeGreaterThan(12.8);
+  });
+  it('por debajo de 355 px de ventana el tamaño declarado se queda en el tope, para que el texto no se salga del gráfico', () => {
+    expect(declared(card(320))).toBeCloseTo(33.6, 12);
+    expect(painted(card(320))).toBeLessThan(12.8);
+    expect(painted(card(320))).toBeGreaterThan(11);
+  });
+});
+
 describe('cifras tabulares (REQ-DIS-7)', () => {
   it('se declaran en body, de donde las heredan la cifra clave, las fichas, la tabla y el gráfico', () => {
     expect(rule('body', PAGE_STYLE.replace('<style>', '').replace(/:root\{[^}]*\}/, ''))).toMatch(/;font-variant-numeric:tabular-nums$/);

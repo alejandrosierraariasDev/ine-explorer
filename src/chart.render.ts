@@ -14,7 +14,12 @@ const LABEL_DX = 10;
 const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
 const HIDDEN = '<g aria-hidden="true">';
 
-const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.focus-info{fill:var(--color-text)}.axis-x,.axis-y{fill:var(--color-text-muted);color:var(--color-text-muted);font-variant-numeric:tabular-nums}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus{outline:3px solid var(--color-accent);outline-offset:2px;stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.drawn .series{clip-path:inset(-20px)}}</style>';
+/**
+ * Hoja propia del gráfico. La animación de entrada descubre las líneas de izquierda a derecha con un recorte; dura
+ * 0,2 s para que quien abra (o capture) la portada vea enseguida las series completas, hasta el último año, y no
+ * existe con prefers-reduced-motion.
+ */
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.focus-info{fill:var(--color-text)}.axis-x,.axis-y{fill:var(--color-text-muted);color:var(--color-text-muted);font-variant-numeric:tabular-nums}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus{outline:3px solid var(--color-accent);outline-offset:2px;stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path .2s ease-out}.drawn .series{clip-path:inset(-20px)}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14"></text>';
 const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(e=>{if(e[0].isIntersecting){svg.classList.add('drawn');io.disconnect()}});io.observe(svg)}var P=[...svg.querySelectorAll('.point')],I=svg.querySelector('.focus-info');P.forEach((p,i)=>{p.onfocus=()=>I.textContent=p.ariaLabel;p.onblur=()=>I.textContent='';p.onkeydown=e=>{var n={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:P.length-1}[e.key],q=P[n]||p;if(n!=null){e.preventDefault();P.forEach(x=>x.tabIndex=x==q?0:-1);q.focus()}}})})();</script>`;
 

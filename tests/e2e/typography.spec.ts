@@ -2,29 +2,38 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { createApp } from '../../src/server.js';
-import { fakeMcp } from '../fake.js';
+import { fakeMcp, longFixtures } from '../fake.js';
 
 // FACT-31: tipografía de la portada (REQ-DIS-4 a REQ-DIS-8), medida en el navegador sobre la portada completa.
 // La app efímera de la fase de interfaz es la web estática de dist, sin gráfico ni hoja de estilos, y con
 // setContent el documento no tiene origen desde el que pedir las fuentes. Por eso este fichero arranca la
 // aplicación de verdad (el mismo servidor de src/server.ts, con las respuestas grabadas del INE) en un puerto
 // libre y navega a ella: así las fuentes se piden por la red, como las pedirá quien visite la portada.
-let app: Server;
+// Hay dos aplicaciones: una con las respuestas grabadas de siempre (2024–2026) y otra con la serie larga real
+// (2018–2026, la que se publica), que llena el gráfico de etiquetas y lleva la anotación.
+const apps: Server[] = [];
 let origin: string;
+let longOrigin: string;
+
+async function start(fetcher: ReturnType<typeof fakeMcp>['fetcher']): Promise<string> {
+  const app = createApp({ url: 'http://mcp.test/mcp', fetcher });
+  apps.push(app);
+  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+  return `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+}
 
 test.beforeAll(async () => {
-  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeMcp().fetcher });
-  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
-  origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+  origin = await start(fakeMcp().fetcher);
+  longOrigin = await start(fakeMcp(longFixtures).fetcher);
 });
 test.afterAll(() => {
-  app.close();
+  for (const app of apps) app.close();
 });
 
 /** Abre la portada y espera a que el navegador termine de cargar sus fuentes. */
-async function open(page: Page, width = 1280): Promise<void> {
+async function open(page: Page, width = 1280, base = origin): Promise<void> {
   await page.setViewportSize({ width, height: 800 });
-  await page.goto(`${origin}/`);
+  await page.goto(`${base}/`);
   await expect(page.locator('svg.chart')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -113,9 +122,88 @@ test('a 1280 px el cuerpo tiene tres tamaños de letra en escala modular de raz�
   expect(await page.getByTestId('eje-etiqueta').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(sizes[0]);
 });
 
-for (const width of [375, 768, 1280]) {
-  test(`${width} px, con las fuentes ya cargadas: nada desborda y el texto del gráfico cabe en su tarjeta`, async ({ page }) => {
-    await open(page, width);
+interface Painted {
+  text: string;
+  chart: boolean;
+  declared: number;
+  painted: number;
+}
+
+/**
+ * Tamaño con que se ve cada texto del cuerpo (todo menos el titular). El del gráfico está en unidades del viewBox
+ * y el SVG lo amplía o reduce con la tarjeta: lo que se ve es el tamaño declarado por la escala de su matriz de
+ * pantalla. Fuera del gráfico la escala es 1.
+ */
+const paintedSizes = (page: Page): Promise<Painted[]> =>
+  page.evaluate(() => {
+    const own = (e: Element): string => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join('').trim();
+    const skipped = new Set(['h1', 'style', 'script']);
+    const shown = [...document.querySelectorAll('body *')].filter((e) => !skipped.has(e.tagName.toLowerCase()) && own(e) !== '' && getComputedStyle(e).display !== 'none');
+    return shown.map((e) => {
+      const declared = parseFloat(getComputedStyle(e).fontSize);
+      const m = e instanceof SVGGraphicsElement ? e.getScreenCTM() : null;
+      const scale = m === null ? 1 : Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+      return { text: own(e), chart: e.closest('svg') !== null, declared, painted: declared * scale };
+    });
+  });
+const distinct = (values: number[]): number[] => [...new Set(values.map((v) => Math.round(v * 100) / 100))].sort((a, b) => a - b);
+
+// Lo que se ve, no solo lo declarado: a cada ancho y con cada juego de datos, el cuerpo se pinta con tres tamaños.
+for (const [name, base] of [['datos grabados', (): string => origin], ['serie larga real', (): string => longOrigin]] as const) {
+  for (const width of [360, 375, 768, 1280]) {
+    test(`${width} px, ${name}: el cuerpo se ve con tres tamaños de letra (12,8, 16 y 20 px) y el gráfico usa el pequeño`, async ({ page }) => {
+      await open(page, width, base());
+      const sizes = await paintedSizes(page);
+      const chart = sizes.filter((s) => s.chart);
+      expect(chart.length).toBeGreaterThanOrEqual(8);
+      expect(sizes.length).toBeGreaterThan(chart.length + 20);
+      expect(distinct(sizes.map((s) => s.painted))).toEqual([12.8, 16, 20]);
+      // Ejes, nombres de serie y anotación: todo el texto del gráfico mide lo mismo, el tamaño pequeño de la escala.
+      expect(distinct(chart.map((s) => s.painted))).toEqual([12.8]);
+      expect(chart.map((s) => s.text)).toEqual(expect.arrayContaining(['IPC', 'Salarios', '2026']));
+      // Fuera del gráfico solo hay texto base y la cifra clave, que es el único texto grande.
+      expect(distinct(sizes.filter((s) => !s.chart).map((s) => s.painted))).toEqual([16, 20]);
+      expect(sizes.filter((s) => Math.round(s.painted) === 20).map((s) => s.text)).toEqual([await page.getByTestId('dato-clave').innerText()]);
+      const steps = distinct(sizes.map((s) => s.painted));
+      expect(Number(steps[1]) / Number(steps[0])).toBeCloseTo(1.25, 5);
+      expect(Number(steps[2]) / Number(steps[1])).toBeCloseTo(1.25, 5);
+    });
+  }
+
+  test(`1280 px, ${name}: el gráfico se pinta a escala 1, así que el tamaño declarado de cada texto es el que se ve`, async ({ page }) => {
+    await open(page, 1280, base());
+    const sizes = await paintedSizes(page);
+    for (const s of sizes) expect(Math.abs(s.painted - s.declared)).toBeLessThan(0.01);
+    expect(distinct(sizes.map((s) => s.declared))).toEqual([12.8, 16, 20]);
+    const svg = await page.locator('svg.chart').evaluate((e) => ({ width: e.getBoundingClientRect().width, viewBox: (e as SVGSVGElement).viewBox.baseVal.width }));
+    expect(svg.width).toBe(svg.viewBox);
+    // Centrado en su tarjeta: el mismo hueco a cada lado.
+    const gaps = await page.locator('svg.chart').evaluate((e) => {
+      const card = (e.parentElement as Element).getBoundingClientRect();
+      const box = e.getBoundingClientRect();
+      return [box.left - card.left, card.right - box.right];
+    });
+    expect(Math.abs(Number(gaps[0]) - Number(gaps[1]))).toBeLessThan(1);
+  });
+}
+
+test('la serie larga real llena el gráfico: 2018–2026 en el eje y la anotación del IPC', async ({ page }) => {
+  await open(page, 1280, longOrigin);
+  await expect(page.locator('svg.chart .axis-x')).toHaveText(['2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
+  await expect(page.locator('svg.chart .ann-t')).toHaveText('IPC sube más que salarios en 2022');
+});
+
+for (const [name, base, width] of [
+  ['datos grabados', (): string => origin, 375],
+  ['datos grabados', (): string => origin, 768],
+  ['datos grabados', (): string => origin, 1280],
+  ['serie larga real', (): string => longOrigin, 360],
+  ['serie larga real', (): string => longOrigin, 375],
+  ['serie larga real', (): string => longOrigin, 768],
+  ['serie larga real', (): string => longOrigin, 1280],
+] as const) {
+  test(`${width} px, ${name}, con las fuentes ya cargadas: nada desborda y el texto del gráfico cabe en su tarjeta`, async ({ page }) => {
+    await open(page, width, base());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const boxes = await page.evaluate(() => {
       const card = (document.querySelector('figure.chart-card') as Element).getBoundingClientRect();

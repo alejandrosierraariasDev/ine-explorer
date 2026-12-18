@@ -77,12 +77,12 @@ it('includes responsive rules for narrow viewports', () => {
   expect(html).toContain('}body,.brand,h1,.phrase p,figure{margin:var(--space-0)}figure.chart-card{');
   expect(html).toContain('--space-0:0;');
   expect(html).toContain('--color-focus-chart:#F0EEE9;--color-axis:#A8A6A1;--color-grid:#24282C;');
-  expect(html).toContain('svg.chart{display:block;width:100%;height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
-  expect(html).toContain(';--font-size-chart:clamp(.8rem,2.675rem - 3vw,2rem);--chart-max:60rem;');
+  expect(html).toContain('svg.chart{display:block;width:100%;max-width:var(--chart-max);margin-inline:auto;height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
+  expect(html).toContain(';--font-size-chart:clamp(.8rem,.8rem/tan(atan2(100cqw,var(--chart-max))),2.1rem);--chart-max:800px;');
   expect(html).not.toContain('svg.chart text{');
   expect(html).toContain('@media (max-width:640px){figure.chart-card{padding:var(--space-2)}.point{transform-box:fill-box;transform-origin:center;scale:1.6}}</style>');
   const rules = (html.match(/(svg\.chart|figure)[^{}]*\{[^}]*\}/g) ?? []).join('');
-  expect(rules).toContain('figure.chart-card{text-align:center;background:var(--superficie)');
+  expect(rules).toContain('figure.chart-card{container-type:inline-size;text-align:center;background:var(--superficie)');
   expect(rules).not.toMatch(/(margin|padding|gap)[a-z-]*:\s*\d/);
   expect(rules).not.toMatch(/font-size:\d/);
   expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
@@ -188,7 +188,7 @@ describe('foco visible global', () => {
 describe('tarjeta del gráfico', () => {
   const fuera = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
   it('usa el token de superficie, transparente en :root (la tarjeta del gráfico se apoya en el fondo y su borde fino), y no tiene colores literales fuera de :root', () => {
-    expect(PAGE_STYLE).toContain('figure.chart-card{text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}');
+    expect(PAGE_STYLE).toContain('figure.chart-card{container-type:inline-size;text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}');
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--superficie:transparent;/);
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-surface:#1B1E21;/);
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-bg:#121416;/);
@@ -197,7 +197,10 @@ describe('tarjeta del gráfico', () => {
   it('toma de tokens todo padding, margin, gap y font-size de la página', () => {
     const decls = [...fuera.matchAll(/[{;]((?:padding|margin|gap|row-gap|column-gap|font-size)[a-z-]*):([^;}]*)/g)];
     expect(decls.length).toBeGreaterThanOrEqual(15);
-    expect(decls.filter((d) => !/^var\(--[a-z0-9-]+\)$/.test(String(d[2]))).map((d) => d[0])).toEqual([]);
+    // Toda medida sale de un token; la única palabra clave admitida es el margen automático que centra el gráfico.
+    const centred = decls.filter((d) => d[2] === 'auto').map((d) => d[0]);
+    expect(centred).toEqual([';margin-inline:auto']);
+    expect(decls.filter((d) => d[2] !== 'auto' && !/^var\(--[a-z0-9-]+\)$/.test(String(d[2]))).map((d) => d[0])).toEqual([]);
   });
   it('da a cada token de color de :root su valor literal, sin otro token dentro', () => {
     const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
