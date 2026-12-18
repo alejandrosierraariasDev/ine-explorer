@@ -87,7 +87,9 @@ it('includes responsive rules for narrow viewports', () => {
   expect(rules).not.toMatch(/font-size:\d/);
   expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
   expect(html).toContain('overflow-wrap:anywhere');
-  expect(html).toContain('table{max-width:100%;font-size:var(--font-size-base)');
+  expect(html).toContain('table{min-width:var(--table-min-width);font-size:var(--font-size-base)');
+  expect(html).toContain(';--table-min-width:24rem;');
+  expect(html).not.toContain('table{max-width:100%');
 });
 
 it('places the stale notice between headline and phrase, escaped', () => {

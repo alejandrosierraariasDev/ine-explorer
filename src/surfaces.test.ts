@@ -6,8 +6,14 @@ import { FICHA_STYLE, GRID_STYLE, PAGE_STYLE } from './render.js';
 const css = [GRID_STYLE, PAGE_STYLE, FICHA_STYLE].join('').replace(/<\/?style>/g, '');
 const root = (): string => /:root\{([^}]*)\}/.exec(PAGE_STYLE)![1]!;
 const token = (name: string): string | undefined => new RegExp(`(?:^|;)${name}:([^;]+)`).exec(root())?.[1];
-const CARD = /(^|[},])[^{}]*(\.source|\.table-card|table|th|td|caption)\b[^{}]*\{([^}]*)\}/g;
-const cardRules = (): string[] => [...css.matchAll(CARD)].map((m) => m[3]!);
+const CARD = /(\.source|\.table-card|table|th|td|caption)\b/;
+/** Cuerpo de cada regla cuyo selector (el último antes de su llave) nombra fichas, tabla o celdas. */
+const cardRules = (): string[] =>
+  css
+    .split('}')
+    .map((rule) => rule.split('{'))
+    .filter((parts) => parts.length > 1 && CARD.test(parts.at(-2)!))
+    .map((parts) => parts.at(-1)!);
 const LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i;
 
 describe('superficies de fichas y tabla', () => {

@@ -2,10 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { after } from '../baseline.js';
 
 // Caja de la tabla (AC-GRID-4-1, AC-GRID-5-2) y superficies de fichas y tabla (AC-GRID-6-1).
-// Con los datos reales la tabla (Año, IPC, Salarios) cabe entera a 375 px: la página no desborda y la caja no tiene
-// nada que desplazar. El mecanismo de desplazamiento se prueba simulando una tabla que no cabe: se inyecta en el
-// navegador una celda ancha que no se puede partir. Así la caja demuestra que desplaza su propio contenido sin
-// desbordar la página, sin que el producto fuerce un ancho artificial.
+// Con los datos reales (Año, IPC, Salarios) la tabla tiene un ancho mínimo (--table-min-width): a 375 px no cabe en su
+// caja y se desplaza dentro de ella sin desbordar la página; a 768 y 1280 px cabe entera.
 let portada: Promise<string> | undefined;
 const html = (): Promise<string> => (portada ??= after().then((page) => page.toString('utf8')));
 
@@ -17,17 +15,6 @@ async function open(page: Page, width: number): Promise<void> {
 
 const pageOverflow = (page: Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-/** Añade a la primera fila de la tabla una celda de 1200 px que no se puede partir. */
-const widenTable = (page: Page): Promise<void> =>
-  page.evaluate(() => {
-    const cell = document.querySelector('[data-testid="tabla-caja"] tbody td')!;
-    const wide = document.createElement('span');
-    wide.style.display = 'inline-block';
-    wide.style.width = '1200px';
-    wide.textContent = '0';
-    cell.append(wide);
-  });
 
 const boxState = (page: Page): Promise<{ sw: number; cw: number; left: number; ox: string; outline: string; focused: boolean }> =>
   page.getByTestId('tabla-caja').evaluate((e) => {
@@ -42,8 +29,8 @@ async function tabToBox(page: Page): Promise<void> {
   }
 }
 
-for (const width of [375, 768, 1280]) {
-  test(`con los datos reales la página no desborda a ${width} px`, async ({ page }) => {
+for (const width of [768, 1280]) {
+  test(`con los datos reales la página no desborda y la tabla cabe en su caja a ${width} px`, async ({ page }) => {
     await open(page, width);
     expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
     const box = await boxState(page);
@@ -51,9 +38,8 @@ for (const width of [375, 768, 1280]) {
   });
 }
 
-test('a 375 px una tabla que no cabe se desplaza dentro de su caja, con teclado y foco visible', async ({ page }) => {
+test('a 375 px la tabla real se desplaza dentro de su caja, con teclado y foco visible', async ({ page }) => {
   await open(page, 375);
-  await widenTable(page);
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
   const before = await boxState(page);
   expect(['auto', 'scroll']).toContain(before.ox);
