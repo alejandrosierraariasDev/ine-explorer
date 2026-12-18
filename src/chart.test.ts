@@ -117,12 +117,10 @@ describe('renderChart draw animation', () => {
     expect(html).not.toContain('infinite');
     expect(html).not.toContain('scroll-behavior');
   });
-  it('script draws at once (no visibility dependency), skipping with reduce', () => {
-    expect(html).toContain("matchMedia('(prefers-reduced-motion: reduce)').matches");
-    expect(html).not.toContain('IntersectionObserver');
-    expect(html).toContain("classList.add('js-draw')");
-    expect(html).toContain("classList.add('drawn')");
-    expect(html).toContain('svg.getBoundingClientRect();svg.classList.add(\'drawn\')');
+  it('script draws when visible or shortly after load, skipping with reduce', () => {
+    expect(html).toContain("<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){svg.classList.add('js-draw');var d=");
+    expect(html).toContain("var d=()=>svg.classList.add('drawn');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){d();o.disconnect()}}).observe(svg);onload=()=>setTimeout(d,300)}var P=");
+    expect(html).not.toContain('getBoundingClientRect');
   });
 });
 
