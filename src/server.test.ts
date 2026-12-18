@@ -311,7 +311,7 @@ describe('key figure on the page', () => {
     expect(page.figure?.text).toMatch(/^[+\u2212]\d+,\d %$/);
     expect(page.phrase).toContain(`un ${page.figure!.text.slice(1)} de poder`);
     const html = htmlOf(page).toString('utf8');
-    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}">${page.figure!.text}</p>`);
+    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}" data-testid="dato-clave">${page.figure!.text}</p>`);
   });
   it('serves the figure on the home page', async () => {
     const { text } = await get('/');
@@ -498,8 +498,8 @@ describe('favicon y theme-color', () => {
     const { renderPage, FAVICON_PATH, FAVICON_SVG } = await import('./render.js');
     const html = renderPage('x');
     expect(html).toContain(`<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`);
-    expect(html).toContain('<meta name="theme-color" content="#0b1020">');
-    expect(html).toContain('--color-bg:#0b1020');
+    expect(html).toContain('<meta name="theme-color" content="#121416">');
+    expect(html).toContain('--color-bg:#121416');
     const app = createApp({ url: 'http://127.0.0.1:1/mcp' });
     servers.push(app);
     await new Promise<void>((r) => app.listen(0, r));

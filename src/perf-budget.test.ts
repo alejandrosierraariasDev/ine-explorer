@@ -14,7 +14,8 @@ const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [
 const table = (html: string): string => /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
 const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 /** Lo que añadió a la portada la historia del icono, que no toca el gráfico: está igual en la base y en la de ahora. */
-const ICON = `<meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
+const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
+const ICON_OLD = ICON.replace('#121416', '#0b1020');
 const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}';
 
 describe('base B: la portada de antes del cambio', () => {
@@ -30,7 +31,8 @@ describe('base B: la portada de antes del cambio', () => {
     const old = before().toString('utf8');
     const now = (await after()).toString('utf8');
     expect(fichas(old).match(/<article class="source"/g)).toHaveLength(2);
-    expect(fichas(old)).toBe(fichas(now));
+    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="ficha-(fuente|cifra)"/g, '');
+    expect(sinMarcas(old)).toBe(sinMarcas(now));
     expect(old.split(FICHA_STYLE)).toHaveLength(2);
     expect(now.split(FICHA_STYLE)).toHaveLength(2);
     expect(old.endsWith(`</main>${FOOTER}</body>\n</html>`)).toBe(true);
@@ -39,11 +41,9 @@ describe('base B: la portada de antes del cambio', () => {
   it('lleva el mismo icono, el mismo theme-color y el mismo anillo de foco global que la portada de ahora, una vez cada uno', async () => {
     const old = before().toString('utf8');
     const now = (await after()).toString('utf8');
-    for (const part of [ICON, FOCUS]) {
-      expect(old.split(part)).toHaveLength(2);
-      expect(now.split(part)).toHaveLength(2);
-    }
-    expect(old.indexOf(ICON)).toBe(now.indexOf(ICON));
+    for (const part of [ICON_OLD, FOCUS]) expect(old.split(part)).toHaveLength(2);
+    for (const part of [ICON, FOCUS]) expect(now.split(part)).toHaveLength(2);
+    expect(old.indexOf(ICON_OLD)).toBe(now.indexOf(ICON));
     expect(PAGE_STYLE.split(FOCUS)).toHaveLength(2);
   });
   it('no lleva la hoja de la rejilla: esa sí cuenta contra el presupuesto', async () => {

@@ -14,7 +14,7 @@ const LABEL_DX = 10;
 const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
 const HIDDEN = '<g aria-hidden="true">';
 
-const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style>';
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.focus-info{fill:var(--color-text)}.axis-x,.axis-y{fill:var(--color-text-muted);color:var(--color-text-muted);font-variant-numeric:tabular-nums}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14"></text>';
 const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(svg.querySelectorAll('.point'));var info=svg.querySelector('.focus-info');
 function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
@@ -91,7 +91,7 @@ function renderGrid(min: number, max: number, y: Y): string {
   const rows = yTicks(min, max).map((t) => {
     const ty = +y(t).toFixed(1);
     const grid = `<line class="grid" ${GRID_X} y1="${ty}" y2="${ty}"/>`;
-    const label = `<text class="axis-y" x="42" y="${ty}">${t}</text>`;
+    const label = `<text class="axis-y" data-testid="eje-etiqueta" x="42" y="${ty}">${t}</text>`;
     return grid + label;
   });
   return rows.join('');
@@ -138,8 +138,8 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y, noteAt: 
           return marker(k, pts[i] as Pt, pre, post);
         })
         .join('');
-      const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
-      const drawn = `<g class="series" data-series="${name}"><polyline stroke="${color}"${STROKE}${dash(k)} points="${line}"/>${dots}</g>`;
+      const label = `<text class="series-label" data-testid="${k === 0 ? 'serie-ipc' : 'serie-salarios'}" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
+      const drawn = `<g class="series" data-series="${name}"><polyline data-testid="${k === 0 ? 'serie-ipc' : 'serie-salarios'}" stroke="${color}"${STROKE}${dash(k)} points="${line}"/>${dots}</g>`;
       return `<g fill="${color}">${drawn}${label}</g>`;
     })
     .join('');
