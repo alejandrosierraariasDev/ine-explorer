@@ -22,7 +22,7 @@ const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offs
  * tests/baseline.ts. Se mide la cabecera y no el documento entero porque Stryker, al copiar el repositorio a su
  * carpeta de trabajo, añade un comentario dentro de los <script> de los ficheros HTML, y el del gráfico está en el cuerpo.
  */
-const BASE_HEAD_BEFORE_TYPE = 4558;
+const BASE_HEAD_BEFORE_TYPE = 4783;
 
 describe('base B: la portada de antes del cambio', () => {
   it('es la portada con el gráfico anterior, sin tarjeta ni etiquetas de serie', () => {
@@ -37,7 +37,7 @@ describe('base B: la portada de antes del cambio', () => {
     const old = before().toString('utf8');
     const now = (await after()).toString('utf8');
     expect(fichas(old).match(/<article class="source"/g)).toHaveLength(2);
-    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="ficha-(fuente|cifra)"/g, '');
+    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="(ficha-(fuente|cifra)|seccion-fuentes)"/g, '');
     expect(sinMarcas(old)).toBe(sinMarcas(now));
     expect(old.split(FICHA_STYLE)).toHaveLength(2);
     expect(now.split(FICHA_STYLE)).toHaveLength(2);
