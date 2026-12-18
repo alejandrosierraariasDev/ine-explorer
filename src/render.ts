@@ -97,12 +97,22 @@ const fontFace = ([family, file]: [string, string]): string =>
  * Va en su propio bloque, el primero de la cabecera (las fuentes se declaran antes que nada), y está idéntico en la
  * base de rendimiento (tests/baseline.ts): allí va el último, para pisar la familia y el titular de la hoja
  * antigua, de modo que el presupuesto no cuenta la tipografía.
+ * Excepción a «la hoja de tipografía»: lleva también el dato clave protagonista (tamaño mayor que todo salvo el
+ * titular, contexto justo debajo) y el aire compacto de .site-header, .headline y .phrase que deja ver titular,
+ * dato y gráfico en 1280×800. El marcado no cambia: el dato (.key-figure) y su contexto siguen siendo dos párrafos
+ * hermanos, uno detrás del otro, y la cifra que llevan la deciden los datos del INE, nunca el código.
+ * En PAGE_STYLE no caben: la portada ya está a 1,2 bytes del presupuesto de 1,10 × la base
+ * (src/perf-budget.test.ts, tests/e2e/render-budget.spec.ts), y aquí no cuentan contra él.
  */
 export const TYPE_STYLE =
   '<style>' +
   Object.entries(FONT_FILES).map(fontFace).join('') +
   ':root{--font-sans:Geist,system-ui,sans-serif;--font-serif:Fraunces,serif;--font-size-title-min:2.5rem;--font-size-title-fluid:2rem + 2.5vw;--font-size-title-max:3rem}' +
-  'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}</style>';
+  'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}' +
+  ':root{--font-size-hero:clamp(3.5rem,2rem + 6vw,4.5rem)}' +
+  '.site-header{margin-bottom:var(--space-0)}.headline{padding-block:var(--space-2)}' +
+  'main .phrase{padding-block:var(--space-2)}' +
+  '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}</style>';
 
 export const SOURCE_NOTE =
   '<p class="chart-source" data-testid="pie-contenido">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
@@ -113,7 +123,8 @@ export const FOOTER = '<footer data-testid="pie">' + SOURCE_NOTE + '</footer>';
  * Tokens en :root y reglas de la página. Cada token de color lleva su valor literal (sin var() anidado), para que
  * se pueda leer tal cual de :root. Las familias y el titular están en TYPE_STYLE.
  * Escala modular de razón 1,25, con tres tamaños en el cuerpo: .8rem (el texto del gráfico), 1rem
- * (--font-size-base) y 1,25rem (--font-size-figure, la cifra clave, que destaca además por peso y color).
+ * (--font-size-base) y el de la cifra clave. --font-size-figure (1,25rem) es su tamaño de partida; en la portada lo
+ * sube TYPE_STYLE a --font-size-hero, para que sea el texto mayor tras el titular.
  * El texto del gráfico va en unidades del viewBox (800 de ancho), que el SVG escala con la tarjeta, así que lo que
  * se ve mide (tamaño declarado) × (ancho del SVG / 800). Para que se vea siempre a .8rem:
  *  - El SVG no pasa de --chart-max (800 px, el ancho de su viewBox) y se centra en la tarjeta: desde ahí 1 unidad
