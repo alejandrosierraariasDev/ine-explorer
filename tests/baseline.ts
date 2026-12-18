@@ -16,7 +16,10 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  * técnicas y el pie, y el icono, el theme-color y el anillo de foco global. Así el presupuesto no cuenta ese
  * contenido; src/perf-budget.test.ts comprueba que es idéntico en la base y en la portada de ahora. La hoja de la
  * rejilla (GRID_STYLE) no está en la base: cuenta contra el presupuesto, igual que el cambio del gráfico.
- * Es la salida, byte a byte, de htmlOf(buildPage(...)) con tests/fixtures y la fecha NOW. Para regenerarla:
+ * Lleva también la hoja de tipografía (TYPE_STYLE: las fuentes autoalojadas y el titular), idéntica a la de ahora
+ * y la última de su cabecera, para que pise la familia y el titular de la hoja antigua: así las dos portadas piden
+ * las mismas fuentes y el presupuesto tampoco cuenta la tipografía.
+ * Es la salida de htmlOf(buildPage(...)) con tests/fixtures y la fecha NOW, más esa hoja. Para regenerarla:
  *   1. `git archive f559c5b | tar -x -C <carpeta>`
  *   2. `git apply --directory=<carpeta>` de `git diff b6fa241 861af95 -- src/render.ts` (861af95 integra las fichas
  *      en dev y b6fa241 es esa rama justo antes; el parche no toca la hoja general ni el gráfico)
@@ -24,9 +27,14 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  *      el parche de esa historia no se le puede aplicar con git):
  *        sed -i -e 's|a{color:var(--color-accent)}|&:focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}|' \
  *          -e 's|<title>|<meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="/favicon.svg">&|' src/render.ts
- *   4. ejecutar allí un script que escriba ese buffer en este fichero.
- * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449. No se edita
- * a mano: lo que se compara se mide de este fichero.
+ *   4. ejecutar allí un script que escriba en este fichero ese buffer con la hoja de tipografía de ahora al final
+ *      de la cabecera (la cabecera de f559c5b es otra línea y tampoco admite el parche de esa historia):
+ *        import { TYPE_STYLE } from '<este repositorio>/src/render.js';
+ *        html.replace('</head>', `${TYPE_STYLE}</head>`)
+ * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449, y con la
+ * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja (4558 de ellos son la cabecera, hasta </head>). No
+ * se edita a mano: lo que se compara se mide de este fichero, y src/perf-budget.test.ts comprueba que, sin esa
+ * hoja, la cabecera sigue midiendo 4558.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { after, before, BUDGET, chartOf } from '../tests/baseline.js';
-import { FAVICON_PATH, FICHA_STYLE, FOOTER, GRID_STYLE, PAGE_STYLE } from './render.js';
+import { FAVICON_PATH, FICHA_STYLE, FOOTER, GRID_STYLE, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
 /**
  * Presupuesto de bytes de AC-CHART-8-3. La base B no es un número escrito a mano: se mide en cada ejecución de
@@ -17,6 +17,12 @@ const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/sec
 const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
 const ICON_OLD = ICON.replace('#121416', '#0b1020');
 const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}';
+/**
+ * Bytes de la cabecera de la base (hasta </head>) antes de añadirle la hoja de tipografía: pasos 1 a 3 de
+ * tests/baseline.ts. Se mide la cabecera y no el documento entero porque Stryker, al copiar el repositorio a su
+ * carpeta de trabajo, añade un comentario dentro de los <script> de los ficheros HTML, y el del gráfico está en el cuerpo.
+ */
+const BASE_HEAD_BEFORE_TYPE = 4558;
 
 describe('base B: la portada de antes del cambio', () => {
   it('es la portada con el gráfico anterior, sin tarjeta ni etiquetas de serie', () => {
@@ -45,6 +51,19 @@ describe('base B: la portada de antes del cambio', () => {
     for (const part of [ICON, FOCUS]) expect(now.split(part)).toHaveLength(2);
     expect(old.indexOf(ICON_OLD)).toBe(now.indexOf(ICON));
     expect(PAGE_STYLE.split(FOCUS)).toHaveLength(2);
+  });
+  it('lleva la misma hoja de tipografía que la portada de ahora, una vez: las fuentes no cuentan contra el presupuesto', async () => {
+    const old = before().toString('utf8');
+    const now = (await after()).toString('utf8');
+    expect(old.split(TYPE_STYLE)).toHaveLength(2);
+    expect(now.split(TYPE_STYLE)).toHaveLength(2);
+    // En la base va la última de la cabecera, detrás de la hoja antigua, para pisar su familia y su titular.
+    expect(old).toContain(`${FICHA_STYLE}${TYPE_STYLE}</head>`);
+    expect(old.match(/@font-face/g)).toEqual(now.match(/@font-face/g));
+    // Sin ese bloque, la cabecera de la base mide lo mismo que antes de esta historia: no se le ha añadido nada más.
+    const head = old.slice(0, old.indexOf('</head>'));
+    expect(Buffer.byteLength(head.replace(TYPE_STYLE, ''), 'utf8')).toBe(BASE_HEAD_BEFORE_TYPE);
+    expect(Buffer.byteLength(head, 'utf8')).toBe(BASE_HEAD_BEFORE_TYPE + Buffer.byteLength(TYPE_STYLE, 'utf8'));
   });
   it('no lleva la hoja de la rejilla: esa sí cuenta contra el presupuesto', async () => {
     expect(before().toString('utf8')).not.toContain(GRID_STYLE);

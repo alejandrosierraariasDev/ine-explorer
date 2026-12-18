@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { FONT_FILES } from './render.js';
+
+/**
+ * Fuentes autoalojadas de la portada (Fraunces y Geist, licencia OFL): los ficheros de public/fonts, leídos una
+ * sola vez al cargar el módulo y servidos desde el propio sitio en /fonts/<fichero>. La carpeta se busca junto al
+ * código (un nivel por encima de src/ o de dist/), no en el directorio de trabajo. Solo se sirven los ficheros que
+ * nombra la hoja de estilos: cualquier otra ruta bajo /fonts/ no existe.
+ */
+const DIR = new URL('../public/fonts/', import.meta.url);
+
+export const FONTS: ReadonlyMap<string, Buffer> = new Map(
+  Object.values(FONT_FILES).map((file) => [`/fonts/${file}`, readFileSync(new URL(file, DIR))]),
+);
