@@ -90,7 +90,7 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
     expect(text).toContain('2016');
     expect(text).not.toContain('2021');
     expect(text).not.toContain('2023');
-    const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
+    const line = /<line class="ann" data-testid="anotacion-conector" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(html);
     expect(line?.[1]).toBe(xOf(html, 2016));
     expect(line?.[2]).toBe(xOf(html, 2016));
   });
@@ -203,7 +203,7 @@ describe('served page, refreshed over HTTP from an MCP that trims to nult (cache
     expect(annotation(older)).toBe('IPC sube más que salarios: 2015–2016');
     expect(annotation(older)).not.toContain('2021');
     expect(annotation(older)).not.toContain('2023');
-    const line = /<line class="ann" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(older);
+    const line = /<line class="ann" data-testid="anotacion-conector" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/.exec(older);
     expect(line?.[1]).toBe(xOf(older, 2016));
     expect(line?.[2]).toBe(xOf(older, 2016));
     // El título sigue a la cifra clave de esa misma carga (aquí −0,2 %).

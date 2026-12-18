@@ -77,6 +77,8 @@ const text = (html: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 const all = (html: string, re: RegExp): string[] => [...html.matchAll(re)].map((m) => String(m[1]));
+/** Las marcas de punto de la portada anterior (year, value) y de ahora (anio, valor) dicen lo mismo. */
+const normPoint = (p: string): string => p.replace('anio', 'year').replace('valor', 'value');
 const one = (html: string, re: RegExp): string => re.exec(html)?.[1] ?? '';
 
 /** Lo que la portada dice con datos: cifra clave, frase, título del gráfico, puntos, tabla y fichas de las fuentes. */
@@ -102,7 +104,7 @@ export function dataOf(page: Buffer | string): PageData {
     keyFigure: one(html, /<p class="key-figure[^>]*>([^<]*)<\/p>/),
     description: one(html, /<section class="phrase">(?:<p class="key-figure[^>]*>[^<]*<\/p>)?<p[^>]*>([^<]*)<\/p>/),
     chartTitle: one(html, /<figcaption>([^<]*)<\/figcaption>/),
-    points: all(html, /(data-series="[^"]*" data-year="\d+" data-value="[^"]*")/g),
+    points: all(html, /(data-(?:anio|year)="\d+" data-(?:valor|value)="[^"]*")/g).map(normPoint),
     names: all(html, /aria-label="([^"]*)"/g),
     caption: one(html, /<caption>([^<]*)<\/caption>/),
     columns: all(html, /<th scope="col">([^<]*)<\/th>/g),
