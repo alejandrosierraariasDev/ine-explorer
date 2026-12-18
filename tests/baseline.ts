@@ -115,7 +115,7 @@ export function dataOf(page: Buffer | string): PageData {
     columns: all(html, /<th scope="col">([^<]*)<\/th>/g),
     rows: all(html, /<tr>(<th scope="row">[\s\S]*?)<\/tr>/g).map(text),
     sources: text(one(html, /(<section class="sources"[\s\S]*?<\/section>)/)),
-    footer: text(one(html, /(<footer>[\s\S]*<\/footer>)/)),
+    footer: text(one(html, /(<footer[^>]*>[\s\S]*<\/footer>)/)),
   };
 }
 
