@@ -169,11 +169,14 @@ test('las reglas de la cabecera sacan todos sus colores de tokens --color-*, sin
   });
   const text = (d: { selector: string; prop: string; value: string }): string => `${d.selector} { ${d.prop}: ${d.value} }`;
   const all = found.header.map(text);
-  // La medida tiene contenido: ve exactamente la marca, el borde de la cabecera, el color de los enlaces y el anillo de foco global.
+  // La medida tiene contenido: ve exactamente la marca, el borde de la cabecera, el color, el subrayado fino y el hover
+  // de los enlaces (FACT-38) y el anillo de foco global.
   expect(all).toEqual([
     '.site-header { border-bottom: 1px solid var(--color-border) }',
     '.brand { color: var(--color-accent) }',
     'a { color: var(--color-accent) }',
+    'a { text-decoration: underline 1px }',
+    'a:hover { color: var(--color-text) }',
     ':focus-visible { outline: 3px solid var(--color-accent) }',
     ':focus-visible { outline-offset: 2px }',
   ]);

@@ -228,6 +228,7 @@ describe('table card styling', () => {
   it('uses surface card, tokens for separators and right-aligned tabular numbers', () => {
     expect(css).toContain('.table-card{background:var(--color-surface);border:var(--border-width) solid var(--color-border)');
     expect(css).toContain('overflow-x:auto');
+    expect(css).toContain('overflow-x:auto;max-width:100%;flex:100%}');
     expect(css).toContain('th,td{border-bottom:var(--border-width) solid var(--color-border)');
     expect(css).toContain('thead th{background:var(--color-table-head);font-weight:700');
     expect(css).toContain('padding-inline:var(--space-3);text-align:right;font-variant-numeric:tabular-nums}th:first-child{width:1%;white-space:nowrap}');
