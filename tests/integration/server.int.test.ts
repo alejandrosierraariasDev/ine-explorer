@@ -120,9 +120,9 @@ describe('ficha técnica y pie en la portada servida', () => {
       expect(outside).not.toContain(text);
       expect(html.split(text).length).toBeGreaterThan(1);
     }
-    expect(html.match(/<footer>/g)).toHaveLength(1);
-    expect(html.indexOf('</article></section>')).toBeLessThan(html.indexOf('</main><footer>'));
-    expect(html).toMatch(/<\/main><footer><p class="chart-source">Fuente: <a href="https:\/\/www\.ine\.es\/">Instituto Nacional de Estadística \(INE\)<\/a>.*<\/footer><\/body>/);
+    expect(html.match(/<footer /g)).toHaveLength(1);
+    expect(html.indexOf('</article></section>')).toBeLessThan(html.indexOf('</main><footer data-testid="pie">'));
+    expect(html).toMatch(/<\/main><footer data-testid="pie"><p class="chart-source" data-testid="pie-contenido">Fuente: <a href="https:\/\/www\.ine\.es\/">Instituto Nacional de Estadística \(INE\)<\/a>.*<\/footer><\/body>/);
   });
 
   it('la hoja de las fichas se sirve una sola vez, al final de la cabecera y detrás de la hoja general', async () => {

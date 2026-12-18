@@ -50,7 +50,7 @@ describe('renderChart', () => {
     expect(html.match(/tabindex="0"/g)).toHaveLength(2);
     expect(html.match(/class="point"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html).toContain('data-series="IPC" data-year="2020" data-value="100.0" cx="50" cy="246.7" r="4" tabindex="0"');
-    expect(html.indexOf('</svg>')).toBeLessThan(html.indexOf('<table>'));
+    expect(html.indexOf('</svg>')).toBeLessThan(html.indexOf('<table'));
   });
   const render = () => renderChart(chartData(ipc, sal)!);
   it('has points with data attributes and titles', () => {

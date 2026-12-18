@@ -51,14 +51,16 @@ describe('colores de las reglas que alcanzan a la cabecera', () => {
       '.site-header{border-bottom:1px solid var(--color-border)}',
       '.brand{color:var(--color-accent)}',
       'a{color:var(--color-accent)}',
+      'a{text-decoration:underline 1px}',
+      'a:hover{color:var(--color-text)}',
       ':focus-visible{outline:3px solid var(--color-accent)}',
       ':focus-visible{outline-offset:2px}',
     ]);
   });
   it('ninguna lleva un color literal ni un token que no sea --color-*', () => {
     const tokens = declarations.flatMap((d) => [...d.value.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => String(m[1])));
-    // Seis declaraciones llevan un token de color cada una; la séptima (la separación del anillo) no lleva ninguno.
-    expect(tokens).toHaveLength(6);
+    // Siete declaraciones llevan un token de color cada una; la última (la separación del anillo) no lleva ninguno.
+    expect(tokens).toHaveLength(7);
     expect(tokens.filter((name) => !name.startsWith('--color-'))).toEqual([]);
     for (const d of declarations) expect(d.value).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
   });

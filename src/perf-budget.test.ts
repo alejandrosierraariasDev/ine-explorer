@@ -11,7 +11,7 @@ import { FAVICON_PATH, FICHA_STYLE, FOOTER, GRID_STYLE, PAGE_STYLE, TYPE_STYLE }
 const bytes = (s: string): number => Buffer.byteLength(s, 'utf8');
 const points = (html: string): string[] => html.match(/data-series="[^"]*" data-year="\d+" data-value="[^"]*"/g) ?? [];
 const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [];
-const table = (html: string): string => /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
+const table = (html: string): string => (/<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '').replace(' data-testid="tabla-datos"', '');
 const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 /** Lo que añadió a la portada la historia del icono, que no toca el gráfico: está igual en la base y en la de ahora. */
 const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
@@ -22,7 +22,7 @@ const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offs
  * tests/baseline.ts. Se mide la cabecera y no el documento entero porque Stryker, al copiar el repositorio a su
  * carpeta de trabajo, añade un comentario dentro de los <script> de los ficheros HTML, y el del gráfico está en el cuerpo.
  */
-const BASE_HEAD_BEFORE_TYPE = 4783;
+const BASE_HEAD_BEFORE_TYPE = 4780;
 
 describe('base B: la portada de antes del cambio', () => {
   it('es la portada con el gráfico anterior, sin tarjeta ni etiquetas de serie', () => {
@@ -37,7 +37,7 @@ describe('base B: la portada de antes del cambio', () => {
     const old = before().toString('utf8');
     const now = (await after()).toString('utf8');
     expect(fichas(old).match(/<article class="source"/g)).toHaveLength(2);
-    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="(ficha-(ipc|salarios|cifra)|seccion-fuentes)"/g, '');
+    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="(ficha-(ipc|salarios|cifra)|fichas-fuentes|pie|pie-contenido|tabla-datos)"/g, '');
     expect(sinMarcas(old)).toBe(sinMarcas(now));
     expect(old.split(FICHA_STYLE)).toHaveLength(2);
     expect(now.split(FICHA_STYLE)).toHaveLength(2);
