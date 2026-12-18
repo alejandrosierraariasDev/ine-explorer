@@ -222,26 +222,111 @@ export function splitNote(text: string): [string, string] {
   return [text.slice(0, cut), text.slice(cut)];
 }
 
+/** Anchura (unidades del gráfico) de la nota con la letra grande de móvil y con la de escritorio (≈9,4 em a 12,8 px). */
+const NOTE_W = 2 * NOTE_HALF;
+const NOTE_WD = 120;
+/** Holgura horizontal entre la guía y el extremo del texto: la guía siempre cae dentro del texto. */
+const NOTE_IN = 8;
+
+/** Punto de una serie en unidades del gráfico: [x, y]. */
+export type XY = [number, number];
+type Anchor = 'end' | 'start' | 'middle';
+
+/** Hueco horizontal que ocupa la nota: ancla del texto, su x y el tramo [a, b] que cubre en el peor caso (móvil). */
+export interface Slot {
+  anchor: Anchor;
+  tx: number;
+  a: number;
+  b: number;
+}
+
+/** Alturas de una línea en `x`, interpolando en cada tramo que lo contiene. */
+export function yAt(line: XY[], x: number): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < line.length; i++) {
+    const [x0, y0] = line[i - 1] as XY;
+    const [x1, y1] = line[i] as XY;
+    if (x0 < x && x < x1) out.push(y0 + ((x - x0) / (x1 - x0)) * (y1 - y0));
+  }
+  return out;
+}
+
+/** Alturas de todas las series sobre [a, b]: sus vértices dentro del tramo y sus valores en los dos extremos. */
+export function ysIn(lines: XY[][], a: number, b: number): number[] {
+  return lines.flatMap((line) => [...line.filter(([x]) => x >= a && x <= b).map(([, y]) => y), ...yAt(line, a), ...yAt(line, b)]);
+}
+
 /**
- * Nota pegada al punto del IPC del último año del tramo: dos líneas de texto encima del punto (o debajo si no
- * caben por arriba) y una guía vertical hasta él, todo dentro del área del gráfico.
+ * Huecos a los lados del punto, por orden de preferencia: el texto acaba justo a la derecha del punto (queda a su
+ * izquierda, fuera de las etiquetas del eje Y) o empieza justo a su izquierda. Solo valen si el punto queda bajo
+ * el texto también con la letra de escritorio, que es más estrecho.
+ */
+export function sideSlots(px: number): Slot[] {
+  const out: Slot[] = [];
+  const xe = Math.max(px + NOTE_IN, PAD.l + NOTE_W);
+  if (xe <= Math.min(W - PAD.r, px + NOTE_WD - NOTE_IN)) out.push({ anchor: 'end', tx: xe, a: xe - NOTE_W, b: xe });
+  const xs = Math.min(px - NOTE_IN, W - PAD.r - NOTE_W);
+  if (xs >= Math.max(PAD.l, px - NOTE_WD + NOTE_IN)) out.push({ anchor: 'start', tx: xs, a: xs, b: xs + NOTE_W });
+  return out;
+}
+
+/** El texto centrado en el punto, sin salirse del área del gráfico. */
+export function middleSlot(px: number): Slot {
+  const tx = Math.min(Math.max(px, PAD.l + NOTE_HALF), W - PAD.r - NOTE_HALF);
+  return { anchor: 'middle', tx, a: tx - NOTE_HALF, b: tx + NOTE_HALF };
+}
+
+/** Borde del texto pegado a la guía, encima de todas las series del hueco; undefined si no cabe en el gráfico. */
+export function edgeAbove(slot: Slot, lines: XY[][], py: number): number | undefined {
+  const edge = Math.min(py, ...ysIn(lines, slot.a, slot.b)) - NOTE_GAP;
+  return edge - 2 * NOTE_LH >= PAD.t ? edge : undefined;
+}
+
+/** Lo mismo por debajo de todas las series, sin pisar el eje X. */
+export function edgeBelow(slot: Slot, lines: XY[][], py: number): number | undefined {
+  const edge = Math.max(py, ...ysIn(lines, slot.a, slot.b)) + NOTE_GAP;
+  return edge + 2 * NOTE_LH <= AXIS_Y ? edge : undefined;
+}
+
+export interface Placement {
+  slot: Slot;
+  edge: number;
+  above: boolean;
+}
+
+/**
+ * Sitio de la nota que no pisa ninguna serie: a un lado del punto (encima y, si no, debajo) y, si no, centrada. Si
+ * ninguno queda libre, centrada encima del punto si cabe y, si no, debajo, como antes.
+ */
+export function placeNote(px: number, py: number, lines: XY[][]): Placement {
+  const sides = sideSlots(px);
+  const mid = middleSlot(px);
+  const tries: [Slot, boolean][] = [...sides.map((s): [Slot, boolean] => [s, true]), ...sides.map((s): [Slot, boolean] => [s, false]), [mid, true], [mid, false]];
+  for (const [slot, above] of tries) {
+    const edge = above ? edgeAbove(slot, lines, py) : edgeBelow(slot, lines, py);
+    if (edge !== undefined) return { slot, edge, above };
+  }
+  const above = py - NOTE_GAP - 2 * NOTE_LH >= PAD.t;
+  return { slot: mid, edge: above ? py - NOTE_GAP : py + NOTE_GAP, above };
+}
+
+/**
+ * Nota unida al punto del IPC del último año del tramo: dos líneas de texto en un hueco libre de las series, encima
+ * o debajo del punto, y una guía vertical desde el punto hasta el texto, todo dentro del área del gráfico.
  */
 function renderAnnotation(span: [number, number] | undefined, x: number[], y: Y, data: ChartData): string {
   if (span === undefined) return '';
   const i = data.years.indexOf(span[1]);
-  const px = Number(x[i]);
-  const py = y(Number((data.series[0] as { values: number[] }).values[i]));
-  const above = py - NOTE_GAP - 2 * NOTE_LH >= PAD.t;
-  const edge = above ? py - NOTE_GAP : py + NOTE_GAP;
-  const cx = Math.min(Math.max(px, PAD.l + NOTE_HALF), W - PAD.r - NOTE_HALF);
+  const lines = data.series.map((s) => s.values.map((v, k): XY => [Number(x[k]), y(v)]));
+  const [px, py] = (lines[0] as XY[])[i] as XY;
+  const { slot, edge, above } = placeNote(px, py, lines);
   const [l1, l2] = splitNote(annotationText(span));
   const guide = `<line class="ann" data-testid="anotacion-conector" x1="${coord(px)}" y1="${coord(py)}" x2="${coord(px)}" y2="${coord(edge)}"/>`;
   // Cada línea se ancla por su línea base y se desplaza en em, así sigue a la letra que se pinta a cualquier
   // ancho: encima, el borde inferior de la 2.ª línea cae en `edge`; debajo, el superior de la 1.ª.
-  const at = `x="${coord(cx)}" y="${coord(edge)}"`;
-  const text = above
-    ? `<text class="ann-t" text-anchor="middle"><tspan ${at} dy="-1.45em">${l1}</tspan><tspan ${at} dy="-.25em">${l2}</tspan></text>`
-    : `<text class="ann-t" text-anchor="middle"><tspan ${at} dy=".95em">${l1}</tspan><tspan ${at} dy="2.15em">${l2}</tspan></text>`;
+  const at = `x="${coord(slot.tx)}" y="${coord(edge)}"`;
+  const [d1, d2] = above ? ['-1.45em', '-.25em'] : ['.95em', '2.15em'];
+  const text = `<text class="ann-t" text-anchor="${slot.anchor}"><tspan ${at} dy="${d1}">${l1}</tspan><tspan ${at} dy="${d2}">${l2}</tspan></text>`;
   return `<g class="note" data-testid="anotacion">${guide}${text}</g>`;
 }
 

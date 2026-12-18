@@ -419,12 +419,12 @@ describe('note next to the IPC point', () => {
  * extremo de la guía (y2) por su línea base y se desplazan en em: encima, -1.45em y -.25em (la 2.ª acaba en y2);
  * debajo, .95em y 2.15em (la 1.ª empieza en y2). Así la guía toca el texto a cualquier tamaño de letra.
  */
-const noteBlock = ([px, y1, y2]: [string, string, string], cx: string, l2: string): string => {
+const noteBlock = ([px, y1, y2]: [string, string, string], cx: string, l2: string, anchor = 'middle'): string => {
   const at = `x="${cx}" y="${y2}"`;
   const above = Number(y2) < Number(y1);
   const text = above
-    ? `<text class="ann-t" text-anchor="middle"><tspan ${at} dy="-1.45em">IPC sube más que </tspan><tspan ${at} dy="-.25em">${l2}</tspan></text>`
-    : `<text class="ann-t" text-anchor="middle"><tspan ${at} dy=".95em">IPC sube más que </tspan><tspan ${at} dy="2.15em">${l2}</tspan></text>`;
+    ? `<text class="ann-t" text-anchor="${anchor}"><tspan ${at} dy="-1.45em">IPC sube más que </tspan><tspan ${at} dy="-.25em">${l2}</tspan></text>`
+    : `<text class="ann-t" text-anchor="${anchor}"><tspan ${at} dy=".95em">IPC sube más que </tspan><tspan ${at} dy="2.15em">${l2}</tspan></text>`;
   return `<g class="note" data-testid="anotacion"><line class="ann" data-testid="anotacion-conector" x1="${px}" y1="${y1}" x2="${px}" y2="${y2}"/>${text}</g>`;
 };
 
@@ -449,12 +449,15 @@ describe('note geometry, exact', () => {
     expect(renderChart(years(2010, [100, 130, 131], [100, 100, 100]))).toContain(noteBlock(['620', '27.3', '41.3'], '450', 'salarios: 2011–2012'));
   });
   it('is centred clear of the left edge when the point is near it', () => {
-    // point of 2011 at x = 50 + 570/4 = 192.5; y(110) = 260 - 11/42 * 240 = 197.1; the text sits on y = 183.1
-    expect(renderChart(years(2010, [100, 110, 110, 110, 110], [100, 100, 120, 130, 140]))).toContain(noteBlock(['192.5', '197.1', '183.1'], '220', 'salarios en 2011'));
+    // point of 2011 at x = 50 + 570/4 = 192.5; y(110) = 260 - 11/42 * 240 = 197.1. Neither side is free of the
+    // rising wages line, so the note is centred on [50, 390] and lifted above the wages line at x = 390
+    // (y = 117.9): its edge is at 117.9 - 14 = 103.9
+    expect(renderChart(years(2010, [100, 110, 110, 110, 110], [100, 100, 120, 130, 140]))).toContain(noteBlock(['192.5', '197.1', '103.9'], '220', 'salarios en 2011'));
   });
-  it('is centred on the point when it is far from both edges', () => {
+  it('ends just right of the point when it is far from both edges, above the lines it covers', () => {
+    // text ends at 430 + 8 = 438 and covers [98, 438]; the highest line there is the IPC at x = 438 (y = 139.5)
     const html = renderChart(years(2010, [100, 101, 110, 111], [100, 105, 106, 120]));
-    expect(html).toContain(noteBlock(['430', '140', '126'], '430', 'salarios en 2012'));
+    expect(html).toContain(noteBlock(['430', '140', '125.5'], '438', 'salarios en 2012', 'end'));
     expect(html).toContain('<circle data-testid="marcador-ipc" class="point" data-anio="2012" data-valor="110.0" cx="430" cy="140"');
   });
   it('the note lines are offset in em from the guide end: up above the point, down below it', () => {
