@@ -186,9 +186,9 @@ describe('foco visible global', () => {
 
 describe('tarjeta del gráfico', () => {
   const fuera = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
-  it('usa el token de superficie, definido con su color en :root (el mismo que --color-surface), y no tiene colores literales fuera de :root', () => {
+  it('usa el token de superficie, transparente en :root (la tarjeta del gráfico se apoya en el fondo y su borde fino), y no tiene colores literales fuera de :root', () => {
     expect(PAGE_STYLE).toContain('figure.chart-card{text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}');
-    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--superficie:#1B1E21;/);
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--superficie:transparent;/);
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-surface:#1B1E21;/);
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-bg:#121416;/);
     expect(fuera).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i);
@@ -200,9 +200,9 @@ describe('tarjeta del gráfico', () => {
   });
   it('da a cada token de color de :root su valor literal, sin otro token dentro', () => {
     const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
-    const colours = root.split(';').filter((d) => /^--(color-|superficie:)/.test(d));
+    const colours = root.split(';').filter((d) => /^--color-/.test(d));
     expect(colours.length).toBeGreaterThanOrEqual(17);
-    expect(colours.filter((d) => !/^--[a-z-]+:(#[0-9a-f]{6}|rgb\(255 255 255 \/ 10%\))$/i.test(d))).toEqual([]);
+    expect(colours.filter((d) => !/^--[a-z-]+:(#[0-9a-f]{6}|#ffffff1a)$/i.test(d))).toEqual([]);
     expect(root).toContain('--color-focus-chart:#F0EEE9;--color-axis:#A8A6A1;');
     expect(root).toContain('--color-text:#F0EEE9;--color-text-muted:#A8A6A1;');
   });
