@@ -18,7 +18,7 @@ it('renders headline and phrase', () => {
 it('puts the source only in the footer, not in the chart section', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section"><svg></svg></section></main>`);
+  expect(html).toContain(`<section class="chart-section" id="grafico" data-testid="seccion-grafico"><svg></svg></section></main>`);
   expect(html).toContain(`</main>${FOOTER}</body>`);
   expect(html.match(/<footer>/g)).toHaveLength(1);
 });
@@ -63,7 +63,7 @@ it('renders exact html for sources without period and with several filters', () 
 it('renders each card as an exact data sheet with four label–value pairs', () => {
   const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
   expect(renderSources([src])).toBe(
-    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-fuente" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
+    '<section class="sources" id="fuentes" data-testid="seccion-fuentes" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-fuente" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
       '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
       `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
       '<div class="pair period"><dt>Último dato</dt><dd><time data-testid="ficha-cifra" datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +

@@ -32,9 +32,9 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  *        import { TYPE_STYLE } from '<este repositorio>/src/render.js';
  *        html.replace('</head>', `${TYPE_STYLE}</head>`)
  * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449, y con la
- * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja (4558 de ellos son la cabecera, hasta </head>). No
+ * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja (4718 de ellos son la cabecera, hasta </head>). No
  * se edita a mano: lo que se compara se mide de este fichero, y src/perf-budget.test.ts comprueba que, sin esa
- * hoja, la cabecera sigue midiendo 4558.
+ * hoja, la cabecera sigue midiendo 4718.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));
