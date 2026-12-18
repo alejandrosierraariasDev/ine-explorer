@@ -13,7 +13,7 @@ async function load(page: Page): Promise<void> {
 const active = (page: Page): Promise<string> =>
   page.evaluate(() => {
     const e = document.activeElement;
-    return e?.classList.contains('point') ? `${e.getAttribute('data-series')} ${e.getAttribute('data-year')}` : (e?.tagName ?? '');
+    return e?.classList.contains('point') ? String(e.getAttribute('aria-label')).split(':')[0] ?? '' : (e?.tagName ?? '');
   });
 
 async function tabToChart(page: Page): Promise<void> {

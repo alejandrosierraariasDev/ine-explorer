@@ -79,7 +79,7 @@ test('la animación de entrada es breve y, al acabar, las líneas llegan al últ
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   const reach = await page.evaluate(() => {
     const right = (sel: string): number[] => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect().right);
-    const lastYear = [...document.querySelectorAll('svg.chart .point')].filter((p) => p.getAttribute('data-year') === '2026').map((p) => p.getBoundingClientRect().left);
+    const lastYear = [...document.querySelectorAll('svg.chart .point')].filter((p) => p.getAttribute('data-anio') === '2026').map((p) => p.getBoundingClientRect().left);
     return { lines: right('svg.chart polyline'), lastYear, rows: [...document.querySelectorAll('tbody th')].map((th) => th.textContent) };
   });
   expect(reach.rows.at(-1)).toBe('2026');

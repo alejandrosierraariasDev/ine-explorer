@@ -9,7 +9,7 @@ import { FAVICON_PATH, FICHA_STYLE, FOOTER, GRID_STYLE, PAGE_STYLE, TYPE_STYLE }
  * tests/integration/perf.int.test.ts y, con el tiempo de pintado en el navegador, en tests/e2e/performance.spec.ts.
  */
 const bytes = (s: string): number => Buffer.byteLength(s, 'utf8');
-const points = (html: string): string[] => html.match(/data-series="[^"]*" data-year="\d+" data-value="[^"]*"/g) ?? [];
+const points = (html: string): string[] => (html.match(/data-(?:anio|year)="\d+" data-(?:valor|value)="[^"]*"/g) ?? []).map((p) => p.replace('anio', 'year').replace('valor', 'value'));
 const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [];
 const table = (html: string): string => (/<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '').replace(' data-testid="tabla-datos"', '');
 const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
