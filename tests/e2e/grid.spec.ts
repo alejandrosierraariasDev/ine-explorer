@@ -111,7 +111,7 @@ test('a 375 px las tarjetas forman una sola columna apilada', async ({ page }) =
   });
 });
 
-test('a 1280 px fuentes y tabla van lado a lado', async ({ page }) => {
+test('a 1280 px fuentes y tabla se apilan con el mismo borde izquierdo', async ({ page }) => {
   await open(page, 1280);
   const src = (await boxes(page, 'section.sources'))[0]!;
   const table = (await boxes(page, '.table-card'))[0]!;
@@ -122,8 +122,8 @@ test('a 1280 px fuentes y tabla van lado a lado', async ({ page }) => {
     return els.every((e, i) => i === 0 || (els[i - 1]!.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
   }, CARDS);
   expect(order).toBe(true);
-  expect(src.top).toBe(table.top);
-  expect(src.left).toBeLessThan(table.left);
+  expect(table.top).toBeGreaterThanOrEqual(src.bottom);
+  expect(src.left).toBe(table.left);
   expect(chart.bottom).toBeLessThanOrEqual(src.top);
   expect(phrase.bottom).toBeLessThanOrEqual(chart.top);
 });
@@ -157,33 +157,20 @@ for (const width of [375, 768, 1280]) {
   });
 }
 
-test('a 1280 px la tabla no se estira y las dos columnas se separan 16 px', async ({ page }) => {
+test('a 1280 px las fichas miden lo mismo, arrancan a la misma altura y alinean con la tabla', async ({ page }) => {
   await open(page, 1280);
-  const rect = (sel: string): Promise<{ left: number; right: number; top: number; height: number }> =>
-    page.locator(sel).evaluate((e) => {
+  const rect = (id: string): Promise<{ left: number; top: number; height: number }> =>
+    page.getByTestId(id).evaluate((e) => {
       const r = e.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, height: r.height };
+      return { left: r.left, top: r.top, height: r.height };
     });
-  const src = await rect('section.sources');
-  const card = await rect('.table-card');
-  const table = await rect('.table-card table');
-  expect(card.left - src.right).toBeCloseTo(16, 3);
-  expect(card.top).toBe(src.top);
-  expect(card.height).toBeLessThan(src.height);
-  expect(card.height - table.height).toBeLessThan(24);
-});
-
-// Dos columnas de 30em (480 px), el relleno y el borde de la tarjeta de la tabla (18 px), la separación (16 px)
-// y el relleno del body (32 px) suman 1026 px de ventana.
-test('fuentes y tabla comparten fila desde que caben dos columnas de 30em', async ({ page }) => {
-  for (const [width, sideBySide] of [[1024, false], [1026, true]] as const) {
-    await open(page, width);
-    const src = (await boxes(page, 'section.sources'))[0]!;
-    const table = (await boxes(page, '.table-card'))[0]!;
-    expect(src.top === table.top && src.left < table.left).toBe(sideBySide);
-    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-    expect(sw).toBeLessThanOrEqual(iw);
-  }
+  const ipc = await rect('ficha-ipc');
+  const wages = await rect('ficha-salarios');
+  const table = await rect('tabla-caja');
+  expect(Math.abs(ipc.height - wages.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ipc.top - wages.top)).toBeLessThanOrEqual(1);
+  expect(wages.left).toBeGreaterThan(ipc.left);
+  expect(Math.abs(table.left - ipc.left)).toBeLessThanOrEqual(1);
 });
 
 for (const width of [320, 375, 768, 1280]) {

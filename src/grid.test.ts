@@ -9,13 +9,14 @@ describe('rejilla de tarjetas', () => {
     expect(GRID_STYLE).toBe(
       '<style>.phrase+section{display:flex;flex-flow:wrap;gap:var(--space-4)}' +
         'figure,figure~p,.sources{flex:100%;min-width:0}' +
-        '.sources,.sources+div{flex:1 30em;margin:0 0 auto}' +
+        '.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:var(--space-4)}' +
+        '.sources .source,.sources+div{margin:0}' +
         'p a{display:inline-block}</style>',
     );
   });
   it('separa las tarjetas con un token de espaciado, sin px literales', () => {
     expect(rules).toContain('.phrase+section{display:flex;flex-flow:wrap;gap:var(--space-4)}');
-    expect(rules.match(/gap:/g)).toHaveLength(1);
+    expect(rules.match(/gap:/g)).toHaveLength(2);
     expect(rules).not.toMatch(/\dpx/);
     expect(rules).not.toMatch(/(gap|margin|padding)[a-z-]*:[^;}]*\d(px|r?em|%)/);
   });
@@ -30,11 +31,12 @@ describe('rejilla de tarjetas', () => {
     expect(tokenPx('--space-6')).toBeGreaterThan(0);
   });
   it('no reordena visualmente: sin order, grid-area, posiciones explícitas, *-reverse ni display:contents', () => {
-    expect(rules).not.toMatch(/order:|grid-|reverse|position:|float:|contents/);
+    expect(rules).not.toMatch(/order:|grid-area|grid-row|grid-column|reverse|position:|float:|contents/);
     expect(renderPage('x', '<svg></svg>')).not.toMatch(/tabindex="[1-9]/);
   });
-  it('fuentes y tabla comparten fila sin media query y arrancan a la misma altura, sin estirarse', () => {
-    expect(rules).toContain('}.sources,.sources+div{flex:1 30em;margin:0 0 auto}');
+  it('tabla y fuentes ocupan fila entera, las fichas se reparten en columnas iguales sin media query', () => {
+    expect(rules).toContain('.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr))');
+    expect(rules).toContain('.sources .source,.sources+div{margin:0}');
     expect(rules).not.toContain('@media');
   });
   it('gana a los márgenes de la tarjeta de la tabla, que la hoja general declara después', () => {

@@ -34,7 +34,7 @@ function renderSource(s: SeriesSource): string {
     renderPeriod(s) +
     pair('filters', 'Filtros', `<ul class="filters" aria-label="Filtros aplicados">${filters}</ul>`);
   // La ficha es la tarjeta entera (<article>: título, fondo de superficie y pares); la lista interior solo agrupa los pares.
-  return `<article class="source" data-testid="ficha-fuente" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><dl class="pairs">${pairs}</dl></article>`;
+  return `<article class="source" data-testid="ficha-${escapeHtml(s.series)}" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><dl class="pairs">${pairs}</dl></article>`;
 }
 
 export function renderSources(sources: SeriesSource[]): string {
@@ -65,8 +65,8 @@ export const FICHA_STYLE =
  * Rejilla de tarjetas: el DOM no cambia, solo la colocación. La sección del gráfico reparte sus tarjetas en filas
  * y las separa con --space-4 (16 px); la cifra clave va antes, separada por sus márgenes (también tokens).
  *  - El gráfico y la nota de la fuente ocupan una fila entera.
- *  - Fuentes y tabla comparten fila cuando cada una dispone de 30em (desde 1026 px de ventana); si no, se
- *    apilan. Las dos empiezan a la misma altura y ninguna se estira: el margen inferior automático absorbe el hueco.
+ *  - La tabla y las fuentes ocupan cada una una fila entera, con el mismo borde izquierdo. Dentro de las fuentes,
+ *    las fichas (IPC y Salarios) se reparten en columnas de al menos 20em y se estiran a la misma altura.
  *  - min-width:0 evita que el navegador mida el contenido de cada tarjeta para fijarle un ancho mínimo: nada
  *    desborda en pantallas estrechas y la maquetación cuesta menos.
  *  - Los enlaces de la nota son cajas enteras: el que no cabe baja completo a la línea siguiente, y el foco nunca
@@ -78,7 +78,8 @@ export const FICHA_STYLE =
 export const GRID_STYLE =
   '<style>.phrase+section{display:flex;flex-flow:wrap;gap:var(--space-4)}' +
   'figure,figure~p,.sources{flex:100%;min-width:0}' +
-  '.sources,.sources+div{flex:1 30em;margin:0 0 auto}' +
+  '.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:var(--space-4)}' +
+  '.sources .source,.sources+div{margin:0}' +
   'p a{display:inline-block}</style>';
 
 /** Familias autoalojadas y su fichero en public/fonts; el servidor los publica en /fonts/ (src/fonts.ts). */
