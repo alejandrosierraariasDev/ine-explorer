@@ -148,7 +148,8 @@ test('las reglas de la cabecera sacan todos sus colores de tokens --color-*, sin
     const CARRIES_COLOR = /^(color|fill|stroke|box-shadow|[a-z-]+-color|(background|border|outline|text-decoration)(-[a-z-]+)?)$/;
     const plain = (selector: string): string => selector.replace(/:(focus-visible|focus|hover|active|visited|link)/g, '').trim() || '*';
     const reaches = (rule: CSSStyleRule, targets: Element[]): boolean => rule.selectorText.split(',').some((s) => targets.some((t) => t.matches(plain(s))));
-    const flat = (rules: CSSRuleList): CSSStyleRule[] => [...rules].flatMap((r) => (r instanceof CSSStyleRule ? [r] : r instanceof CSSGroupingRule ? flat(r.cssRules) : []));
+    const groupRules = (r: CSSRule): CSSStyleRule[] => (r instanceof CSSGroupingRule ? flat(r.cssRules) : []);
+    const flat = (rules: CSSRuleList): CSSStyleRule[] => [...rules].flatMap((r) => (r instanceof CSSStyleRule ? [r] : groupRules(r)));
     const rules = [...document.styleSheets].flatMap((sheet) => flat(sheet.cssRules)).filter((rule) => rule.selectorText !== ':root');
     const declarationsFor = (targets: Element[]): { selector: string; prop: string; value: string }[] =>
       rules
