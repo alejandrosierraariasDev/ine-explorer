@@ -14,12 +14,14 @@ const LABEL_DX = 10;
 const COLORS = ['var(--color-series-ipc)', 'var(--color-series-wages)'];
 const HIDDEN = '<g aria-hidden="true">';
 
-const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.axis-x,.axis-y,.focus-info{fill:var(--color-text)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus,.table-card:focus{outline:3px solid var(--color-accent);outline-offset:2px}.point:focus{stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.chart.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path 1.5s ease-out}.chart.js-draw.drawn .series{clip-path:inset(-20px)}}</style>';
+/**
+ * Hoja propia del gráfico. La animación de entrada descubre las líneas de izquierda a derecha con un recorte; dura
+ * 0,2 s para que quien abra (o capture) la portada vea enseguida las series completas, hasta el último año, y no
+ * existe con prefers-reduced-motion.
+ */
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.focus-info{fill:var(--color-text)}.axis-x,.axis-y{fill:var(--color-text-muted);color:var(--color-text-muted);font-variant-numeric:tabular-nums}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus{outline:3px solid var(--color-accent);outline-offset:2px;stroke:var(--color-focus-chart);stroke-width:3px}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path .2s ease-out}.drawn .series{clip-path:inset(-20px)}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14"></text>';
-const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){svg.classList.add('drawn');io.disconnect();}});io.observe(svg);}var pts=[].slice.call(svg.querySelectorAll('.point'));var info=svg.querySelector('.focus-info');
-function go(i){var n=Math.max(0,Math.min(pts.length-1,i));pts.forEach(function(p,j){p.setAttribute('tabindex',j===n?'0':'-1');});pts[n].focus();}
-pts.forEach(function(p,i){p.addEventListener('focus',function(){info.textContent=p.getAttribute('aria-label');});p.addEventListener('blur',function(){info.textContent='';});
-p.addEventListener('keydown',function(e){var d={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:pts.length-1}[e.key];if(d===undefined)return;e.preventDefault();go(d);});});})();</script>`;
+const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');var io=new IntersectionObserver(e=>{if(e[0].isIntersecting){svg.classList.add('drawn');io.disconnect()}});io.observe(svg)}var P=[...svg.querySelectorAll('.point')],I=svg.querySelector('.focus-info');P.forEach((p,i)=>{p.onfocus=()=>I.textContent=p.ariaLabel;p.onblur=()=>I.textContent='';p.onkeydown=e=>{var n={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:P.length-1}[e.key],q=P[n]||p;if(n!=null){e.preventDefault();P.forEach(x=>x.tabIndex=x==q?0:-1);q.focus()}}})})();</script>`;
 
 /**
  * Trazo de 4 px: cubre por completo el píxel de cada punto del recorrido y sus vecinos inmediatos, así que la línea
@@ -39,8 +41,11 @@ interface Pt {
 
 function marker(k: number, p: Pt, pre: string, post: string): string {
   if (k === 0) return `<circle ${pre}cx="${p.xs}" cy="${p.ys}" r="4" ${post}/>`;
-  return `<rect ${pre}x="${(p.x - 4).toFixed(1)}" y="${(p.y - 4).toFixed(1)}" width="8" height="8" ${post}/>`;
+  return `<rect ${pre}x="${coord(p.x - 4)}" y="${coord(p.y - 4)}" width="8" height="8" ${post}/>`;
 }
+
+/** Coordenada con un decimal como mucho y sin «.0» sobrante: el mismo punto con menos bytes. */
+const coord = (v: number): string => String(+v.toFixed(1));
 
 const fmt = (v: number): string => v.toFixed(1).replace('.', ',');
 
@@ -91,7 +96,7 @@ function renderGrid(min: number, max: number, y: Y): string {
   const rows = yTicks(min, max).map((t) => {
     const ty = +y(t).toFixed(1);
     const grid = `<line class="grid" ${GRID_X} y1="${ty}" y2="${ty}"/>`;
-    const label = `<text class="axis-y" x="42" y="${ty}">${t}</text>`;
+    const label = `<text class="axis-y" data-testid="eje-etiqueta" x="42" y="${ty}">${t}</text>`;
     return grid + label;
   });
   return rows.join('');
@@ -125,7 +130,7 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y, noteAt: 
       const name = escapeHtml(s.name);
       const pts = s.values.map((v, i): Pt => {
         const py = y(v);
-        return { x: Number(x[i]), y: py, xs: String(xs[i]), ys: py.toFixed(1) };
+        return { x: Number(x[i]), y: py, xs: String(xs[i]), ys: coord(py) };
       });
       const line = pts.map((p) => `${p.xs},${p.ys}`).join(' ');
       const dots = s.values
@@ -138,9 +143,9 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y, noteAt: 
           return marker(k, pts[i] as Pt, pre, post);
         })
         .join('');
-      const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${Number(lys[k]).toFixed(1)}">${name}</text>`;
-      const drawn = `<g class="series" data-series="${name}"><polyline stroke="${color}"${STROKE}${dash(k)} points="${line}"/>${dots}</g>`;
-      return `<g fill="${color}">${drawn}${label}</g>`;
+      const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${coord(Number(lys[k]))}">${name}</text>`;
+      const drawn = `<g class="series"><polyline stroke="${color}"${STROKE}${dash(k)} points="${line}"/>${dots}</g>`;
+      return `<g fill="${color}" data-testid="serie-${k === 0 ? 'ipc' : 'salarios'}">${drawn}${label}</g>`;
     })
     .join('');
 }
@@ -231,8 +236,8 @@ function renderAnnotation(span: [number, number] | undefined, i: number, x: numb
   const cx = Math.min(Math.max(px, PAD.l + NOTE_HALF), W - PAD.r - NOTE_HALF);
   const [l1, l2] = splitNote(annotationText(span));
   const edge = above ? top + 2 * NOTE_LH : top;
-  const guide = `<line class="ann" x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${px.toFixed(1)}" y2="${edge.toFixed(1)}"/>`;
-  const tspan = (t: string, dy: number): string => `<tspan x="${cx.toFixed(1)}" y="${(top + dy).toFixed(1)}">${t}</tspan>`;
+  const guide = `<line class="ann" x1="${coord(px)}" y1="${coord(py)}" x2="${coord(px)}" y2="${coord(edge)}"/>`;
+  const tspan = (t: string, dy: number): string => `<tspan x="${coord(cx)}" y="${coord(top + dy)}">${t}</tspan>`;
   const text = `<text class="ann-t" text-anchor="middle" dominant-baseline="text-before-edge">${tspan(l1, 0)}${tspan(l2, NOTE_LH)}</text>`;
   return `<g class="note" data-testid="nota-ipc-2022">${guide}${text}</g>`;
 }
@@ -243,7 +248,7 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
   const ih = H - PAD.t - PAD.b;
   const gaps = data.years.length - 1;
   const x = data.years.map((_, i) => PAD.l + (gaps === 0 ? iw / 2 : (i * iw) / gaps));
-  const xs = x.map((v) => v.toFixed(1));
+  const xs = x.map(coord);
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
   const major = majorYears(data.years.length, iw / Math.max(1, gaps));
   const years = data.years

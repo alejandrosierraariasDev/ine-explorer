@@ -314,3 +314,35 @@ Gate de regresión de interfaz en rojo con un número pequeño de fallos, aunque
    - Si falta el navegador o sus librerías y no eres root: instala el navegador en una carpeta ignorada con espacio y permiso de ejecución, baja los paquetes del sistema del repositorio de la distribución, extráelos con `dpkg-deb -x` y apunta `LD_LIBRARY_PATH` y `FONTCONFIG_FILE` a esa carpeta.
    - La mutación completa puede tardar más que el límite de un comando: lánzala en segundo plano con tiempo de sobra; si se corta, vuelve a lanzarla, que reutiliza el informe incremental.
    - Acaba borrando dist, informes y herramientas: `git status --short --ignored` solo debe mostrar tus cambios.
+
+## FACT-31
+Texto dentro de un SVG escalable: el tamaño declarado no es el que se ve. Y una cifra que «ha cambiado» puede venir de los datos del día, no del código.
+
+1. Cómo reconocerlo.
+   - El QE dice que los tests pasan, pero el PO ve en la captura más tamaños de letra de los permitidos, o etiquetas de gráfico «más grandes que la tabla» en escritorio y «diminutas» en móvil.
+   - El test leía `getComputedStyle(...).fontSize` y daba un valor correcto de la escala.
+   - Variante con datos: el PO ve una cifra distinta de la de una captura antigua y pide pruebas de que «es la misma de antes».
+   - Variante con animación: en la captura las líneas del gráfico están a medio dibujar.
+
+2. Causa de fondo.
+   - Un `<svg>` con `viewBox` y ancho fluido amplía o reduce todo su contenido. El texto se pinta a (tamaño declarado) × (ancho del SVG / ancho del viewBox). `getComputedStyle` devuelve el declarado.
+   - Una fórmula lineal con `vw` dentro de `clamp()` no compensa esa escala: la compensación exacta es una división, no una recta.
+   - Una portada con datos externos cambia cuando la fuente publica un dato nuevo. Comparar con una captura de otro día no dice nada del código.
+   - Una animación de entrada larga que oculta datos sale a medias en cualquier captura hecha poco después de cargar.
+
+3. Cómo se resuelve.
+   - Mide siempre el tamaño pintado: `fontSize × escala de getScreenCTM()` para lo que esté dentro de un SVG, y 1 fuera.
+   - Limita el SVG al ancho de su viewBox (`max-width` en px) y céntralo. Desde ahí 1 unidad es 1 px y el tamaño declarado coincide con el que se ve.
+   - Por debajo de ese ancho, divide el tamaño deseado por la proporción real: haz contenedor a la tarjeta (`container-type:inline-size`) y usa `tamaño / tan(atan2(100cqw, <ancho del viewBox>))`. `tan(atan2(a, b))` da el cociente de dos longitudes como número. Envuélvelo en `clamp()` con el tamaño de la escala como mínimo y un tope para pantallas muy estrechas.
+   - No cambies el marcado del gráfico si basta con CSS: los tests previos fijan coordenadas y hay presupuesto de bytes.
+   - Para «los datos son los mismos que antes», guarda como fixture la página de la rama de integración generada con los mismos datos grabados y la misma fecha. Compara cifra clave, frase, tabla, puntos, nombres accesibles y el árbol de accesibilidad (`ariaSnapshot`) en unitarias, integración y navegador.
+   - Usa también un juego de datos realista (la serie larga que se publica), no solo el fixture corto.
+   - Si una cifra difiere de una captura antigua, reproduce las dos con los datos: quita la última observación publicada y mira si sale la cifra antigua.
+   - Animación de entrada: 150–300 ms, nunca con `prefers-reduced-motion`. Añade un test que lea `transition-duration` y espere al estado final.
+
+4. Cómo comprobarlo antes de entregar.
+   - Haz capturas a 375, 768 y 1280 px con los datos realistas y míralas. Imprime la lista de tamaños pintados por elemento.
+   - Restaura temporalmente el CSS antiguo y confirma que tus tests nuevos fallan.
+   - Pasa la fase de interfaz completa varias veces: tiene tests de presupuesto de tiempo.
+   - La fase de interfaz ejecuta `npm ci`, que borra todo lo que hayas dejado dentro de `node_modules`. La de mutación copia el repositorio entero y falla con enlaces rotos. Guarda el navegador y las librerías en una carpeta ignorada fuera de `node_modules`, sin enlaces simbólicos rotos, y apunta la caché de npm a un disco con espacio.
+   - Acaba con `git status --short --ignored` mostrando solo tus cambios.

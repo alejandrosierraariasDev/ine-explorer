@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, FICHA_STYLE, FOOTER, PAGE_STYLE, SOURCE_NOTE, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { escapeHtml, FICHA_STYLE, FOOTER, PAGE_STYLE, SOURCE_NOTE, TYPE_STYLE, renderPage, renderSources, renderStaleNotice } from './render.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 
@@ -9,11 +9,11 @@ it('escapes', () => {
 it('renders headline and phrase', () => {
   const html = renderPage('frase');
   expect(html).toContain('<h1>IPC frente a salarios</h1>');
-  expect(html).toContain('<p>frase</p>');
+  expect(html).toContain('<p data-testid="descripcion">frase</p>');
   expect(html).toContain('<h1>IPC frente a salarios</h1></section><section class="phrase">');
   expect(html).toContain('<section class="headline"><h1>');
-  expect(html).toContain('<section class="phrase"><p>frase</p></section>');
-  expect(html).toContain('h1{font-size:var(--font-size-title)');
+  expect(html).toContain('<section class="phrase"><p data-testid="descripcion">frase</p></section>');
+  expect(html).toContain('h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max))');
 });
 it('puts the source only in the footer, not in the chart section', () => {
   expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
@@ -24,7 +24,7 @@ it('puts the source only in the footer, not in the chart section', () => {
 });
 it('keeps the footer when there is no chart', () => {
   const html = renderPage('frase', '');
-  expect(html).toContain(`<section class="phrase"><p>frase</p></section></main>${FOOTER}</body>`);
+  expect(html).toContain(`<section class="phrase"><p data-testid="descripcion">frase</p></section></main>${FOOTER}</body>`);
   expect(html).not.toContain('chart-section');
 });
 it('source note is exact', () => {
@@ -41,7 +41,7 @@ it('renders source blocks with link, period and filters, escaping text', () => {
   expect(html).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=1">Tabla</a>');
   expect(html).toContain('Op &lt;x&gt;');
   expect(html).toContain('<li class="filter">G: V</li>');
-  expect(html).toContain('<div class="pair period"><dt>Último dato</dt><dd><time datetime="2025-10" data-period="2025-10">octubre 2025</time></dd></div>');
+  expect(html).toContain('<div class="pair period"><dt>Último dato</dt><dd><time data-testid="ficha-cifra" datetime="2025-10" data-period="2025-10">octubre 2025</time></dd></div>');
   expect(html).toContain('<div class="pair operation"><dt>Operación</dt><dd>Op &lt;x&gt;</dd></div>');
   expect(html).toContain('<h2>IPC</h2>');
   expect(html).toContain('<h2>otra</h2>');
@@ -63,10 +63,10 @@ it('renders exact html for sources without period and with several filters', () 
 it('renders each card as an exact data sheet with four label–value pairs', () => {
   const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
   expect(renderSources([src])).toBe(
-    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
+    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-fuente" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
       '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
       `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
-      '<div class="pair period"><dt>Último dato</dt><dd><time datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
+      '<div class="pair period"><dt>Último dato</dt><dd><time data-testid="ficha-cifra" datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
       '<div class="pair filters"><dt>Filtros</dt><dd><ul class="filters" aria-label="Filtros aplicados"><li class="filter">G: V</li></ul></dd></div>' +
       '</dl></article></section>',
   );
@@ -76,13 +76,13 @@ it('includes responsive rules for narrow viewports', () => {
   expect(html).toContain('@media (max-width:640px)');
   expect(html).toContain('}body,.brand,h1,.phrase p,figure{margin:var(--space-0)}figure.chart-card{');
   expect(html).toContain('--space-0:0;');
-  expect(html).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;--color-grid:#2a3352;');
-  expect(html).toContain('svg.chart{display:block;width:100%;height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
-  expect(html).toContain(';--font-size-chart:clamp(.75rem,2.675rem - 3vw,2rem);--chart-max:60rem;');
+  expect(html).toContain('--color-focus-chart:#F0EEE9;--color-axis:#A8A6A1;--color-grid:#24282C;');
+  expect(html).toContain('svg.chart{display:block;width:100%;max-width:var(--chart-max);margin-inline:auto;height:auto;overflow:visible;font-size:var(--font-size-chart)}body,');
+  expect(html).toContain(';--font-size-chart:clamp(.8rem,.8rem/tan(atan2(100cqw,var(--chart-max))),2.1rem);--chart-max:800px;');
   expect(html).not.toContain('svg.chart text{');
   expect(html).toContain('@media (max-width:640px){figure.chart-card{padding:var(--space-2)}.point{transform-box:fill-box;transform-origin:center;scale:1.6}}</style>');
   const rules = (html.match(/(svg\.chart|figure)[^{}]*\{[^}]*\}/g) ?? []).join('');
-  expect(rules).toContain('figure.chart-card{text-align:center;background:var(--superficie)');
+  expect(rules).toContain('figure.chart-card{container-type:inline-size;text-align:center;background:var(--superficie)');
   expect(rules).not.toMatch(/(margin|padding|gap)[a-z-]*:\s*\d/);
   expect(rules).not.toMatch(/font-size:\d/);
   expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
@@ -101,12 +101,13 @@ describe('PAGE_STYLE design tokens', () => {
   const outside = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
   it('define tokens en :root y ningún literal de color fuera', () => {
     expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-accent:/);
-    expect(PAGE_STYLE).toMatch(/--font-size-title:clamp\(/);
+    expect(TYPE_STYLE).toMatch(/h1\{[^}]*font-size:clamp\(/);
     expect(PAGE_STYLE).toContain('--font-size-base:1rem');
     expect(outside).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/);
   });
-  it('usa pila del sistema, body sin margen, listas sin viñetas y tabla colapsada', () => {
-    expect(PAGE_STYLE).toContain("system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
+  it('usa Geist con la pila del sistema detrás, body sin margen, listas sin viñetas y tabla colapsada', () => {
+    expect(TYPE_STYLE).toContain('--font-sans:Geist,system-ui,sans-serif;');
+    expect(outside).toContain('font-family:var(--font-sans);font-size:var(--font-size-base);font-variant-numeric:tabular-nums}');
     expect(outside).toContain('body{padding:var(--space-4);background:var(--color-bg)');
     expect(outside).toContain('body,.brand,h1,.phrase p,figure{margin:var(--space-0)}');
     expect(outside).toContain('ul,ol{list-style:none;padding-left:var(--space-0)}');
@@ -152,24 +153,24 @@ describe('cabecera (FACT-18)', () => {
     const h = html.indexOf('<header');
     expect(h).toBeGreaterThan(-1);
     expect(h).toBeLessThan(html.indexOf('<main'));
-    expect(html).toContain('<p class="brand">ine-explorer</p>');
+    expect(html).toContain('<p class="brand" data-testid="marca">ine-explorer</p>');
   });
 });
 
 describe('key figure', () => {
   it('renders a gain figure before the phrase inside the card', () => {
     const html = renderPage('frase', '', '', { text: '+1,9 %', trend: 'gain' });
-    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--gain">+1,9 %</p><p>frase</p></section>');
+    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--gain" data-testid="dato-clave">+1,9 %</p><p data-testid="descripcion">frase</p></section>');
   });
   it('renders a loss figure and escapes its text', () => {
     const html = renderPage('frase', '', '', { text: '\u22121,9 <b>', trend: 'loss' });
-    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--loss">\u22121,9 &lt;b&gt;</p><p>frase</p></section>');
+    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--loss" data-testid="dato-clave">\u22121,9 &lt;b&gt;</p><p data-testid="descripcion">frase</p></section>');
   });
   it('omits the figure when absent', () => {
     expect(renderPage('frase')).not.toContain('class="key-figure');
   });
   it('styles the card and figure with tokens only', () => {
-    expect(PAGE_STYLE).toContain('--font-size-figure:3rem;--border-width:1px;');
+    expect(PAGE_STYLE).toContain('--font-size-figure:1.25rem;--border-width:1px}');
     expect(PAGE_STYLE).toContain('.phrase{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}');
     expect(PAGE_STYLE).toContain('.key-figure{font-size:var(--font-size-figure);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}');
     expect(PAGE_STYLE).toContain('.key-figure--gain{color:var(--color-gain)}.key-figure--loss{color:var(--color-loss)}');
@@ -186,29 +187,33 @@ describe('foco visible global', () => {
 
 describe('tarjeta del gráfico', () => {
   const fuera = PAGE_STYLE.replace(/<\/?style>/g, '').replace(/:root\{[^}]*\}/, '');
-  it('usa el token de superficie, definido con su color en :root (el mismo que --color-surface), y no tiene colores literales fuera de :root', () => {
-    expect(PAGE_STYLE).toContain('figure.chart-card{text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);padding:var(--space-4)}');
-    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--superficie:#151c33;/);
-    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-surface:#151c33;/);
-    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-bg:#0b1020;/);
+  it('usa el token de superficie, transparente en :root (la tarjeta del gráfico se apoya en el fondo y su borde fino), y no tiene colores literales fuera de :root', () => {
+    expect(PAGE_STYLE).toContain('figure.chart-card{container-type:inline-size;text-align:center;background:var(--superficie);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}');
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--superficie:transparent;/);
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-surface:#1B1E21;/);
+    expect(PAGE_STYLE).toMatch(/:root\{[^}]*--color-bg:#121416;/);
     expect(fuera).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i);
   });
   it('toma de tokens todo padding, margin, gap y font-size de la página', () => {
     const decls = [...fuera.matchAll(/[{;]((?:padding|margin|gap|row-gap|column-gap|font-size)[a-z-]*):([^;}]*)/g)];
     expect(decls.length).toBeGreaterThanOrEqual(15);
-    expect(decls.filter((d) => !/^var\(--[a-z0-9-]+\)$/.test(String(d[2]))).map((d) => d[0])).toEqual([]);
+    // Toda medida sale de un token; la única palabra clave admitida es el margen automático que centra el gráfico.
+    const centred = decls.filter((d) => d[2] === 'auto').map((d) => d[0]);
+    expect(centred).toEqual([';margin-inline:auto']);
+    expect(decls.filter((d) => d[2] !== 'auto' && !/^var\(--[a-z0-9-]+\)$/.test(String(d[2]))).map((d) => d[0])).toEqual([]);
   });
   it('da a cada token de color de :root su valor literal, sin otro token dentro', () => {
     const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
-    const colours = root.split(';').filter((d) => /^--(color-|superficie:)/.test(d));
+    const colours = root.split(';').filter((d) => /^--color-/.test(d));
     expect(colours.length).toBeGreaterThanOrEqual(17);
-    expect(colours.filter((d) => !/^--[a-z-]+:#[0-9a-f]{6}$/.test(d))).toEqual([]);
-    expect(root).toContain('--color-focus-chart:#e8ecf8;--color-axis:#b4bdd6;');
-    expect(root).toContain('--color-text:#e8ecf8;--color-text-muted:#b4bdd6;');
+    expect(colours.filter((d) => !/^--[a-z-]+:(#[0-9a-f]{6}|#ffffff1a)$/i.test(d))).toEqual([]);
+    expect(root).toContain('--color-focus-chart:#F0EEE9;--color-axis:#A8A6A1;');
+    expect(root).toContain('--color-text:#F0EEE9;--color-text-muted:#A8A6A1;');
   });
-  it('solo usa tokens definidos en :root', () => {
-    const root = /:root\{([^}]*)\}/.exec(PAGE_STYLE)?.[1] ?? '';
+  it('solo usa tokens definidos en :root, aquí o en la hoja de tipografía', () => {
+    const root = [PAGE_STYLE, TYPE_STYLE].map((sheet) => /:root\{([^}]*)\}/.exec(sheet)?.[1] ?? '').join(';');
     const defined = new Set(root.split(';').map((d) => d.slice(0, d.indexOf(':'))));
+    expect(defined.has('--font-sans')).toBe(true);
     expect(defined.has('--superficie')).toBe(true);
     const used = [...PAGE_STYLE.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => String(m[1]));
     expect(used.length).toBeGreaterThan(30);

@@ -12,6 +12,17 @@ export function fixtures(): Fixtures {
   return [1, 2, 3, 4, 5].map(load) as Fixtures;
 }
 
+/**
+ * Las mismas respuestas con la serie larga real en el paso 5: las 100 últimas observaciones de cada tabla (el IPC
+ * mensual hasta noviembre de 2026 y el coste salarial trimestral hasta el tercer trimestre de 2026), tal como las
+ * daba el INE el 18-12-2026. Con ellas la portada muestra 2018–2026, como la publicada.
+ */
+export function longFixtures(): Fixtures {
+  const fx = fixtures();
+  fx[4] = JSON.parse(readFileSync(new URL('./fixtures/serie-larga/step5.json', import.meta.url), 'utf8')) as Fixtures[4];
+  return fx;
+}
+
 export const TOOLS = [
   'ine_select_operation',
   'ine_select_multiple_tables',

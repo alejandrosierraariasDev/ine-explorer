@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
@@ -311,7 +312,7 @@ describe('key figure on the page', () => {
     expect(page.figure?.text).toMatch(/^[+\u2212]\d+,\d %$/);
     expect(page.phrase).toContain(`un ${page.figure!.text.slice(1)} de poder`);
     const html = htmlOf(page).toString('utf8');
-    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}">${page.figure!.text}</p>`);
+    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}" data-testid="dato-clave">${page.figure!.text}</p>`);
   });
   it('serves the figure on the home page', async () => {
     const { text } = await get('/');
@@ -498,8 +499,8 @@ describe('favicon y theme-color', () => {
     const { renderPage, FAVICON_PATH, FAVICON_SVG } = await import('./render.js');
     const html = renderPage('x');
     expect(html).toContain(`<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`);
-    expect(html).toContain('<meta name="theme-color" content="#0b1020">');
-    expect(html).toContain('--color-bg:#0b1020');
+    expect(html).toContain('<meta name="theme-color" content="#121416">');
+    expect(html).toContain('--color-bg:#121416');
     const app = createApp({ url: 'http://127.0.0.1:1/mcp' });
     servers.push(app);
     await new Promise<void>((r) => app.listen(0, r));
@@ -513,10 +514,57 @@ describe('favicon y theme-color', () => {
     expect(body).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 32 32">.+<\/svg>$/);
   });
 
+  it('el icono declara su tamaño en bytes', async () => {
+    const { FAVICON_PATH, FAVICON_SVG } = await import('./render.js');
+    const { res } = await get(FAVICON_PATH);
+    expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(FAVICON_SVG)));
+  });
+
   it('el icono solo se sirve por GET: otro método da 404', async () => {
     const { FAVICON_PATH } = await import('./render.js');
     const p = await get(FAVICON_PATH, 'POST');
     expect(p.res.status).toBe(404);
     expect(p.text).toBe('Not found');
+  });
+});
+
+describe('fuentes autoalojadas (REQ-DIS-6)', () => {
+  const font = (name: string): Buffer => readFileSync(new URL(`../public/fonts/${name}`, import.meta.url));
+  async function bytes(path: string, method = 'GET') {
+    const app = createApp({ url: 'http://127.0.0.1:1/mcp' }).listen(0);
+    servers.push(app);
+    const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`, { method });
+    return { res, body: Buffer.from(await res.arrayBuffer()) };
+  }
+
+  it('sirve cada fuente desde el propio sitio, como WOFF2, entera y con caché', async () => {
+    for (const name of ['fraunces.woff2', 'geist.woff2']) {
+      const { res, body } = await bytes(`/fonts/${name}?v=1`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('font/woff2');
+      expect(res.headers.get('cache-control')).toBe('public, max-age=86400');
+      expect(res.headers.get('content-length')).toBe(String(font(name).length));
+      expect(body.equals(font(name))).toBe(true);
+    }
+  });
+
+  it('no consulta al INE para servir una fuente', async () => {
+    const { res, calls } = await get('/fonts/geist.woff2');
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('solo por GET y solo las fuentes de la hoja: lo demás bajo /fonts/ da 404', async () => {
+    expect((await bytes('/fonts/geist.woff2', 'POST')).res.status).toBe(404);
+    for (const path of ['/fonts/', '/fonts/otra.woff2', '/fonts/OFL-Geist.txt', '/fonts/..%2Fpackage.json', '/geist.woff2']) {
+      const { res, body } = await bytes(path);
+      expect(res.status).toBe(404);
+      expect(body.toString()).toBe('Not found');
+    }
+  });
+
+  it('la portada servida pide las dos fuentes con rutas relativas a ella', async () => {
+    const { text } = await get('/');
+    expect(text.match(/url\(([^)]*)\)/g)).toEqual(['url(fonts/fraunces.woff2)', 'url(fonts/geist.woff2)']);
   });
 });
