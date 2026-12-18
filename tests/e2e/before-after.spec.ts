@@ -18,6 +18,11 @@ const shown = (page: Page): Promise<{ figure: string; phrase: string; caption: s
     };
   });
 
+/** La navegación de la cabecera en el árbol de accesibilidad (FACT-32): un landmark con sus tres enlaces, dentro del banner. */
+const NAV_TREE = ['- navigation:', '  - link "Gráfico":', '    - /url: "#grafico"', '  - link "Datos":', '    - /url: "#datos"', '  - link "Fuentes":', '    - /url: "#fuentes"']
+  .map((line) => `  ${line}\n`)
+  .join('');
+
 for (const dataset of DATASET_NAMES) {
   test(`serie ${dataset}: el árbol de accesibilidad (roles y nombres) es idéntico al de antes del rediseño`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -30,7 +35,12 @@ for (const dataset of DATASET_NAMES) {
       expect(old).toContain(part);
     }
     expect(old.split('\n').length).toBeGreaterThan(40);
-    expect(now).toBe(old);
+    // FACT-32 añade a la cabecera la navegación por anclas: es lo único que el árbol de ahora tiene de más. Se
+    // comprueba que está, tal cual y una sola vez, justo detrás de la marca, y el resto se compara con el de antes.
+    expect(now.split(NAV_TREE)).toHaveLength(2);
+    expect(now).toContain(`- paragraph: ine-explorer\n${NAV_TREE}`);
+    expect(old).not.toContain('navigation');
+    expect(now.replace(NAV_TREE, '')).toBe(old);
   });
 
   test(`serie ${dataset}: la cifra clave, la frase y la tabla que se ven son las de antes del rediseño`, async ({ page }) => {
@@ -69,7 +79,7 @@ test('la animación de entrada es breve y, al acabar, las líneas llegan al últ
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   const reach = await page.evaluate(() => {
     const right = (sel: string): number[] => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect().right);
-    const lastYear = [...document.querySelectorAll('svg.chart .point')].filter((p) => p.getAttribute('data-year') === '2026').map((p) => p.getBoundingClientRect().left);
+    const lastYear = [...document.querySelectorAll('svg.chart .point')].filter((p) => p.getAttribute('data-anio') === '2026').map((p) => p.getBoundingClientRect().left);
     return { lines: right('svg.chart polyline'), lastYear, rows: [...document.querySelectorAll('tbody th')].map((th) => th.textContent) };
   });
   expect(reach.rows.at(-1)).toBe('2026');

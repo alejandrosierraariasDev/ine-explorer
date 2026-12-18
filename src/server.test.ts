@@ -450,8 +450,8 @@ describe('start: health follows the warm-up', () => {
       const flows = fake.methods.filter((m) => m === 'initialize').length;
       const html = await home();
       expect(html).toContain('<svg');
-      expect(html).toContain('data-series="IPC"');
-      expect(html).toContain('data-series="Salarios"');
+      expect(html).toContain('data-testid="marcador-ipc"');
+      expect(html).toContain('data-testid="marcador-salarios"');
       expect(fake.methods.filter((m) => m === 'initialize')).toHaveLength(flows);
       expect(flows).toBe(1);
     } finally {

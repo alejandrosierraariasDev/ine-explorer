@@ -346,3 +346,27 @@ Texto dentro de un SVG escalable: el tamaño declarado no es el que se ve. Y una
    - Pasa la fase de interfaz completa varias veces: tiene tests de presupuesto de tiempo.
    - La fase de interfaz ejecuta `npm ci`, que borra todo lo que hayas dejado dentro de `node_modules`. La de mutación copia el repositorio entero y falla con enlaces rotos. Guarda el navegador y las librerías en una carpeta ignorada fuera de `node_modules`, sin enlaces simbólicos rotos, y apunta la caché de npm a un disco con espacio.
    - Acaba con `git status --short --ignored` mostrando solo tus cambios.
+
+## FACT-32
+1. How to recognise it: the failure is the `lint_errors` gate with a small value (1, 2…) while the functional requirements pass. Don't guess: run `qa/phases/typescript/F1.sh` and read `reports/typescript/F1/eslint.json`, which gives file, line and rule. These warnings often land in test files (tests/e2e/*.spec.ts), because the harness's ESLint also checks them.
+2. Root cause: the harness's ESLint (recommended-type-checked + sonarjs) runs with `--no-inline-config` over all versioned code, tests included. Rules like sonarjs/no-nested-conditional (no nested ternaries) and max-lines-per-function (50 lines, which counts the test callback) are easy to break in long e2e tests. eslint-disable comments are ignored.
+3. How to fix it: replace a nested ternary `a ? x : b ? y : z` with a short helper that has a single ternary, or with ifs. Check that the fix doesn't push the enclosing function past 50 lines; if it would, use a one-line arrow helper or move logic out of the test. Careful: code inside `page.evaluate` runs in the browser, so helpers it uses must be defined inside it. Change only the form, never the assertions.
+4. How to check before delivering: run F1.sh, confirm `lint_errors = 0` and an empty messages list in eslint.json, and repeat after each fix, because one rule's fix can trip another. Finally delete metrics/, reports/ and .qa-tools/ so that `git status` shows only your changes.
+
+## FACT-37
+1. How to recognise it: the QE says a box "has overflow-x:auto but nothing to scroll" (scrollWidth = clientWidth) with the real data, and so the keyboard arrow doesn't change scrollLeft. Meanwhile, your own tests passed because they forced scrolling by injecting wide content or a width from the test itself.
+
+2. Root cause: the content is told to adapt to its container (`max-width:100%`, `width:100%`, cells that break with overflow-wrap). Then it never exceeds the box, so the scroll container is dead. A test that injects content to force scrolling tests the mechanism, not the product, and hides the defect.
+
+3. How to fix it:
+   - Give the content a minimum width that doesn't depend on the font, via a token (e.g. `min-width:var(--table-min-width)` in rem), and remove the `max-width:100%` that squeezes it.
+   - Make sure the box is a scroll container (`overflow-x:auto`) with `max-width:100%`. Being a scroll container, its automatic minimum width in flex/grid is 0, so it doesn't push the page.
+   - Pick the minimum: bigger than the box's useful width at the narrow width the spec asks for (375 − page padding − box padding/border) and smaller than the box's width on tablet and desktop, so it fits there.
+   - Keep the box focusable (tabindex=0, role=region with a label) with `:focus-visible`.
+
+4. How to check before delivering:
+   - Browser test with the real product data, no injection: at the narrow width, document.scrollWidth ≤ viewport, box scrollWidth > clientWidth, Tab reaches it, ArrowRight raises scrollLeft. At the wide widths, no overflow.
+   - Revert your CSS and confirm the test fails.
+   - Measure with the self-hosted fonts actually loaded (a served page, not setContent) and print the numbers.
+   - Run the full browser suite twice.
+   - If the machine has no `ps`, Stryker breaks in tree-kill. Use an executable shim inside the repo, outside node_modules, that exits 1 when it finds no children. Delete it at the end, along with dist, reports and tools.

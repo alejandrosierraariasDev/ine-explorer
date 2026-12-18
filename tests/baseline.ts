@@ -31,10 +31,15 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  *      de la cabecera (la cabecera de f559c5b es otra línea y tampoco admite el parche de esa historia):
  *        import { TYPE_STYLE } from '<este repositorio>/src/render.js';
  *        html.replace('</head>', `${TYPE_STYLE}</head>`)
+ *   5. la cabecera con navegación (FACT-32), que tampoco toca el gráfico: las reglas `.site-header` y
+ *      `.site-header nav` de la hoja general, el <nav> detrás de la marca, los id y data-testid de las tres
+ *      secciones (grafico, datos, fuentes) y, en la hoja de las fichas, la regla del anillo de foco de ahora
+ *      (`.source a:focus-visible,footer a:focus-visible`, que lo declara con outline-width, outline-style y
+ *      outline-color). Se copian de src/render.ts.
  * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449, y con la
- * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja (4558 de ellos son la cabecera, hasta </head>). No
- * se edita a mano: lo que se compara se mide de este fichero, y src/perf-budget.test.ts comprueba que, sin esa
- * hoja, la cabecera sigue midiendo 4558.
+ * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja. Con el paso 5, 4783 bytes son la cabecera del
+ * documento (hasta </head>) sin contar la hoja de tipografía. Lo que se compara se mide de este fichero, y
+ * src/perf-budget.test.ts comprueba que, sin esa hoja, la cabecera sigue midiendo 4783.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));
@@ -77,6 +82,8 @@ const text = (html: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 const all = (html: string, re: RegExp): string[] => [...html.matchAll(re)].map((m) => String(m[1]));
+/** Las marcas de punto de la portada anterior (year, value) y de ahora (anio, valor) dicen lo mismo. */
+const normPoint = (p: string): string => p.replace('anio', 'year').replace('valor', 'value');
 const one = (html: string, re: RegExp): string => re.exec(html)?.[1] ?? '';
 
 /** Lo que la portada dice con datos: cifra clave, frase, título del gráfico, puntos, tabla y fichas de las fuentes. */
@@ -102,13 +109,13 @@ export function dataOf(page: Buffer | string): PageData {
     keyFigure: one(html, /<p class="key-figure[^>]*>([^<]*)<\/p>/),
     description: one(html, /<section class="phrase">(?:<p class="key-figure[^>]*>[^<]*<\/p>)?<p[^>]*>([^<]*)<\/p>/),
     chartTitle: one(html, /<figcaption>([^<]*)<\/figcaption>/),
-    points: all(html, /(data-series="[^"]*" data-year="\d+" data-value="[^"]*")/g),
+    points: all(html, /(data-(?:anio|year)="\d+" data-(?:valor|value)="[^"]*")/g).map(normPoint),
     names: all(html, /aria-label="([^"]*)"/g),
     caption: one(html, /<caption>([^<]*)<\/caption>/),
     columns: all(html, /<th scope="col">([^<]*)<\/th>/g),
     rows: all(html, /<tr>(<th scope="row">[\s\S]*?)<\/tr>/g).map(text),
     sources: text(one(html, /(<section class="sources"[\s\S]*?<\/section>)/)),
-    footer: text(one(html, /(<footer>[\s\S]*<\/footer>)/)),
+    footer: text(one(html, /(<footer[^>]*>[\s\S]*<\/footer>)/)),
   };
 }
 

@@ -16,11 +16,11 @@ it('renders headline and phrase', () => {
   expect(html).toContain('h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max))');
 });
 it('puts the source only in the footer, not in the chart section', () => {
-  expect(FOOTER).toBe(`<footer>${SOURCE_NOTE}</footer>`);
+  expect(FOOTER).toBe(`<footer data-testid="pie">${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section"><svg></svg></section></main>`);
+  expect(html).toContain(`<section class="chart-section" id="grafico" data-testid="seccion-grafico"><svg></svg></section></main>`);
   expect(html).toContain(`</main>${FOOTER}</body>`);
-  expect(html.match(/<footer>/g)).toHaveLength(1);
+  expect(html.match(/<footer /g)).toHaveLength(1);
 });
 it('keeps the footer when there is no chart', () => {
   const html = renderPage('frase', '');
@@ -29,7 +29,7 @@ it('keeps the footer when there is no chart', () => {
 });
 it('source note is exact', () => {
   expect(SOURCE_NOTE).toBe(
-    '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>',
+    '<p class="chart-source" data-testid="pie-contenido">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>',
   );
 });
 
@@ -63,7 +63,7 @@ it('renders exact html for sources without period and with several filters', () 
 it('renders each card as an exact data sheet with four label–value pairs', () => {
   const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
   expect(renderSources([src])).toBe(
-    '<section class="sources" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-fuente" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
+    '<section class="sources" id="fuentes" data-testid="fichas-fuentes" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-ipc" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
       '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
       `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
       '<div class="pair period"><dt>Último dato</dt><dd><time data-testid="ficha-cifra" datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
@@ -87,7 +87,9 @@ it('includes responsive rules for narrow viewports', () => {
   expect(rules).not.toMatch(/font-size:\d/);
   expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
   expect(html).toContain('overflow-wrap:anywhere');
-  expect(html).toContain('table{max-width:100%;font-size:var(--font-size-base)');
+  expect(html).toContain('table{min-width:var(--table-min-width);font-size:var(--font-size-base)');
+  expect(html).toContain(';--table-min-width:24rem;');
+  expect(html).not.toContain('table{max-width:100%');
 });
 
 it('places the stale notice between headline and phrase, escaped', () => {
@@ -226,6 +228,7 @@ describe('table card styling', () => {
   it('uses surface card, tokens for separators and right-aligned tabular numbers', () => {
     expect(css).toContain('.table-card{background:var(--color-surface);border:var(--border-width) solid var(--color-border)');
     expect(css).toContain('overflow-x:auto');
+    expect(css).toContain('overflow-x:auto;max-width:100%;flex:100%}');
     expect(css).toContain('th,td{border-bottom:var(--border-width) solid var(--color-border)');
     expect(css).toContain('thead th{background:var(--color-table-head);font-weight:700');
     expect(css).toContain('padding-inline:var(--space-3);text-align:right;font-variant-numeric:tabular-nums}th:first-child{width:1%;white-space:nowrap}');
@@ -245,7 +248,7 @@ describe('orden de encabezados', () => {
     levels.forEach((l, i) => expect(l - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
     expect(html).not.toContain('<h3');
     expect(html).toContain('.source{background:var(--color-surface)');
-    expect(html).toContain('.source a,footer a{color:var(--color-accent);text-decoration:underline');
+    expect(html).toContain('a{color:var(--color-accent);text-decoration:underline');
     expect(html).toContain('.source h2{font-size:var(--font-size-base);margin-block:var(--space-2);color:var(--color-text)}');
   });
 });
@@ -259,9 +262,8 @@ describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
         '.source{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}' +
         '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
         '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
-        '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
-        'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
-        'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
+        '.source a:focus-visible,footer a:focus-visible{outline-width:var(--focus-ring-width);outline-style:solid;outline-color:var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+        'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text-muted);background:var(--color-bg)}' +
         '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>',
     );
   });
@@ -276,7 +278,7 @@ describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
   it('todo token que usa está declarado en :root, aquí o en la hoja general', () => {
     const roots = [PAGE_STYLE, FICHA_STYLE].map((sheet) => sheet.slice(sheet.indexOf(':root{'), sheet.indexOf('}'))).join(';');
     const used = [...rules.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => String(m[1]));
-    expect(used).toHaveLength(25);
+    expect(used).toHaveLength(23);
     expect(used.filter((name) => !roots.includes(`${name}:`))).toEqual([]);
   });
   it('las reglas de fichas y pie no usan colores sueltos ni px fuera de :root', () => {

@@ -63,7 +63,7 @@ test('el titular se pinta en Fraunces, fino, con interletra cerrada y tamaño en
 
 test('el texto, la tabla, las fichas y el gráfico usan Geist; solo se declaran Fraunces y Geist, y las dos se cargan', async ({ page }) => {
   await open(page);
-  for (const selector of ['[data-testid="descripcion"]', 'table', 'td', '[data-testid="ficha-fuente"]', '[data-testid="ficha-cifra"]', '[data-testid="eje-etiqueta"]', '[data-testid="marca"]', 'footer']) {
+  for (const selector of ['[data-testid="descripcion"]', 'table', 'td', '[data-testid="ficha-ipc"]', '[data-testid="ficha-cifra"]', '[data-testid="eje-etiqueta"]', '[data-testid="marca"]', 'footer']) {
     const stacks = await families(page, selector);
     expect(stacks.length).toBeGreaterThan(0);
     for (const stack of stacks) expect(first(stack)).toBe('Geist');

@@ -9,7 +9,7 @@ const toMap = (a: number[]): Map<number, number> => new Map(a.map((v, i) => [201
 
 async function load(page: Page, filler = ''): Promise<void> {
   const html = renderPage('x', renderChart(chartData(toMap(ipcV), toMap(salV))!));
-  await page.setContent(html.replace('<section class="chart-section">', `${filler}<section class="chart-section">`));
+  await page.setContent(html.replace('<section class="chart-section"', `${filler}<section class="chart-section"`));
 }
 
 test.use({ viewport: { width: 1280, height: 800 } });

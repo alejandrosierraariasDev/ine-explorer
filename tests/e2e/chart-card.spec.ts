@@ -186,7 +186,7 @@ test('antes de dibujarse el gráfico, las etiquetas de serie ya se ven: el recor
   await page.setViewportSize(DESKTOP);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const html = renderPage('frase', renderChart(APART));
-  await page.setContent(html.replace('<section class="chart-section">', '<div style="height:3000px"></div><section class="chart-section">'));
+  await page.setContent(html.replace('<section class="chart-section"', '<div style="height:3000px"></div><section class="chart-section"'));
   await expect(page.locator('svg.chart')).toHaveClass(/js-draw/);
   await expect(page.locator('svg.chart')).not.toHaveClass(/drawn/);
   const clips = await page.evaluate(() => {
@@ -208,7 +208,7 @@ test('antes de dibujarse el gráfico, las etiquetas de serie ya se ven: el recor
 const painted = async (page: Page, offset: number): Promise<number[]> => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // sin la animación de dibujado: la captura ve las líneas enteras
   const html = renderPage('frase', renderChart(APART));
-  await page.setContent(html.replace('<section class="chart-section">', `<div style="height:${offset}px"></div><section class="chart-section">`));
+  await page.setContent(html.replace('<section class="chart-section"', `<div style="height:${offset}px"></div><section class="chart-section"`));
   const card = page.locator('figure.chart-card');
   await card.scrollIntoViewIfNeeded();
   const png = (await card.screenshot()).toString('base64');
