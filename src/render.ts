@@ -45,6 +45,11 @@ export function renderSources(sources: SeriesSource[]): string {
 /**
  * Fichas técnicas, enlaces y pie: tokens propios en :root y reglas que solo usan tokens. Va en su propio bloque
  * <style>, detrás de PAGE_STYLE, para que la hoja general y esta se puedan cambiar por separado.
+ * El anillo de foco de esta hoja es solo para sus enlaces (los de las fichas y los del pie) y toma el ancho y la
+ * separación de sus tokens. Los enlaces del nav de la cabecera no entran en el selector: su anillo es el global de
+ * PAGE_STYLE (`:focus-visible`), que mide lo mismo, de modo que ninguna regla que alcance a la cabecera mezcla un
+ * token que no es de color con el color. Además se declara propiedad a propiedad y no con la abreviada `outline`:
+ * el color va solo en outline-color, con su token --color-*, y el ancho en outline-width.
  */
 export const FICHA_STYLE =
   '<style>:root{--focus-ring-width:3px;--focus-ring-offset:2px;--ficha-label-width:12ch}' +
@@ -52,7 +57,7 @@ export const FICHA_STYLE =
   '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
   '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
   '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
-  'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+  '.source a:focus-visible,footer a:focus-visible{outline-width:var(--focus-ring-width);outline-style:solid;outline-color:var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
   'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
   '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>';
 

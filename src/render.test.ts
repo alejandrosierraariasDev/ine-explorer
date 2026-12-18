@@ -260,7 +260,7 @@ describe('fichas y pie: hoja propia, con foco y tamaños desde tokens', () => {
         '.pairs{margin:0}.pair{display:grid;gap:var(--space-1);padding-block:var(--space-2);border-bottom:var(--border-width) solid var(--color-border)}.pair:last-child{border-bottom:0}' +
         '.pair dt{color:var(--color-text-muted);font-weight:700}.pair dd{margin:0}' +
         '.source a,footer a{color:var(--color-accent);text-decoration:underline;text-underline-offset:var(--space-1)}' +
-        'a:focus-visible{outline:var(--focus-ring-width) solid var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
+        '.source a:focus-visible,footer a:focus-visible{outline-width:var(--focus-ring-width);outline-style:solid;outline-color:var(--color-accent);outline-offset:var(--focus-ring-offset)}' +
         'footer{margin-top:var(--space-6);padding-block:var(--space-4);border-top:var(--border-width) solid var(--color-border);color:var(--color-text);background:var(--color-bg)}' +
         '@media (min-width:641px){.pair{grid-template-columns:var(--ficha-label-width) 1fr;gap:var(--space-4)}}</style>',
     );

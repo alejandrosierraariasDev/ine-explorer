@@ -31,10 +31,15 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  *      de la cabecera (la cabecera de f559c5b es otra línea y tampoco admite el parche de esa historia):
  *        import { TYPE_STYLE } from '<este repositorio>/src/render.js';
  *        html.replace('</head>', `${TYPE_STYLE}</head>`)
+ *   5. la cabecera con navegación (FACT-32), que tampoco toca el gráfico: las reglas `.site-header` y
+ *      `.site-header nav` de la hoja general, el <nav> detrás de la marca, los id y data-testid de las tres
+ *      secciones (grafico, datos, fuentes) y, en la hoja de las fichas, la regla del anillo de foco de ahora
+ *      (`.source a:focus-visible,footer a:focus-visible`, que lo declara con outline-width, outline-style y
+ *      outline-color). Se copian de src/render.ts.
  * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449, y con la
- * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja (4718 de ellos son la cabecera, hasta </head>). No
- * se edita a mano: lo que se compara se mide de este fichero, y src/perf-budget.test.ts comprueba que, sin esa
- * hoja, la cabecera sigue midiendo 4718.
+ * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja. Con el paso 5, 4783 bytes son la cabecera del
+ * documento (hasta </head>) sin contar la hoja de tipografía. Lo que se compara se mide de este fichero, y
+ * src/perf-budget.test.ts comprueba que, sin esa hoja, la cabecera sigue midiendo 4783.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));
