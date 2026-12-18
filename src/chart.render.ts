@@ -268,5 +268,5 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
   const drawn = `<g data-testid="grafico">${INFO}${back}${renderSeries(data, x, xs, y, noteAt)}${renderAnnotation(span, noteAt, x, y, data)}</g>`;
   const svg = `<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" width="100%" class="chart" data-testid="chart">${STYLE}${drawn}</svg>`;
   const card = `<figure class="chart-card" data-testid="chart-card">${title}${svg}</figure>`;
-  return `<figure role="none" data-testid="tarjeta-grafico">${card}</figure>${sources}${renderTable(data)}${SCRIPT}`;
+  return `<div class="hero-chart" data-testid="hero-grafico"><figure role="none" data-testid="tarjeta-grafico">${card}</figure></div>${sources}${renderTable(data)}${SCRIPT}`;
 }

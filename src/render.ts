@@ -90,14 +90,20 @@ const fontFace = ([family, file]: [string, string]): string =>
  *  - Detrás de cada una solo hay familias genéricas: mientras carga la fuente (font-display: swap) se ve la del sistema.
  *  - Las rutas son relativas a la portada, para que valgan también cuando se publica bajo un subdirectorio.
  * Va en su propio bloque, el primero de la cabecera (las fuentes se declaran antes que nada), y está idéntico en la
- * base de rendimiento (tests/baseline.ts): allí va el último, para pisar la familia y el titular de la hoja
+ * base de rendimiento (tests/baseline.ts); lleva también el dato clave protagonista (tamaño mayor que todo salvo el
+ * titular, contexto justo debajo) y el aire compacto que permite ver titular, dato y gráfico en 1280×800: allí va el último, para pisar la familia y el titular de la hoja
  * antigua, de modo que el presupuesto no cuenta la tipografía.
  */
 export const TYPE_STYLE =
   '<style>' +
   Object.entries(FONT_FILES).map(fontFace).join('') +
   ':root{--font-sans:Geist,system-ui,sans-serif;--font-serif:Fraunces,serif;--font-size-title-min:2.5rem;--font-size-title-fluid:2rem + 2.5vw;--font-size-title-max:3rem}' +
-  'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}</style>';
+  'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}' +
+  ':root{--font-size-hero:clamp(3.5rem,2rem + 6vw,4.5rem)}' +
+  '.site-header{margin-bottom:var(--space-0)}.headline{padding-block:var(--space-2)}' +
+  'main .phrase{padding-block:var(--space-2);margin-block:var(--space-2)}' +
+  '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}' +
+  '.hero-chart{flex:100%;min-width:0}</style>';
 
 export const SOURCE_NOTE =
   '<p class="chart-source">Fuente: <a href="https://www.ine.es/">Instituto Nacional de Estadística (INE)</a>. <a href="https://www.ine.es/dyngs/INEbase/listaoperaciones.htm">Operaciones estadísticas del INE</a></p>';
@@ -129,7 +135,7 @@ export function renderStaleNotice(periodLabel?: string): string {
 
 function renderFigure(figure?: Figure): string {
   if (figure === undefined) return '';
-  return `<p class="key-figure key-figure--${figure.trend}" data-testid="dato-clave">${escapeHtml(figure.text)}</p>`;
+  return `<p class="key-figure key-figure--${figure.trend}" data-testid="hero-dato"><span data-testid="dato-clave">${escapeHtml(figure.text)}</span></p>`;
 }
 
 export const FAVICON_PATH = '/favicon.svg';
@@ -142,6 +148,6 @@ export function renderPage(phrase: string, chart = '', notice = '', figure?: Fig
   return `<!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
-<body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="descripcion">${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
+<body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p></header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="hero-contexto"><span data-testid="descripcion">${escapeHtml(phrase)}</span></p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }

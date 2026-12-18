@@ -88,7 +88,7 @@ describe('renderChart', () => {
   it('page includes the chart', () => {
     expect(renderPage('f', render())).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
-    expect(renderPage('f')).toContain('<p data-testid="descripcion">f</p></section></main>');
+    expect(renderPage('f')).toContain('<p data-testid="hero-contexto"><span data-testid="descripcion">f</span></p></section></main>');
   });
 });
 
@@ -156,8 +156,8 @@ describe('renderChart exact', () => {
     expect(html).not.toContain('class="legend"');
     expect(html).toContain('viewBox="-20 0 800 320" width="100%" class="chart" data-testid="chart">');
     // Las marcas de las dos historias conviven: tarjeta y <svg> (chart-card, chart) y sus envoltorios (tarjeta-grafico, grafico).
-    expect(html.startsWith('<figure role="none" data-testid="tarjeta-grafico"><figure class="chart-card" data-testid="chart-card"><figcaption>')).toBe(true);
-    expect(html).toContain('</tspan></text></g></g></svg></figure></figure><div class="table-card"');
+    expect(html.startsWith('<div class="hero-chart" data-testid="hero-grafico"><figure role="none" data-testid="tarjeta-grafico"><figure class="chart-card" data-testid="chart-card"><figcaption>')).toBe(true);
+    expect(html).toContain('</tspan></text></g></g></svg></figure></figure></div><div class="table-card"');
     for (const id of ['tarjeta-grafico', 'chart-card', 'chart', 'grafico']) expect(html.split(`data-testid="${id}"`)).toHaveLength(2);
     expect(html.match(/<figure[ >]/g)).toHaveLength(2);
     expect(html.match(/<\/figure>/g)).toHaveLength(2);
@@ -288,8 +288,8 @@ describe('renderChart accessibility', () => {
 
 it('places given sources right after the figure, and nothing when absent', () => {
   const d = { years: [2020, 2021], series: [{ name: 'IPC', values: [100, 101] }, { name: 'Salarios', values: [100, 102] }] };
-  expect(renderChart(d, '<S/>')).toContain('</svg></figure></figure><S/><div class="table-card"');
-  expect(renderChart(d)).toContain('</svg></figure></figure><div class="table-card"');
+  expect(renderChart(d, '<S/>')).toContain('</svg></figure></figure></div><S/><div class="table-card"');
+  expect(renderChart(d)).toContain('</svg></figure></figure></div><div class="table-card"');
 });
 
 /** Texto de la nota, sin las marcas de sus líneas. */
@@ -452,7 +452,7 @@ describe('annotation absence', () => {
     expect(renderChart(e)).not.toContain('nota-ipc-2022');
     expect(renderChart(e)).not.toContain('punto-ipc-2022');
     expect(renderChart(e)).not.toContain('class="note"');
-    expect(renderChart(e)).toContain('>Salarios</text></g></g></svg></figure></figure>');
+    expect(renderChart(e)).toContain('>Salarios</text></g></g></svg></figure></figure></div>');
     expect(renderChart(e)).toContain('class="chart" data-testid="chart"><style>');
     expect(renderChart(e)).toContain('</style><g data-testid="grafico"><text class="focus-info"');
   });

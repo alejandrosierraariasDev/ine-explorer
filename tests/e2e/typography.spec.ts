@@ -105,14 +105,17 @@ test('todas las cifras son tabulares: dato clave, tabla, fichas y ejes', async (
   }
 });
 
-test('a 1280 px el cuerpo tiene tres tamaños de letra en escala modular de razón 1,25', async ({ page }) => {
+test('a 1280 px el cuerpo tiene dos tamaños en escala modular de razón 1,25 y el dato clave destaca por encima', async ({ page }) => {
   await open(page);
   const sizes = await page.evaluate(() => {
     const withText = [...document.querySelectorAll('*')].filter((e) => e.tagName !== 'H1' && [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== ''));
     return [...new Set(withText.map((e) => parseFloat(getComputedStyle(e).fontSize)))].sort((a, b) => a - b);
   });
-  expect(sizes).toEqual([12.8, 16, 20]);
-  for (let i = 1; i < sizes.length; i++) {
+  // FACT-33: el dato clave es ahora el protagonista (72 px a 1280): sale de la escala del cuerpo y es el texto mayor tras el titular.
+  expect(sizes.slice(0, 2)).toEqual([12.8, 16]);
+  expect(sizes).toHaveLength(3);
+  expect(sizes[2]).toBeGreaterThan(40);
+  for (let i = 1; i < 2; i++) {
     const ratio = Number(sizes[i]) / Number(sizes[i - 1]);
     expect(ratio).toBeGreaterThanOrEqual(1.2);
     expect(ratio).toBeLessThanOrEqual(1.3);
@@ -157,16 +160,18 @@ for (const [name, base] of [['datos grabados', (): string => origin], ['serie la
       const chart = sizes.filter((s) => s.chart);
       expect(chart.length).toBeGreaterThanOrEqual(8);
       expect(sizes.length).toBeGreaterThan(chart.length + 20);
-      expect(distinct(sizes.map((s) => s.painted))).toEqual([12.8, 16, 20]);
+      expect(distinct(sizes.map((s) => s.painted)).slice(0, 2)).toEqual([12.8, 16]);
+      expect(distinct(sizes.map((s) => s.painted))).toHaveLength(3);
       // Ejes, nombres de serie y anotación: todo el texto del gráfico mide lo mismo, el tamaño pequeño de la escala.
       expect(distinct(chart.map((s) => s.painted))).toEqual([12.8]);
       expect(chart.map((s) => s.text)).toEqual(expect.arrayContaining(['IPC', 'Salarios', '2026']));
       // Fuera del gráfico solo hay texto base y la cifra clave, que es el único texto grande.
-      expect(distinct(sizes.filter((s) => !s.chart).map((s) => s.painted))).toEqual([16, 20]);
-      expect(sizes.filter((s) => Math.round(s.painted) === 20).map((s) => s.text)).toEqual([await page.getByTestId('dato-clave').innerText()]);
+      expect(distinct(sizes.filter((s) => !s.chart).map((s) => s.painted)).slice(0, 1)).toEqual([16]);
+      const hero = Math.max(...sizes.map((s) => s.painted));
+      expect(hero).toBeGreaterThanOrEqual(56);
+      expect(sizes.filter((s) => s.painted === hero).map((s) => s.text)).toEqual([await page.getByTestId('dato-clave').innerText()]);
       const steps = distinct(sizes.map((s) => s.painted));
       expect(Number(steps[1]) / Number(steps[0])).toBeCloseTo(1.25, 5);
-      expect(Number(steps[2]) / Number(steps[1])).toBeCloseTo(1.25, 5);
     });
   }
 

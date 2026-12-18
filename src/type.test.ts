@@ -20,7 +20,12 @@ describe('hoja de tipografía', () => {
       '<style>@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}' +
         '@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}' +
         ':root{--font-sans:Geist,system-ui,sans-serif;--font-serif:Fraunces,serif;--font-size-title-min:2.5rem;--font-size-title-fluid:2rem + 2.5vw;--font-size-title-max:3rem}' +
-        'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}</style>',
+        'h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max));font-weight:300;letter-spacing:-0.03em}' +
+        ':root{--font-size-hero:clamp(3.5rem,2rem + 6vw,4.5rem)}' +
+        '.site-header{margin-bottom:var(--space-0)}.headline{padding-block:var(--space-2)}' +
+        'main .phrase{padding-block:var(--space-2);margin-block:var(--space-2)}' +
+        '.phrase .key-figure{font-size:var(--font-size-hero);font-weight:400;line-height:1;letter-spacing:-0.02em;margin-bottom:var(--space-2)}' +
+        '.hero-chart{flex:100%;min-width:0}</style>',
     );
   });
   it('va una sola vez en la cabecera, antes del título y de las demás hojas, con y sin gráfico', () => {
@@ -95,7 +100,7 @@ describe('escala modular del cuerpo (REQ-DIS-8)', () => {
   it('fuera del titular, todo font-size de la portada es uno de esos tres tokens', () => {
     const sizes = [...css.matchAll(/[{;]font-size:([^;}]*)/g)].map((m) => String(m[1])).filter((v) => !v.startsWith('clamp('));
     expect(sizes.length).toBeGreaterThanOrEqual(5);
-    expect([...new Set(sizes)].sort((a, b) => a.localeCompare(b))).toEqual(['var(--font-size-base)', 'var(--font-size-chart)', 'var(--font-size-figure)']);
+    expect([...new Set(sizes)].sort((a, b) => a.localeCompare(b))).toEqual(['var(--font-size-base)', 'var(--font-size-chart)', 'var(--font-size-figure)', 'var(--font-size-hero)']);
   });
 });
 

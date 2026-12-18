@@ -155,7 +155,7 @@ describe('buildPage', () => {
   it('puts the two source blocks right after the chart figure', async () => {
     const { fetcher } = fakeMcp();
     const page = await buildPage({ url: 'u', fetcher });
-    expect(page.chart).toMatch(/<\/figure><section class="sources"/);
+    expect(page.chart).toMatch(/<\/figure><\/div><section class="sources"/);
     expect(page.chart.match(/<article class="source"/g)).toHaveLength(2);
   });
   it('falls back on failure and logs the error', async () => {
@@ -312,7 +312,7 @@ describe('key figure on the page', () => {
     expect(page.figure?.text).toMatch(/^[+\u2212]\d+,\d %$/);
     expect(page.phrase).toContain(`un ${page.figure!.text.slice(1)} de poder`);
     const html = htmlOf(page).toString('utf8');
-    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}" data-testid="dato-clave">${page.figure!.text}</p>`);
+    expect(html).toContain(`<p class="key-figure key-figure--${page.figure!.trend}" data-testid="hero-dato"><span data-testid="dato-clave">${page.figure!.text}</span></p>`);
   });
   it('serves the figure on the home page', async () => {
     const { text } = await get('/');

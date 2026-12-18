@@ -9,10 +9,10 @@ it('escapes', () => {
 it('renders headline and phrase', () => {
   const html = renderPage('frase');
   expect(html).toContain('<h1>IPC frente a salarios</h1>');
-  expect(html).toContain('<p data-testid="descripcion">frase</p>');
+  expect(html).toContain('<p data-testid="hero-contexto"><span data-testid="descripcion">frase</span></p>');
   expect(html).toContain('<h1>IPC frente a salarios</h1></section><section class="phrase">');
   expect(html).toContain('<section class="headline"><h1>');
-  expect(html).toContain('<section class="phrase"><p data-testid="descripcion">frase</p></section>');
+  expect(html).toContain('<section class="phrase"><p data-testid="hero-contexto"><span data-testid="descripcion">frase</span></p></section>');
   expect(html).toContain('h1{font-family:var(--font-serif);font-size:clamp(var(--font-size-title-min),var(--font-size-title-fluid),var(--font-size-title-max))');
 });
 it('puts the source only in the footer, not in the chart section', () => {
@@ -24,7 +24,7 @@ it('puts the source only in the footer, not in the chart section', () => {
 });
 it('keeps the footer when there is no chart', () => {
   const html = renderPage('frase', '');
-  expect(html).toContain(`<section class="phrase"><p data-testid="descripcion">frase</p></section></main>${FOOTER}</body>`);
+  expect(html).toContain(`<section class="phrase"><p data-testid="hero-contexto"><span data-testid="descripcion">frase</span></p></section></main>${FOOTER}</body>`);
   expect(html).not.toContain('chart-section');
 });
 it('source note is exact', () => {
@@ -160,11 +160,11 @@ describe('cabecera (FACT-18)', () => {
 describe('key figure', () => {
   it('renders a gain figure before the phrase inside the card', () => {
     const html = renderPage('frase', '', '', { text: '+1,9 %', trend: 'gain' });
-    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--gain" data-testid="dato-clave">+1,9 %</p><p data-testid="descripcion">frase</p></section>');
+    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--gain" data-testid="hero-dato"><span data-testid="dato-clave">+1,9 %</span></p><p data-testid="hero-contexto"><span data-testid="descripcion">frase</span></p></section>');
   });
   it('renders a loss figure and escapes its text', () => {
     const html = renderPage('frase', '', '', { text: '\u22121,9 <b>', trend: 'loss' });
-    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--loss" data-testid="dato-clave">\u22121,9 &lt;b&gt;</p><p data-testid="descripcion">frase</p></section>');
+    expect(html).toContain('<section class="phrase"><p class="key-figure key-figure--loss" data-testid="hero-dato"><span data-testid="dato-clave">\u22121,9 &lt;b&gt;</span></p><p data-testid="hero-contexto"><span data-testid="descripcion">frase</span></p></section>');
   });
   it('omits the figure when absent', () => {
     expect(renderPage('frase')).not.toContain('class="key-figure');
