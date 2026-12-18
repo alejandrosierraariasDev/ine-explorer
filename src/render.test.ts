@@ -63,7 +63,7 @@ it('renders exact html for sources without period and with several filters', () 
 it('renders each card as an exact data sheet with four label–value pairs', () => {
   const src = { series: 'ipc', operation: 'IPC', table: 'T', url: HTTP, filters: [{ group: 'G', value: 'V' }], period: { label: 'mayo 2026', iso: '2026-05' } };
   expect(renderSources([src])).toBe(
-    '<section class="sources" id="fuentes" data-testid="seccion-fuentes" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-fuente" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
+    '<section class="sources" id="fuentes" data-testid="seccion-fuentes" aria-label="Fuente de los datos"><article class="source" data-testid="ficha-ipc" data-series="ipc"><h2>IPC</h2><dl class="pairs">' +
       '<div class="pair operation"><dt>Operación</dt><dd>IPC</dd></div>' +
       `<div class="pair table"><dt>Tabla</dt><dd><a href="${HTTP}">T</a></dd></div>` +
       '<div class="pair period"><dt>Último dato</dt><dd><time data-testid="ficha-cifra" datetime="2026-05" data-period="2026-05">mayo 2026</time></dd></div>' +
@@ -87,7 +87,9 @@ it('includes responsive rules for narrow viewports', () => {
   expect(rules).not.toMatch(/font-size:\d/);
   expect(rules).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
   expect(html).toContain('overflow-wrap:anywhere');
-  expect(html).toContain('table{max-width:100%;font-size:var(--font-size-base)');
+  expect(html).toContain('table{min-width:var(--table-min-width);font-size:var(--font-size-base)');
+  expect(html).toContain(';--table-min-width:24rem;');
+  expect(html).not.toContain('table{max-width:100%');
 });
 
 it('places the stale notice between headline and phrase, escaped', () => {

@@ -37,7 +37,7 @@ describe('base B: la portada de antes del cambio', () => {
     const old = before().toString('utf8');
     const now = (await after()).toString('utf8');
     expect(fichas(old).match(/<article class="source"/g)).toHaveLength(2);
-    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="(ficha-(fuente|cifra)|seccion-fuentes)"/g, '');
+    const sinMarcas = (h: string): string => fichas(h).replace(/ data-testid="(ficha-(ipc|salarios|cifra)|seccion-fuentes)"/g, '');
     expect(sinMarcas(old)).toBe(sinMarcas(now));
     expect(old.split(FICHA_STYLE)).toHaveLength(2);
     expect(now.split(FICHA_STYLE)).toHaveLength(2);

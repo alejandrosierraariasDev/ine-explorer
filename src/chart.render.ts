@@ -112,7 +112,7 @@ export function renderTable(data: ChartData): string {
   const cells = (i: number): string => data.series.map((s) => '<td>' + fmt(Number(s.values[i])) + '</td>').join('');
   const rows = data.years.map((yr, i) => `<tr><th scope="row">${yr}</th>${cells(i)}</tr>`).join('');
   const ths = head.map((h) => `<th scope="col">${h}</th>`).join('');
-  return `<div class="table-card" id="datos" data-testid="seccion-datos" role="region" aria-label="Tabla de datos" tabindex="0"><table data-testid="tabla-datos"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="table-card" id="datos" data-testid="tabla-caja" role="region" aria-label="Tabla de datos" tabindex="0"><table data-testid="tabla-datos"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /**
