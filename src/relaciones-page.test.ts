@@ -57,6 +57,8 @@ describe('página «Relaciones»', () => {
     expect(sizes.length).toBeGreaterThan(8);
     for (const v of sizes) expect(v).toMatch(/^(var\(--[a-z0-9-]+\) ?)+$/);
     expect(RELACIONES_STYLE).toContain('.rel-card table{min-width:var(--space-0)}');
+    expect(RELACIONES_STYLE).toContain('.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);');
+    expect(RELACIONES_STYLE).toContain('var(--color-accent);border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}');
     expect(RELACIONES_STYLE).toContain('@media (prefers-reduced-motion:no-preference)');
   });
   it('su hoja da estilo a cada pieza de la página', () => {

@@ -81,6 +81,7 @@ describe('lectura del fichero propio', () => {
     expect(isPunto({ periodo: '2026-10', valor: '3.1' })).toBe(false);
     expect(isPunto({ periodo: '2026-10', valor: Number.NaN })).toBe(false);
     expect(isPunto(null)).toBe(false);
+    expect(isPunto(undefined)).toBe(false);
     expect(isPunto('2026-10')).toBe(false);
   });
   it('devuelve periodo y valor de cada registro, del más antiguo al más reciente', () => {
@@ -114,6 +115,7 @@ describe('escala', () => {
     expect(yTicks([10.8, 1])).toEqual([0, 5, 10, 15]);
     expect(yTicks([-3, -1])).toEqual([-3, -2, -1, 0]);
     expect(yTicks([0])).toEqual([0, 0.5]);
+    expect(yTicks([-3, 5])).toEqual([-4, -2, 0, 2, 4, 6]);
   });
   it('el alto sigue al ancho entre 240 y 360 px', () => {
     expect(frame(300)).toEqual({ w: 300, h: 240, l: 48, r: 88, t: 32, b: 32 });
@@ -137,6 +139,7 @@ describe('etiquetas del eje X', () => {
   });
   it('con dos eneros seguidos', () => {
     expect(xLabels([P('2025-01', 1), P('2026-01', 2)], 10)).toEqual([0, 1]);
+    expect(xLabels([P('2024-12', 1), ...months(14, 2025)], 500)).toEqual([1, 13]);
   });
 });
 
@@ -181,6 +184,12 @@ describe('gráfico', () => {
     const p = [P('2026-01', 1), P('2026-02', 5), P('2026-03', 2)];
     expect(chart(p, 536)).toContain('rel-peak');
     expect(chart(p, 535)).not.toContain('rel-peak');
+    expect(chart(p, 535)).toContain('</text><polyline');
+  });
+  it('encadena rejilla y marcas sin nada entre ellas', () => {
+    expect(svg).toContain('</text><line class="rel-zero"');
+    expect(svg).toContain('</circle><circle');
+    expect(svg.split('<').map((part) => part.slice(part.indexOf('>') + 1)).join('')).toBe('-1 %0 %1 %2 %3 %4 %ago 2026oct 2026agosto 2026: +2,7 %septiembre 2026: -0,4 %octubre 2026: +3,1 %+3,1 %IPC general');
   });
 });
 
@@ -275,6 +284,7 @@ describe('script de la página', () => {
     expect(CLIENT_FUNCTIONS).toHaveLength(19);
     for (const f of CLIENT_FUNCTIONS) expect(CLIENT_SCRIPT).toContain(`function ${f.name}(`);
     expect(CLIENT_SCRIPT.startsWith('(function(){\n')).toBe(true);
+    expect(CLIENT_SCRIPT).toContain(`${String(n1)}\n${String(monthLabel)}\n`);
     expect(CLIENT_SCRIPT).toContain("\nmount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})},window);})();\n");
     expect(CLIENT_SCRIPT).not.toMatch(/ine\.es|INE_MCP|import /);
   });

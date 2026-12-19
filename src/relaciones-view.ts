@@ -20,10 +20,9 @@ export function monthLabel(periodo: string): string {
   return `${String(names[Number(periodo.slice(5, 7)) - 1])} ${periodo.slice(0, 4)}`;
 }
 
-/** Una cifra decimal con coma, sin «-0,0». */
+/** Una cifra decimal con coma, sin «-0,0» (toFixed escribe el -0 como «0.0»). */
 export function decimal(v: number): string {
-  const r = Math.round(v * 10) / 10;
-  return (r === 0 ? 0 : r).toFixed(1).replace('.', ',');
+  return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 }
 
 /** Valor con signo, una cifra decimal y %: «+3,1 %», «-0,4 %». */
@@ -36,7 +35,7 @@ export function signed(v: number): string {
 export function isPunto(r: unknown): r is Punto {
   if (typeof r !== 'object' || r === null) return false;
   const { periodo, valor } = r as Record<string, unknown>;
-  return typeof periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) && typeof valor === 'number' && Number.isFinite(valor);
+  return typeof periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) && Number.isFinite(valor);
 }
 
 /** Registros del fichero propio → puntos, del mes más antiguo al más reciente. */
@@ -199,5 +198,8 @@ export const CLIENT_FUNCTIONS = [n1, monthLabel, decimal, signed, isPunto, punto
 /** Lee el fichero propio del mismo sitio (ruta relativa a la página); cualquier respuesta que no sea 2xx es un error. */
 const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})},window);";
 
+/** Cada función va en su propia línea. */
+const LINE = '\n';
+
 /** Script de la página «Relaciones» (/relaciones.js). */
-export const CLIENT_SCRIPT = `(function(){\n${CLIENT_FUNCTIONS.map(String).join('\n')}\n${BOOT}})();\n`;
+export const CLIENT_SCRIPT = `(function(){\n${CLIENT_FUNCTIONS.map(String).join(LINE)}\n${BOOT}})();\n`;

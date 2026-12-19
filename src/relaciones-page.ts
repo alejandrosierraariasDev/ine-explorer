@@ -23,7 +23,8 @@ export const RELACIONES_STYLE =
   '.punto{fill:var(--color-series-ipc)}.punto-ultimo{stroke:var(--color-bg);stroke-width:var(--rel-line-width)}' +
   '.rel-end{fill:var(--color-text);font-weight:700;dominant-baseline:central}.rel-end-name,.rel-peak{fill:var(--color-text-muted);font-size:var(--font-size-axis);dominant-baseline:central}' +
   '.rel-source{margin-block:var(--space-4) var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}' +
-  '.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}' +
+  '.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);' +
+  'border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}' +
   '.rel-toggle:hover{background:var(--color-text);border-color:var(--color-text)}.rel-toggle:focus-visible{outline-offset:var(--space-1)}' +
   '.rel-card .table-card{margin:var(--space-0);width:100%;max-width:var(--rel-table-max)}.rel-card table{min-width:var(--space-0)}.rel-card th:first-child,.rel-card td:first-child{text-align:left}' +
   '.rel-card tbody tr:nth-child(even){background:var(--color-bg)}' +
