@@ -54,7 +54,7 @@ async function expectAnnounced(page: Page, year: string): Promise<void> {
 }
 
 async function yearX(page: Page, year: string): Promise<{ x: number; y: number }> {
-  const box = await page.locator(`[data-testid="punto-ipc"][data-anio="${year}"]`).boundingBox();
+  const box = await page.locator(`[data-testid="marcador-ipc"][data-anio="${year}"]`).boundingBox();
   if (!box) throw new Error('sin marcador');
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

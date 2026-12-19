@@ -19,9 +19,9 @@ const HIDDEN = '<g aria-hidden="true">';
  * 0,2 s para que quien abra (o capture) la portada vea enseguida las series completas, hasta el último año, y no
  * existe con prefers-reduced-motion.
  */
-const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0;stroke-width:4}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.focus-info{fill:var(--color-text)}.axis-x,.axis-y{fill:var(--color-text-muted)}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus{stroke:var(--color-focus-chart);stroke-width:3}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion:no-preference){.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path .2s ease-out}.drawn .series{clip-path:inset(-20px)}}</style>';
+const STYLE = '<style>line,polyline{vector-effect:non-scaling-stroke}polyline{fill-opacity:0;stroke-width:4}.grid{stroke:var(--color-grid)}.axis-line{stroke:var(--color-axis)}.focus-info{fill:var(--color-text)}.axis-x,.axis-y{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}.axis-x{text-anchor:middle;dominant-baseline:text-before-edge}.axis-y{text-anchor:end}.axis-y,.series-label{dominant-baseline:central}.point:focus{outline:3px solid var(--color-accent);outline-offset:2px;stroke:var(--color-focus-chart);stroke-width:3}@media (max-width:640px){.m{display:none}}@media (prefers-reduced-motion: no-preference){.js-draw .series{clip-path:inset(-20px 100% -20px -20px);transition:clip-path .2s ease-out}.drawn .series{clip-path:inset(-20px)}}</style>';
 const INFO = '<text class="focus-info" x="50" y="14"></text>';
-const SCRIPT = `<script>{let svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){svg.classList.add('js-draw');let d=()=>svg.classList.add('drawn');new IntersectionObserver((e,o)=>e[0].isIntersecting&&(d(),o.disconnect())).observe(svg);onload=()=>setTimeout(d,300)}let P=[...svg.querySelectorAll('.point')],I=svg.querySelector('.focus-info');P.forEach((p,i)=>{p.onfocus=()=>I.textContent=p.ariaLabel;p.onblur=()=>I.textContent='';p.onkeydown=e=>{let n={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:P.length-1}[e.key],q=P[n]||p;if(n!=null){e.preventDefault();P.forEach(x=>x.tabIndex=x==q?0:-1);q.focus()}}})}</script>`;
+const SCRIPT = `<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){svg.classList.add('js-draw');var d=()=>svg.classList.add('drawn');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){d();o.disconnect()}}).observe(svg);onload=()=>setTimeout(d,300)}var P=[...svg.querySelectorAll('.point')],I=svg.querySelector('.focus-info');P.forEach((p,i)=>{p.onfocus=()=>I.textContent=p.ariaLabel;p.onblur=()=>I.textContent='';p.onkeydown=e=>{var n={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:P.length-1}[e.key],q=P[n]||p;if(n!=null){e.preventDefault();P.forEach(x=>x.tabIndex=x==q?0:-1);q.focus()}}})})();</script>`;
 
 /**
  * Trazo de 4 px: cubre por completo el píxel de cada punto del recorrido y sus vecinos inmediatos, así que la línea
@@ -95,7 +95,7 @@ function renderGrid(min: number, max: number, y: Y): string {
   const rows = yTicks(min, max).map((t) => {
     const ty = +y(t).toFixed(1);
     const grid = `<line class="grid" ${GRID_X} y1="${ty}" y2="${ty}"/>`;
-    const label = `<text class="axis-y" data-testid="etiqueta-valor" x="42" y="${ty}">${t}</text>`;
+    const label = `<text class="axis-y" data-testid="eje-etiqueta" x="42" y="${ty}">${t}</text>`;
     return grid + label;
   });
   return rows.join('');
@@ -110,9 +110,9 @@ function labelYs(data: ChartData, y: Y): [number, number] {
 export function renderTable(data: ChartData): string {
   const head = ['Año', ...data.series.map((s) => escapeHtml(s.name))];
   const cells = (i: number): string => data.series.map((s) => '<td>' + fmt(Number(s.values[i])) + '</td>').join('');
-  const rows = data.years.map((yr, i) => `<tr><th scope="row" data-testid="celda-anio">${yr}</th>${cells(i)}</tr>`).join('');
+  const rows = data.years.map((yr, i) => `<tr><th scope="row">${yr}</th>${cells(i)}</tr>`).join('');
   const ths = head.map((h) => `<th scope="col">${h}</th>`).join('');
-  return `<div class="table-card" id="datos" data-testid="tabla-contenedor" role="region" aria-label="Tabla de datos" tabindex="0"><table data-testid="tabla-datos"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="table-card" id="datos" data-testid="tabla-caja" role="region" aria-label="Tabla de datos" tabindex="0"><table data-testid="tabla-datos"><caption>IPC y salarios por año, base 100 en ${data.years[0]}</caption><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /**
@@ -137,12 +137,12 @@ function renderSeries(data: ChartData, x: number[], xs: string[], y: Y): string 
         .map((v, i) => {
           const year = String(data.years[i]);
           const value = v.toFixed(1);
-          const pre = `data-testid="punto-${id}" class="point" data-anio="${year}" data-valor="${value}" `;
+          const pre = `data-testid="marcador-${id}" class="point" data-anio="${year}" data-valor="${value}" `;
           const post = `tabindex="${k === 0 && i === 0 ? 0 : -1}" role="img" aria-label="${name} ${year}: ${value.replace('.', ',')}"`;
           return marker(k, pts[i] as Pt, pre, post);
         })
         .join('');
-      const label = `<text class="series-label" data-testid="etiqueta-serie" aria-hidden="true" x="${lx}" y="${coord(Number(lys[k]))}">${name}</text>`;
+      const label = `<text class="series-label" aria-hidden="true" x="${lx}" y="${coord(Number(lys[k]))}">${name}</text>`;
       const drawn = `<g class="series"><polyline data-testid="serie-${id}" stroke="${color}"${dash(k)} points="${line}"/>${dots}</g>`;
       return `<g fill="${color}">${drawn}${label}</g>`;
     })
@@ -327,7 +327,7 @@ function renderAnnotation(span: [number, number] | undefined, x: number[], y: Y,
   const at = `x="${coord(slot.tx)}" y="${coord(edge)}"`;
   const [d1, d2] = above ? ['-1.45em', '-.25em'] : ['.95em', '2.15em'];
   const text = `<text class="ann-t" text-anchor="${slot.anchor}"><tspan ${at} dy="${d1}">${l1}</tspan><tspan ${at} dy="${d2}">${l2}</tspan></text>`;
-  return `<g class="note" data-testid="anotacion-2022">${guide}${text}</g>`;
+  return `<g class="note" data-testid="anotacion">${guide}${text}</g>`;
 }
 
 export function renderChart(data: ChartData, sources = '', trend: Trend = trendOf(data)): string {
@@ -340,7 +340,7 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
   const y = (v: number): number => PAD.t + ih - ((v - min) / (max - min)) * ih;
   const major = majorYears(data.years.length, iw / Math.max(1, gaps));
   const years = data.years
-    .map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x${major.has(i) ? '' : ' m'}" data-testid="etiqueta-anio">${yr}</text>`)
+    .map((yr, i) => `<text x="${String(xs[i])}" y="${AXIS_Y + 12}" class="axis-x${major.has(i) ? '" data-testid="eje-x-anio' : ' m'}">${yr}</text>`)
     .join('');
   const back = `${HIDDEN}${renderGrid(min, max, y)}${AXES}${years}</g>`;
   const title = `<figcaption>${chartTitle(trend)}</figcaption>`;

@@ -63,7 +63,7 @@ test('el titular se pinta en Fraunces, fino, con interletra cerrada y tamaño en
 
 test('el texto, la tabla, las fichas y el gráfico usan Geist; solo se declaran Fraunces y Geist, y las dos se cargan', async ({ page }) => {
   await open(page);
-  for (const selector of ['[data-testid="descripcion"]', 'table', 'td', '[data-testid="ficha-ipc"]', '[data-testid="ficha-cifra"]', '[data-testid="etiqueta-valor"]', '[data-testid="marca"]', 'footer']) {
+  for (const selector of ['[data-testid="descripcion"]', 'table', 'td', '[data-testid="ficha-ipc"]', '[data-testid="ficha-cifra"]', '[data-testid="eje-etiqueta"]', '[data-testid="marca"]', 'footer']) {
     const stacks = await families(page, selector);
     expect(stacks.length).toBeGreaterThan(0);
     for (const stack of stacks) expect(first(stack)).toBe('Geist');
@@ -98,7 +98,7 @@ test('las fuentes se piden al propio sitio y la portada no pide nada a otro domi
 
 test('todas las cifras son tabulares: dato clave, tabla, fichas y ejes', async ({ page }) => {
   await open(page);
-  for (const selector of ['[data-testid="dato-clave"]', 'tbody th', 'tbody td', '[data-testid="ficha-cifra"]', '[data-testid="etiqueta-valor"]', '[data-testid="etiqueta-anio"]']) {
+  for (const selector of ['[data-testid="dato-clave"]', 'tbody th', 'tbody td', '[data-testid="ficha-cifra"]', '[data-testid="eje-etiqueta"]', '[data-testid="eje-x-anio"]']) {
     const values = await page.locator(selector).evaluateAll((els) => els.map((e) => getComputedStyle(e).fontVariantNumeric));
     expect(values.length).toBeGreaterThan(0);
     for (const value of values) expect(value).toBe('tabular-nums');
@@ -122,7 +122,7 @@ test('a 1280 px el cuerpo tiene dos tamaños en escala modular de razón 1,25 y 
   }
   // La cifra clave es el texto más grande del cuerpo, y el del gráfico el más pequeño.
   expect(await page.getByTestId('dato-clave').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(sizes[2]);
-  expect(await page.getByTestId('etiqueta-valor').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(sizes[0]);
+  expect(await page.getByTestId('eje-etiqueta').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(sizes[0]);
 });
 
 interface Painted {

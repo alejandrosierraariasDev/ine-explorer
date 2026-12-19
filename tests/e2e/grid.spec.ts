@@ -166,7 +166,7 @@ test('a 1280 px las fichas miden lo mismo, arrancan a la misma altura y alinean 
     });
   const ipc = await rect('ficha-ipc');
   const wages = await rect('ficha-salarios');
-  const table = await rect('tabla-contenedor');
+  const table = await rect('tabla-caja');
   expect(Math.abs(ipc.height - wages.height)).toBeLessThanOrEqual(1);
   expect(Math.abs(ipc.top - wages.top)).toBeLessThanOrEqual(1);
   expect(wages.left).toBeGreaterThan(ipc.left);

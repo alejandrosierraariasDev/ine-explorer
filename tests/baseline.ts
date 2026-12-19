@@ -115,7 +115,7 @@ export function dataOf(page: Buffer | string): PageData {
     names: all(html, /aria-label="([^"]*)"/g),
     caption: one(html, /<caption>([^<]*)<\/caption>/),
     columns: all(html, /<th scope="col">([^<]*)<\/th>/g),
-    rows: all(html, /<tr>(<th scope="row"[^>]*>[\s\S]*?)<\/tr>/g).map(text),
+    rows: all(html, /<tr>(<th scope="row">[\s\S]*?)<\/tr>/g).map(text),
     sources: text(one(html, /(<section class="sources"[\s\S]*?<\/section>)/)),
     footer: text(one(html, /(<footer[^>]*>[\s\S]*<\/footer>)/)),
   };
