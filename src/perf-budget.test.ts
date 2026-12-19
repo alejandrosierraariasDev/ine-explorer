@@ -14,8 +14,9 @@ const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [
 const table = (html: string): string => (/<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '').replace(' data-testid="tabla-datos"', '');
 const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 /** Lo que añadió a la portada la historia del icono, que no toca el gráfico: está igual en la base y en la de ahora. */
-const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
-const ICON_OLD = ICON.replace('#121416', '#0b1020');
+const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" href="${FAVICON_PATH}">`;
+const ICON_OLD = `<meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
+const DESCRIPTION = '<meta name="description" content="IPC y salarios">';
 const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}';
 /**
  * Bytes de la cabecera de la base (hasta </head>) antes de añadirle la hoja de tipografía: pasos 1 a 3 de
@@ -49,7 +50,7 @@ describe('base B: la portada de antes del cambio', () => {
     const now = (await after()).toString('utf8');
     for (const part of [ICON_OLD, FOCUS]) expect(old.split(part)).toHaveLength(2);
     for (const part of [ICON, FOCUS]) expect(now.split(part)).toHaveLength(2);
-    expect(old.indexOf(ICON_OLD)).toBe(now.indexOf(ICON));
+    expect(old.indexOf(ICON_OLD) + DESCRIPTION.length).toBe(now.indexOf(ICON));
     expect(PAGE_STYLE.split(FOCUS)).toHaveLength(2);
   });
   it('lleva la misma hoja de tipografía que la portada de ahora, una vez: las fuentes no cuentan contra el presupuesto', async () => {
