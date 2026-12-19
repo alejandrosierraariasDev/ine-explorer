@@ -22,6 +22,8 @@ export const RELACIONES_STYLE =
   '.rel-line{fill:none;stroke:var(--color-series-ipc);stroke-width:var(--rel-line-width);stroke-linejoin:round}' +
   '.punto{fill:var(--color-series-ipc)}.punto-ultimo{stroke:var(--color-bg);stroke-width:var(--rel-line-width)}' +
   '.rel-end{fill:var(--color-text);font-weight:700;dominant-baseline:central}.rel-end-name,.rel-peak{fill:var(--color-text-muted);font-size:var(--font-size-axis);dominant-baseline:central}' +
+  '.rel-datos{position:absolute;width:var(--border-width);height:var(--border-width);overflow:hidden;clip-path:inset(50%);margin:var(--space-0);padding:var(--space-0)}' +
+  '.rel-avisos{min-width:0}.rel-aviso{max-width:var(--rel-measure);margin-block:var(--space-4) var(--space-0)}' +
   '.rel-source{margin-block:var(--space-4) var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}' +
   '.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);' +
   'border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}' +
@@ -44,6 +46,8 @@ const FIGURE =
   '<figure class="rel-figure">' +
   '<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption>' +
   '<div class="rel-chart" id="rel-grafico"></div>' +
+  '<ul class="rel-datos" id="rel-datos" aria-hidden="true"></ul>' +
+  '<div class="rel-avisos" id="rel-avisos" role="status" aria-live="polite"></div>' +
   `<p class="rel-source" data-testid="fuente-grafico">Fuente: <a href="${TABLE_URL}">${FUENTE_NOMBRE}</a>. Variación anual en %, un punto por mes.</p>` +
   '</figure>';
 

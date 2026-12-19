@@ -20,6 +20,11 @@ export function monthLabel(periodo: string): string {
   return `${String(names[Number(periodo.slice(5, 7)) - 1])} ${periodo.slice(0, 4)}`;
 }
 
+/** «2026-10» → «octubre de 2026» (el formato de los avisos). */
+export function monthDe(periodo: string): string {
+  return monthLabel(periodo).replace(' ', ' de ');
+}
+
 /** Una cifra decimal con coma, sin «-0,0» (toFixed escribe el -0 como «0.0»). */
 export function decimal(v: number): string {
   return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
@@ -55,6 +60,11 @@ export function conclusion(p: Punto[]): string {
 /** Nombre accesible de un punto: «octubre 2026: +3,1 %». */
 export function pointLabel(r: Punto): string {
   return `${monthLabel(r.periodo)}: ${signed(r.valor)}`;
+}
+
+/** Lista de datos del gráfico, un elemento por periodo: «agosto de 2026: 2,1 %». Va oculta a los lectores (cada punto ya lleva su nombre). */
+export function datosHtml(p: Punto[]): string {
+  return p.map((r) => `<li data-testid="ipc-dato">${monthDe(r.periodo)}: ${decimal(r.valor)} %</li>`).join('');
 }
 
 /** Paso «redondo» (1, 2 o 5 por una potencia de 10) para unas 4 divisiones del rango. */
@@ -142,6 +152,41 @@ export function peak(p: Punto[], x: (i: number) => number, y: (v: number) => num
   return `<text class="rel-peak" text-anchor="${anchor}" x="${n1(x(top))}" y="${n1(y(r.valor) - 12)}">Máximo: ${signed(r.valor)} (${monthLabel(r.periodo)})</text>`;
 }
 
+/** «2026-11-15» → «15/11/2026»; cualquier otra cosa → undefined. */
+export function dmy(fecha: unknown): string | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fecha));
+  return m === null ? undefined : `${String(m[3])}/${String(m[2])}/${String(m[1])}`;
+}
+
+/** Texto de un cambio del estado (periodo nuevo o valor revisado); undefined si viene mal formado. */
+export function cambioText(c: unknown): string | undefined {
+  const { tipo, periodo, antes, ahora } = (c ?? {}) as Record<string, unknown>;
+  if (typeof periodo !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) return undefined;
+  if (tipo === 'nuevo') return `Dato nuevo: ${monthDe(periodo)}`;
+  if (tipo !== 'revisado' || !Number.isFinite(antes) || !Number.isFinite(ahora)) return undefined;
+  return `Dato revisado: ${monthDe(periodo)}, antes ${decimal(antes as number)} %, ahora ${decimal(ahora as number)} %`;
+}
+
+/** Avisos que se ven junto al gráfico según el estado que acompaña a los datos (cabecera JSON); sin estado, ninguno. */
+export function avisos(estado: unknown): string[] {
+  if (typeof estado !== 'string') return [];
+  let s: Record<string, unknown>;
+  try {
+    s = JSON.parse(estado) as Record<string, unknown>;
+  } catch {
+    return [];
+  }
+  const fecha = dmy(s.ultima_descarga);
+  const fallo = s.fallo === true && fecha !== undefined ? [`Mostrando el último dato disponible del ${fecha}: no se pudo actualizar desde el INE`] : [];
+  const cambios = Array.isArray(s.cambios) ? s.cambios.flatMap((c) => cambioText(c) ?? []) : [];
+  return [...fallo, ...cambios];
+}
+
+/** Los avisos como párrafos marcados para las pruebas. */
+export function avisosHtml(lista: string[]): string {
+  return lista.map((t) => `<p class="notice rel-aviso" data-testid="ipc-aviso">${t}</p>`).join('');
+}
+
 /** Filas de la tabla de datos: una por punto, en el mismo orden, con el mismo mes y el mismo valor. */
 export function tableRows(p: Punto[]): string {
   return p.map((r) => `<tr data-periodo="${r.periodo}"><td>${monthLabel(r.periodo)}</td><td>${decimal(r.valor)}</td></tr>`).join('');
@@ -169,18 +214,23 @@ export interface Doc {
 }
 
 export interface Win {
+  /** Estado de la última descarga, que la página guarda al leer el fichero (cabecera X-Ipc-Estado). */
+  ipcEstado?: string | null;
   addEventListener(type: string, listener: () => void): void;
 }
 
 /** Arranca la página: botón de la tabla, lectura del fichero propio y dibujo (también al cambiar el ancho). */
 export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
-  const [frase, grafico, filas, boton, tabla] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo];
+  const [frase, grafico, filas, boton, tabla, aviso, datos] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo, Nodo | null, Nodo | null];
   boton.addEventListener('click', () => toggle(boton, tabla));
   try {
     const p = puntos(await load('data/ipc-variacion-anual.json'));
+    if (aviso !== null) aviso.innerHTML = avisosHtml(avisos(win.ipcEstado));
+    grafico.setAttribute('data-testid', 'ipc-grafico');
     frase.textContent = conclusion(p);
     filas.innerHTML = tableRows(p);
+    if (datos !== null) datos.innerHTML = datosHtml(p);
     const draw = (): void => {
       grafico.innerHTML = chart(p, grafico.clientWidth);
     };
@@ -193,10 +243,10 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, decimal, signed, isPunto, puntos, conclusion, pointLabel, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, avisos, avisosHtml, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
 
 /** Lee el fichero propio del mismo sitio (ruta relativa a la página); cualquier respuesta que no sea 2xx es un error. */
-const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})},window);";
+const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})},window);";
 
 /** Cada función va en su propia línea. */
 const LINE = '\n';

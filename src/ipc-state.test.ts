@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { IpcRecord } from './ipc-data.js';
+import { diff, estadoOf, fail, succeed, withDeadline, DOWNLOAD_DEADLINE_MS } from './ipc-state.js';
+
+const rec = (periodo: string, valor: number): IpcRecord => ({ indicador: 'i', territorio: 't', periodo, valor, unidad: '%', fuente: 'f', fecha_descarga: '2026-11-15' });
+const BASE = [rec('2026-08', 2.1), rec('2026-09', 2.5)];
+
+describe('diff', () => {
+  it('reports new periods and revised values in order, and nothing when equal', () => {
+    expect(diff(BASE, BASE.map((r) => ({ ...r })))).toEqual([]);
+    expect(diff(BASE, [rec('2026-08', 2.3), rec('2026-09', 2.5), rec('2026-10', 3)])).toEqual([
+      { tipo: 'revisado', periodo: '2026-08', antes: 2.1, ahora: 2.3 },
+      { tipo: 'nuevo', periodo: '2026-10' },
+    ]);
+  });
+});
+
+describe('succeed / fail', () => {
+  it('has no changes on the first download and replaces them on the next one', () => {
+    const first = succeed(undefined, BASE, '2026-11-15');
+    expect(first).toEqual({ records: BASE, fecha: '2026-11-15', fallo: false, cambios: [] });
+    const next = succeed(first, [...BASE, rec('2026-10', 3)], '2026-11-20');
+    expect(next.cambios).toEqual([{ tipo: 'nuevo', periodo: '2026-10' }]);
+    expect(succeed(next, next.records, '2026-11-21').cambios).toEqual([]);
+  });
+  it('keeps data, date and changes when the update fails', () => {
+    const ok = succeed(succeed(undefined, BASE, '2026-11-15'), [...BASE, rec('2026-10', 3)], '2026-11-16');
+    const failed = fail(ok);
+    expect(failed).toEqual({ ...ok, fallo: true });
+    expect(estadoOf(failed)).toEqual({ ultima_descarga: '2026-11-16', fallo: true, cambios: ok.cambios });
+  });
+});
+
+describe('withDeadline', () => {
+  it('rejects when the promise does not settle in time and passes through otherwise', async () => {
+    vi.useFakeTimers();
+    const slow = withDeadline(new Promise<never>(() => undefined), DOWNLOAD_DEADLINE_MS);
+    const caught = slow.catch((e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_DEADLINE_MS - 1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await caught).toBe('El INE no responde a tiempo');
+    vi.useRealTimers();
+    await expect(withDeadline(Promise.resolve(7), 1000)).resolves.toBe(7);
+    expect(DOWNLOAD_DEADLINE_MS).toBe(30_000);
+  });
+});
+

@@ -38,3 +38,10 @@ No hay campos extra.
   }
 ]
 ```
+
+## Estado de la última descarga
+
+La app en vivo acompaña el fichero con la cabecera HTTP `X-Ipc-Estado` (JSON): `ultima_descarga` (AAAA-MM-DD de la
+última descarga correcta), `fallo` (la última actualización falló y se muestran los datos anteriores) y `cambios`
+(periodos nuevos y valores revisados respecto de la descarga anterior). Una respuesta del INE con un campo que falta
+o un valor no numérico se rechaza entera. La página «Relaciones» muestra con ello los avisos junto al gráfico.

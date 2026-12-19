@@ -31,12 +31,16 @@ export const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
 
 function recordOf(o: Obs, fecha: string): IpcRecord | undefined {
   const code = String(o.Periodo?.Codigo);
-  if (typeof o.Anyo !== 'number' || typeof o.Valor !== 'number' || !MONTH.test(code)) return undefined;
+  if (!MONTH.test(code)) return undefined;
+  if (typeof o.Anyo !== 'number' || typeof o.Valor !== 'number' || !Number.isFinite(o.Valor)) throw new Error(`Observación mensual con formato distinto (periodo ${String(o.Anyo)}-${code})`);
   const periodo = `${String(o.Anyo).padStart(4, '0')}-${code}`;
   return { indicador: INDICADOR, territorio: TERRITORIO, periodo, valor: o.Valor, unidad: UNIDAD, fuente: FUENTE, fecha_descarga: fecha };
 }
 
-/** Observaciones mensuales del INE (las más recientes primero) → registros propios, del más antiguo al más reciente. */
+/**
+ * Observaciones mensuales del INE (las más recientes primero) → registros propios, del más antiguo al más reciente.
+ * Las que no son mensuales se ignoran; si una mensual no trae año o valor numérico, se rechaza toda la respuesta.
+ */
 export function toRecords(data: Obs[], now: Date): IpcRecord[] {
   const fecha = dayOf(now);
   const records = data.flatMap((o) => recordOf(o, fecha) ?? []);

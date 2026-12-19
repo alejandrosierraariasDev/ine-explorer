@@ -23,10 +23,15 @@ describe('toRecords', () => {
     expect(FUENTE).toContain(TABLE_URL);
     expect(Object.keys(r[0] ?? {})).toHaveLength(7);
   });
-  it('skips observations without year, value or a month code', () => {
-    const bad: Obs[] = [{ Valor: 1, Periodo: { Codigo: '01' } }, { Anyo: 2026, Periodo: { Codigo: '01' } }, obs(2026, '13', 1), obs(2026, '00', 1), obs(2026, 'M10', 1), obs(2026, '101', 1), { Anyo: 2026, Valor: 1 }, obs(2026, 'T1', 1)];
-    expect(toRecords([...bad, obs(2026, '01', 0.5)], NOW)).toHaveLength(1);
-    expect(() => toRecords(bad, NOW)).toThrow('El INE no devolvió');
+  it('skips observations that are not monthly', () => {
+    const skipped: Obs[] = [obs(2026, '13', 1), obs(2026, '00', 1), obs(2026, 'M10', 1), obs(2026, '101', 1), { Anyo: 2026, Valor: 1 }, obs(2026, 'T1', 1)];
+    expect(toRecords([...skipped, obs(2026, '01', 0.5)], NOW)).toHaveLength(1);
+    expect(() => toRecords(skipped, NOW)).toThrow('El INE no devolvió');
+  });
+  it('rejects the whole response when a monthly observation has no year or no numeric value', () => {
+    const good = obs(2026, '01', 0.5);
+    const bad: Obs[] = [{ Valor: 1, Periodo: { Codigo: '01' } }, { Anyo: 2026, Periodo: { Codigo: '01' } }, { Anyo: 2026, Valor: 'n/d' as unknown as number, Periodo: { Codigo: '02' } }, obs(2026, '03', Number.NaN)];
+    for (const o of bad) expect(() => toRecords([good, o], NOW)).toThrow('formato distinto');
   });
   it('pads the year to four digits and names the series literally', () => {
     expect(toRecords([obs(999, '01', 1)], NOW)[0]?.periodo).toBe('0999-01');
