@@ -81,6 +81,11 @@ test('«Ver tabla de datos» muestra la tabla con título, cabeceras y una fila 
   await expect(table.locator('tbody tr')).toHaveText([/agosto 2026\s*2,7/, /septiembre 2026\s*-0,4/, /octubre 2026\s*3,1/]);
   const titles = await page.locator('svg.rel-svg circle title').allTextContents();
   expect(titles).toEqual(['agosto 2026: +2,7 %', 'septiembre 2026: -0,4 %', 'octubre 2026: +3,1 %']);
+  await expect(page.locator('svg.rel-svg')).toHaveAttribute('role', 'graphics-document');
+  await expect(page.locator('svg.rel-svg')).toHaveAccessibleName(/IPC/);
+  const symbols = page.locator('svg.rel-svg [role="graphics-symbol"]');
+  await expect(symbols).toHaveCount(3);
+  await expect(symbols.last()).toHaveAccessibleName('octubre 2026: +3,1 %');
   await button.click();
   await expect(table).toBeHidden();
 });

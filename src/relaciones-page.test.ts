@@ -34,6 +34,8 @@ describe('página «Relaciones»', () => {
     expect(figure.indexOf('id="rel-frase"')).toBeLessThan(figure.indexOf('id="rel-grafico"'));
     expect(figure.indexOf('id="rel-grafico"')).toBeLessThan(figure.indexOf('rel-source'));
     expect(figure).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">INE – Índice de Precios de Consumo</a>');
+    expect(figure).toContain('<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption><div class="rel-chart" id="rel-grafico"></div>');
+    expect(RELACIONES_HTML).toContain('Variación anual en %, un punto por mes.</p></figure>');
   });
   it('lleva el botón «Ver tabla de datos» y la tabla oculta con título y las dos cabeceras', () => {
     expect(RELACIONES_HTML).toContain('<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>');
@@ -56,6 +58,11 @@ describe('página «Relaciones»', () => {
     for (const v of sizes) expect(v).toMatch(/^(var\(--[a-z0-9-]+\) ?)+$/);
     expect(RELACIONES_STYLE).toContain('.rel-card table{min-width:var(--space-0)}');
     expect(RELACIONES_STYLE).toContain('@media (prefers-reduced-motion:no-preference)');
+  });
+  it('su hoja da estilo a cada pieza de la página', () => {
+    const selectors = [':root{--rel-measure:65ch;', '.rel-chart{', '.rel-grid{', '.rel-axis{', '.punto{', '.rel-toggle:hover{', '.brand{', '.site-header nav a[aria-current]{', '.lede{', '.rel-card{', '.rel-figure{', '.conclusion{', '.rel-svg{', '.rel-zero{', '.rel-axis-y{', '.rel-line{', '.punto-ultimo{', '.rel-end{', '.rel-source{', '.rel-toggle{', '.rel-toggle:focus-visible{', '.rel-card .table-card{', '.rel-card tbody tr:nth-child(even){'];
+    for (const sel of selectors) expect(RELACIONES_STYLE).toContain(sel);
+    expect(RELACIONES_STYLE.endsWith('}}</style>')).toBe(true);
   });
 });
 

@@ -1,6 +1,9 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { runInNewContext } from 'node:vm';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Obs } from '../../src/points.js';
 import { createApp } from '../../src/server.js';
@@ -52,6 +55,16 @@ afterAll(() => {
   app.close();
 });
 
+type Runner = { default: (document: unknown, fetch: unknown, window: unknown) => void };
+
+/** Ejecuta el texto del script servido como cuerpo de una función cuyos parámetros hacen de globales del navegador. */
+async function runServed(script: string, document: unknown, fetch: unknown, window: unknown): Promise<void> {
+  const file = join(await mkdtemp(join(tmpdir(), 'relaciones-')), 'script.mjs');
+  await writeFile(file, `export default function (document, fetch, window) {\n${script}\n}\n`);
+  const runner = (await import(pathToFileURL(file).href)) as Runner;
+  runner.default(document, fetch, window);
+}
+
 describe('página «Relaciones» en la app', () => {
   it('la portada enlaza la página, y la página carga su script y su fichero propio con rutas relativas', async () => {
     const home = await (await fetch(base)).text();
@@ -71,8 +84,8 @@ describe('página «Relaciones» en la app', () => {
     };
     const document = { getElementById: (id: string) => nodes[id] ?? null };
     const window = { addEventListener: () => undefined };
-    // Se ejecuta el script tal cual lo recibe el navegador, con solo esos tres globales.
-    runInNewContext(script, { document, fetch: browserFetch, window, Error, Promise });
+    // Se ejecuta el script tal cual lo recibe el navegador, con document, fetch y window sustituidos por los de prueba.
+    await runServed(script, document, browserFetch, window);
     await expect.poll(() => nodes['rel-frase']?.textContent).toContain('octubre 2026');
     expect(requested).toEqual(['data/ipc-variacion-anual.json']);
     const file = (await (await fetch(new URL('data/ipc-variacion-anual.json', base))).json()) as Array<{ periodo: string }>;

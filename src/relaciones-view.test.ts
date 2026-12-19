@@ -12,6 +12,7 @@ import {
   n1,
   niceStep,
   peak,
+  pointLabel,
   puntos,
   signed,
   tableRows,
@@ -46,6 +47,9 @@ describe('textos', () => {
     expect(signed(3.1)).toBe('+3,1 %');
     expect(signed(-0.4)).toBe('-0,4 %');
     expect(signed(0)).toBe('+0,0 %');
+    expect(pointLabel(P('2026-11', 4))).toBe('noviembre 2026: +4,0 %');
+    const all = Array.from({ length: 12 }, (_, i) => monthLabel(`2026-${String(i + 1).padStart(2, '0')}`).split(' ')[0]);
+    expect(all).toEqual(['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']);
   });
   it('la frase de conclusión cita el último valor y su mes', () => {
     expect(conclusion(THREE)).toBe('En octubre 2026, la variación anual del IPC general de España fue de +3,1 %.');
@@ -140,15 +144,15 @@ describe('gráfico', () => {
   const svg = chart(THREE, 640);
   it('dibuja una marca por punto, con su periodo, su valor y su texto', () => {
     expect(svg.match(/<circle /g)).toHaveLength(3);
-    expect(svg).toContain('<circle class="punto" cx="48" cy="98.6" r="3.5" data-periodo="2026-08" data-valor="2.7"><title>agosto 2026: +2,7 %</title></circle>');
-    expect(svg).toContain('<circle class="punto" cx="300" cy="257.3" r="3.5" data-periodo="2026-09" data-valor="-0.4"><title>septiembre 2026: -0,4 %</title></circle>');
-    expect(svg).toContain('<circle class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-valor="3.1"><title>octubre 2026: +3,1 %</title></circle>');
+    expect(svg).toContain('<circle class="punto" cx="48" cy="98.6" r="3.5" data-periodo="2026-08" data-valor="2.7" role="graphics-symbol" aria-label="agosto 2026: +2,7 %"><title>agosto 2026: +2,7 %</title></circle>');
+    expect(svg).toContain('<circle class="punto" cx="300" cy="257.3" r="3.5" data-periodo="2026-09" data-valor="-0.4" role="graphics-symbol" aria-label="septiembre 2026: -0,4 %"><title>septiembre 2026: -0,4 %</title></circle>');
+    expect(svg).toContain('<circle class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-valor="3.1" role="graphics-symbol" aria-label="octubre 2026: +3,1 %"><title>octubre 2026: +3,1 %</title></circle>');
   });
   it('une los puntos con una sola línea', () => {
     expect(svg).toContain('<polyline class="rel-line" points="48,98.6 300,257.3 552,78.1"/>');
   });
   it('es un SVG a escala 1:1 con el ancho, con nombre accesible en la frase', () => {
-    expect(svg.startsWith('<svg class="rel-svg" viewBox="0 0 640 320" width="640" height="320" role="img" aria-labelledby="rel-frase" data-testid="grafico-ipc">')).toBe(true);
+    expect(svg.startsWith('<svg class="rel-svg" viewBox="0 0 640 320" width="640" height="320" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">')).toBe(true);
     expect(svg.endsWith('</svg>')).toBe(true);
   });
   it('lleva la rejilla con la línea del cero destacada y sus etiquetas', () => {
@@ -204,14 +208,15 @@ describe('tabla', () => {
     );
   });
   it('el botón la muestra y la oculta, y lo anuncia', () => {
-    const button = node();
+    const setAttribute = vi.fn<(name: string, value: string) => void>();
+    const button = { ...node(), setAttribute };
     const table = node();
     toggle(button, table);
     expect(table.hidden).toBe(false);
-    expect(button.setAttribute).toHaveBeenLastCalledWith('aria-expanded', 'true');
+    expect(setAttribute).toHaveBeenLastCalledWith('aria-expanded', 'true');
     toggle(button, table);
     expect(table.hidden).toBe(true);
-    expect(button.setAttribute).toHaveBeenLastCalledWith('aria-expanded', 'false');
+    expect(setAttribute).toHaveBeenLastCalledWith('aria-expanded', 'false');
   });
 });
 
@@ -267,7 +272,7 @@ describe('mount', () => {
 
 describe('script de la página', () => {
   it('declara cada función de la lista y arranca la página leyendo el fichero propio del mismo sitio', () => {
-    expect(CLIENT_FUNCTIONS).toHaveLength(18);
+    expect(CLIENT_FUNCTIONS).toHaveLength(19);
     for (const f of CLIENT_FUNCTIONS) expect(CLIENT_SCRIPT).toContain(`function ${f.name}(`);
     expect(CLIENT_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(CLIENT_SCRIPT).toContain("\nmount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})},window);})();\n");

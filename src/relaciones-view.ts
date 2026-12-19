@@ -53,6 +53,11 @@ export function conclusion(p: Punto[]): string {
   return `En ${monthLabel(last.periodo)}, la variación anual del IPC general de España fue de ${signed(last.valor)}.`;
 }
 
+/** Nombre accesible de un punto: «octubre 2026: +3,1 %». */
+export function pointLabel(r: Punto): string {
+  return `${monthLabel(r.periodo)}: ${signed(r.valor)}`;
+}
+
 /** Paso «redondo» (1, 2 o 5 por una potencia de 10) para unas 4 divisiones del rango. */
 export function niceStep(span: number): number {
   const raw = span / 4;
@@ -114,19 +119,19 @@ export function chart(p: Punto[], width: number): string {
   const labels = xLabels(p, innerW)
     .map((i) => `<text class="rel-axis rel-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 18}">${xText((p[i] as Punto).periodo)}</text>`)
     .join('');
-  const line = `<polyline class="rel-line" points="${p.map((r, i) => `${n1(x(i))},${n1(y(r.valor))}`).join(' ')}"/>`;
+  const line = `<polyline class="rel-line" points="${p.map((r, i) => n1(x(i)) + ',' + n1(y(r.valor))).join(' ')}"/>`;
   const radius = p.length > 60 ? 2 : 3.5;
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      return `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}"><title>${monthLabel(r.periodo)}: ${signed(r.valor)}</title></circle>`;
+      return `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
     })
     .join('');
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
   const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${signed(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
-  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" aria-labelledby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
 }
 
 /** Nota sobre el máximo de la serie, si no es el último punto (ese ya lleva su etiqueta). */
@@ -189,7 +194,7 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, decimal, signed, isPunto, puntos, conclusion, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, decimal, signed, isPunto, puntos, conclusion, pointLabel, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
 
 /** Lee el fichero propio del mismo sitio (ruta relativa a la página); cualquier respuesta que no sea 2xx es un error. */
 const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})},window);";
