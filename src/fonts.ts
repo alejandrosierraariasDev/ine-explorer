@@ -12,3 +12,6 @@ const DIR = new URL('../public/fonts/', import.meta.url);
 export const FONTS: ReadonlyMap<string, Buffer> = new Map(
   Object.values(FONT_FILES).map((file) => [`/fonts/${file}`, readFileSync(new URL(file, DIR))]),
 );
+
+/** Script del gráfico explorable (public/explore.js): ratón, toque y flechas sobre los años, con los valores de la tabla. */
+export const EXPLORE: string = readFileSync(new URL('../explore.js', DIR), 'utf8');
