@@ -4,7 +4,8 @@ import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
-import { FAVICON_PATH, FAVICON_SVG, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { EXPLORE_PATH, FAVICON_PATH, FAVICON_SVG, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { EXPLORE, FONTS } from './fonts.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
@@ -138,11 +139,22 @@ function replyHealth(res: http.ServerResponse, health: Health): void {
   res.writeHead(status, { 'content-type': 'text/plain' }).end(text);
 }
 
+interface Asset {
+  type: string;
+  body: string | Buffer;
+}
+
+/** Recursos fijos que la portada pide a su propio origen: el icono y las fuentes autoalojadas. */
+const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', body: FAVICON_SVG }]]);
+ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
+for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
-    if (req.method === 'GET' && path === FAVICON_PATH) {
-      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' }).end(FAVICON_SVG);
+    const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
+    if (asset !== undefined) {
+      res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
       return;
     }
     if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {

@@ -12,6 +12,32 @@ export function fixtures(): Fixtures {
   return [1, 2, 3, 4, 5].map(load) as Fixtures;
 }
 
+/**
+ * Las mismas respuestas con la serie larga real en el paso 5: las 100 últimas observaciones de cada tabla (el IPC
+ * mensual hasta noviembre de 2026 y el coste salarial trimestral hasta el tercer trimestre de 2026), tal como las
+ * daba el INE el 18-12-2026. Con ellas la portada muestra 2018–2026, como la publicada.
+ */
+export function longFixtures(): Fixtures {
+  const fx = fixtures();
+  fx[4] = JSON.parse(readFileSync(new URL('./fixtures/serie-larga/step5.json', import.meta.url), 'utf8')) as Fixtures[4];
+  return fx;
+}
+
+/** Fecha de la observación más reciente del coste salarial en la serie larga: el tercer trimestre de 2026. */
+export const THIRD_QUARTER_2026 = '2026-07-01T00:00:00.000+02:00';
+
+/**
+ * La serie larga sin esa observación (2345,02 €), es decir, con los datos que publicaba el INE cuando se escribió
+ * la especificación (portada del 16-12-2026): con ellos la cifra clave es «+1,7 %».
+ */
+export function upToSecondQuarter(): Fixtures {
+  const fx = longFixtures();
+  const wages = fx[4].results[1]?.results[0] as { Data: Array<{ Fecha: string; Valor: number }> } | undefined;
+  if (wages?.Data[0]?.Fecha !== THIRD_QUARTER_2026) throw new Error('la serie larga ya no empieza en el tercer trimestre de 2026');
+  wages.Data = wages.Data.slice(1);
+  return fx;
+}
+
 export const TOOLS = [
   'ine_select_operation',
   'ine_select_multiple_tables',

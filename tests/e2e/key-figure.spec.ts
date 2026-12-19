@@ -63,10 +63,14 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 667 
       await expect(fig).toHaveText('+1,9 %');
       const s = await fig.evaluate((e) => {
         const cs = getComputedStyle(e);
-        return { size: parseFloat(cs.fontSize), num: cs.fontVariantNumeric, color: cs.color };
+        return { size: parseFloat(cs.fontSize), weight: cs.fontWeight, num: cs.fontVariantNumeric, color: cs.color };
       });
       const body = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
-      expect(s.size).toBeGreaterThanOrEqual(2.5 * body);
+      // FACT-31 (REQ-DIS-8): el cuerpo solo admite tres tamaños en escala modular de razón cercana a 1,25, así que
+      // la cifra ya no puede medir 2,5 × el texto. Destaca con un paso de la escala sobre el texto base y en negrita.
+      // FACT-33 (REQ-HERO-2): el dato es el protagonista, mucho mayor que el cuerpo y con peso 400.
+      expect(s.size / body).toBeGreaterThanOrEqual(3.5);
+      expect(s.weight).toBe('400');
       expect(s.num).toContain('tabular-nums');
       expect(s.color).toBe(await tokenColor(page, '--color-gain'));
     });
