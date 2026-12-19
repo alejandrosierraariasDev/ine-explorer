@@ -370,3 +370,17 @@ Texto dentro de un SVG escalable: el tamaño declarado no es el que se ve. Y una
    - Measure with the self-hosted fonts actually loaded (a served page, not setContent) and print the numbers.
    - Run the full browser suite twice.
    - If the machine has no `ps`, Stryker breaks in tree-kill. Use an executable shim inside the repo, outside node_modules, that exits 1 when it finds no children. Delete it at the end, along with dist, reports and tools.
+
+## FACT-33
+Una cifra de la portada que «no coincide con la de antes» puede venir de los datos vivos y no del código.
+1. Cómo reconocerlo: el QE da el test por pasado, pero el PO rechaza porque la captura muestra una cifra distinta de la que cita la especificación. La especificación la tomó de la web publicada otro día. Las pruebas que comparan con la versión anterior, usando los mismos datos grabados, pasan.
+2. Causa de fondo: la fuente externa ha publicado una observación nueva, como un trimestre más, entre la captura de la especificación y hoy. El cálculo es el mismo, pero los datos de entrada no.
+3. Cómo se resuelve:
+   - Genera la portada de la rama de integración (antes del cambio) y la de ahora con los mismos datos grabados y la misma fecha, y compáralas.
+   - Si son iguales, quita la última observación publicada y comprueba que sale la cifra antigua.
+   - Si sale, no toques el código ni pongas la cifra a mano. No cambies nada, explica las pruebas en `notes` y declara la discrepancia como `spec_ambiguity`.
+   - Si no son iguales, el fallo sí está en tu cambio: arréglalo.
+4. Cómo comprobarlo antes de entregar:
+   - Ten una prueba de integración que sirva la app contra el doble de la dependencia en las dos variantes (con y sin la última observación) y fije cada cifra.
+   - Ten otra prueba que fije que la portada de ahora es idéntica a la de antes con los mismos datos.
+   - Ejecútalas y cita en la respuesta qué ficheros lo demuestran.
