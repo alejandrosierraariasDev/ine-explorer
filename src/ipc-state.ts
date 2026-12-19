@@ -16,6 +16,12 @@ export interface IpcState {
 /** Plazo de la descarga del INE. */
 export const DOWNLOAD_DEADLINE_MS = 30_000;
 
+/** Plazo de la descarga: INE_TIMEOUT_SECONDS (número > 0, en segundos) o, si no, 30 s. */
+export function deadlineOf(env: NodeJS.ProcessEnv): number {
+  const s = Number(env.INE_TIMEOUT_SECONDS);
+  return Number.isFinite(s) && s > 0 ? s * 1000 : DOWNLOAD_DEADLINE_MS;
+}
+
 /** Periodos nuevos y valores revisados de `next` respecto de `prev`, en orden cronológico. */
 export function diff(prev: IpcRecord[], next: IpcRecord[]): Cambio[] {
   const before = new Map(prev.map((r) => [r.periodo, r.valor]));
@@ -31,9 +37,12 @@ export function succeed(prev: IpcState | undefined, records: IpcRecord[], fecha:
   return { records, fecha, fallo: false, cambios: prev === undefined ? [] : diff(prev.records, records) };
 }
 
-/** Descarga fallida: los datos y la fecha de la última descarga correcta no cambian. */
+/**
+ * Descarga fallida: los datos y la fecha de la última descarga correcta no cambian. Un intento fallido también es una
+ * actualización, así que los avisos de cambio anteriores dejan de verse.
+ */
 export function fail(prev: IpcState): IpcState {
-  return { ...prev, fallo: true };
+  return { ...prev, fallo: true, cambios: [] };
 }
 
 /** Estado que viaja con el fichero de datos (cabecera `X-Ipc-Estado`, JSON solo ASCII). */

@@ -337,14 +337,19 @@ describe('avisos junto al gráfico', () => {
     expect(datosHtml(THREE)).toContain('<li data-testid="ipc-dato">agosto de 2026: 2,7 %</li>');
     expect(datosHtml(THREE).match(/<li /g)).toHaveLength(3);
   });
+});
+
+describe('mount con avisos', () => {
   it('mount pinta avisos, lista de datos y marca el gráfico; tolera páginas sin esos nodos', async () => {
     const { nodes, doc, win } = page();
+    const setAttribute = vi.fn<(name: string, value: string) => void>();
+    nodes['rel-grafico'] = { ...node(640), setAttribute };
     nodes['rel-avisos'] = node();
     nodes['rel-datos'] = node();
     await mount(doc, () => Promise.resolve(THREE as unknown), { ...win, ipcEstado: JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [] }) });
     expect(nodes['rel-avisos']?.innerHTML).toContain('Mostrando el último dato disponible del 15/11/2026');
     expect(nodes['rel-datos']?.innerHTML).toBe(datosHtml(THREE));
-    expect(nodes['rel-grafico']?.setAttribute).toHaveBeenCalledWith('data-testid', 'ipc-grafico');
+    expect(setAttribute).toHaveBeenCalledWith('data-testid', 'ipc-grafico');
     const bare = page();
     await mount(bare.doc, () => Promise.resolve(THREE as unknown), bare.win);
     expect(bare.nodes['rel-frase']?.textContent).toBe(conclusion(THREE));

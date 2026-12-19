@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IpcRecord } from './ipc-data.js';
-import { diff, estadoOf, fail, succeed, withDeadline, DOWNLOAD_DEADLINE_MS } from './ipc-state.js';
+import { deadlineOf, diff, estadoOf, fail, succeed, withDeadline, DOWNLOAD_DEADLINE_MS } from './ipc-state.js';
 
 const rec = (periodo: string, valor: number): IpcRecord => ({ indicador: 'i', territorio: 't', periodo, valor, unidad: '%', fuente: 'f', fecha_descarga: '2026-11-15' });
 const BASE = [rec('2026-08', 2.1), rec('2026-09', 2.5)];
@@ -23,11 +23,13 @@ describe('succeed / fail', () => {
     expect(next.cambios).toEqual([{ tipo: 'nuevo', periodo: '2026-10' }]);
     expect(succeed(next, next.records, '2026-11-21').cambios).toEqual([]);
   });
-  it('keeps data, date and changes when the update fails', () => {
+  it('keeps data and date when the update fails, and drops the previous changes (a failed attempt is an update too)', () => {
     const ok = succeed(succeed(undefined, BASE, '2026-11-15'), [...BASE, rec('2026-10', 3)], '2026-11-16');
+    expect(ok.cambios).toHaveLength(1);
     const failed = fail(ok);
-    expect(failed).toEqual({ ...ok, fallo: true });
-    expect(estadoOf(failed)).toEqual({ ultima_descarga: '2026-11-16', fallo: true, cambios: ok.cambios });
+    expect(failed).toEqual({ ...ok, fallo: true, cambios: [] });
+    expect(failed.records).toBe(ok.records);
+    expect(estadoOf(fail(failed))).toEqual({ ultima_descarga: '2026-11-16', fallo: true, cambios: [] });
   });
 });
 
@@ -45,3 +47,16 @@ describe('withDeadline', () => {
   });
 });
 
+
+describe('deadlineOf', () => {
+  it('reads INE_TIMEOUT_SECONDS when it is a positive number and falls back to 30 s otherwise', () => {
+    expect(deadlineOf({})).toBe(30_000);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: '' })).toBe(30_000);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: '3' })).toBe(3_000);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: '0.5' })).toBe(500);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: '0' })).toBe(30_000);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: '-4' })).toBe(30_000);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: 'abc' })).toBe(30_000);
+    expect(deadlineOf({ INE_TIMEOUT_SECONDS: 'Infinity' })).toBe(30_000);
+  });
+});

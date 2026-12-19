@@ -10,7 +10,8 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-import { DATA_PATH, createDataCache, serveData, type DataCache } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 
@@ -159,13 +160,27 @@ ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache()): http.Server {
+export type DataConfig = Partial<IpcConfig>;
+
+/** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
+function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const path = String(req.url).split('?')[0];
+  if (req.method === 'GET' && path === DATA_PATH) {
+    void serveData(opts, data, res, config.deadlineMs);
+    return true;
+  }
+  if (req.method === 'POST' && path === UPDATE_PATH) {
+    void serveUpdate(opts, data, req, res, config);
+    return true;
+  }
+  return false;
+}
+
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
+  const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
+    if (routeData(opts, data, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
-    if (req.method === 'GET' && path === DATA_PATH) {
-      void serveData(opts, data, res);
-      return;
-    }
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
       res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
@@ -223,7 +238,8 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const opts = { url, log: logCall };
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
-  const server = createApp(opts, cache, health, createDataCache(ttlOf(env))).listen(portOf(env));
+  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
+  const server = createApp(opts, cache, health, createDataCache(ttlOf(env)), config).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {

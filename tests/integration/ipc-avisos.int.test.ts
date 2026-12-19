@@ -85,15 +85,16 @@ describe('avisos de actualización del IPC', () => {
     await get();
     mode = 'revised';
     const r = await get();
-    expect(r.rows.find((x) => x.periodo === '2026-08')?.valor).toBe(9.9);
+    expect(r.rows.find((x) => x.periodo === '2026-08')).toMatchObject({ valor: 9.9 });
     expect(r.avisos).toEqual(['Dato revisado: agosto de 2026, antes 2,9 %, ahora 9,9 %']);
   });
-  it('un fallo no quita el aviso de cambio anterior y una descarga buena lo sustituye', async () => {
+  it('un fallo es una actualización: quita el aviso de cambio anterior y deja solo el de fallo', async () => {
     await get();
     mode = 'new';
     await get();
     mode = 'http500';
-    expect((await get()).avisos).toHaveLength(2);
+    const day = new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
+    expect((await get()).avisos).toEqual([`Mostrando el último dato disponible del ${day}: no se pudo actualizar desde el INE`]);
     mode = 'new';
     expect((await get()).avisos).toEqual([]);
   });

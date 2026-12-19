@@ -89,17 +89,17 @@ describe('GET /data/README.md', () => {
   });
 });
 
-describe('refresh y estado del fichero de datos', () => {
-  const T1 = new Date('2026-11-15T10:00:00Z');
-  const T2 = new Date('2026-11-16T10:00:00Z');
-  const withValues = (rows: Array<[string, number | string | undefined]>) => (): Fixtures => {
-    const fx = fixtures();
-    const entry = fx[4].results[0] as unknown as { results: Array<{ Data: Obs[] }> };
-    entry.results = [{ Data: rows.map(([c, v]) => ({ Anyo: 2026, Valor: v as number, Periodo: { Codigo: c } })) }];
-    return fx;
-  };
-  const opts = (f: () => Fixtures) => ({ url: 'u', fetcher: fakeMcp(f).fetcher });
+const T1 = new Date('2026-11-15T10:00:00Z');
+const T2 = new Date('2026-11-16T10:00:00Z');
+const withValues = (rows: Array<[string, number | string | undefined]>) => (): Fixtures => {
+  const fx = fixtures();
+  const entry = fx[4].results[0] as unknown as { results: Array<{ Data: Obs[] }> };
+  entry.results = [{ Data: rows.map(([c, v]) => ({ Anyo: 2026, Valor: v as number, Periodo: { Codigo: c } })) }];
+  return fx;
+};
+const opts = (f: () => Fixtures) => ({ url: 'u', fetcher: fakeMcp(f).fetcher });
 
+describe('refresh y estado del fichero de datos', () => {
   it('keeps the published data and the last good date when the update fails in any way', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const cache = createDataCache();
@@ -114,13 +114,18 @@ describe('refresh y estado del fichero de datos', () => {
       expect(r.value.fallo).toBe(true);
       expect(r.value.fecha).toBe('2026-11-15');
       expect(r.value.records).toBe(good.value.records);
+      expect(cache.store.last).toBe(r.value);
     }
-    expect(cache.store.last?.fallo).toBe(false);
+    expect(cache.store.last?.fallo).toBe(true);
+    expect(cache.store.last?.fecha).toBe('2026-11-15');
   });
   it('rethrows when there is nothing published yet', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(refresh({ url: 'u', fetcher: () => Promise.resolve(new Response('x', { status: 500 })) }, {}, T1)).rejects.toThrow();
   });
+});
+
+describe('refresh: cambios y cabecera de estado', () => {
   it('turns a good update into new/revised changes and the next one clears them', async () => {
     const cache = createDataCache();
     await refresh(opts(withValues([['08', 2.1], ['09', 2.5]])), cache.store, T1);

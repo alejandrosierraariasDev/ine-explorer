@@ -69,8 +69,20 @@ INE_MCP_URL=http://localhost:3000/mcp npm start
 | `PORT` | Puerto HTTP de la aplicación. | `8080` |
 | `CACHE_TTL_SECONDS` | Vigencia de la caché de la portada, en segundos. `0` desactiva la caché (cada visita vuelve a consultar el INE); un valor vacío, no numérico o negativo se ignora. El calentamiento inicial caduca igual. | `3600` (1 hora) |
 | `INE_CACHE_TTL_SECONDS` | Igual que `CACHE_TTL_SECONDS`, con las mismas reglas; si está definida y no vacía, manda sobre ella. | vacía (se usa `CACHE_TTL_SECONDS`) |
+| `INE_TIMEOUT_SECONDS` | Plazo de la descarga del IPC desde el INE, en segundos. Pasado ese tiempo la descarga se da por fallida y se siguen publicando los datos anteriores con el aviso. Un valor vacío, no numérico, `0` o negativo se ignora. | `30` |
+| `IPC_PERMITIR_FECHA_SIMULADA` | **Solo pruebas.** Con `1`, `POST /api/ipc/actualizar` usa el campo `fecha` del cuerpo como fecha de la descarga. Con cualquier otro valor la fecha se ignora y se usa la del reloj. | vacía (desactivada) |
 
-`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS` y `CACHE_TTL_SECONDS` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS`, `CACHE_TTL_SECONDS`, `INE_TIMEOUT_SECONDS` e `IPC_PERMITIR_FECHA_SIMULADA` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+
+## Actualizar el IPC a demanda
+
+`POST /api/ipc/actualizar` lanza una descarga de la serie del IPC desde el INE y responde cuando ha terminado o fallado (como mucho, `INE_TIMEOUT_SECONDS`).
+
+- Cuerpo (opcional, JSON, máximo 1 KB): `{"fecha": "AAAA-MM-DD"}`. La fecha solo se usa con `IPC_PERMITIR_FECHA_SIMULADA=1`; si no, se ignora.
+- `200` con `{"ok": true|false, "ultima_descarga": "AAAA-MM-DD", "fallo": bool, "cambios": [...]}`: `ok` es `false` si la descarga falló (error HTTP, plazo agotado o formato distinto) y se conservan los datos anteriores.
+- `400` si el cuerpo no es JSON válido o, con la bandera activa, la fecha no es un día `AAAA-MM-DD`; `413` si el cuerpo pasa de 1 KB; `503` (`{"ok": false}`) si la descarga falla y aún no había datos publicados.
+
+Desde la primera descarga a demanda, `GET /data/ipc-variacion-anual.json` sirve lo que dejó la última, sin volver a descargar. Junto al gráfico de «Relaciones» se ve el aviso que corresponda: «Mostrando el último dato disponible del dd/mm/aaaa: no se pudo actualizar desde el INE» (fecha de la última descarga correcta), «Dato nuevo: <mes> de <año>» o «Dato revisado: <mes> de <año>, antes X %, ahora Y %». El aviso dura hasta la siguiente actualización.
 
 ## Dependencias externas
 
