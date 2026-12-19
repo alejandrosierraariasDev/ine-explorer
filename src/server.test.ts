@@ -499,6 +499,7 @@ describe('favicon y theme-color', () => {
     const { renderPage, FAVICON_PATH, FAVICON_SVG } = await import('./render.js');
     const html = renderPage('x');
     expect(html).toContain(`<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`);
+    expect(html).toContain('<meta name="description" content="IPC y salarios">');
     expect(html).toContain('<meta name="theme-color" content="#121416">');
     expect(html).toContain('--color-bg:#121416');
     const app = createApp({ url: 'http://127.0.0.1:1/mcp' });

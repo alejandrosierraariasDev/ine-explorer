@@ -36,6 +36,8 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  *      secciones (grafico, datos, fuentes) y, en la hoja de las fichas, la regla del anillo de foco de ahora
  *      (`.source a:focus-visible,footer a:focus-visible`, que lo declara con outline-width, outline-style y
  *      outline-color). Se copian de src/render.ts.
+ *   6. la meta description (FACT-39), que tampoco toca el gráfico: `<meta name="description" content="IPC y salarios">`
+ *      entre la meta viewport y la de theme-color, en la misma posición que en src/render.ts, de donde se copia.
  * Sin el paso 3 salen 11276 bytes y sin los pasos 2 y 3 la base original de 9727; con los tres, 11449, y con la
  * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja. Con el paso 5, 4783 bytes son la cabecera del
  * documento (hasta </head>) sin contar la hoja de tipografía. Lo que se compara se mide de este fichero, y
