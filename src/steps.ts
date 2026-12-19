@@ -126,13 +126,14 @@ export const step4 = (o: McpOptions, requests: Array<Record<string, unknown>>): 
   callTool(o, 'ine_select_multiple_values', { det: 0, requests }, LABEL) as Promise<ValuesResp>;
 
 /** `FK_Variable:Id` del valor elegido de cada grupo, tomado del mismo objeto devuelto en el paso 4. */
-export function tvFor(tableId: string, groups: GroupsResp, values: ValuesResp): string[] {
+export function tvFor(tableId: string, groups: GroupsResp, values: ValuesResp, typePick?: RegExp): string[] {
   const vars = groups.results_by_table.find((x) => x.table_id === tableId)?.selected_variables ?? [];
   return values.results
     .filter((r) => r.table_id === tableId)
     .map((r) => {
       const name = String(vars.find((v) => String(v.Id) === r.group_id)?.Nombre);
-      const pick = GROUPS.find((g) => g.group.test(name))?.pick;
+      const group = GROUPS.find((g) => g.group.test(name));
+      const pick = typePick !== undefined && /Tipo de dato/i.test(name) ? typePick : group?.pick;
       const v = notNull(pick ? r.selected_values.find((s) => pick.test(s.Nombre)) : r.selected_values[0]);
       return `${v.FK_Variable}:${v.Id}`;
     });

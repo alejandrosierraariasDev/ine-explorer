@@ -10,6 +10,8 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
+import { DATA_PATH, createDataCache, serveData, type DataCache } from './ipc-route.js';
+
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
 
@@ -149,9 +151,13 @@ const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', b
 ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache()): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
+    if (req.method === 'GET' && path === DATA_PATH) {
+      void serveData(opts, data, res);
+      return;
+    }
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
       res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
