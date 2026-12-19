@@ -4,11 +4,15 @@ import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
-import { EXPLORE_PATH, FAVICON_PATH, FAVICON_SVG, renderPage, renderSources, renderStaleNotice } from './render.js';
-import { EXPLORE, FONTS } from './fonts.js';
+import { EXPLORE_PATH, FAVICON_PATH, FAVICON_SVG, RELACIONES_PATH, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { DATA_README, DATA_README_PATH, EXPLORE, FONTS } from './fonts.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
+
+import { DATA_PATH, createDataCache, serveData, type DataCache } from './ipc-route.js';
+import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
+import { CLIENT_SCRIPT } from './relaciones-view.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -147,11 +151,21 @@ interface Asset {
 /** Recursos fijos que la portada pide a su propio origen: el icono y las fuentes autoalojadas. */
 const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', body: FAVICON_SVG }]]);
 ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
+ASSETS.set(DATA_README_PATH, { type: 'text/markdown; charset=utf-8', body: DATA_README });
+// Página «Relaciones» (también sin extensión) y su script: fijos, los datos los lee el navegador de DATA_PATH.
+const RELACIONES: Asset = { type: 'text/html; charset=utf-8', body: RELACIONES_HTML };
+ASSETS.set(RELACIONES_PATH, RELACIONES);
+ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
+ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache()): http.Server {
   return http.createServer((req, res) => {
     const path = String(req.url).split('?')[0];
+    if (req.method === 'GET' && path === DATA_PATH) {
+      void serveData(opts, data, res);
+      return;
+    }
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
       res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);

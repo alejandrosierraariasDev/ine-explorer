@@ -396,3 +396,27 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: the harness's ESLint (sonarjs, with --no-inline-config) also checks tests. sonarjs/prefer-regexp-exec flags `str.match(regex)` and asks for `RegExp.exec()` instead. An inline disable comment does nothing here.
 3. How to fix it: if the regex is not global, use `re.exec(str)`. If it is global (/g) and you want every match, use `Array.from(str.matchAll(re), m => m[0])`; that keeps the same result, while exec would return only the first match. Change only the form, never the assertions.
 4. How to check before delivering: run the affected test and then F1.sh again, and confirm lint_errors = 0. Delete metrics/, reports/ and .qa-tools/ so that git status shows only your changes.
+
+## FACT-42
+1. How to recognise it: the PO rejects "same design as before" on mobile even though the regression tests pass. Typical symptoms: a link you added wraps alone onto a new line in the header, or a table looks cut off on the right (truncated headings or figures) at 360–375 px. The existing tests passed because they only checked that there was no page overflow and that the box scrolled, not that the content could be read.
+
+2. Root cause: (a) In a flex-wrap header the elements wrap one by one. Adding one more item pushes only the last one onto the next row and leaves it orphaned. (b) A table with a fixed minimum width (to force scrolling) wider than its box on mobile hides the last column. It technically scrolls, but on first view the text reads as cut off.
+
+3. How to fix it:
+   - Measure the real widths first (getBoundingClientRect of the brand and each link, with fonts loaded) to know whether everything fits on one row. Don't reduce font sizes, because that changes the design.
+   - If it doesn't fit, give the brand a basis (`flex:1 <rem>`) so the nav block drops whole, all links together on a second row. Never let a single link drop alone.
+   - For tables that must scroll on mobile but be readable, use `min-width:min(<rem>,101%)`. The table only exceeds its box by a few pixels of padding, so it is still a scroll container, and no heading or figure is hidden.
+   - Change only CSS when the spec asks for "same design": no new markup.
+
+4. How to check before delivering: write an e2e test against the real app with the recorded data and fonts loaded, at 320/360/375/768/1280 px. It should check:
+   - all links share the same `top`, and on mobile they sit below the brand;
+   - no cell's text (Range.getBoundingClientRect) goes past the right edge of the box's visible area;
+   - the box still scrolls;
+   - document.scrollWidth ≤ viewport.
+
+   Run it on the previous code (git stash) to see it fail, then with the fix. Also take screenshots at 375 and look at them.
+
+   Environment notes:
+   - If Chromium crashes with "SkFontMgr … Not implemented", fontconfig and a font are missing. Extract fonts-dejavu-core and fontconfig-config from Debian .debs and point FONTCONFIG_FILE at a fonts.conf.
+   - Before running Stryker, delete all helper folders you created inside the repo (it copies the repo and breaks on broken links).
+   - If `ps` is missing, use a `ps` shim that does nothing but `exit 1`. A shim that lists /proc spawns too many processes (EAGAIN).

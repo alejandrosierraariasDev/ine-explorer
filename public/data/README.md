@@ -1,0 +1,40 @@
+# Fichero de datos propio: variación anual del IPC
+
+`ipc-variacion-anual.json` se publica junto a la web (`/data/ipc-variacion-anual.json`). El gráfico de la página
+«Relaciones» lee **solo** este formato, nunca la respuesta cruda del INE.
+
+Se genera en cada construcción (`npm run build`, con `INE_MCP_URL`) descargando la serie del INE por su MCP, y la
+app en vivo lo sirve con la misma descarga. Nunca se escribe a mano.
+
+## Formato
+
+Una lista JSON de registros, uno por mes, ordenada del más antiguo al más reciente (el último es el dato más
+reciente publicado). Cada registro tiene exactamente estos siete campos, todos obligatorios y con valor:
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `indicador` | texto | Qué se mide: «IPC general. Variación anual». |
+| `territorio` | texto | Ámbito geográfico: «España» (total nacional). |
+| `periodo` | texto `AAAA-MM` | Mes al que se refiere el dato, p. ej. `2026-10`. |
+| `valor` | número | Valor del indicador con punto decimal, p. ej. `3.1`. |
+| `unidad` | texto | Unidad del valor: `%`. |
+| `fuente` | texto | Origen: «INE – Índice de Precios de Consumo» y, entre paréntesis, la dirección de la tabla del INE. |
+| `fecha_descarga` | texto `AAAA-MM-DD` | Día (UTC) en que se descargó la serie del INE. |
+
+No hay campos extra.
+
+## Ejemplo
+
+```json
+[
+  {
+    "indicador": "IPC general. Variación anual",
+    "territorio": "España",
+    "periodo": "2026-10",
+    "valor": 3.1,
+    "unidad": "%",
+    "fuente": "INE – Índice de Precios de Consumo (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)",
+    "fecha_descarga": "2026-12-19"
+  }
+]
+```

@@ -23,6 +23,9 @@ const NAV_TREE = ['- navigation:', '  - link "Gráfico":', '    - /url: "#grafic
   .map((line) => `  ${line}\n`)
   .join('');
 
+/** El enlace a la página «Relaciones» (FACT-42), detrás del nav en la cabecera: lo otro que el árbol de ahora tiene de más. */
+const PAGES_TREE = '  - link "Relaciones":\n    - /url: relaciones.html\n';
+
 for (const dataset of DATASET_NAMES) {
   test(`serie ${dataset}: el árbol de accesibilidad (roles y nombres) es idéntico al de antes del rediseño`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -38,9 +41,10 @@ for (const dataset of DATASET_NAMES) {
     // FACT-32 añade a la cabecera la navegación por anclas: es lo único que el árbol de ahora tiene de más. Se
     // comprueba que está, tal cual y una sola vez, justo detrás de la marca, y el resto se compara con el de antes.
     expect(now.split(NAV_TREE)).toHaveLength(2);
-    expect(now).toContain(`- paragraph: ine-explorer\n${NAV_TREE}`);
+    expect(now).toContain(`- paragraph: ine-explorer\n${NAV_TREE}${PAGES_TREE}`);
     expect(old).not.toContain('navigation');
-    expect(now.replace(NAV_TREE, '')).toBe(old);
+    expect(old).not.toContain('Relaciones');
+    expect(now.replace(NAV_TREE + PAGES_TREE, '')).toBe(old);
   });
 
   test(`serie ${dataset}: la cifra clave, la frase y la tabla que se ven son las de antes del rediseño`, async ({ page }) => {

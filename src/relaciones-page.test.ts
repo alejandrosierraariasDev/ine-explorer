@@ -1,0 +1,106 @@
+import type { AddressInfo } from 'node:net';
+import { describe, expect, it } from 'vitest';
+import { fakeMcp, fixtures } from '../tests/fake.js';
+import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE } from './relaciones-page.js';
+import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
+import { createApp } from './server.js';
+
+const between = (html: string, a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b));
+
+describe('enlace «Relaciones» de la portada', () => {
+  const page = renderPage('frase', '<figure></figure>');
+  it('va una sola vez en la cabecera, detrás del nav de anclas, hacia la página de Relaciones', () => {
+    expect(PAGES_LINK).toBe('<a href=relaciones.html>Relaciones</a>');
+    expect(RELACIONES_PATH).toBe(`/${'relaciones.html'}`);
+    expect(page.split('>Relaciones</a>')).toHaveLength(2);
+    expect(page).toContain(`</nav>${PAGES_LINK}</header>`);
+  });
+  it('la marca parte de 12rem y crece: en móvil el nav y «Relaciones» bajan juntos a una segunda fila', () => {
+    expect(PAGE_STYLE).toContain('.brand{font-weight:700;color:var(--color-accent);flex:1 12rem}');
+  });
+});
+
+describe('tabla de la portada en móvil', () => {
+  it('mide 24rem o, si su caja es más estrecha, el 101 % de la caja: se desplaza sin ocultar cabeceras ni cifras', () => {
+    expect(PAGE_STYLE).toContain('table{min-width:var(--table-min-width);');
+    expect(PAGE_STYLE).toContain('border-collapse:collapse;width:100%;min-width:min(24rem,101%)}');
+    expect(PAGE_STYLE).toContain(';--table-min-width:24rem;');
+  });
+});
+
+describe('página «Relaciones»', () => {
+  it('es un documento en español con su título, su descripción y el icono relativo', () => {
+    expect(RELACIONES_HTML.startsWith('<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8">')).toBe(true);
+    expect(RELACIONES_HTML).toContain('<title>Relaciones · IPC general de España, mes a mes</title>');
+    expect(RELACIONES_HTML).toContain('<meta name="description" content="Variación anual del IPC general de España, mes a mes, con datos del INE">');
+    expect(RELACIONES_HTML).toContain('<link rel="icon" type="image/svg+xml" href="favicon.svg">');
+    expect(RELACIONES_HTML).toContain(`${RELACIONES_STYLE}</head>`);
+  });
+  it('enlaza la portada y se marca a sí misma en la navegación', () => {
+    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>');
+  });
+  it('pone la frase encima del gráfico y la fuente del INE debajo, dentro de la figura', () => {
+    const figure = between(RELACIONES_HTML, '<figure', '</figure>');
+    expect(figure.indexOf('id="rel-frase"')).toBeLessThan(figure.indexOf('id="rel-grafico"'));
+    expect(figure.indexOf('id="rel-grafico"')).toBeLessThan(figure.indexOf('rel-source'));
+    expect(figure).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">INE – Índice de Precios de Consumo</a>');
+    expect(figure).toContain('<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption><div class="rel-chart" id="rel-grafico"></div>');
+    expect(RELACIONES_HTML).toContain('Variación anual en %, un punto por mes.</p></figure>');
+  });
+  it('lleva el botón «Ver tabla de datos» y la tabla oculta con título y las dos cabeceras', () => {
+    expect(RELACIONES_HTML).toContain('<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>');
+    const table = between(RELACIONES_HTML, 'id="rel-tabla"', '</table>');
+    expect(table).toContain(' hidden>');
+    expect(table).toContain('<caption>Variación anual del IPC general de España, por mes</caption>');
+    expect(table.match(/<th /g)).toHaveLength(2);
+    expect(table).toContain('<th scope="col">Mes</th><th scope="col">Variación anual %</th>');
+    expect(table).toContain('<tbody id="rel-filas"></tbody>');
+  });
+  it('carga su script con ruta relativa y termina con el pie de la portada', () => {
+    expect(RELACIONES_SCRIPT_PATH).toBe('/relaciones.js');
+    expect(RELACIONES_HTML).toContain(`</main>${FOOTER}<script src="relaciones.js" defer></script></body>\n</html>\n`);
+  });
+  it('su hoja solo usa tokens: ningún color literal y ninguna medida suelta en márgenes y rellenos', () => {
+    const css = RELACIONES_STYLE.replace(/:root\{[^}]*\}/, '');
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgb|hsl/i);
+    const sizes = [...css.matchAll(/(?:padding|margin|gap|font-size)[a-z-]*:([^;}]*)/g)].map((m) => m[1]);
+    expect(sizes.length).toBeGreaterThan(8);
+    for (const v of sizes) expect(v).toMatch(/^(var\(--[a-z0-9-]+\) ?)+$/);
+    expect(RELACIONES_STYLE).toContain('.rel-card table{min-width:var(--space-0)}');
+    expect(RELACIONES_STYLE).toContain('.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);');
+    expect(RELACIONES_STYLE).toContain('var(--color-accent);border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}');
+    expect(RELACIONES_STYLE).toContain('@media (prefers-reduced-motion:no-preference)');
+  });
+  it('su hoja da estilo a cada pieza de la página', () => {
+    const selectors = [':root{--rel-measure:65ch;', '.rel-chart{', '.rel-grid{', '.rel-axis{', '.punto{', '.rel-toggle:hover{', '.brand{', '.site-header nav a[aria-current]{', '.lede{', '.rel-card{', '.rel-figure{', '.conclusion{', '.rel-svg{', '.rel-zero{', '.rel-axis-y{', '.rel-line{', '.punto-ultimo{', '.rel-end{', '.rel-source{', '.rel-toggle{', '.rel-toggle:focus-visible{', '.rel-card .table-card{', '.rel-card tbody tr:nth-child(even){'];
+    for (const sel of selectors) expect(RELACIONES_STYLE).toContain(sel);
+    expect(RELACIONES_STYLE.endsWith('}}</style>')).toBe(true);
+  });
+});
+
+describe('rutas de la página en la app', () => {
+  async function get(path: string): Promise<{ status: number; type: string | null; text: string }> {
+    const app = createApp({ url: 'u', fetcher: fakeMcp(fixtures).fetcher }).listen(0);
+    try {
+      const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`);
+      return { status: res.status, type: res.headers.get('content-type'), text: await res.text() };
+    } finally {
+      app.close();
+    }
+  }
+  it('sirve la página en /relaciones.html y en /relaciones', async () => {
+    for (const path of ['/relaciones.html', '/relaciones']) {
+      const r = await get(path);
+      expect(r.status).toBe(200);
+      expect(r.type).toBe('text/html; charset=utf-8');
+      expect(r.text).toBe(RELACIONES_HTML);
+    }
+  });
+  it('sirve su script en /relaciones.js', async () => {
+    const r = await get('/relaciones.js');
+    expect(r.status).toBe(200);
+    expect(r.type).toBe('text/javascript; charset=utf-8');
+    expect(r.text).toBe(CLIENT_SCRIPT);
+  });
+});

@@ -151,8 +151,8 @@ test('todos los enlaces de la portada muestran el anillo de foco de acento', asy
   const links = page.locator('a[href]');
   const count = await links.count();
   // 3 enlaces del nav de la cabecera (FACT-32) + 2 de tabla en las fichas + 2 de la única línea de fuente del pie
-  // (FACT-26 quita la copia que había en la sección del gráfico)
-  expect(count).toBe(7);
+  // (FACT-26 quita la copia que había en la sección del gráfico) + el de la página «Relaciones» (FACT-42)
+  expect(count).toBe(8);
   await page.keyboard.press('Tab');
   for (let i = 0; i < count; i++) {
     const link = links.nth(i);
