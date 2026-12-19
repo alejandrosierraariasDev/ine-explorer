@@ -164,7 +164,7 @@ export function renderPage(phrase: string, chart = '', notice = '', figure?: Fig
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
 <body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p>${NAV}</header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="descripcion">${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
 </html>`;
 }

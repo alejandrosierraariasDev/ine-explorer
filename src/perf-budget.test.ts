@@ -14,8 +14,8 @@ const names = (html: string): string[] => html.match(/aria-label="[^"]*"/g) ?? [
 const table = (html: string): string => (/<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '').replace(' data-testid="tabla-datos"', '');
 const fichas = (html: string): string => /<section class="sources"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 /** Lo que añadió a la portada la historia del icono, que no toca el gráfico: está igual en la base y en la de ahora. */
-const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" href="${FAVICON_PATH}">`;
-const ICON_OLD = `<meta name="theme-color" content="#0b1020"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
+const ICON = `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`;
+const ICON_OLD = ICON.replace('#121416', '#0b1020');
 const DESCRIPTION = '<meta name="description" content="IPC y salarios">';
 const FOCUS = ':focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}';
 /**
@@ -48,9 +48,9 @@ describe('base B: la portada de antes del cambio', () => {
   it('lleva el mismo icono, el mismo theme-color y el mismo anillo de foco global que la portada de ahora, una vez cada uno', async () => {
     const old = before().toString('utf8');
     const now = (await after()).toString('utf8');
-    for (const part of [ICON_OLD, FOCUS]) expect(old.split(part)).toHaveLength(2);
-    for (const part of [ICON, FOCUS]) expect(now.split(part)).toHaveLength(2);
-    expect(old.indexOf(ICON_OLD) + DESCRIPTION.length).toBe(now.indexOf(ICON));
+    for (const part of [ICON_OLD, DESCRIPTION, FOCUS]) expect(old.split(part)).toHaveLength(2);
+    for (const part of [ICON, DESCRIPTION, FOCUS]) expect(now.split(part)).toHaveLength(2);
+    expect(old.indexOf(ICON_OLD)).toBe(now.indexOf(ICON));
     expect(PAGE_STYLE.split(FOCUS)).toHaveLength(2);
   });
   it('lleva la misma hoja de tipografía que la portada de ahora, una vez: las fuentes no cuentan contra el presupuesto', async () => {
@@ -63,8 +63,8 @@ describe('base B: la portada de antes del cambio', () => {
     expect(old.match(/@font-face/g)).toEqual(now.match(/@font-face/g));
     // Sin ese bloque, la cabecera de la base mide lo mismo que antes de esta historia: no se le ha añadido nada más.
     const head = old.slice(0, old.indexOf('</head>'));
-    expect(Buffer.byteLength(head.replace(TYPE_STYLE, ''), 'utf8')).toBe(BASE_HEAD_BEFORE_TYPE);
-    expect(Buffer.byteLength(head, 'utf8')).toBe(BASE_HEAD_BEFORE_TYPE + Buffer.byteLength(TYPE_STYLE, 'utf8'));
+    expect(Buffer.byteLength(head.replace(TYPE_STYLE, ''), 'utf8')).toBe(BASE_HEAD_BEFORE_TYPE + bytes(DESCRIPTION));
+    expect(Buffer.byteLength(head, 'utf8')).toBe(BASE_HEAD_BEFORE_TYPE + bytes(DESCRIPTION) + Buffer.byteLength(TYPE_STYLE, 'utf8'));
   });
   it('no lleva la hoja de la rejilla: esa sí cuenta contra el presupuesto', async () => {
     expect(before().toString('utf8')).not.toContain(GRID_STYLE);

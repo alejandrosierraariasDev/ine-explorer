@@ -498,7 +498,7 @@ describe('favicon y theme-color', () => {
   it('la portada declara icono SVG y theme-color igual al fondo, y el icono responde 200', async () => {
     const { renderPage, FAVICON_PATH, FAVICON_SVG } = await import('./render.js');
     const html = renderPage('x');
-    expect(html).toContain(`<link rel="icon" href="${FAVICON_PATH}">`);
+    expect(html).toContain(`<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">`);
     expect(html).toContain('<meta name="description" content="IPC y salarios">');
     expect(html).toContain('<meta name="theme-color" content="#121416">');
     expect(html).toContain('--color-bg:#121416');
