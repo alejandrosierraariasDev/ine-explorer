@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
-import { FOOTER, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
+import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
 
 const between = (html: string, a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b));
@@ -15,6 +15,17 @@ describe('enlace «Relaciones» de la portada', () => {
     expect(RELACIONES_PATH).toBe(`/${'relaciones.html'}`);
     expect(page.split('>Relaciones</a>')).toHaveLength(2);
     expect(page).toContain(`</nav>${PAGES_LINK}</header>`);
+  });
+  it('la marca parte de 12rem y crece: en móvil el nav y «Relaciones» bajan juntos a una segunda fila', () => {
+    expect(PAGE_STYLE).toContain('.brand{font-weight:700;color:var(--color-accent);flex:1 12rem}');
+  });
+});
+
+describe('tabla de la portada en móvil', () => {
+  it('mide 24rem o, si su caja es más estrecha, el 101 % de la caja: se desplaza sin ocultar cabeceras ni cifras', () => {
+    expect(PAGE_STYLE).toContain('table{min-width:var(--table-min-width);');
+    expect(PAGE_STYLE).toContain('border-collapse:collapse;width:100%;min-width:min(24rem,101%)}');
+    expect(PAGE_STYLE).toContain(';--table-min-width:24rem;');
   });
 });
 
