@@ -5,7 +5,7 @@ import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 import { EXPLORE_PATH, FAVICON_PATH, FAVICON_SVG, renderPage, renderSources, renderStaleNotice } from './render.js';
-import { EXPLORE, FONTS } from './fonts.js';
+import { DATA_README, DATA_README_PATH, EXPLORE, FONTS } from './fonts.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
@@ -149,6 +149,7 @@ interface Asset {
 /** Recursos fijos que la portada pide a su propio origen: el icono y las fuentes autoalojadas. */
 const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', body: FAVICON_SVG }]]);
 ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
+ASSETS.set(DATA_README_PATH, { type: 'text/markdown; charset=utf-8', body: DATA_README });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache()): http.Server {

@@ -2,6 +2,7 @@ import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache } from './cache.js';
 import { downloadIpc } from './ipc-data.js';
 import type { McpOptions } from './mcp.js';
+import { DATA_README_PATH } from './fonts.js';
 
 export const DATA_PATH = '/data/ipc-variacion-anual.json';
 
@@ -16,7 +17,7 @@ export async function serveData(opts: McpOptions, cache: DataCache, res: http.Se
   try {
     const body = await cache.get(async () => ({ value: JSON.stringify(await downloadIpc(opts), null, 2), cacheable: true }));
     res
-      .writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) })
+      .writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', link: `<${DATA_README_PATH}>; rel="describedby"`, 'content-length': Buffer.byteLength(body) })
       .end(body);
   } catch (e) {
     console.error('ipc-data', e);

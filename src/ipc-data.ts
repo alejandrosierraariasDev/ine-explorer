@@ -30,7 +30,7 @@ const MONTH = /^(0[1-9]|1[0-2])$/;
 export const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
 
 function recordOf(o: Obs, fecha: string): IpcRecord | undefined {
-  const code = o.Periodo?.Codigo ?? '';
+  const code = String(o.Periodo?.Codigo);
   if (typeof o.Anyo !== 'number' || typeof o.Valor !== 'number' || !MONTH.test(code)) return undefined;
   const periodo = `${String(o.Anyo).padStart(4, '0')}-${code}`;
   return { indicador: INDICADOR, territorio: TERRITORIO, periodo, valor: o.Valor, unidad: UNIDAD, fuente: FUENTE, fecha_descarga: fecha };
