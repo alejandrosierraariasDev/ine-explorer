@@ -1,9 +1,14 @@
 import { copyFileSync, cpSync, writeFileSync } from 'node:fs';
 import { FAVICON_SVG } from '../dist/render.js';
+import { RELACIONES_HTML } from '../dist/relaciones-page.js';
+import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
 // fonts/) y el icono que sirve la app: así la portada publicada bajo un subdirectorio encuentra sus recursos
 // con la misma ruta relativa, y el link rel="icon" del documento responde 200.
+// También la página «Relaciones» y su script, los mismos que sirve la app: leen data/ipc-variacion-anual.json.
 copyFileSync('index.html', 'dist/index.html');
 cpSync('public', 'dist', { recursive: true });
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
+writeFileSync('dist/relaciones.html', RELACIONES_HTML);
+writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);

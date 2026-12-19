@@ -19,6 +19,7 @@ Al abrirla (`/`) se ve:
 - Un aviso si los datos están desactualizados (más de 365 días desde su última actualización) y, si el INE falla pero hay un resultado anterior guardado, un aviso «Se muestran los últimos datos guardados: datos del aaaa-mm-dd (hh:mm).».
 - Si el INE no está disponible y no hay nada guardado, el mensaje «Datos no disponibles: el INE no responde en este momento.»
 - Pie con la atribución al Instituto Nacional de Estadística (INE).
+- En la cabecera, detrás del nav de anclas, el enlace «Relaciones» (`relaciones.html`, también `/relaciones`): una página con la variación anual del IPC general de España, mes a mes. Encima del gráfico de líneas (un punto por mes) va una frase con el último valor y su mes («En octubre 2026, la variación anual del IPC general de España fue de +3,1 %.»); debajo, la fuente «INE – Índice de Precios de Consumo» enlazada a la tabla del INE, y el botón «Ver tabla de datos» muestra la tabla (Mes, Variación anual %) con una fila por punto. El gráfico, la frase y la tabla los dibuja en el navegador `relaciones.js` leyendo **solo** el fichero propio `data/ipc-variacion-anual.json` (formato en `public/data/README.md`); el navegador nunca consulta al INE. El gráfico se dibuja al ancho de su tarjeta, así que a 360, 768 y 1280 px no hay scroll horizontal. Lo comprueba en el navegador `tests/e2e/relaciones.spec.ts`.
 - Todo ello en una rejilla de tarjetas (cifra clave, gráfico, fuentes y tabla) que solo cambia la colocación, no el orden del documento: una columna en móvil y tableta y, desde 1026 px de ancho, las fuentes y la tabla lado a lado. La separación sale del token `--space-4` (16 px) y nunca hay scroll horizontal.
 
 Los datos proceden del servidor MCP oficial del INE: operación IPC (id 25, tabla general nacional) y Encuesta Trimestral de Coste Laboral (id 303, coste salarial total).
@@ -109,6 +110,8 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
   - `compute.ts`: cálculo y frase. `stale.ts`: detección de datos antiguos.
   - `chart.ts`, `chart.render.ts`, `render.ts`: datos del gráfico, SVG y HTML (con las hojas de estilos; la de tipografía es `TYPE_STYLE`).
   - `fonts.ts`: lee las fuentes de `public/fonts/` para servirlas.
+  - `ipc-data.ts`, `ipc-route.ts`: descarga de la variación anual del IPC y fichero propio `/data/ipc-variacion-anual.json`.
+  - `relaciones-page.ts`, `relaciones-view.ts`: página «Relaciones» y su script de navegador (cada función se publica con su propio texto en `/relaciones.js`).
 - `public/`: lo que se sirve tal cual; `fonts/` tiene Fraunces y Geist (WOFF2, subconjunto latino de Fontsource) y sus licencias OFL.
 - `index.html`, `scripts/`: página estática, arranque (`start.mjs`), copia a `dist/` y MCP de prueba.
 - `tests/`: `e2e/` (Playwright), `integration/`, `fixtures/` (respuestas grabadas del MCP y, en `baseline/`, la portada anterior que sirve de base de rendimiento), `fake.ts` y `baseline.ts`.
