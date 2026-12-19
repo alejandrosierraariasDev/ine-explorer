@@ -24,12 +24,12 @@ interface Measures { text: Box; guideX: number; hits: number; ipcGap: number }
 async function measure(page: Page, html: string, width: number): Promise<Measures> {
   await page.setViewportSize({ width, height: 900 });
   await page.setContent(html);
-  await expect(page.getByTestId('anotacion')).toBeVisible();
+  await expect(page.getByTestId('anotacion-2022')).toBeVisible();
   // Sin animación de entrada a medias: se mide la geometría final.
   await page.evaluate(() => document.querySelector('.chart')?.classList.remove('js-draw'));
   return page.evaluate(
     ({ halo }) => {
-      const r = (document.querySelector('[data-testid="anotacion"] text') as Element).getBoundingClientRect();
+      const r = (document.querySelector('[data-testid="anotacion-2022"] text') as Element).getBoundingClientRect();
       const text = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
       const sample = (id: string): DOMPoint[] => {
         const line = document.querySelector(`[data-testid="${id}"]`) as SVGPolylineElement;

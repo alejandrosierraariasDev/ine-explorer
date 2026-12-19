@@ -47,7 +47,7 @@ const measure = (page: Page): Promise<Measures> =>
     // Dónde cae cada año en el eje: en su punto de la serie. En pantallas estrechas el eje rotula solo algunos
     // años (FACT-27) y una etiqueta oculta no tiene posición, pero todos los años tienen su punto.
     const yearX: Record<string, number> = {};
-    for (const p of svg.querySelectorAll('[data-testid="marcador-ipc"]')) yearX[String(p.getAttribute('data-anio'))] = centre(p);
+    for (const p of svg.querySelectorAll('[data-testid="punto-ipc"]')) yearX[String(p.getAttribute('data-anio'))] = centre(p);
     // Las etiquetas del eje que sí se pintan: cada una tiene que estar centrada en su año.
     const labelX: Record<string, number> = {};
     for (const t of svg.querySelectorAll('.axis-x')) {

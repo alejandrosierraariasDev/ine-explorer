@@ -36,7 +36,7 @@ const measure = (page: Page): Promise<Measures> =>
       const r = e instanceof Element ? e.getBoundingClientRect() : e;
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
-    const sel = (id: string): string => (id === 'punto' ? '[data-testid="marcador-ipc"][data-anio="2022"]' : `[data-testid="${id}"]`);
+    const sel = (id: string): string => (id === 'punto' ? '[data-testid="punto-ipc"][data-anio="2022"]' : `[data-testid="${id}"]`);
     const one = (id: string): Element => document.querySelector(sel(id)) as Element;
     const ids = ['grafico', 'anotacion', 'punto', 'tarjeta-grafico'];
     const note = one('anotacion');
@@ -70,7 +70,7 @@ const measure = (page: Page): Promise<Measures> =>
 async function open(page: Page, html: string, width: number): Promise<Measures> {
   await page.setViewportSize({ width, height: 800 });
   await page.setContent(html);
-  await expect(page.getByTestId('anotacion')).toBeVisible();
+  await expect(page.getByTestId('anotacion-2022')).toBeVisible();
   return measure(page);
 }
 
@@ -115,7 +115,7 @@ for (const width of WIDTHS) {
     expectNoteOnItsPoint(m, NOTE, width);
     // Con una serie como la real la nota cabe encima de su punto.
     expect(m.note.top).toBeLessThan(centre(m.point).y);
-    await expect(page.locator('[data-testid="marcador-ipc"][data-anio="2022"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="punto-ipc"][data-anio="2022"]')).toHaveCount(1);
   });
 
   test(`punto en lo más alto: la nota baja bajo el punto y sigue dentro del gráfico (${width} px)`, async ({ page }) => {

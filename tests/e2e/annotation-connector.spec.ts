@@ -24,7 +24,7 @@ type DOMRectJSON = { left: number; right: number; top: number; bottom: number };
 async function measure(page: Page, data: ChartData, width: number): Promise<Measures> {
   await page.setViewportSize({ width, height: 900 });
   await page.setContent(renderPage('frase', renderChart(data)));
-  await expect(page.getByTestId('anotacion')).toBeVisible();
+  await expect(page.getByTestId('anotacion-2022')).toBeVisible();
   await expect(page.getByTestId('anotacion-conector')).toHaveCount(1);
   return page.evaluate(() => {
     const box = (e: Element): DOMRectJSON => {
@@ -36,8 +36,8 @@ async function measure(page: Page, data: ChartData, width: number): Promise<Meas
     const end = (y: number): number => new DOMPoint(line.x1.baseVal.value, y).matrixTransform(m).y;
     return {
       guide: box(line),
-      text: box(document.querySelector('[data-testid="anotacion"] text') as Element),
-      point: box(document.querySelector('[data-testid="marcador-ipc"][data-anio="2022"]') as Element),
+      text: box(document.querySelector('[data-testid="anotacion-2022"] text') as Element),
+      point: box(document.querySelector('[data-testid="punto-ipc"][data-anio="2022"]') as Element),
       y1: end(line.y1.baseVal.value),
       y2: end(line.y2.baseVal.value),
     };

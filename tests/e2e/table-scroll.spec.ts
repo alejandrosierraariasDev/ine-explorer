@@ -10,14 +10,14 @@ const html = (): Promise<string> => (portada ??= after().then((page) => page.toS
 async function open(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 800 });
   await page.setContent(await html());
-  await expect(page.getByTestId('tabla-caja')).toBeVisible();
+  await expect(page.getByTestId('tabla-contenedor')).toBeVisible();
 }
 
 const pageOverflow = (page: Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 const boxState = (page: Page): Promise<{ sw: number; cw: number; left: number; ox: string; outline: string; focused: boolean }> =>
-  page.getByTestId('tabla-caja').evaluate((e) => {
+  page.getByTestId('tabla-contenedor').evaluate((e) => {
     const cs = getComputedStyle(e);
     return { sw: e.scrollWidth, cw: e.clientWidth, left: e.scrollLeft, ox: cs.overflowX, outline: cs.outlineStyle, focused: document.activeElement === e };
   });
@@ -50,14 +50,14 @@ test('a 375 px la tabla real se desplaza dentro de su caja, con teclado y foco v
   expect(focused.outline).not.toBe('none');
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await boxState(page)).left).toBeGreaterThan(0);
-  const scopes = await page.locator('[data-testid="tabla-caja"] table th').evaluateAll((ths) => ths.map((th) => th.getAttribute('scope')));
+  const scopes = await page.locator('[data-testid="tabla-contenedor"] table th').evaluateAll((ths) => ths.map((th) => th.getAttribute('scope')));
   expect(scopes.length).toBeGreaterThan(0);
   scopes.forEach((scope) => expect(['col', 'row']).toContain(scope));
 });
 
 test('fichas y caja de la tabla: superficie escalonada, borde blanco al 8–12 % y sin sombra', async ({ page }) => {
   await open(page, 1280);
-  const styles = await page.locator('[data-testid="ficha-ipc"], [data-testid="ficha-salarios"], [data-testid="tabla-caja"]').evaluateAll((els) =>
+  const styles = await page.locator('[data-testid="ficha-ipc"], [data-testid="ficha-salarios"], [data-testid="tabla-contenedor"]').evaluateAll((els) =>
     els.map((e) => {
       const cs = getComputedStyle(e);
       return { bg: cs.backgroundColor, border: cs.borderTopColor, shadow: cs.boxShadow };

@@ -97,9 +97,9 @@ describe('annotation over the years shown by the chart (yearMap → chartData �
 });
 
 /** Años que el eje rotula también en pantallas estrechas, y los que oculta allí la hoja del gráfico (clase `m`). */
-const shownYears = (html: string): number[] => [...html.matchAll(/class="axis-x" data-testid="eje-x-anio">(\d{4})</g)].map((m) => Number(m[1]));
-const hiddenYears = (html: string): number[] => [...html.matchAll(/class="axis-x m">(\d{4})</g)].map((m) => Number(m[1]));
-const tableYears = (html: string): number[] => [...html.matchAll(/<th scope="row">(\d{4})<\/th>/g)].map((m) => Number(m[1]));
+const shownYears = (html: string): number[] => [...html.matchAll(/class="axis-x" data-testid="etiqueta-anio">(\d{4})</g)].map((m) => Number(m[1]));
+const hiddenYears = (html: string): number[] => [...html.matchAll(/class="axis-x m" data-testid="etiqueta-anio">(\d{4})</g)].map((m) => Number(m[1]));
+const tableYears = (html: string): number[] => [...html.matchAll(/<th scope="row"[^>]*>(\d{4})<\/th>/g)].map((m) => Number(m[1]));
 
 describe('years on the horizontal axis for the series the server builds (FACT-27)', () => {
   it('a nine-year series labels every other year on narrow screens, with its first and last year', async () => {

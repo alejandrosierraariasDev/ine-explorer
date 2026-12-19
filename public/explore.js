@@ -1,7 +1,7 @@
 (function () {
   var svg = document.querySelector('svg.chart');
   var rows = [].slice.call(document.querySelectorAll('[data-testid="tabla-datos"] tbody tr'));
-  var dots = [].slice.call(document.querySelectorAll('.point[data-testid="marcador-ipc"]'));
+  var dots = [].slice.call(document.querySelectorAll('.point[data-testid="punto-ipc"]'));
   if (!svg || !svg.createSVGPoint || rows.length === 0 || dots.length !== rows.length) return;
   var NS = 'http://www.w3.org/2000/svg';
   var data = rows.map(function (tr) {

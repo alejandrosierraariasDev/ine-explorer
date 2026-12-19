@@ -70,8 +70,8 @@ describe('first visit after the app reports healthy', () => {
     const first = await (await fetch(`${base}/`)).text();
     expect(first).toContain('<svg');
     expect(first.match(/<polyline /g)).toHaveLength(2);
-    expect(first).toContain('data-testid="marcador-ipc"');
-    expect(first).toContain('data-testid="marcador-salarios"');
+    expect(first).toContain('data-testid="punto-ipc"');
+    expect(first).toContain('data-testid="punto-salarios"');
     expect(first).toContain('<caption>IPC y salarios por año');
     expect(first).not.toContain('Datos no disponibles');
     expect(await (await fetch(`${base}/`)).text()).toBe(first);
