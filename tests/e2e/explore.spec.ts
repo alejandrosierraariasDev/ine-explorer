@@ -105,7 +105,8 @@ test('teclado: en el último año → sigue mostrando un año de la tabla', asyn
   const last = await page.locator('[data-testid="tabla-datos"] tbody th').last().innerText();
   await expectShown(page, last);
   await page.keyboard.press('ArrowRight');
-  const shown = await page.getByTestId('chart-tooltip-year').innerText();
+  // El año va en un <tspan> del SVG: innerText solo existe en elementos HTML, así que se lee textContent.
+  const shown = (await page.getByTestId('chart-tooltip-year').textContent()) ?? '';
   expect(await page.locator('[data-testid="tabla-datos"] tbody th').allInnerTexts()).toContain(shown);
   await expectShown(page, shown);
   expect(errors).toEqual([]);
