@@ -117,12 +117,10 @@ describe('renderChart draw animation', () => {
     expect(html).not.toContain('infinite');
     expect(html).not.toContain('scroll-behavior');
   });
-  it('script observes and disconnects, skipping with reduce', () => {
-    expect(html).toContain("matchMedia('(prefers-reduced-motion: reduce)').matches");
-    expect(html).toContain('IntersectionObserver');
-    expect(html).toContain("classList.add('js-draw')");
-    expect(html).toContain("classList.add('drawn')");
-    expect(html).toContain('o.disconnect()');
+  it('script draws when visible or shortly after load, skipping with reduce', () => {
+    expect(html).toContain("<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){svg.classList.add('js-draw');var d=");
+    expect(html).toContain("var d=()=>svg.classList.add('drawn');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){d();o.disconnect()}}).observe(svg);onload=()=>setTimeout(d,300)}var P=");
+    expect(html).not.toContain('getBoundingClientRect');
   });
 });
 
@@ -223,7 +221,7 @@ describe('renderChart colours', () => {
 describe('renderChart script', () => {
   const html = renderChart({ years: [2020], series: [{ name: 'IPC', values: [100] }, { name: 'Salarios', values: [100] }] });
   it('starts by looking for the chart and only animates it when motion is allowed', () => {
-    expect(html).toContain("<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){svg.classList.add('js-draw');");
+    expect(html).toContain("<script>(function(){var svg=document.querySelector('.chart');if(svg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){svg.classList.add('js-draw');");
     expect(html).not.toContain('performance.mark');
   });
   it('announces the focused point with its accessible name', () => {
