@@ -20,7 +20,7 @@ async function listen(server: http.Server): Promise<string> {
 
 const head = (html: string): string => html.slice(0, html.indexOf('</head>'));
 const attr = (tag: string, name: string): string => new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1] ?? '';
-const tags = (html: string, re: RegExp): string[] => head(html).match(re) ?? [];
+const tags = (html: string, re: RegExp): string[] => Array.from(head(html).matchAll(re), (m) => m[0]);
 
 function checkHead(html: string): string {
   const themes = tags(html, /<meta name="theme-color"[^>]*>/g);
