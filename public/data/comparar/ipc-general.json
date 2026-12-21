@@ -1,0 +1,108 @@
+{
+  "indicador": "ipc-general",
+  "nombre": "IPC general. Variación anual",
+  "unidad": "%",
+  "fuente": "INE – Índice de Precios de Consumo (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)",
+  "fecha_descarga": "2026-12-21",
+  "total_territorios": 1,
+  "territorios": [
+    {
+      "codigo": "espana",
+      "nombre": "España",
+      "datos": [
+        {
+          "periodo": "2024-12",
+          "valor": 98.411
+        },
+        {
+          "periodo": "2025-01",
+          "valor": 98.579
+        },
+        {
+          "periodo": "2025-02",
+          "valor": 98.966
+        },
+        {
+          "periodo": "2025-03",
+          "valor": 99.024
+        },
+        {
+          "periodo": "2025-04",
+          "valor": 99.647
+        },
+        {
+          "periodo": "2025-05",
+          "valor": 99.714
+        },
+        {
+          "periodo": "2025-06",
+          "valor": 100.382
+        },
+        {
+          "periodo": "2025-07",
+          "valor": 100.305
+        },
+        {
+          "periodo": "2025-08",
+          "valor": 100.345
+        },
+        {
+          "periodo": "2025-09",
+          "valor": 100.059
+        },
+        {
+          "periodo": "2025-10",
+          "valor": 100.748
+        },
+        {
+          "periodo": "2025-11",
+          "valor": 100.943
+        },
+        {
+          "periodo": "2025-12",
+          "valor": 101.289
+        },
+        {
+          "periodo": "2026-01",
+          "valor": 100.836
+        },
+        {
+          "periodo": "2026-02",
+          "valor": 101.261
+        },
+        {
+          "periodo": "2026-03",
+          "valor": 102.44
+        },
+        {
+          "periodo": "2026-04",
+          "valor": 102.883
+        },
+        {
+          "periodo": "2026-05",
+          "valor": 102.951
+        },
+        {
+          "periodo": "2026-06",
+          "valor": 103.598
+        },
+        {
+          "periodo": "2026-07",
+          "valor": 103.899
+        },
+        {
+          "periodo": "2026-08",
+          "valor": 104.638
+        },
+        {
+          "periodo": "2026-09",
+          "valor": 104.978
+        },
+        {
+          "periodo": "2026-10",
+          "valor": 105.651
+        }
+      ]
+    }
+  ]
+}
