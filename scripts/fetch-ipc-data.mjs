@@ -1,4 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { renderSerieDoc } from '../dist/serie-page.js';
+import { serieOf } from '../dist/serie.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 
 // Descarga la variación anual del IPC general del INE (por el MCP) y escribe el fichero propio junto a la web.
@@ -10,5 +12,8 @@ if (!url) {
   const records = await downloadIpc({ url });
   mkdirSync('dist/data', { recursive: true });
   writeFileSync('dist/data/ipc-variacion-anual.json', `${JSON.stringify(records, null, 2)}\n`);
+  mkdirSync('dist/data/serie/ipc-general', { recursive: true });
+  writeFileSync('dist/data/serie/ipc-general/espana.json', `${JSON.stringify(serieOf(records), null, 2)}\n`);
+  writeFileSync('dist/serie.html', renderSerieDoc(records));
   console.log(`dist/data/ipc-variacion-anual.json: ${records.length} registros`);
 }

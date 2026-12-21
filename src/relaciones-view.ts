@@ -136,11 +136,12 @@ export function chart(p: Punto[], width: number): string {
       return `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
     })
     .join('');
+  const datos = p.map((r) => `<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">${r.periodo}</desc><desc data-testid="grafico-ipc-dato-valor">${r.valor}</desc></g>`).join('');
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
   const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${signed(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
-  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${datos}${end}</svg>`;
 }
 
 /** Nota sobre el máximo de la serie, si no es el último punto (ese ya lleva su etiqueta). */

@@ -4,6 +4,8 @@ import { dayOf, downloadIpc } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, estadoOf, fail, succeed, withDeadline, type IpcState } from './ipc-state.js';
 import type { McpOptions } from './mcp.js';
 import { DATA_README_PATH } from './fonts.js';
+import { renderSerieDoc } from './serie-page.js';
+import { rangeOf, serieOf } from './serie.js';
 
 export const DATA_PATH = '/data/ipc-variacion-anual.json';
 export const STATE_HEADER = 'x-ipc-estado';
@@ -40,11 +42,21 @@ export async function refresh(opts: McpOptions, store: DataCache['store'], now: 
   }
 }
 
+/** Estado publicado: el fijado por una descarga a demanda o, si no hay, el de la caché (descargando si hace falta). */
+async function currentState(opts: McpOptions, cache: DataCache, deadlineMs: number): Promise<IpcState> {
+  const pinned = cache.store.manual === true ? cache.store.last : undefined;
+  return pinned ?? (await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs)));
+}
+
+function unavailable(res: http.ServerResponse, e: unknown): void {
+  console.error('ipc-data', e);
+  res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');
+}
+
 /** Fichero propio de datos del IPC; si el INE falla se sirven los últimos datos buenos con su estado (nunca datos inventados). */
 export async function serveData(opts: McpOptions, cache: DataCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   try {
-    const pinned = cache.store.manual === true ? cache.store.last : undefined;
-    const state = pinned ?? (await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs)));
+    const state = await currentState(opts, cache, deadlineMs);
     const body = JSON.stringify(state.records, null, 2);
     res
       .writeHead(200, {
@@ -56,8 +68,26 @@ export async function serveData(opts: McpOptions, cache: DataCache, res: http.Se
       })
       .end(body);
   } catch (e) {
-    console.error('ipc-data', e);
-    res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');
+    unavailable(res, e);
+  }
+}
+
+/** Qué se pide de «serie»: su documento (`doc`) o la respuesta, con el rango opcional en `query`. */
+export interface SerieRequest {
+  doc: boolean;
+  query: string | undefined;
+}
+
+/** Respuesta de «serie» (IPC general, España) y su documento, con los mismos datos que el fichero propio. */
+export async function serveSerie(opts: McpOptions, cache: DataCache, res: http.ServerResponse, req: SerieRequest, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  try {
+    const state = await currentState(opts, cache, deadlineMs);
+    const { desde, hasta } = rangeOf(req.query);
+    const body = req.doc ? renderSerieDoc(state.records) : JSON.stringify(serieOf(state.records, desde, hasta), null, 2);
+    const type = req.doc ? 'text/html' : 'application/json';
+    res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
+  } catch (e) {
+    unavailable(res, e);
   }
 }
 

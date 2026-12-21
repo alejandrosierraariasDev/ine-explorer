@@ -434,3 +434,26 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Take screenshots at 375 and 1280 px and read the figures: are they credible for that indicator?
    - Write a unit test and an integration test that fail on the previous code (git stash) and pass with the fix.
    - Byte-compare the HTML generated from the real data, before and after.
+
+## FACT-54
+1. How to recognise it: a mutation gate (such as mutation_score_global) is held back by a single surviving StringLiteral mutant (for example «"Stryker was here!"») on a default value like `const [a, b = ''] = x.split('?')` or `param = ''`. No test can kill it.
+2. Root cause: the mutant is equivalent. The code that receives the value (URLSearchParams, a lookup in a map, a filter) treats '' and any other unknown text the same way, so changing the literal does not change behaviour. Adding more tests will not kill it.
+3. How to fix it: remove the literal instead of trying to test it. Let the value be `T | undefined` and widen the type in every function it passes through, as long as the API that receives it already accepts undefined with the same effect (for example `new URLSearchParams(undefined)` behaves like ''). Do not add a test that just checks the literal, and do not use comments to disable Stryker.
+4. How to check before delivering: tsc must compile with strict and noUncheckedIndexedAccess. Add a unit test for the undefined case. Run vitest and F1 (lint, complexity), then delete metrics/, reports/ and .qa-tools/.
+
+## FACT-54
+1. How to recognise it: regression_failures comes out greater than 0 even though the new story's acceptance tests pass. The failing tests are older ones that compare the page with how it was before: "the accessibility tree is identical to the old one", "the page has exactly N links", byte-for-byte HTML comparisons. They fail right after you add a new element (a link, a button, a section) to a page that already existed.
+
+2. Root cause: older e2e tests pin down the exact content of existing pages: their accessibility tree, how many links they have, the HTML used as a baseline. Adding anything to those pages breaks them. Changing those tests or their baseline fixtures to make room for it amounts to modifying tests that existed before, which goes against «las pruebas previas siguen pasando».
+
+3. How to fix it:
+   (a) Run the whole e2e suite, not just your own file, and read exactly which assertion fails.
+   (b) If the new feature does not need to live on that page, put it where nothing is pinned down: a different published page, or the static home page of the published site. Leave the protected page byte-for-byte as it was.
+   (c) Revert any edit you made to baseline fixtures or to older tests.
+   (d) Adapt only your own story's tests to the new location. For example, e2e with page.goto('./') against baseURL instead of starting your own server.
+
+4. How to check before delivering:
+   - Run `npm run build`, serve dist statically, and run `playwright test` against it with QA_APP_URL. You want N passed, 0 failed, 0 «did not run».
+   - Run `git diff <base> -- tests/` and confirm that the only tests you touched are new ones from your story.
+   - If the machine has no browser: install Chromium with PLAYWRIGHT_BROWSERS_PATH, and get the missing libraries from Debian .debs using `apt-get -o Dir::State::Lists=… -o Dir::Cache=… download` plus `dpkg-deb -x`, then point LD_LIBRARY_PATH at them. libatomic1 is needed too.
+   - Before running F2/Stryker, delete every helper folder you created inside the repo. Also make sure /home has space (npm cache), or point npm_config_cache and TMPDIR at the large disk.

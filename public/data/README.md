@@ -45,3 +45,7 @@ La app en vivo acompaña el fichero con la cabecera HTTP `X-Ipc-Estado` (JSON): 
 última descarga correcta), `fallo` (la última actualización falló y se muestran los datos anteriores) y `cambios`
 (periodos nuevos y valores revisados respecto de la descarga anterior). Una respuesta del INE con un campo que falta
 o un valor no numérico se rechaza entera. La página «Relaciones» muestra con ello los avisos junto al gráfico.
+
+## Consulta «serie»
+
+La misma serie, con sus metadatos, se publica como respuesta de «serie» en `/data/serie/ipc-general/espana.json`; sus parámetros, campos y un ejemplo real están en `/serie.html`.
