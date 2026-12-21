@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { IpcRecord } from './ipc-data.js';
 import { EXAMPLE_PERIODS, escapeText, exampleHtml, exampleOf, fieldsHtml, renderSerieDoc, SERIE_URL } from './serie-page.js';
@@ -50,5 +51,10 @@ describe('documento de serie', () => {
   });
   it('escapa el texto', () => {
     expect(escapeText('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
+  });
+  it('genera exactamente el documento publicado, con datos y sin ellos', () => {
+    const golden = (name: string): string => readFileSync(new URL(`../tests/fixtures/serie-doc/${name}.html`, import.meta.url), 'utf8');
+    expect(renderSerieDoc(RECORDS)).toBe(golden('con-datos'));
+    expect(renderSerieDoc()).toBe(golden('sin-datos'));
   });
 });

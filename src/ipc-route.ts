@@ -75,14 +75,14 @@ export async function serveData(opts: McpOptions, cache: DataCache, res: http.Se
 /** Qué se pide de «serie»: su documento (`doc`) o la respuesta, con el rango opcional en `query`. */
 export interface SerieRequest {
   doc: boolean;
-  query?: string;
+  query: string;
 }
 
 /** Respuesta de «serie» (IPC general, España) y su documento, con los mismos datos que el fichero propio. */
 export async function serveSerie(opts: McpOptions, cache: DataCache, res: http.ServerResponse, req: SerieRequest, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   try {
     const state = await currentState(opts, cache, deadlineMs);
-    const { desde, hasta } = rangeOf(req.query ?? '');
+    const { desde, hasta } = rangeOf(req.query);
     const body = req.doc ? renderSerieDoc(state.records) : JSON.stringify(serieOf(state.records, desde, hasta), null, 2);
     const type = req.doc ? 'text/html' : 'application/json';
     res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
