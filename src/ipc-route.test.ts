@@ -161,7 +161,7 @@ describe('GET de «serie» y su documento', () => {
     expect((JSON.parse(ranged.text) as { datos: unknown[] }).datos).toEqual([]);
   });
   it('sirve el documento como HTML, también sin extensión', async () => {
-    for (const path of [SERIE_DOC_PATH, SERIE_DOC_PATH.replace('.html', '')]) {
+    for (const path of [SERIE_DOC_PATH, '/serie']) {
       const { res, text } = await get(fakeMcp(data).fetcher, 'GET', path);
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');

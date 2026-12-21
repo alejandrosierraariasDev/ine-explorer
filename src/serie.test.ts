@@ -44,6 +44,12 @@ describe('rangeOf', () => {
     expect(rangeOf('hasta=2026-02')).toEqual({ hasta: '2026-02' });
     expect(rangeOf('')).toEqual({});
   });
+  it('no añade claves para los límites que faltan y exige el periodo completo', () => {
+    expect(rangeOf('hasta=2026-02')).toStrictEqual({ hasta: '2026-02' });
+    expect(rangeOf('desde=2026-02')).toStrictEqual({ desde: '2026-02' });
+    expect(Object.keys(rangeOf(''))).toEqual([]);
+    expect(rangeOf('desde=x2026-01&hasta=2026-011')).toStrictEqual({});
+  });
 });
 
 describe('contrato de serie', () => {
@@ -67,7 +73,12 @@ describe('contrato de serie', () => {
     const r = real();
     r.territorio = 4;
     r.datos = null;
-    expect(contractErrors(r)).toHaveLength(4);
+    expect(contractErrors(r)).toEqual([
+      'territorio: se esperaba string y llegó number',
+      'datos: se esperaba array y llegó null',
+      'datos[].periodo: se esperaba string y llegó nada',
+      'datos[].valor: se esperaba number y llegó nada',
+    ]);
     expect(contractErrors(null)).toHaveLength(SERIE_FIELDS.length);
     expect(contractErrors('x')).toHaveLength(SERIE_FIELDS.length);
   });
