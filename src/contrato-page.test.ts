@@ -4,10 +4,11 @@ import { compararExampleHtml, compararFieldsHtml, compararParamsHtml, renderCont
 import type { IpcRecord } from './ipc-data.js';
 
 const RECORDS: IpcRecord[] = [1, 2].map((m) => ({ indicador: 'IPC general. Variación anual', territorio: 'España', periodo: `2026-0${m}`, valor: m / 10, unidad: '%', fuente: 'INE', fecha_descarga: '2026-12-19' }));
+const RESP = compararOf(RECORDS);
 
 describe('documento del contrato', () => {
   it('tiene una sección por consulta', () => {
-    const html = renderContratoDoc(RECORDS);
+    const html = renderContratoDoc(RESP);
     for (const id of ['serie', 'cruce', 'comparar-territorios']) expect(html.split(`data-testid="contrato-seccion-${id}"`)).toHaveLength(2);
     expect(html).toContain('Consulta «comparar territorios»');
   });
@@ -24,15 +25,15 @@ describe('documento del contrato', () => {
     expect(html.split('data-testid="contrato-comparar-campo"')).toHaveLength(COMPARAR_FIELDS.length + 1);
   });
   it('el ejemplo es la respuesta servida, con su petición, indicador y territorios', () => {
-    const html = compararExampleHtml(RECORDS);
+    const html = compararExampleHtml(RESP);
     const json = /data-testid="contrato-comparar-ejemplo-respuesta">([\s\S]*?)<\/code>/.exec(html)?.[1] ?? '';
-    expect(JSON.parse(json.replace(/&quot;/g, '"'))).toEqual(compararOf(RECORDS));
+    expect(JSON.parse(json.replace(/&quot;/g, '"'))).toEqual(RESP);
     expect(html).toContain('data-testid="contrato-comparar-ejemplo-peticion">GET data/comparar/ipc-general.json<');
     expect(html).toContain('data-testid="contrato-comparar-ejemplo-indicador">ipc-general<');
     expect(html).toContain('data-testid="contrato-comparar-ejemplo-territorio">espana<');
   });
   it('sin datos no inventa ejemplo', () => {
-    expect(compararExampleHtml([])).not.toContain('ejemplo-respuesta');
+    expect(compararExampleHtml()).not.toContain('ejemplo-respuesta');
     expect(renderContratoDoc()).toContain('no había datos descargados');
   });
 });

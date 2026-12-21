@@ -40,12 +40,6 @@ export const COMPARAR_URL = `data/comparar/${INDICADOR_ID}.json`;
 /** Territorios que tiene el producto: hoy solo el total nacional. */
 const KNOWN: ReadonlyMap<string, string> = new Map([[TERRITORIO_ID, 'España']]);
 
-/** Códigos pedidos en `?territorios=a,b`; sin ellos (o ninguno conocido) se comparan todos los que hay. */
-export function territoriosOf(query: string | undefined): string[] {
-  const asked = (new URLSearchParams(query).get('territorios') ?? '').split(',').filter((c) => KNOWN.has(c));
-  return asked.length > 0 ? [...new Set(asked)] : [...KNOWN.keys()];
-}
-
 /** Registros del fichero propio del IPC → respuesta de «comparar territorios» para los territorios pedidos. */
 export function compararOf(records: readonly IpcRecord[], codigos: readonly string[] = [...KNOWN.keys()]): Comparar {
   const ref = records[0];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPARAR_FIELDS, compararOf, territoriosOf } from './comparar.js';
+import { COMPARAR_FIELDS, compararOf } from './comparar.js';
 import type { IpcRecord } from './ipc-data.js';
 import { contractErrors } from './serie.js';
 
@@ -40,11 +40,5 @@ describe('comparar territorios', () => {
     const r = compararOf(RECORDS);
     const bad = { ...r, territorios: [{ ...r.territorios[0], datos: [{ periodo: '2026-01', valor: '0.1' }] }] };
     expect(contractErrors(bad, COMPARAR_FIELDS)).not.toEqual([]);
-  });
-  it('lee ?territorios= ignorando desconocidos y repetidos', () => {
-    expect(territoriosOf(undefined)).toEqual(['espana']);
-    expect(territoriosOf('territorios=espana,espana')).toEqual(['espana']);
-    expect(territoriosOf('territorios=xx')).toEqual(['espana']);
-    expect(territoriosOf('territorios=')).toEqual(['espana']);
   });
 });

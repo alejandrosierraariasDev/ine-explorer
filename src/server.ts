@@ -11,9 +11,10 @@ import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
 import { COMPARAR_PATH } from './comparar.js';
-import { CONTRATO_PATH } from './contrato-page.js';
+import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
+import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveContrato, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
@@ -161,6 +162,10 @@ const RELACIONES: Asset = { type: 'text/html; charset=utf-8', body: RELACIONES_H
 ASSETS.set(RELACIONES_PATH, RELACIONES);
 ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
+const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContratoDoc(COMPARAR) };
+ASSETS.set(CONTRATO_PATH, CONTRATO);
+ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
+ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
 export type DataConfig = Partial<IpcConfig>;
@@ -170,10 +175,6 @@ function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: ht
   const [path, query] = String(req.url).split('?');
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
-    return true;
-  }
-  if (req.method === 'GET' && (path === COMPARAR_PATH || path === CONTRATO_PATH || path === CONTRATO_PATH.replace('.html', ''))) {
-    void serveContrato(opts, data, res, { doc: path !== COMPARAR_PATH, query }, config.deadlineMs);
     return true;
   }
   if (req.method === 'GET' && path === DATA_PATH) {

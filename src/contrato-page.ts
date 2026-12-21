@@ -1,5 +1,4 @@
-import { COMPARAR_FIELDS, COMPARAR_URL, compararOf, INDICADOR_ID, TERRITORIO_ID } from './comparar.js';
-import type { IpcRecord } from './ipc-data.js';
+import { COMPARAR_FIELDS, COMPARAR_URL, INDICADOR_ID, TERRITORIO_ID, type Comparar } from './comparar.js';
 import { escapeText, SERIE_URL } from './serie-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
@@ -42,7 +41,7 @@ const card = (label: string, table: string): string => `<div class="table-card" 
 export function compararParamsHtml(): string {
   const rows =
     paramRow('indicador', 'Qué se compara. Hoy: <code>ipc-general</code>, la variación anual del IPC general.', `<code>${INDICADOR_ID}</code>`) +
-    paramRow('territorios', 'Lista de territorios, separados por comas (<code>?territorios=a,b</code> en la app en vivo). Hoy: <code>espana</code>. Sin la lista, se comparan todos los que hay.', `<code>${TERRITORIO_ID}</code>`);
+    paramRow('territorios', 'Lista de los territorios incluidos en la respuesta. Hoy: <code>espana</code>.', `<code>${TERRITORIO_ID}</code>`);
   return card('Parámetros de comparar territorios', `<table><caption>Parámetros</caption><thead><tr><th scope="col">Parámetro</th><th scope="col">Qué indica</th><th scope="col">Valor del ejemplo</th></tr></thead><tbody>${rows}</tbody></table>`);
 }
 
@@ -52,12 +51,12 @@ export function compararFieldsHtml(): string {
 }
 
 /** Ejemplo real: la respuesta completa publicada; sin datos descargados, lo dice en vez de inventarlo. */
-export function compararExampleHtml(records: readonly IpcRecord[]): string {
+export function compararExampleHtml(resp?: Comparar): string {
   const get = `<p>Petición: <code data-testid="contrato-comparar-ejemplo-peticion">GET ${COMPARAR_URL}</code></p>`;
-  if (records.length === 0) return `<h3>Ejemplo real</h3>${get}<p>El ejemplo se genera al construir la web con los datos del INE; en esta construcción no había datos descargados.</p>`;
-  const resp = compararOf(records);
+  if (resp === undefined) return `<h3>Ejemplo real</h3>${get}<p>El ejemplo se genera al construir la web con los datos del INE; en esta construcción no había datos descargados.</p>`;
   const json = escapeText(JSON.stringify(resp, null, 2));
-  const marks = `<p>Indicador: <code data-testid="contrato-comparar-ejemplo-indicador">${escapeText(resp.indicador)}</code>. Territorios: ${resp.territorios.map((t) => `<code data-testid="contrato-comparar-ejemplo-territorio">${escapeText(t.codigo)}</code>`).join(', ')}.</p>`;
+  const territorios = resp.territorios.map((t) => '<code data-testid="contrato-comparar-ejemplo-territorio">' + escapeText(t.codigo) + '</code>').join(', ');
+  const marks = `<p>Indicador: <code data-testid="contrato-comparar-ejemplo-indicador">${escapeText(resp.indicador)}</code>. Territorios: ${territorios}.</p>`;
   return `<h3>Ejemplo real</h3>${get}${marks}<pre tabindex="0"><code data-testid="contrato-comparar-ejemplo-respuesta">${json}</code></pre>`;
 }
 
@@ -69,20 +68,20 @@ const cruceSection =
   '<section class="serie-card" aria-labelledby="c-cruce" data-testid="contrato-seccion-cruce"><h2 id="c-cruce">Consulta «cruce»</h2>' +
   '<p>El cruce del IPC con los salarios: cuánto ha ganado o perdido poder adquisitivo el salario entre el primer y el último año comunes. Se publica en la portada de la app (<a href="./">portada</a>), sin parámetros, y se presenta como frase y gráfico base 100; no tiene respuesta en JSON propia.</p></section>';
 
-function compararSection(records: readonly IpcRecord[]): string {
+function compararSection(comparar?: Comparar): string {
   return (
     '<section class="serie-card" aria-labelledby="c-comparar" data-testid="contrato-seccion-comparar-territorios"><h2 id="c-comparar">Consulta «comparar territorios»</h2>' +
     '<p>Los valores de un indicador en varios territorios, mes a mes, como datos precalculados que se publican junto a la web. Parámetros: un indicador y una lista de territorios.</p>' +
-    `${compararParamsHtml()}<h3>Forma de la respuesta</h3><p>Un objeto JSON con estos campos:</p>${compararFieldsHtml()}${compararExampleHtml(records)}</section>`
+    `${compararParamsHtml()}<h3>Forma de la respuesta</h3><p>Un objeto JSON con estos campos:</p>${compararFieldsHtml()}${compararExampleHtml(comparar)}</section>`
   );
 }
 
-/** Documento del contrato de las tres consultas; `records` son los datos reales publicados (vacío si no se han descargado). */
-export function renderContratoDoc(records: readonly IpcRecord[] = []): string {
+/** Documento del contrato de las tres consultas; `comparar` es la respuesta precalculada publicada. */
+export function renderContratoDoc(comparar?: Comparar): string {
   return `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Contrato de las consultas</h1><p class="serie-lede">Qué pide y qué devuelve cada consulta: «serie», «cruce» y «comparar territorios».</p></section>${serieSection}${cruceSection}${compararSection(records)}</main>${FOOTER}</body>
+<body>${HEADER}<main><section class="headline"><h1>Contrato de las consultas</h1><p class="serie-lede">Qué pide y qué devuelve cada consulta: «serie», «cruce» y «comparar territorios».</p></section>${serieSection}${cruceSection}${compararSection(comparar)}</main>${FOOTER}</body>
 </html>
 `;
 }

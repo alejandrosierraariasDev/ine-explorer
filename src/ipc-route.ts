@@ -6,8 +6,6 @@ import type { McpOptions } from './mcp.js';
 import { DATA_README_PATH } from './fonts.js';
 import { renderSerieDoc } from './serie-page.js';
 import { rangeOf, serieOf } from './serie.js';
-import { compararOf, territoriosOf } from './comparar.js';
-import { renderContratoDoc } from './contrato-page.js';
 
 export const DATA_PATH = '/data/ipc-variacion-anual.json';
 export const STATE_HEADER = 'x-ipc-estado';
@@ -86,18 +84,6 @@ export async function serveSerie(opts: McpOptions, cache: DataCache, res: http.S
     const state = await currentState(opts, cache, deadlineMs);
     const { desde, hasta } = rangeOf(req.query);
     const body = req.doc ? renderSerieDoc(state.records) : JSON.stringify(serieOf(state.records, desde, hasta), null, 2);
-    const type = req.doc ? 'text/html' : 'application/json';
-    res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
-  } catch (e) {
-    unavailable(res, e);
-  }
-}
-
-/** Qué se pide de «comparar territorios»: el documento del contrato (`doc`) o la respuesta, con `?territorios=` en `query`. */
-export async function serveContrato(opts: McpOptions, cache: DataCache, res: http.ServerResponse, req: SerieRequest, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
-  try {
-    const state = await currentState(opts, cache, deadlineMs);
-    const body = req.doc ? renderContratoDoc(state.records) : JSON.stringify(compararOf(state.records, territoriosOf(req.query)), null, 2);
     const type = req.doc ? 'text/html' : 'application/json';
     res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
   } catch (e) {
