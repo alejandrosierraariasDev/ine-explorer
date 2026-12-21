@@ -16,9 +16,16 @@ const RECORDS = Array.from({ length: 10 }, (_, i) => rec(i + 1));
 
 describe('documento de serie', () => {
   it('lista un campo por fila con su nombre y su tipo', () => {
-    const rows = [...fieldsHtml().matchAll(/<code data-testid="serie-doc-campo-nombre">(.*?)<\/code><\/th><td><code data-testid="serie-doc-campo-tipo">(.*?)<\/code>/g)].map((m) => [m[1], m[2]]);
+    const rows = [...fieldsHtml().matchAll(/<span class="serie-mono" data-testid="serie-doc-campo-nombre">(.*?)<\/span><\/th><td><span class="serie-mono" data-testid="serie-doc-campo-tipo">(.*?)<\/span>/g)].map((m) => [m[1], m[2]]);
     expect(rows).toEqual(SERIE_FIELDS.map((f) => [f.nombre, f.tipo]));
     expect(fieldsHtml().split('data-testid="serie-doc-campo"')).toHaveLength(SERIE_FIELDS.length + 1);
+  });
+  it('cada fila se lee como un solo texto: nombre, tipo y descripción sin cortes de bloque', () => {
+    const cells = fieldsHtml().split('<tr data-testid="serie-doc-campo">').slice(1).map((part) => part.split('</tr>')[0] ?? '');
+    const span = (testid: string, text: string): string => `<span class="serie-mono" data-testid="serie-doc-campo-${testid}">${text}</span>`;
+    expect(cells).toEqual(SERIE_FIELDS.map((f) => `<th scope="row">${span('nombre', f.nombre)}</th><td>${span('tipo', f.tipo)}</td><td>${escapeText(f.descripcion)}</td>`));
+    expect(cells.filter((c) => c.includes('<code'))).toEqual([]);
+    expect(renderSerieDoc()).toContain('.serie-mono{font-family:var(--font-mono)}');
   });
   it('describe los tres parámetros', () => {
     const page = renderSerieDoc(RECORDS);

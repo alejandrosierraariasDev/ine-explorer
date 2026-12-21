@@ -5,6 +5,7 @@ import { fakeMcp, fixtures, type Fixtures } from '../tests/fake.js';
 import { createDataCache, DATA_PATH, refresh, STATE_HEADER } from './ipc-route.js';
 import { downloadIpc } from './ipc-data.js';
 import { createApp } from './server.js';
+import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import type { Obs } from './points.js';
 
 afterEach(() => {
@@ -145,5 +146,36 @@ describe('refresh: cambios y cabecera de estado', () => {
     } finally {
       app.close();
     }
+  });
+});
+
+describe('GET de «serie» y su documento', () => {
+  it('sirve la respuesta de serie con los datos del fichero propio y respeta el rango', async () => {
+    const { res, text } = await get(fakeMcp(data).fetcher, 'GET', SERIE_PATH);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(text)));
+    expect(JSON.parse(text)).toMatchObject({ territorio: 'España', desde: '2026-10', hasta: '2026-10', datos: [{ periodo: '2026-10', valor: 3.1 }] });
+    const ranged = await get(fakeMcp(data).fetcher, 'GET', `${SERIE_PATH}?desde=2026-11`);
+    expect((JSON.parse(ranged.text) as { datos: unknown[] }).datos).toEqual([]);
+  });
+  it('sirve el documento como HTML, también sin extensión', async () => {
+    for (const path of [SERIE_DOC_PATH, SERIE_DOC_PATH.replace('.html', '')]) {
+      const { res, text } = await get(fakeMcp(data).fetcher, 'GET', path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(text).toContain('<h1>Consulta «serie»</h1>');
+    }
+  });
+  it('responde 503 si el INE falla, sin inventar datos', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { res, text } = await get(() => Promise.resolve(new Response('x', { status: 500 })), 'GET', SERIE_PATH);
+    expect(res.status).toBe(503);
+    expect(text).toBe('Datos no disponibles');
+    expect(spy).toHaveBeenCalledWith('ipc-data', expect.any(Error));
+  });
+  it('no se sirve con otros métodos', async () => {
+    expect((await get(fakeMcp(data).fetcher, 'POST', SERIE_PATH)).res.status).toBe(404);
   });
 });

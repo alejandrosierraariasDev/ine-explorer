@@ -12,12 +12,12 @@ export const EXAMPLE_PERIODS = 6;
 export const escapeText = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const STYLE =
-  '<style>:root{--serie-measure:65ch;--font-size-small:.875rem}.serie-lede{color:var(--color-text-muted);max-width:var(--serie-measure)}' +
+  '<style>:root{--serie-measure:65ch;--font-size-small:.875rem;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.serie-lede{color:var(--color-text-muted);max-width:var(--serie-measure)}' +
   '.serie-card{display:grid;gap:var(--space-4);min-width:0;margin-block:var(--space-6)}.serie-card h2{margin:var(--space-0)}' +
   '.serie-card p{max-width:var(--serie-measure);margin:var(--space-0)}.serie-card .table-card{margin:var(--space-0);width:100%}' +
   '.serie-card table{min-width:var(--space-0)}.serie-card th,.serie-card td{text-align:left}' +
   '.serie-card pre{margin:var(--space-0);padding:var(--space-4);overflow:auto;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);font-size:var(--font-size-small);max-width:100%}' +
-  '.serie-card pre:focus-visible{outline-offset:var(--space-1)}.serie-card code{font-size:var(--font-size-small);overflow-wrap:anywhere}</style>';
+  '.serie-card pre:focus-visible{outline-offset:var(--space-1)}.serie-card code,.serie-mono{font-size:var(--font-size-small);overflow-wrap:anywhere}.serie-mono{font-family:var(--font-mono)}</style>';
 
 const HEAD =
   '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -29,7 +29,8 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="serie.html" aria-current="page">Serie</a></nav></header>';
 
-const row = (cells: string[]): string => `<tr>${cells.map((c, i) => (i === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join('')}</tr>`;
+const cell = (c: string, i: number): string => (i === 0 ? '<th scope="row">' + c + '</th>' : '<td>' + c + '</td>');
+const row = (cells: string[]): string => '<tr>' + cells.map(cell).join('') + '</tr>';
 
 /** Parámetros de la consulta. */
 export const PARAMS_HTML =
@@ -46,11 +47,11 @@ export const PARAMS_HTML =
   ].join('') +
   '</tbody></table></div>';
 
-/** Lista de campos de la respuesta, una fila (data-testid="serie-doc-campo") por campo documentado. */
+/** Lista de campos de la respuesta, una fila (data-testid="serie-doc-campo") por campo documentado; nombre y tipo van en línea (sin <code>) para que la fila se lea como un solo texto. */
 export function fieldsHtml(): string {
   const rows = SERIE_FIELDS.map(
     (f) =>
-      `<tr data-testid="serie-doc-campo"><th scope="row"><code data-testid="serie-doc-campo-nombre">${escapeText(f.nombre)}</code></th><td><code data-testid="serie-doc-campo-tipo">${escapeText(f.tipo)}</code></td><td>${escapeText(f.descripcion)}</td></tr>`,
+      `<tr data-testid="serie-doc-campo"><th scope="row"><span class="serie-mono" data-testid="serie-doc-campo-nombre">${escapeText(f.nombre)}</span></th><td><span class="serie-mono" data-testid="serie-doc-campo-tipo">${escapeText(f.tipo)}</span></td><td>${escapeText(f.descripcion)}</td></tr>`,
   ).join('');
   return `<div class="table-card" role="region" aria-label="Campos de la respuesta" tabindex="0"><table><caption>Campos de la respuesta</caption><thead><tr><th scope="col">Campo</th><th scope="col">Tipo</th><th scope="col">Descripción</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }

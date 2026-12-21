@@ -167,7 +167,7 @@ export type DataConfig = Partial<IpcConfig>;
 function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
   const [path, query = ''] = String(req.url).split('?');
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
-    void serveSerie(opts, data, res, path !== SERIE_PATH, query, config.deadlineMs);
+    void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
     return true;
   }
   if (req.method === 'GET' && path === DATA_PATH) {

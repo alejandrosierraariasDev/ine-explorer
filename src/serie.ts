@@ -44,20 +44,24 @@ const PERIODO = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** Registros del fichero propio del IPC (más antiguo primero) → respuesta de «serie», limitada al rango (AAAA-MM) si se da. */
 export function serieOf(records: readonly IpcRecord[], desde?: string, hasta?: string): Serie {
-  const rows = records.filter((r) => (desde === undefined || r.periodo >= desde) && (hasta === undefined || r.periodo <= hasta));
-  const first = rows[0];
-  const last = rows[rows.length - 1];
-  const ref = first ?? records[0];
+  const rows = records.filter((r) => inRange(r.periodo, desde, hasta));
+  const ref = rows[0] ?? records[0];
   return {
-    indicador: ref?.indicador ?? '',
-    territorio: ref?.territorio ?? '',
-    unidad: ref?.unidad ?? '',
-    fuente: ref?.fuente ?? '',
-    fecha_descarga: ref?.fecha_descarga ?? '',
-    desde: first?.periodo ?? '',
-    hasta: last?.periodo ?? '',
+    ...metaOf(ref),
+    desde: rows[0]?.periodo ?? '',
+    hasta: rows.at(-1)?.periodo ?? '',
     datos: rows.map((r) => ({ periodo: r.periodo, valor: r.valor })),
   };
+}
+
+const inRange = (periodo: string, desde?: string, hasta?: string): boolean => (desde === undefined || periodo >= desde) && (hasta === undefined || periodo <= hasta);
+
+type Meta = Pick<Serie, 'indicador' | 'territorio' | 'unidad' | 'fuente' | 'fecha_descarga'>;
+
+/** Metadatos de la respuesta, tomados del primer registro del rango (o del fichero, si el rango queda vacío). */
+function metaOf(ref: IpcRecord | undefined): Meta {
+  if (ref === undefined) return { indicador: '', territorio: '', unidad: '', fuente: '', fecha_descarga: '' };
+  return { indicador: ref.indicador, territorio: ref.territorio, unidad: ref.unidad, fuente: ref.fuente, fecha_descarga: ref.fecha_descarga };
 }
 
 /** Rango pedido en la URL (`?desde=AAAA-MM&hasta=AAAA-MM`); un valor que no es un periodo se ignora. */
@@ -72,7 +76,12 @@ export function rangeOf(query: string): { desde?: string; hasta?: string } {
   return { ...(desde === undefined ? {} : { desde }), ...(hasta === undefined ? {} : { hasta }) };
 }
 
-const typeOf = (v: unknown): string => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+const isList = (v: unknown): v is unknown[] => Array.isArray(v);
+
+function typeOf(v: unknown): string {
+  if (Array.isArray(v)) return 'array';
+  return v === null ? 'null' : typeof v;
+}
 
 function get(root: unknown, nombre: string): unknown[] {
   return nombre.split('.').reduce<unknown[]>((nodes, part) => {
@@ -80,7 +89,7 @@ function get(root: unknown, nombre: string): unknown[] {
     return nodes.flatMap((n) => {
       const v = typeof n === 'object' && n !== null ? (n as Record<string, unknown>)[key] : undefined;
       if (!part.endsWith('[]')) return [v];
-      return Array.isArray(v) ? v : [undefined];
+      return isList(v) ? v : [undefined];
     });
   }, [root]);
 }

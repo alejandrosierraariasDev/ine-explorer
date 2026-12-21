@@ -192,10 +192,6 @@ describe('gráfico', () => {
     expect(chart(p, 535)).not.toContain('rel-peak');
     expect(chart(p, 535)).toContain('</text><polyline');
   });
-  it('marca cada dato con su periodo y su valor, en orden, dentro del gráfico', () => {
-    const datos = [...svg.matchAll(/<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">(.*?)<\/desc><desc data-testid="grafico-ipc-dato-valor">(.*?)<\/desc><\/g>/g)].map((m) => [m[1], m[2]]);
-    expect(datos).toEqual([['2026-08', '2.7'], ['2026-09', '-0.4'], ['2026-10', '3.1']]);
-  });
   it('encadena rejilla y marcas sin nada entre ellas', () => {
     expect(svg).toContain('</text><line class="rel-zero"');
     expect(svg).toContain('</circle><circle');
@@ -365,5 +361,12 @@ describe('mount con avisos', () => {
     const bare = page();
     await mount(bare.doc, () => Promise.resolve(THREE as unknown), bare.win);
     expect(bare.nodes['rel-frase']?.textContent).toBe(conclusion(THREE));
+  });
+});
+
+describe('gráfico: datos marcados', () => {
+  it('marca cada dato con su periodo y su valor, en orden, dentro del gráfico', () => {
+    const datos = [...chart(THREE, 640).matchAll(/<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">(.*?)<\/desc><desc data-testid="grafico-ipc-dato-valor">(.*?)<\/desc><\/g>/g)].map((m) => [m[1], m[2]]);
+    expect(datos).toEqual([['2026-08', '2.7'], ['2026-09', '-0.4'], ['2026-10', '3.1']]);
   });
 });

@@ -68,7 +68,7 @@ describe('contrato de serie', () => {
     r.territorio = 4;
     r.datos = null;
     expect(contractErrors(r)).toHaveLength(4);
-    expect(contractErrors(null).length).toBe(SERIE_FIELDS.length);
-    expect(contractErrors('x').length).toBe(SERIE_FIELDS.length);
+    expect(contractErrors(null)).toHaveLength(SERIE_FIELDS.length);
+    expect(contractErrors('x')).toHaveLength(SERIE_FIELDS.length);
   });
 });
