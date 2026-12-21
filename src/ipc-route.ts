@@ -75,7 +75,7 @@ export async function serveData(opts: McpOptions, cache: DataCache, res: http.Se
 /** Qué se pide de «serie»: su documento (`doc`) o la respuesta, con el rango opcional en `query`. */
 export interface SerieRequest {
   doc: boolean;
-  query: string;
+  query: string | undefined;
 }
 
 /** Respuesta de «serie» (IPC general, España) y su documento, con los mismos datos que el fichero propio. */

@@ -43,6 +43,7 @@ describe('rangeOf', () => {
     expect(rangeOf('desde=2026-13&hasta=x')).toEqual({});
     expect(rangeOf('hasta=2026-02')).toEqual({ hasta: '2026-02' });
     expect(rangeOf('')).toEqual({});
+    expect(rangeOf(undefined)).toEqual({});
   });
   it('no añade claves para los límites que faltan y exige el periodo completo', () => {
     expect(rangeOf('hasta=2026-02')).toStrictEqual({ hasta: '2026-02' });

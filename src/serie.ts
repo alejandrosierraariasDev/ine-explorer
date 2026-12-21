@@ -65,7 +65,7 @@ function metaOf(ref: IpcRecord | undefined): Meta {
 }
 
 /** Rango pedido en la URL (`?desde=AAAA-MM&hasta=AAAA-MM`); un valor que no es un periodo se ignora. */
-export function rangeOf(query: string): { desde?: string; hasta?: string } {
+export function rangeOf(query: string | undefined): { desde?: string; hasta?: string } {
   const params = new URLSearchParams(query);
   const pick = (k: string): string | undefined => {
     const v = params.get(k);
