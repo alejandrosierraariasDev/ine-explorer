@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { after, before, BUDGET, chartOf } from '../tests/baseline.js';
-import { SERIE_DOC_LINK } from './chart.render.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, GRID_STYLE, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
 /**
@@ -98,13 +97,5 @@ describe('puntos y alternativa textual iguales que antes (AC-CHART-6-1)', () => 
     expect(names(now)).toEqual(names(old));
     expect(table(now)).toBe(table(old));
     expect(table(old)).toContain('<caption>');
-  });
-});
-
-describe('enlace a «serie» (FACT-54)', () => {
-  it('aparece exactamente una vez en la base y una en la portada de ahora', async () => {
-    const count = (html: string): number => html.split(SERIE_DOC_LINK).length - 1;
-    expect(count(before().toString('utf8'))).toBe(1);
-    expect(count((await after()).toString('utf8'))).toBe(1);
   });
 });

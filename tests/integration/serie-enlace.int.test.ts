@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,9 +19,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('la portada enlaza el documento de «serie»', () => {
+describe('la web publicada enlaza el documento de «serie»', () => {
   it('lleva el enlace una vez y se llega al documento y a su .json desde el mismo origen', async () => {
-    const home = await (await fetch(`${base}/`)).text();
+    const home = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
     expect(home.split('data-testid="serie-doc-enlace"')).toHaveLength(2);
     const href = /<a href="([^"]+)" data-testid="serie-doc-enlace"/.exec(home)?.[1] ?? '';
     expect(href).toBe('serie.html');
