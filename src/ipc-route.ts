@@ -72,10 +72,11 @@ export function readBody(req: http.IncomingMessage, limit = BODY_LIMIT): Promise
     let size = 0;
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size <= limit) chunks.push(c);
+      if (size > limit) resolve(undefined);
+      else chunks.push(c);
     });
     req.on('end', () => {
-      resolve(size > limit ? undefined : Buffer.concat(chunks).toString('utf8'));
+      resolve(Buffer.concat(chunks).toString('utf8'));
     });
     req.on('error', reject);
   });

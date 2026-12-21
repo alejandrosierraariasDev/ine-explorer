@@ -155,7 +155,7 @@ describe('start(env): variables de la descarga', () => {
     expect(await failed.json()).toMatchObject({ ok: false, ultima_descarga: '2026-11-15' });
     const res = await fetch(root + DATA_PATH);
     expect(avisos(res.headers.get(STATE_HEADER))).toEqual([FALLO_15]);
-    expect(((await res.json()) as Rows).length).toBe(24);
+    expect((await res.json()) as Rows).toHaveLength(24);
   });
   it('sin la bandera la fecha del cuerpo se ignora', async () => {
     const { root, set } = await boot({});

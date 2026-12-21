@@ -35,6 +35,9 @@ describe('server routes', () => {
     expect(n.text).toBe('Not found');
     expect(n.res.headers.get('content-type')).toBe('text/plain');
     expect((await get('/', 'POST')).res.status).toBe(404);
+    const u = await get('/api/ipc/actualizar');
+    expect(u.res.status).toBe(404);
+    expect(u.calls).toHaveLength(0);
   });
   it('starts from env and warms up', async () => {
     expect(() => start({})).toThrow('INE_MCP_URL');

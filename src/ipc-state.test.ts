@@ -41,8 +41,9 @@ describe('withDeadline', () => {
     await vi.advanceTimersByTimeAsync(DOWNLOAD_DEADLINE_MS - 1);
     await vi.advanceTimersByTimeAsync(1);
     expect(await caught).toBe('El INE no responde a tiempo');
-    vi.useRealTimers();
     await expect(withDeadline(Promise.resolve(7), 1000)).resolves.toBe(7);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
     expect(DOWNLOAD_DEADLINE_MS).toBe(30_000);
   });
 });

@@ -32,7 +32,8 @@ function fixturesOf(rows: Row[]): () => Fixtures {
     const fx = fixtures();
     const entry = fx[4].results[0] as unknown as { results: Array<{ Data: Obs[] }> };
     const data = rows.map(([p, v]) => ({ Anyo: Number(p.slice(0, 4)), Valor: v as number, Periodo: { Codigo: p.slice(5) } }));
-    entry.results = [{ Data: data.reverse() }];
+    data.reverse();
+    entry.results = [{ Data: data }];
     return fx;
   };
 }

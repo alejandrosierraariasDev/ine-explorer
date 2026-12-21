@@ -302,6 +302,8 @@ describe('avisos junto al gráfico', () => {
     expect(dmy('2026-11-15')).toBe('15/11/2026');
     expect(dmy('15/11/2026')).toBeUndefined();
     expect(dmy(undefined)).toBeUndefined();
+    expect(dmy('x2026-11-15')).toBeUndefined();
+    expect(dmy('2026-11-15x')).toBeUndefined();
     expect(monthDe('2026-10')).toBe('octubre de 2026');
   });
   it('dice el último dato disponible con la fecha de la última descarga correcta', () => {
@@ -327,6 +329,11 @@ describe('avisos junto al gráfico', () => {
     expect(cambioText({ tipo: 'nuevo', periodo: '2026-13' })).toBeUndefined();
     expect(cambioText({ tipo: 'nuevo', periodo: 5 })).toBeUndefined();
     expect(cambioText({ tipo: 'otro', periodo: '2026-10' })).toBeUndefined();
+    expect(cambioText({ tipo: 'otro', periodo: '2026-10', antes: 1, ahora: 2 })).toBeUndefined();
+    expect(cambioText({ tipo: 'nuevo', periodo: 'x2026-10' })).toBeUndefined();
+    expect(cambioText({ tipo: 'nuevo', periodo: '2026-10x' })).toBeUndefined();
+    const mezcla = [{ tipo: 'otro', periodo: '2026-10' }, { tipo: 'nuevo', periodo: '2026-10' }];
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: false, cambios: mezcla }))).toEqual(['Dato nuevo: octubre de 2026']);
     expect(cambioText({ tipo: 'revisado', periodo: '2026-10', antes: 1 })).toBeUndefined();
     expect(cambioText({ tipo: 'revisado', periodo: '2026-10', ahora: 1 })).toBeUndefined();
     expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: false, cambios: 'x' }))).toEqual([]);
@@ -336,6 +343,7 @@ describe('avisos junto al gráfico', () => {
     expect(avisosHtml([])).toBe('');
     expect(datosHtml(THREE)).toContain('<li data-testid="ipc-dato">agosto de 2026: 2,7 %</li>');
     expect(datosHtml(THREE).match(/<li /g)).toHaveLength(3);
+    expect(datosHtml(THREE.slice(0, 2))).toBe('<li data-testid="ipc-dato">agosto de 2026: 2,7 %</li><li data-testid="ipc-dato">septiembre de 2026: -0,4 %</li>');
   });
 });
 

@@ -57,7 +57,7 @@ describe('readBody', () => {
   });
 });
 
-async function serve(mcp = ipcMcp(), config?: DataConfig, data: DataCache = createDataCache(0)) {
+function serve(mcp = ipcMcp(), config?: DataConfig, data: DataCache = createDataCache(0)) {
   const app = createApp({ url: 'u', fetcher: mcp.fetcher }, undefined, undefined, data, config).listen(0);
   const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
   const post = async (body: string) => {
@@ -73,7 +73,7 @@ async function serve(mcp = ipcMcp(), config?: DataConfig, data: DataCache = crea
 
 describe('POST /api/ipc/actualizar', () => {
   it('downloads, answers with the state as JSON and pins the published file', async () => {
-    const s = await serve(undefined, { allowFakeDate: true });
+    const s = serve(undefined, { allowFakeDate: true });
     try {
       const { res, json } = await s.post('{"fecha":"2026-11-15"}');
       expect(res.status).toBe(200);
@@ -91,7 +91,7 @@ describe('POST /api/ipc/actualizar', () => {
   });
   it('reports a failed download with ok:false and keeps the last good date', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const s = await serve(undefined, { allowFakeDate: true, deadlineMs: 50 });
+    const s = serve(undefined, { allowFakeDate: true, deadlineMs: 50 });
     try {
       await s.post('{"fecha":"2026-11-15"}');
       s.mcp.set('timeout');
@@ -101,11 +101,14 @@ describe('POST /api/ipc/actualizar', () => {
       s.app.close();
     }
   });
+});
+
+describe('POST /api/ipc/actualizar: errores', () => {
   it('answers 503 when there is nothing published, 400 for a bad request and 413 for a large body', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const mcp = ipcMcp();
     mcp.set('http500');
-    const s = await serve(mcp, { allowFakeDate: true });
+    const s = serve(mcp, { allowFakeDate: true });
     try {
       const failed = await s.post('');
       expect(failed.res.status).toBe(503);
@@ -119,7 +122,7 @@ describe('POST /api/ipc/actualizar', () => {
     }
   });
   it('ignores fecha unless the app allows simulated dates', async () => {
-    const s = await serve();
+    const s = serve();
     try {
       expect((await s.post('{"fecha":"2026-11-15"}')).json.ultima_descarga).toBe(today());
     } finally {
@@ -147,7 +150,7 @@ describe('lazy download of the data file', () => {
   });
   it('gives up on the INE after the configured deadline', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const s = await serve(undefined, { deadlineMs: 50 });
+    const s = serve(undefined, { deadlineMs: 50 });
     try {
       await s.get();
       s.mcp.set('timeout');
