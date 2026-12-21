@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COMPARAR_FIELDS, compararOf } from './comparar.js';
-import { compararExampleHtml, compararFieldsHtml, compararParamsHtml, renderContratoDoc } from './contrato-page.js';
+import { CONTRATO_PATH, compararExampleHtml, compararFieldsHtml, compararParamsHtml, renderContratoDoc } from './contrato-page.js';
 import type { IpcRecord } from './ipc-data.js';
 
 const RECORDS: IpcRecord[] = [1, 2].map((m) => ({ indicador: 'IPC general. Variación anual', territorio: 'España', periodo: `2026-0${m}`, valor: m / 10, unidad: '%', fuente: 'INE', fecha_descarga: '2026-12-19' }));
@@ -35,5 +36,17 @@ describe('documento del contrato', () => {
   it('sin datos no inventa ejemplo', () => {
     expect(compararExampleHtml()).not.toContain('ejemplo-respuesta');
     expect(renderContratoDoc()).toContain('no había datos descargados');
+  });
+  it('el documento completo coincide byte a byte con el publicado', () => {
+    const golden = (name: string): string => readFileSync(new URL(`../tests/fixtures/contrato-doc/${name}.html`, import.meta.url), 'utf8');
+    expect(renderContratoDoc(RESP)).toBe(golden('con-datos'));
+    expect(renderContratoDoc()).toBe(golden('sin-datos'));
+  });
+  it('con varios territorios los separa con coma', () => {
+    const dos = { ...RESP, total_territorios: 2, territorios: [...RESP.territorios, { ...RESP.territorios[0]!, codigo: 'madrid' }] };
+    expect(compararExampleHtml(dos)).toContain('espana</code>, <code data-testid="contrato-comparar-ejemplo-territorio">madrid</code>.');
+  });
+  it('se publica en contrato.html', () => {
+    expect(CONTRATO_PATH).toBe('/contrato.html');
   });
 });
