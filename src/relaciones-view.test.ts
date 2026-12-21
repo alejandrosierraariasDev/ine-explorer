@@ -2,6 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   CLIENT_FUNCTIONS,
   CLIENT_SCRIPT,
+  avisos,
+  avisosHtml,
+  cambioText,
+  datosHtml,
+  dmy,
+  monthDe,
   chart,
   conclusion,
   decimal,
@@ -281,11 +287,79 @@ describe('mount', () => {
 
 describe('script de la página', () => {
   it('declara cada función de la lista y arranca la página leyendo el fichero propio del mismo sitio', () => {
-    expect(CLIENT_FUNCTIONS).toHaveLength(19);
+    expect(CLIENT_FUNCTIONS).toHaveLength(25);
     for (const f of CLIENT_FUNCTIONS) expect(CLIENT_SCRIPT).toContain(`function ${f.name}(`);
     expect(CLIENT_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(CLIENT_SCRIPT).toContain(`${String(n1)}\n${String(monthLabel)}\n`);
-    expect(CLIENT_SCRIPT).toContain("\nmount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})},window);})();\n");
+    expect(CLIENT_SCRIPT).toContain("\nmount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})},window);})();\n");
     expect(CLIENT_SCRIPT).not.toMatch(/ine\.es|INE_MCP|import /);
+  });
+});
+
+describe('avisos junto al gráfico', () => {
+  const estado = (o: unknown): string => JSON.stringify(o);
+  it('formatea fechas y meses', () => {
+    expect(dmy('2026-11-15')).toBe('15/11/2026');
+    expect(dmy('15/11/2026')).toBeUndefined();
+    expect(dmy(undefined)).toBeUndefined();
+    expect(dmy('x2026-11-15')).toBeUndefined();
+    expect(dmy('2026-11-15x')).toBeUndefined();
+    expect(monthDe('2026-10')).toBe('octubre de 2026');
+  });
+  it('dice el último dato disponible con la fecha de la última descarga correcta', () => {
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: true, cambios: [] }))).toEqual(['Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE']);
+  });
+  it('no avisa sin fallo, sin estado, con estado roto o con fecha rota', () => {
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: false, cambios: [] }))).toEqual([]);
+    expect(avisos(estado({ ultima_descarga: 'ayer', fallo: true }))).toEqual([]);
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: 'sí' }))).toEqual([]);
+    expect(avisos(null)).toEqual([]);
+    expect(avisos(undefined)).toEqual([]);
+    expect(avisos('{no')).toEqual([]);
+  });
+  it('dice dato nuevo y dato revisado con mes, antes y ahora', () => {
+    const cambios = [
+      { tipo: 'nuevo', periodo: '2026-10' },
+      { tipo: 'revisado', periodo: '2026-08', antes: 2.1, ahora: 2.3 },
+    ];
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: false, cambios }))).toEqual(['Dato nuevo: octubre de 2026', 'Dato revisado: agosto de 2026, antes 2,1 %, ahora 2,3 %']);
+  });
+  it('ignora cambios mal formados', () => {
+    expect(cambioText(null)).toBeUndefined();
+    expect(cambioText({ tipo: 'nuevo', periodo: '2026-13' })).toBeUndefined();
+    expect(cambioText({ tipo: 'nuevo', periodo: 5 })).toBeUndefined();
+    expect(cambioText({ tipo: 'otro', periodo: '2026-10' })).toBeUndefined();
+    expect(cambioText({ tipo: 'otro', periodo: '2026-10', antes: 1, ahora: 2 })).toBeUndefined();
+    expect(cambioText({ tipo: 'nuevo', periodo: 'x2026-10' })).toBeUndefined();
+    expect(cambioText({ tipo: 'nuevo', periodo: '2026-10x' })).toBeUndefined();
+    const mezcla = [{ tipo: 'otro', periodo: '2026-10' }, { tipo: 'nuevo', periodo: '2026-10' }];
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: false, cambios: mezcla }))).toEqual(['Dato nuevo: octubre de 2026']);
+    expect(cambioText({ tipo: 'revisado', periodo: '2026-10', antes: 1 })).toBeUndefined();
+    expect(cambioText({ tipo: 'revisado', periodo: '2026-10', ahora: 1 })).toBeUndefined();
+    expect(avisos(estado({ ultima_descarga: '2026-11-15', fallo: false, cambios: 'x' }))).toEqual([]);
+  });
+  it('marca cada aviso y cada periodo para las pruebas', () => {
+    expect(avisosHtml(['a', 'b'])).toBe('<p class="notice rel-aviso" data-testid="ipc-aviso">a</p><p class="notice rel-aviso" data-testid="ipc-aviso">b</p>');
+    expect(avisosHtml([])).toBe('');
+    expect(datosHtml(THREE)).toContain('<li data-testid="ipc-dato">agosto de 2026: 2,7 %</li>');
+    expect(datosHtml(THREE).match(/<li /g)).toHaveLength(3);
+    expect(datosHtml(THREE.slice(0, 2))).toBe('<li data-testid="ipc-dato">agosto de 2026: 2,7 %</li><li data-testid="ipc-dato">septiembre de 2026: -0,4 %</li>');
+  });
+});
+
+describe('mount con avisos', () => {
+  it('mount pinta avisos, lista de datos y marca el gráfico; tolera páginas sin esos nodos', async () => {
+    const { nodes, doc, win } = page();
+    const setAttribute = vi.fn<(name: string, value: string) => void>();
+    nodes['rel-grafico'] = { ...node(640), setAttribute };
+    nodes['rel-avisos'] = node();
+    nodes['rel-datos'] = node();
+    await mount(doc, () => Promise.resolve(THREE as unknown), { ...win, ipcEstado: JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [] }) });
+    expect(nodes['rel-avisos']?.innerHTML).toContain('Mostrando el último dato disponible del 15/11/2026');
+    expect(nodes['rel-datos']?.innerHTML).toBe(datosHtml(THREE));
+    expect(setAttribute).toHaveBeenCalledWith('data-testid', 'ipc-grafico');
+    const bare = page();
+    await mount(bare.doc, () => Promise.resolve(THREE as unknown), bare.win);
+    expect(bare.nodes['rel-frase']?.textContent).toBe(conclusion(THREE));
   });
 });

@@ -420,3 +420,17 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - If Chromium crashes with "SkFontMgr … Not implemented", fontconfig and a font are missing. Extract fonts-dejavu-core and fontconfig-config from Debian .debs and point FONTCONFIG_FILE at a fonts.conf.
    - Before running Stryker, delete all helper folders you created inside the repo (it copies the repo and breaks on broken links).
    - If `ps` is missing, use a `ps` shim that does nothing but `exit 1`. A shim that lists /proc spawns too many processes (EAGAIN).
+
+## FACT-43
+1. How to recognise it: the PO rejects a chart that "the tests pass" for, because its figures make no sense. Examples: a price index that doubles in two years, a headline of −60 %, axes with strange ranges. As a side effect, elements overlap on mobile (lines crossing annotations, axis labels colliding). The overlap is a symptom: when the data are absurd, the chart layout works outside the range it was designed for.
+2. Root cause: the test double of the external dependency answers a request with data of a different nature than the real contract. In this case it returned annual variation rates (%) for a request that asks for index levels, because the double replaces the data of a table without looking at the filter it was asked for. The code assumed the meaning of the numbers from what it requested, not from what it received, and computed ratios between rates as if they were levels.
+3. How to fix it:
+   (a) Compare the recorded contract (qa/dependencies/*.json) with what the project's own doubles serve. If the double changes values or units for a request, the app will see the same thing in the ephemeral environment.
+   (b) Decide the meaning of the data from the response itself: series name, unit, or the value range typical of each kind of data. A level and a rate never overlap.
+   (c) Turn the data into what the view needs, with a clear, tested rule. For example, chain levels from rates: first year = 100, then each year × (1 + mean rate / 100). Never use the numbers as they arrive.
+   (d) Keep the real path identical: prove it by comparing the full HTML before and after with the recorded data.
+4. How to check before delivering:
+   - Serve the app against the double the factory uses (the one that simulates this story's cases), not only against the recorded data.
+   - Take screenshots at 375 and 1280 px and read the figures: are they credible for that indicator?
+   - Write a unit test and an integration test that fail on the previous code (git stash) and pass with the fix.
+   - Byte-compare the HTML generated from the real data, before and after.

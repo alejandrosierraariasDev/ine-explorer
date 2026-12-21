@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeMcp, fixtures, type Fixtures } from '../tests/fake.js';
-import { DATA_PATH } from './ipc-route.js';
+import { createDataCache, DATA_PATH, refresh, STATE_HEADER } from './ipc-route.js';
 import { downloadIpc } from './ipc-data.js';
 import { createApp } from './server.js';
 import type { Obs } from './points.js';
@@ -86,5 +86,64 @@ describe('GET /data/README.md', () => {
     expect(documented).toEqual(FIELDS);
     const records = await downloadIpc({ url: 'u', fetcher: fakeMcp(data).fetcher });
     for (const record of records) expect(new Set(Object.keys(record))).toEqual(new Set(documented));
+  });
+});
+
+const T1 = new Date('2026-11-15T10:00:00Z');
+const T2 = new Date('2026-11-16T10:00:00Z');
+const withValues = (rows: Array<[string, number | string | undefined]>) => (): Fixtures => {
+  const fx = fixtures();
+  const entry = fx[4].results[0] as unknown as { results: Array<{ Data: Obs[] }> };
+  entry.results = [{ Data: rows.map(([c, v]) => ({ Anyo: 2026, Valor: v as number, Periodo: { Codigo: c } })) }];
+  return fx;
+};
+const opts = (f: () => Fixtures) => ({ url: 'u', fetcher: fakeMcp(f).fetcher });
+
+describe('refresh y estado del fichero de datos', () => {
+  it('keeps the published data and the last good date when the update fails in any way', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const cache = createDataCache();
+    const good = await refresh(opts(withValues([['08', 2.1], ['09', 2.5]])), cache.store, T1);
+    expect(good).toMatchObject({ cacheable: true, value: { fecha: '2026-11-15', fallo: false, cambios: [] } });
+    const http500 = { url: 'u', fetcher: () => Promise.resolve(new Response('x', { status: 500 })) };
+    const hang = { url: 'u', fetcher: () => new Promise<Response>(() => undefined) };
+    const bad = [http500, hang, opts(withValues([['08', 2.9], ['09', 2.5], ['10', 'n/d']])), opts(withValues([['08', 2.9], ['10', undefined]]))];
+    for (const o of bad) {
+      const r = await refresh(o, cache.store, T2, 20);
+      expect(r.cacheable).toBe(false);
+      expect(r.value.fallo).toBe(true);
+      expect(r.value.fecha).toBe('2026-11-15');
+      expect(r.value.records).toBe(good.value.records);
+      expect(cache.store.last).toBe(r.value);
+    }
+    expect(cache.store.last?.fallo).toBe(true);
+    expect(cache.store.last?.fecha).toBe('2026-11-15');
+  });
+  it('rethrows when there is nothing published yet', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(refresh({ url: 'u', fetcher: () => Promise.resolve(new Response('x', { status: 500 })) }, {}, T1)).rejects.toThrow();
+  });
+});
+
+describe('refresh: cambios y cabecera de estado', () => {
+  it('turns a good update into new/revised changes and the next one clears them', async () => {
+    const cache = createDataCache();
+    await refresh(opts(withValues([['08', 2.1], ['09', 2.5]])), cache.store, T1);
+    const r = await refresh(opts(withValues([['08', 2.3], ['09', 2.5], ['10', 3]])), cache.store, T2);
+    expect(r.value.cambios).toEqual([{ tipo: 'revisado', periodo: '2026-08', antes: 2.1, ahora: 2.3 }, { tipo: 'nuevo', periodo: '2026-10' }]);
+    expect((await refresh(opts(withValues([['08', 2.3], ['09', 2.5], ['10', 3]])), cache.store, T2)).value.cambios).toEqual([]);
+  });
+  it('sends the state with the file in the x-ipc-estado header, ASCII only', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const mcp = fakeMcp(data);
+    const app = createApp({ url: 'u', fetcher: mcp.fetcher }, undefined, undefined, createDataCache(0)).listen(0);
+    const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    try {
+      const res = await fetch(base + DATA_PATH);
+      expect(JSON.parse(res.headers.get(STATE_HEADER) ?? '')).toEqual({ ultima_descarga: new Date().toISOString().slice(0, 10), fallo: false, cambios: [] });
+      expect(STATE_HEADER).toBe('x-ipc-estado');
+    } finally {
+      app.close();
+    }
   });
 });

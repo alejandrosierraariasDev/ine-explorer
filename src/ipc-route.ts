@@ -1,26 +1,127 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache } from './cache.js';
-import { downloadIpc } from './ipc-data.js';
+import { dayOf, downloadIpc } from './ipc-data.js';
+import { DOWNLOAD_DEADLINE_MS, estadoOf, fail, succeed, withDeadline, type IpcState } from './ipc-state.js';
 import type { McpOptions } from './mcp.js';
 import { DATA_README_PATH } from './fonts.js';
 
 export const DATA_PATH = '/data/ipc-variacion-anual.json';
+export const STATE_HEADER = 'x-ipc-estado';
 
-export type DataCache = Cache<string>;
-
-export function createDataCache(ttlMs: number = DEFAULT_TTL_MS, clock?: () => number): DataCache {
-  return createCache<string>(ttlMs, clock);
+/**
+ * Lo publicado: `last` es el último estado (datos buenos y aviso). `manual` se activa con la primera descarga lanzada a
+ * demanda (POST): desde entonces el fichero se sirve tal cual quedó, sin descargas perezosas que cambien su fecha.
+ */
+export interface DataStore {
+  last?: IpcState;
+  manual?: boolean;
 }
 
-/** Fichero propio de datos del IPC, descargado del INE y cacheado; si el INE falla, 503 (nunca datos inventados). */
-export async function serveData(opts: McpOptions, cache: DataCache, res: http.ServerResponse): Promise<void> {
+export type DataCache = Cache<IpcState> & { store: DataStore };
+
+export function createDataCache(ttlMs: number = DEFAULT_TTL_MS, clock?: () => number): DataCache {
+  return { ...createCache<IpcState>(ttlMs, clock), store: {} };
+}
+
+/**
+ * Descarga el IPC: si sale bien (y con el formato esperado) sustituye lo publicado; si falla (error, plazo o
+ * formato) conserva lo anterior y lo marca. Sin datos anteriores, el fallo se propaga.
+ */
+export async function refresh(opts: McpOptions, store: DataCache['store'], now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<{ value: IpcState; cacheable: boolean }> {
   try {
-    const body = await cache.get(async () => ({ value: JSON.stringify(await downloadIpc(opts), null, 2), cacheable: true }));
+    const records = await withDeadline(downloadIpc(opts, now), deadlineMs);
+    store.last = succeed(store.last, records, dayOf(now));
+    return { value: store.last, cacheable: true };
+  } catch (e) {
+    if (store.last === undefined) throw e;
+    console.error('ipc-data', e);
+    store.last = fail(store.last);
+    return { value: store.last, cacheable: false };
+  }
+}
+
+/** Fichero propio de datos del IPC; si el INE falla se sirven los últimos datos buenos con su estado (nunca datos inventados). */
+export async function serveData(opts: McpOptions, cache: DataCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  try {
+    const pinned = cache.store.manual === true ? cache.store.last : undefined;
+    const state = pinned ?? (await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs)));
+    const body = JSON.stringify(state.records, null, 2);
     res
-      .writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', link: `<${DATA_README_PATH}>; rel="describedby"`, 'content-length': Buffer.byteLength(body) })
+      .writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        link: `<${DATA_README_PATH}>; rel="describedby"`,
+        [STATE_HEADER]: JSON.stringify(estadoOf(state)),
+        'content-length': Buffer.byteLength(body),
+      })
       .end(body);
   } catch (e) {
     console.error('ipc-data', e);
     res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');
+  }
+}
+
+/** Tamaño máximo del cuerpo de `POST /api/ipc/actualizar`. */
+export const BODY_LIMIT = 1024;
+export const UPDATE_PATH = '/api/ipc/actualizar';
+
+/** Cuerpo de la petición como texto; undefined si pasa de `limit` bytes. */
+export function readBody(req: http.IncomingMessage, limit = BODY_LIMIT): Promise<string | undefined> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > limit) resolve(undefined);
+      else chunks.push(c);
+    });
+    req.on('end', () => {
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', reject);
+  });
+}
+
+/**
+ * Fecha «actual» de la descarga: la del campo `fecha` (AAAA-MM-DD, a mediodía UTC) solo si `allowFakeDate`; si no, el
+ * reloj. undefined = petición incorrecta (JSON inválido, o fecha mal formada con la bandera activa).
+ */
+export function nowOf(body: string, allowFakeDate: boolean, clock: () => Date = () => new Date()): Date | undefined {
+  if (body.trim() === '') return clock();
+  let fecha: unknown;
+  try {
+    fecha = (JSON.parse(body) as { fecha?: unknown } | null)?.fecha;
+  } catch {
+    return undefined;
+  }
+  if (!allowFakeDate || fecha === undefined) return clock();
+  const d = new Date(`${fecha as string}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) || dayOf(d) !== fecha ? undefined : d;
+}
+
+function json(res: http.ServerResponse, status: number, body: unknown): void {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(text) }).end(text);
+}
+
+/** Ajustes de la descarga del IPC: fecha simulada en `POST /api/ipc/actualizar` (solo pruebas) y plazo del INE. */
+export interface DataConfig {
+  allowFakeDate: boolean;
+  deadlineMs: number;
+}
+
+/** `POST /api/ipc/actualizar`: lanza una descarga del INE y responde cuando ha terminado o fallado. */
+export async function serveUpdate(opts: McpOptions, cache: DataCache, req: http.IncomingMessage, res: http.ServerResponse, { allowFakeDate, deadlineMs }: DataConfig): Promise<void> {
+  const body = await readBody(req);
+  if (body === undefined) return json(res, 413, { ok: false, error: 'Cuerpo demasiado grande' });
+  const now = nowOf(body, allowFakeDate);
+  if (now === undefined) return json(res, 400, { ok: false, error: 'Petición incorrecta' });
+  try {
+    const { value } = await refresh(opts, cache.store, now, deadlineMs);
+    cache.store.manual = true;
+    json(res, 200, { ok: !value.fallo, ...estadoOf(value) });
+  } catch (e) {
+    console.error('ipc-data', e);
+    json(res, 503, { ok: false });
   }
 }

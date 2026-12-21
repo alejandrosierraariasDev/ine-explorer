@@ -1,6 +1,7 @@
 import type { McpOptions } from './mcp.js';
 import { notNull } from './mcp.js';
-import { yearMap, type YearMap } from './points.js';
+import { yearLevels } from './ipc-level.js';
+import type { YearMap } from './points.js';
 import { buildSource, type DataEntry, type SeriesSource } from './source.js';
 import { operationIds, PLANS, pickTables, step1, step2, step3, step4, step5, tvFor, valueRequests } from './steps.js';
 
@@ -21,7 +22,7 @@ export async function fetchSeries(opts: McpOptions): Promise<{ ipc: SeriesResult
     const id = String(notNull(tables[i]).Id);
     const entry = notNull(data.results.find((r) => (r as DataEntry).table_id === id) ?? data.results[i]) as DataEntry;
     return {
-      years: yearMap(entry.results[0]?.Data ?? []),
+      years: yearLevels(entry.results[0]),
       source: buildSource(plan.key, entry, groups, values),
     };
   }) as [SeriesResult, SeriesResult];
