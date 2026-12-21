@@ -2,6 +2,7 @@ import { copyFileSync, cpSync, writeFileSync } from 'node:fs';
 import { FAVICON_SVG } from '../dist/render.js';
 import { RELACIONES_HTML } from '../dist/relaciones-page.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
+import { renderContratoDoc } from '../dist/contrato-page.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
@@ -15,3 +16,5 @@ writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).
 writeFileSync('dist/serie.html', renderSerieDoc([]));
+// Contrato de las tres consultas; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe).
+writeFileSync('dist/contrato.html', renderContratoDoc([]));

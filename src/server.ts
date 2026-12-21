@@ -10,8 +10,10 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
+import { COMPARAR_PATH } from './comparar.js';
+import { CONTRATO_PATH } from './contrato-page.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveContrato, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
@@ -168,6 +170,10 @@ function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: ht
   const [path, query] = String(req.url).split('?');
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
+    return true;
+  }
+  if (req.method === 'GET' && (path === COMPARAR_PATH || path === CONTRATO_PATH || path === CONTRATO_PATH.replace('.html', ''))) {
+    void serveContrato(opts, data, res, { doc: path !== COMPARAR_PATH, query }, config.deadlineMs);
     return true;
   }
   if (req.method === 'GET' && path === DATA_PATH) {

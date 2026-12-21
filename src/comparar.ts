@@ -1,0 +1,64 @@
+import type { IpcRecord } from './ipc-data.js';
+import type { Campo } from './serie.js';
+
+/** Los campos documentados de la respuesta de «comparar territorios» (documento y pruebas de contrato). Todos obligatorios. */
+export const COMPARAR_FIELDS: readonly Campo[] = [
+  { nombre: 'indicador', tipo: 'string', descripcion: 'Identificador del indicador comparado, p. ej. «ipc-general».' },
+  { nombre: 'nombre', tipo: 'string', descripcion: 'Nombre del indicador, p. ej. «IPC general. Variación anual».' },
+  { nombre: 'unidad', tipo: 'string', descripcion: 'Unidad de los valores, p. ej. «%».' },
+  { nombre: 'fuente', tipo: 'string', descripcion: 'Origen de los datos (INE) y dirección de su tabla.' },
+  { nombre: 'fecha_descarga', tipo: 'string', descripcion: 'Día (AAAA-MM-DD, UTC) en que se descargaron los datos del INE.' },
+  { nombre: 'territorios', tipo: 'array', descripcion: 'Un elemento por territorio pedido, en el orden pedido.' },
+  { nombre: 'territorios[].codigo', tipo: 'string', descripcion: 'Identificador del territorio, p. ej. «espana».' },
+  { nombre: 'territorios[].nombre', tipo: 'string', descripcion: 'Nombre del territorio, p. ej. «España».' },
+  { nombre: 'territorios[].datos', tipo: 'array', descripcion: 'Un elemento por periodo, del más antiguo al más reciente.' },
+  { nombre: 'territorios[].datos[].periodo', tipo: 'string', descripcion: 'Mes del dato, AAAA-MM.' },
+  { nombre: 'territorios[].datos[].valor', tipo: 'number', descripcion: 'Valor del indicador en ese periodo, con punto decimal.' },
+];
+
+export interface CompararTerritorio {
+  codigo: string;
+  nombre: string;
+  datos: Array<{ periodo: string; valor: number }>;
+}
+
+export interface Comparar {
+  indicador: string;
+  nombre: string;
+  unidad: string;
+  fuente: string;
+  fecha_descarga: string;
+  territorios: CompararTerritorio[];
+}
+
+export const INDICADOR_ID = 'ipc-general';
+export const TERRITORIO_ID = 'espana';
+export const COMPARAR_PATH = `/data/comparar/${INDICADOR_ID}.json`;
+/** Ruta relativa (a la página) de la respuesta publicada. */
+export const COMPARAR_URL = `data/comparar/${INDICADOR_ID}.json`;
+
+/** Territorios que tiene el producto: hoy solo el total nacional. */
+const KNOWN: ReadonlyMap<string, string> = new Map([[TERRITORIO_ID, 'España']]);
+
+/** Códigos pedidos en `?territorios=a,b`; sin ellos (o ninguno conocido) se comparan todos los que hay. */
+export function territoriosOf(query: string | undefined): string[] {
+  const asked = (new URLSearchParams(query).get('territorios') ?? '').split(',').filter((c) => KNOWN.has(c));
+  return asked.length > 0 ? [...new Set(asked)] : [...KNOWN.keys()];
+}
+
+/** Registros del fichero propio del IPC → respuesta de «comparar territorios» para los territorios pedidos. */
+export function compararOf(records: readonly IpcRecord[], codigos: readonly string[] = [...KNOWN.keys()]): Comparar {
+  const ref = records[0];
+  return {
+    indicador: INDICADOR_ID,
+    nombre: ref?.indicador ?? '',
+    unidad: ref?.unidad ?? '',
+    fuente: ref?.fuente ?? '',
+    fecha_descarga: ref?.fecha_descarga ?? '',
+    territorios: codigos.map((codigo) => ({
+      codigo,
+      nombre: KNOWN.get(codigo) ?? '',
+      datos: records.filter((r) => r.territorio === KNOWN.get(codigo)).map((r) => ({ periodo: r.periodo, valor: r.valor })),
+    })),
+  };
+}
