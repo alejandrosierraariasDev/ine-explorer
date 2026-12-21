@@ -42,6 +42,8 @@ export const NOW = new Date('2026-12-01T00:00:00Z');
  * hoja de tipografía del paso 4, 11449 más lo que mida esa hoja. Con el paso 5, 4783 bytes son la cabecera del
  * documento (hasta </head>) sin contar la hoja de tipografía. Lo que se compara se mide de este fichero, y
  * src/perf-budget.test.ts comprueba que, sin esa hoja, la cabecera sigue midiendo 4783.
+ *   7. el enlace a la consulta «serie» (FACT-54): `SERIE_DOC_LINK` de src/chart.render.ts, justo detrás de la tabla
+ *      de datos y antes del <script> del gráfico, en la misma posición que en la portada de ahora.
  */
 export function before(): Buffer {
   return readFileSync(new URL('./fixtures/baseline/portada-antes.html', import.meta.url));

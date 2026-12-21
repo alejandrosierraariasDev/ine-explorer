@@ -330,6 +330,9 @@ function renderAnnotation(span: [number, number] | undefined, x: number[], y: Y,
   return `<g class="note" data-testid="anotacion">${guide}${text}</g>`;
 }
 
+/** Enlace de la portada al documento de la consulta «serie». */
+export const SERIE_DOC_LINK = '<p class="serie-doc"><a href="serie.html" data-testid="serie-doc-enlace">Consulta «serie»: documentación y datos</a></p>';
+
 export function renderChart(data: ChartData, sources = '', trend: Trend = trendOf(data)): string {
   const { min, max } = scale(data.series.flatMap((s) => s.values));
   const iw = W - PAD.l - PAD.r;
@@ -355,5 +358,5 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
   const drawn = `<g data-testid="grafico">${INFO}${back}${renderSeries(data, x, xs, y)}${renderAnnotation(span, x, y, data)}</g>`;
   const svg = `<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" class="chart" data-testid="chart">${STYLE}${drawn}</svg>`;
   const card = `<figure class="chart-card" data-testid="chart-card">${title}${svg}</figure>`;
-  return `<figure role="none" data-testid="tarjeta-grafico">${card}</figure>${sources}${renderTable(data)}${SCRIPT}`;
+  return `<figure role="none" data-testid="tarjeta-grafico">${card}</figure>${sources}${renderTable(data)}${SERIE_DOC_LINK}${SCRIPT}`;
 }
