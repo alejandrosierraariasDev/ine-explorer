@@ -434,3 +434,9 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Take screenshots at 375 and 1280 px and read the figures: are they credible for that indicator?
    - Write a unit test and an integration test that fail on the previous code (git stash) and pass with the fix.
    - Byte-compare the HTML generated from the real data, before and after.
+
+## FACT-54
+1. How to recognise it: a mutation gate (such as mutation_score_global) is held back by a single surviving StringLiteral mutant (for example «"Stryker was here!"») on a default value like `const [a, b = ''] = x.split('?')` or `param = ''`. No test can kill it.
+2. Root cause: the mutant is equivalent. The code that receives the value (URLSearchParams, a lookup in a map, a filter) treats '' and any other unknown text the same way, so changing the literal does not change behaviour. Adding more tests will not kill it.
+3. How to fix it: remove the literal instead of trying to test it. Let the value be `T | undefined` and widen the type in every function it passes through, as long as the API that receives it already accepts undefined with the same effect (for example `new URLSearchParams(undefined)` behaves like ''). Do not add a test that just checks the literal, and do not use comments to disable Stryker.
+4. How to check before delivering: tsc must compile with strict and noUncheckedIndexedAccess. Add a unit test for the undefined case. Run vitest and F1 (lint, complexity), then delete metrics/, reports/ and .qa-tools/.
