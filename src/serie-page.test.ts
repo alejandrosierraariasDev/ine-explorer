@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import type { IpcRecord } from './ipc-data.js';
+import { EXAMPLE_PERIODS, escapeText, exampleHtml, exampleOf, fieldsHtml, renderSerieDoc, SERIE_URL } from './serie-page.js';
+import { contractErrors, SERIE_FIELDS } from './serie.js';
+
+const rec = (m: number): IpcRecord => ({
+  indicador: 'IPC general. Variación anual',
+  territorio: 'España',
+  periodo: `2026-${String(m).padStart(2, '0')}`,
+  valor: m / 10,
+  unidad: '%',
+  fuente: 'INE',
+  fecha_descarga: '2026-12-19',
+});
+const RECORDS = Array.from({ length: 10 }, (_, i) => rec(i + 1));
+
+describe('documento de serie', () => {
+  it('lista un campo por fila con su nombre y su tipo', () => {
+    const rows = [...fieldsHtml().matchAll(/<code data-testid="serie-doc-campo-nombre">(.*?)<\/code><\/th><td><code data-testid="serie-doc-campo-tipo">(.*?)<\/code>/g)].map((m) => [m[1], m[2]]);
+    expect(rows).toEqual(SERIE_FIELDS.map((f) => [f.nombre, f.tipo]));
+    expect(fieldsHtml().split('data-testid="serie-doc-campo"')).toHaveLength(SERIE_FIELDS.length + 1);
+  });
+  it('describe los tres parámetros', () => {
+    const page = renderSerieDoc(RECORDS);
+    for (const p of ['indicador', 'territorio', 'rango de periodos']) expect(page).toContain(`<code>${p}</code>`);
+  });
+  it('el ejemplo es JSON válido con la forma del contrato, con los últimos periodos y su URL', () => {
+    const html = exampleHtml(RECORDS);
+    const json = /data-testid="serie-doc-ejemplo-respuesta">([\s\S]*?)<\/code>/.exec(html)?.[1] ?? '';
+    const parsed = JSON.parse(json.replace(/&quot;/g, '"')) as { datos: Array<{ periodo: string }> };
+    expect(contractErrors(parsed)).toEqual([]);
+    expect(parsed.datos.map((d) => d.periodo)).toEqual(RECORDS.slice(-EXAMPLE_PERIODS).map((r) => r.periodo));
+    expect(html).toContain(`href="${SERIE_URL}" data-testid="serie-doc-ejemplo-url"`);
+    expect(html).toContain('IPC general');
+    expect(html).toContain('España');
+    expect(exampleOf(RECORDS).hasta).toBe('2026-10');
+  });
+  it('sin datos no inventa ejemplo', () => {
+    const html = exampleHtml([]);
+    expect(html).not.toContain('serie-doc-ejemplo-respuesta');
+    expect(html).toContain('serie-doc-ejemplo-url');
+    expect(renderSerieDoc()).toContain('no había datos descargados');
+  });
+  it('escapa el texto', () => {
+    expect(escapeText('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
+  });
+});

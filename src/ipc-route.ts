@@ -4,6 +4,8 @@ import { dayOf, downloadIpc } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, estadoOf, fail, succeed, withDeadline, type IpcState } from './ipc-state.js';
 import type { McpOptions } from './mcp.js';
 import { DATA_README_PATH } from './fonts.js';
+import { renderSerieDoc } from './serie-page.js';
+import { rangeOf, serieOf } from './serie.js';
 
 export const DATA_PATH = '/data/ipc-variacion-anual.json';
 export const STATE_HEADER = 'x-ipc-estado';
@@ -55,6 +57,21 @@ export async function serveData(opts: McpOptions, cache: DataCache, res: http.Se
         'content-length': Buffer.byteLength(body),
       })
       .end(body);
+  } catch (e) {
+    console.error('ipc-data', e);
+    res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');
+  }
+}
+
+/** Respuesta de «serie» (IPC general, España) y su documento, con los mismos datos que el fichero propio; `query` puede traer el rango. */
+export async function serveSerie(opts: McpOptions, cache: DataCache, res: http.ServerResponse, doc: boolean, query = '', deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  try {
+    const pinned = cache.store.manual === true ? cache.store.last : undefined;
+    const state = pinned ?? (await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs)));
+    const { desde, hasta } = rangeOf(query);
+    const body = doc ? renderSerieDoc(state.records) : JSON.stringify(serieOf(state.records, desde, hasta), null, 2);
+    const type = doc ? 'text/html' : 'application/json';
+    res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
   } catch (e) {
     console.error('ipc-data', e);
     res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');

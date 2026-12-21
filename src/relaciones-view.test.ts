@@ -192,10 +192,14 @@ describe('gráfico', () => {
     expect(chart(p, 535)).not.toContain('rel-peak');
     expect(chart(p, 535)).toContain('</text><polyline');
   });
+  it('marca cada dato con su periodo y su valor, en orden, dentro del gráfico', () => {
+    const datos = [...svg.matchAll(/<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">(.*?)<\/desc><desc data-testid="grafico-ipc-dato-valor">(.*?)<\/desc><\/g>/g)].map((m) => [m[1], m[2]]);
+    expect(datos).toEqual([['2026-08', '2.7'], ['2026-09', '-0.4'], ['2026-10', '3.1']]);
+  });
   it('encadena rejilla y marcas sin nada entre ellas', () => {
     expect(svg).toContain('</text><line class="rel-zero"');
     expect(svg).toContain('</circle><circle');
-    expect(svg.split('<').map((part) => part.slice(part.indexOf('>') + 1)).join('')).toBe('-1 %0 %1 %2 %3 %4 %ago 2026oct 2026agosto 2026: +2,7 %septiembre 2026: -0,4 %octubre 2026: +3,1 %+3,1 %IPC general');
+    expect(svg.split('<').map((part) => part.slice(part.indexOf('>') + 1)).join('')).toBe('-1 %0 %1 %2 %3 %4 %ago 2026oct 2026agosto 2026: +2,7 %septiembre 2026: -0,4 %octubre 2026: +3,1 %2026-082.72026-09-0.42026-103.1+3,1 %IPC general');
   });
 });
 
