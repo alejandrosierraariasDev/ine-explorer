@@ -8,6 +8,7 @@ export const COMPARAR_FIELDS: readonly Campo[] = [
   { nombre: 'unidad', tipo: 'string', descripcion: 'Unidad de los valores, p. ej. «%».' },
   { nombre: 'fuente', tipo: 'string', descripcion: 'Origen de los datos (INE) y dirección de su tabla.' },
   { nombre: 'fecha_descarga', tipo: 'string', descripcion: 'Día (AAAA-MM-DD, UTC) en que se descargaron los datos del INE.' },
+  { nombre: 'total_territorios', tipo: 'number', descripcion: 'Número de territorios de la respuesta (los que se pidieron), entero.' },
   { nombre: 'territorios', tipo: 'array', descripcion: 'Un elemento por territorio pedido, en el orden pedido.' },
   { nombre: 'territorios[].codigo', tipo: 'string', descripcion: 'Identificador del territorio, p. ej. «espana».' },
   { nombre: 'territorios[].nombre', tipo: 'string', descripcion: 'Nombre del territorio, p. ej. «España».' },
@@ -28,6 +29,7 @@ export interface Comparar {
   unidad: string;
   fuente: string;
   fecha_descarga: string;
+  total_territorios: number;
   territorios: CompararTerritorio[];
 }
 
@@ -49,6 +51,7 @@ export function compararOf(records: readonly IpcRecord[], codigos: readonly stri
     unidad: ref?.unidad ?? '',
     fuente: ref?.fuente ?? '',
     fecha_descarga: ref?.fecha_descarga ?? '',
+    total_territorios: codigos.length,
     territorios: codigos.map((codigo) => ({
       codigo,
       nombre: KNOWN.get(codigo) ?? '',

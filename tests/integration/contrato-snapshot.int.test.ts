@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COMPARAR_FIELDS, COMPARAR_PATH } from '../../src/comparar.js';
+import { COMPARAR_FIELDS } from '../../src/comparar.js';
 import { COMPARAR, COMPARAR_JSON } from '../../src/comparar-snapshot.js';
 import { createDataCache } from '../../src/ipc-route.js';
 import { createApp } from '../../src/server.js';
@@ -67,6 +67,7 @@ describe('contrato de la respuesta real', () => {
     expect(contractErrors(COMPARAR, COMPARAR_FIELDS)).toEqual([]);
     expect(COMPARAR.territorios[0]?.datos.length).toBeGreaterThan(0);
     expect(COMPARAR.nombre).not.toBe('');
+    expect(COMPARAR.total_territorios).toBe(COMPARAR.territorios.length);
   });
   it('falla al quitar cualquier campo documentado', () => {
     for (const f of COMPARAR_FIELDS) {
@@ -79,5 +80,14 @@ describe('contrato de la respuesta real', () => {
     const copy = JSON.parse(COMPARAR_JSON) as { territorios: Array<{ datos: Array<{ valor: unknown }> }> };
     (copy.territorios[0]?.datos[0] as { valor: unknown }).valor = '1';
     expect(contractErrors(copy, COMPARAR_FIELDS)).not.toEqual([]);
+  });
+  it('falla si cualquier campo numérico documentado del primer nivel pasa a texto', () => {
+    const top = COMPARAR_FIELDS.filter((f) => f.tipo === 'number' && !f.nombre.includes('.') && !f.nombre.includes('['));
+    expect(top.length).toBeGreaterThan(0);
+    for (const f of top) {
+      const copy = JSON.parse(COMPARAR_JSON) as Record<string, unknown>;
+      copy[f.nombre] = String(copy[f.nombre]);
+      expect(contractErrors(copy, COMPARAR_FIELDS), f.nombre).not.toEqual([]);
+    }
   });
 });

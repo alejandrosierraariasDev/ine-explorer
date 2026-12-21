@@ -4,6 +4,7 @@
   "unidad": "%",
   "fuente": "INE – Índice de Precios de Consumo (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)",
   "fecha_descarga": "2026-12-21",
+  "total_territorios": 1,
   "territorios": [
     {
       "codigo": "espana",
