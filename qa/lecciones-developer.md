@@ -523,3 +523,17 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: two or more open-ended parts in a row (`[^>]*x="(.*?)"[^>]*>.*?`) can match the same characters in many ways. The engine backtracks, and the cost can grow faster than the text. Sonar flags this in tests too, because the CI lint covers every versioned file.
 3. How to fix it: (a) Split the text on a fixed marker (`split('<g data-testid="...">')`) so you work on one piece at a time. (b) Pull out each field with a short regex whose captures are negated classes that stop at a delimiter (`"([^"]*)"`, `>([^<]*)<`), never `.*?`. (c) If the original regex also checked the structure or order, keep that check separately (with `indexOf` or `toContain`). Do not drop assertions or turn the rule off.
 4. How to check before delivering: run the file's tests with vitest and confirm the same number of cases pass with the same expected values. Search the changed files for `.*?` and for back-to-back `[^>]*` in the same regex, and run the harness eslint on the file if you can.
+
+## FACT-55
+1. Cómo reconocerlo: tras varias entregas muy distintas, las métricas de negocio (acceptance_criteria_verified_on_app_ratio, ui_smoke_failures) salen exactamente iguales, y tus propias e2e pasan contra la misma app publicada. Mira la serie de evidencias en qa/evidence/<historia>.json a lo largo de los commits «evidencia de la fábrica».
+2. Causa de fondo: si el resultado no cambia con el código, el fallo no está en el código. Suele estar en el entorno o en las pruebas ocultas: un fichero que no compila, una marca o ruta que no existe en la spec, un servidor distinto del que crees. Reescribir la funcionalidad en cada intento no lo arregla y además introduce riesgos nuevos, como más mutantes o más tiempo de mutación.
+3. Cómo resolverlo:
+   (a) Reproduce el entorno exacto de la fábrica: clon limpio, `npm ci && npm run build` sin variables, y sirve dist con la misma herramienta y configuración que usa el harness (lib.sh, `qa_tools.py serve-config`, la misma versión de serve).
+   (b) Si no hay navegador, descarga chrome-headless-shell con PLAYWRIGHT_BROWSERS_PATH dentro del repo, porque /tmp puede ser noexec. Saca las librerías de los .deb del índice Packages.xz de Debian (descomprimido con python lzma) y usa LD_LIBRARY_PATH y FONTCONFIG_FILE propios.
+   (c) Comprueba cada test_hook, el registro de peticiones y la sustitución de la consulta con page.route, con un script corto.
+   (d) Si todo cumple la spec, no toques el producto. Declara una disputa con las pruebas concretas y pide el mensaje de error real.
+4. Cómo comprobarlo antes de entregar:
+   - Ejecuta la suite e2e completa contra la app servida como en la CI: N passed, 0 failed.
+   - Haz un probe que muestre las marcas y las peticiones.
+   - Ejecuta la suite unitaria con la configuración del harness, también en un solo hilo y sin aislamiento (así la corre Stryker).
+   - Borra .pw/, dist/ y test-results/ y deja `git status` limpio.
