@@ -49,3 +49,8 @@ o un valor no numérico se rechaza entera. La página «Relaciones» muestra con
 ## Consulta «serie»
 
 La misma serie, con sus metadatos, se publica como respuesta de «serie» en `/data/serie/ipc-general/espana.json`; sus parámetros, campos y un ejemplo real están en `/serie.html`.
+
+La web publicada lleva su respuesta precalculada en `public/data/serie/ipc-general/espana.json` (generada por la
+construcción con las respuestas grabadas del MCP real; los mismos datos que «comparar»), de modo que el gráfico del
+IPC de la portada tiene datos aunque la construcción no pueda descargar la serie. Con `INE_MCP_URL`, `npm run build`
+la sustituye por la descarga recién hecha.

@@ -5,6 +5,8 @@ import { downloadIpc } from '../dist/ipc-data.js';
 
 // Descarga la variación anual del IPC general del INE (por el MCP) y escribe el fichero propio junto a la web.
 // Sin INE_MCP_URL no se escribe nada: el fichero nunca se inventa ni se escribe a mano (lo sirve la app en vivo).
+// La consulta «serie» de la portada publicada queda entonces con su respuesta precalculada (public/data/serie, ya
+// copiada a dist, como «comparar»); con INE_MCP_URL se sobrescribe con la descarga recién hecha.
 const url = process.env.INE_MCP_URL;
 if (!url) {
   console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json');
