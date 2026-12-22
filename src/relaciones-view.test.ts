@@ -375,7 +375,13 @@ describe('mount con avisos', () => {
 describe('gráfico: datos marcados', () => {
   it('marca cada dato con su periodo y su valor, en orden, dentro del gráfico', () => {
     const svg = chart(THREE, 640);
-    const datos = [...svg.matchAll(/<g data-testid="grafico-ipc-dato"><circle [^>]*data-periodo="(.*?)"[^>]*>.*?<\/circle><text [^>]*><tspan data-testid="grafico-ipc-dato-periodo">(.*?)<\/tspan> <tspan data-testid="grafico-ipc-dato-valor">(.*?)<\/tspan><\/text><\/g>/g)].map((m) => [m[1], m[2], m[3]]);
+    const grupos = svg.split('<g data-testid="grafico-ipc-dato"><circle ').slice(1);
+    const datos = grupos.map((g) => [
+      /data-periodo="([^"]*)"/.exec(g)?.[1],
+      /<tspan data-testid="grafico-ipc-dato-periodo">([^<]*)<\/tspan> /.exec(g)?.[1],
+      /<tspan data-testid="grafico-ipc-dato-valor">([^<]*)<\/tspan><\/text><\/g>/.exec(g)?.[1],
+    ]);
+    expect(grupos.every((g) => g.indexOf('</circle><text ') < g.indexOf('<tspan'))).toBe(true);
     expect(datos).toEqual([['2026-08', 'agosto 2026', '2,7'], ['2026-09', 'septiembre 2026', '-0,4'], ['2026-10', 'octubre 2026', '3,1']]);
     expect(svg).toContain('<text class="rel-dato" x="300" y="257.3" text-anchor="start"');
     expect(svg).toContain('<text class="rel-dato" x="552" y="78.1" text-anchor="end"');
