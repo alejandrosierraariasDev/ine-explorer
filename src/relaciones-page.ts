@@ -52,11 +52,16 @@ export const FIGURE =
   '</figure>' +
   '<ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul>';
 
+/** La tabla de datos del gráfico (sus filas las pone el script), sin caja ni botón. */
+export const DATA_TABLE =
+  '<table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +
+  '<thead><tr><th scope="col">Mes</th><th scope="col">Variación anual %</th></tr></thead><tbody id="rel-filas"></tbody></table>';
+
 export const TABLE =
   '<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>' +
   '<div class="table-card" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0" hidden>' +
-  '<table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +
-  '<thead><tr><th scope="col">Mes</th><th scope="col">Variación anual %</th></tr></thead><tbody id="rel-filas"></tbody></table></div>';
+  DATA_TABLE +
+  '</div>';
 
 /**
  * Página «Relaciones». El marcado es fijo: la frase, el gráfico y las filas de la tabla los pone el script con el

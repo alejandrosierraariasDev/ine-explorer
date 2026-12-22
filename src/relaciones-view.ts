@@ -248,12 +248,13 @@ export interface Win {
 
 /**
  * Arranca el gráfico: botón de la tabla, lectura de `url` (por defecto el fichero propio de «Relaciones») y dibujo
- * (también al cambiar el ancho). `fin` escribe la etiqueta del último valor.
+ * (también al cambiar el ancho). `fin` escribe la etiqueta del último valor. Sin botón (tabla siempre a la vista),
+ * no hay nada que conmutar.
  */
 export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win, url = 'data/ipc-variacion-anual.json', fin: (v: number) => string = signed): Promise<void> {
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
-  const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo, Nodo | null, Nodo | null, Nodo | null];
-  boton.addEventListener('click', () => toggle(boton, tabla));
+  const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo | null, Nodo, Nodo | null, Nodo | null, Nodo | null];
+  boton?.addEventListener('click', () => toggle(boton, tabla));
   try {
     const p = puntos(await load(url));
     if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
