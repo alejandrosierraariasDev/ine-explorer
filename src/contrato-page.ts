@@ -1,4 +1,5 @@
 import { COMPARAR_FIELDS, COMPARAR_URL, INDICADOR_ID, TERRITORIO_ID, type Comparar } from './comparar.js';
+import { CRUCE_EXAMPLE_URL, CRUCE_FIELDS, cruceSchema, type Cruce } from './cruce.js';
 import { escapeText, SERIE_URL } from './serie-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
@@ -64,9 +65,38 @@ const serieSection =
   '<section class="serie-card" aria-labelledby="c-serie" data-testid="contrato-seccion-serie"><h2 id="c-serie">Consulta «serie»</h2>' +
   `<p>Los valores de un indicador en un territorio, mes a mes. Respuesta publicada: <a href="${SERIE_URL}">${SERIE_URL}</a>. Parámetros, campos y ejemplo, en <a href="serie.html">serie.html</a>.</p></section>`;
 
-const cruceSection =
-  '<section class="serie-card" aria-labelledby="c-cruce" data-testid="contrato-seccion-cruce"><h2 id="c-cruce">Consulta «cruce»</h2>' +
-  '<p>El cruce del IPC con los salarios: cuánto ha ganado o perdido poder adquisitivo el salario entre el primer y el último año comunes. Se publica en la portada de la app (<a href="./">portada</a>), sin parámetros, y se presenta como frase y gráfico base 100; no tiene respuesta en JSON propia.</p></section>';
+const CRUCE_PARAMS: ReadonlyArray<readonly [string, string, string]> = [
+  ['indicador_a', 'Primer indicador (A) que se cruza. Hoy: <code>ipc-indice</code> o <code>coste-salarial</code>.', 'ipc-indice'],
+  ['indicador_b', 'Segundo indicador (B) que se cruza. Mismos valores que el indicador A.', 'coste-salarial'],
+  ['periodo', 'Periodo (año, AAAA) al que se refieren los valores de ambos. Hoy: <code>2025</code>.', '2025'],
+];
+
+const cruceParamRow = ([nombre, que, ejemplo]: readonly [string, string, string]): string =>
+  `<tr data-testid="cruce-parametro"><th scope="row">${mono(nombre)}</th><td>${que}</td><td><code>${ejemplo}</code></td></tr>`;
+
+const cruceParams = card('Parámetros de cruce', `<table><caption>Parámetros (los tres obligatorios)</caption><thead><tr><th scope="col">Parámetro</th><th scope="col">Qué indica</th><th scope="col">Valor del ejemplo</th></tr></thead><tbody>${CRUCE_PARAMS.map(cruceParamRow).join('')}</tbody></table>`);
+
+const cruceFields = card('Campos de la respuesta de cruce', `<table><caption>Campos de la respuesta (todos obligatorios)</caption><thead><tr><th scope="col">Campo</th><th scope="col">Tipo</th><th scope="col">Descripción</th></tr></thead><tbody>${CRUCE_FIELDS.map(fieldRow).join('')}</tbody></table>`);
+
+const cruceRespuesta =
+  '<p data-testid="cruce-respuesta">Un objeto JSON con un elemento por territorio: el valor del indicador A (<code>valor_a</code>) y el valor del indicador B (<code>valor_b</code>). Ambos valores corresponden al mismo periodo, el recibido como parámetro <code>periodo</code>, que la respuesta repite.</p>';
+
+/** Ejemplo real de «cruce»: la respuesta que la app sirve para la petición mostrada; sin datos, lo dice en vez de inventarlo. */
+export function cruceExampleHtml(resp?: Cruce): string {
+  const get = `<p>Petición: <code data-testid="cruce-ejemplo-peticion">${escapeText(CRUCE_EXAMPLE_URL)}</code></p>`;
+  if (resp === undefined) return `<h3>Ejemplo real</h3>${get}<p>El ejemplo se genera con los datos publicados; en esta construcción no había datos.</p>`;
+  return `<h3>Ejemplo real</h3>${get}<pre tabindex="0"><code data-testid="cruce-ejemplo-respuesta">${escapeText(JSON.stringify(resp, null, 2))}</code></pre>`;
+}
+
+function cruceSection(cruce?: Cruce): string {
+  const schema = escapeText(JSON.stringify(cruceSchema(), null, 2));
+  return (
+    '<section class="serie-card" aria-labelledby="c-cruce" data-testid="cruce-seccion"><h2 id="c-cruce">Consulta «cruce»</h2>' +
+    '<p>Los valores de dos indicadores en cada territorio, para un mismo periodo. Parámetros: dos indicadores y un periodo.</p>' +
+    `${cruceParams}<h3>Forma de la respuesta</h3>${cruceRespuesta}${cruceFields}` +
+    `<h3>Esquema</h3><pre tabindex="0"><code data-testid="cruce-esquema">${schema}</code></pre>${cruceExampleHtml(cruce)}</section>`
+  );
+}
 
 function compararSection(comparar?: Comparar): string {
   return (
@@ -77,11 +107,11 @@ function compararSection(comparar?: Comparar): string {
 }
 
 /** Documento del contrato de las tres consultas; `comparar` es la respuesta precalculada publicada. */
-export function renderContratoDoc(comparar?: Comparar): string {
+export function renderContratoDoc(comparar?: Comparar, cruce?: Cruce): string {
   return `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Contrato de las consultas</h1><p class="serie-lede">Qué pide y qué devuelve cada consulta: «serie», «cruce» y «comparar territorios».</p></section>${serieSection}${cruceSection}${compararSection(comparar)}</main>${FOOTER}</body>
+<body>${HEADER}<main><section class="headline"><h1>Contrato de las consultas</h1><p class="serie-lede">Qué pide y qué devuelve cada consulta: «serie», «cruce» y «comparar territorios».</p></section>${serieSection}${compararSection(comparar)}${cruceSection(cruce)}</main>${FOOTER}</body>
 </html>
 `;
 }

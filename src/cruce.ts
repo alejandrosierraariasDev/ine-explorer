@@ -1,0 +1,113 @@
+import type { Campo } from './serie.js';
+
+/** Los campos documentados de la respuesta de «cruce» (documento y pruebas de contrato). Todos obligatorios. */
+export const CRUCE_FIELDS: readonly Campo[] = [
+  { nombre: 'periodo', tipo: 'string', descripcion: 'Periodo (AAAA) al que se refieren los valores de ambos indicadores: el recibido como parámetro.' },
+  { nombre: 'indicador_a', tipo: 'object', descripcion: 'El primer indicador cruzado.' },
+  { nombre: 'indicador_a.id', tipo: 'string', descripcion: 'Identificador del indicador A, p. ej. «ipc-indice».' },
+  { nombre: 'indicador_a.nombre', tipo: 'string', descripcion: 'Nombre del indicador A.' },
+  { nombre: 'indicador_a.unidad', tipo: 'string', descripcion: 'Unidad de los valores del indicador A.' },
+  { nombre: 'indicador_b', tipo: 'object', descripcion: 'El segundo indicador cruzado.' },
+  { nombre: 'indicador_b.id', tipo: 'string', descripcion: 'Identificador del indicador B, p. ej. «coste-salarial».' },
+  { nombre: 'indicador_b.nombre', tipo: 'string', descripcion: 'Nombre del indicador B.' },
+  { nombre: 'indicador_b.unidad', tipo: 'string', descripcion: 'Unidad de los valores del indicador B.' },
+  { nombre: 'fuente', tipo: 'string', descripcion: 'Origen de los datos (INE) y dirección de sus tablas.' },
+  { nombre: 'fecha_descarga', tipo: 'string', descripcion: 'Día (AAAA-MM-DD, UTC) en que se descargaron los datos del INE.' },
+  { nombre: 'total_territorios', tipo: 'number', descripcion: 'Número de territorios de la respuesta, entero.' },
+  { nombre: 'territorios', tipo: 'array', descripcion: 'Un elemento por territorio con dato de ambos indicadores.' },
+  { nombre: 'territorios[].codigo', tipo: 'string', descripcion: 'Identificador del territorio, p. ej. «espana».' },
+  { nombre: 'territorios[].nombre', tipo: 'string', descripcion: 'Nombre del territorio, p. ej. «España».' },
+  { nombre: 'territorios[].valor_a', tipo: 'number', descripcion: 'Valor del indicador A en ese territorio, en el periodo pedido, con punto decimal.' },
+  { nombre: 'territorios[].valor_b', tipo: 'number', descripcion: 'Valor del indicador B en ese territorio, en el periodo pedido, con punto decimal.' },
+];
+
+export interface CruceIndicador {
+  id: string;
+  nombre: string;
+  unidad: string;
+}
+
+export interface CruceTerritorio {
+  codigo: string;
+  nombre: string;
+  valor_a: number;
+  valor_b: number;
+}
+
+export interface Cruce {
+  periodo: string;
+  indicador_a: CruceIndicador;
+  indicador_b: CruceIndicador;
+  fuente: string;
+  fecha_descarga: string;
+  total_territorios: number;
+  territorios: CruceTerritorio[];
+}
+
+/** Datos publicados (public/data/cruce/indicadores.json): por indicador, territorio y periodo. */
+export interface CruceSource {
+  fecha_descarga: string;
+  indicadores: Record<string, { nombre: string; unidad: string; fuente: string; territorios: Record<string, { nombre: string; datos: Record<string, number> }> }>;
+}
+
+export const CRUCE_PATH = '/cruce';
+export const CRUCE_EXAMPLE = { indicador_a: 'ipc-indice', indicador_b: 'coste-salarial', periodo: '2025' } as const;
+/** Petición del ejemplo real de la documentación. */
+export const CRUCE_EXAMPLE_URL = `${CRUCE_PATH}?indicador_a=${CRUCE_EXAMPLE.indicador_a}&indicador_b=${CRUCE_EXAMPLE.indicador_b}&periodo=${CRUCE_EXAMPLE.periodo}`;
+
+export type CruceResult = { ok: true; value: Cruce } | { ok: false; status: 400 | 404; error: string };
+
+/** Valor propio de `key` (nunca heredado del prototipo). */
+const own = <T>(obj: Record<string, T>, key: string): T | undefined => (Object.hasOwn(obj, key) ? obj[key] : undefined);
+
+const bad = (error: string): CruceResult => ({ ok: false, status: 400, error });
+
+/** Respuesta de «cruce» para dos indicadores y un periodo; error 400 si falta un parámetro o el indicador no existe, 404 si no hay datos de ese periodo. */
+export function cruceOf(source: CruceSource, query: string | undefined): CruceResult {
+  const params = new URLSearchParams(query);
+  const a = params.get('indicador_a');
+  const b = params.get('indicador_b');
+  const periodo = params.get('periodo');
+  if (a === null || b === null || periodo === null) return bad('Faltan parámetros: indicador_a, indicador_b y periodo');
+  const ia = own(source.indicadores, a);
+  const ib = own(source.indicadores, b);
+  if (ia === undefined || ib === undefined) return bad('Indicador desconocido');
+  const territorios = Object.entries(ia.territorios).flatMap(([codigo, t]) => {
+    const valor_a = own(t.datos, periodo);
+    const other = own(ib.territorios, codigo);
+    const valor_b = other === undefined ? undefined : own(other.datos, periodo);
+    return valor_a === undefined || valor_b === undefined ? [] : [{ codigo, nombre: t.nombre, valor_a, valor_b }];
+  });
+  if (territorios.length === 0) return { ok: false, status: 404, error: 'Sin datos de ese periodo' };
+  const meta = (id: string, i: { nombre: string; unidad: string }): CruceIndicador => ({ id, nombre: i.nombre, unidad: i.unidad });
+  const fuente = ia.fuente === ib.fuente ? ia.fuente : `${ia.fuente}; ${ib.fuente}`;
+  return { ok: true, value: { periodo, indicador_a: meta(a, ia), indicador_b: meta(b, ib), fuente, fecha_descarga: source.fecha_descarga, total_territorios: territorios.length, territorios } };
+}
+
+/** Respuesta del ejemplo real de la documentación; lanza si los datos no la contienen. */
+export function cruceExampleOf(source: CruceSource): Cruce {
+  const r = cruceOf(source, CRUCE_EXAMPLE_URL.split('?')[1]);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+}
+
+/** JSON Schema (todos los campos documentados, obligatorios y con tipo) de la respuesta de «cruce». */
+export function cruceSchema(fields: readonly Campo[] = CRUCE_FIELDS): Record<string, unknown> {
+  return objectSchema(fields, '');
+}
+
+function objectSchema(fields: readonly Campo[], prefix: string): Record<string, unknown> {
+  const own = fields.filter((f) => f.nombre.startsWith(prefix) && !/[.[]/.test(f.nombre.slice(prefix.length)));
+  const properties: Record<string, unknown> = {};
+  for (const f of own) {
+    const name = f.nombre.slice(prefix.length);
+    properties[name] = propertySchema(fields, f);
+  }
+  return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
+}
+
+function propertySchema(fields: readonly Campo[], f: Campo): Record<string, unknown> {
+  if (f.tipo === 'object') return objectSchema(fields, `${f.nombre}.`);
+  if (f.tipo === 'array') return { type: 'array', items: objectSchema(fields, `${f.nombre}[].`) };
+  return { type: f.tipo };
+}

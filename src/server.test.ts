@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
 import type { Fetcher } from './mcp.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
+import { renderContratoDoc } from './contrato-page.js';
+import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
+import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
+import { COMPARAR_PATH } from './comparar.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
@@ -585,5 +589,45 @@ describe('script de exploración del gráfico', () => {
     expect(await res.text()).toBe(file);
     const { text } = await get('/');
     expect(text.split('<script src="explore.js" defer></script>').length - 1).toBe(text.includes('data-testid="chart"') ? 1 : 0);
+  });
+});
+
+describe('contrato y cruce por HTTP', () => {
+  it('sirve el ejemplo real de cruce', async () => {
+    const { res, text, calls } = await get('/cruce?indicador_a=ipc-indice&indicador_b=coste-salarial&periodo=2025');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('content-length')).toBe(String(Buffer.byteLength(text)));
+    expect(text).toBe(JSON.stringify(CRUCE_EJEMPLO, null, 2));
+    expect(calls).toHaveLength(0);
+  });
+  it('400 sin parámetros y 404 sin datos del periodo', async () => {
+    const a = await get('/cruce');
+    expect(a.res.status).toBe(400);
+    expect(JSON.parse(a.text)).toEqual({ error: 'Faltan parámetros: indicador_a, indicador_b y periodo' });
+    const b = await get('/cruce?indicador_a=ipc-indice&indicador_b=coste-salarial&periodo=1900');
+    expect(b.res.status).toBe(404);
+    expect(JSON.parse(b.text)).toEqual({ error: 'Sin datos de ese periodo' });
+  });
+  it('cruce solo responde a GET', async () => {
+    const { res, text } = await get('/cruce', 'POST');
+    expect(res.status).toBe(404);
+    expect(text).toBe('Not found');
+  });
+  it('publica el documento del contrato con y sin extensión', async () => {
+    for (const path of ['/contrato.html', '/contrato']) {
+      const { res, text } = await get(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(text).toBe(renderContratoDoc(COMPARAR, CRUCE_EJEMPLO));
+    }
+  });
+  it('publica la respuesta de comparar', async () => {
+    expect(COMPARAR_PATH).toBe('/data/comparar/ipc-general.json');
+    const { res, text } = await get('/data/comparar/ipc-general.json');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(text).toBe(COMPARAR_JSON);
   });
 });

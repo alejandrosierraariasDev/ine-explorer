@@ -28,7 +28,7 @@ describe('comparar territorios precalculado, con el INE caído', () => {
       const res = await fetch(base + path);
       const html = await res.text();
       expect(res.status).toBe(200);
-      for (const id of ['serie', 'cruce', 'comparar-territorios']) expect(html).toContain(`data-testid="contrato-seccion-${id}"`);
+      for (const id of ['contrato-seccion-serie', 'cruce-seccion', 'contrato-seccion-comparar-territorios']) expect(html).toContain(`data-testid="${id}"`);
       for (const f of COMPARAR_FIELDS) expect(html).toContain(`data-testid="campo-nombre">${f.nombre}<`);
     }
   });
@@ -89,5 +89,20 @@ describe('contrato de la respuesta real', () => {
       copy[f.nombre] = String(copy[f.nombre]);
       expect(contractErrors(copy, COMPARAR_FIELDS), f.nombre).not.toEqual([]);
     }
+  });
+});
+
+describe('cruce, con el INE caído', () => {
+  it('la petición del ejemplo responde lo mismo que el documento', async () => {
+    const html = await (await fetch(`${base}/contrato.html`)).text();
+    const get = unescape(/cruce-ejemplo-peticion">([^<]+)</.exec(html)?.[1] ?? '');
+    const res = await fetch(new URL(get, `${base}/`));
+    expect(res.status).toBe(200);
+    const example = unescape(/cruce-ejemplo-respuesta">([\s\S]*?)<\/code>/.exec(html)?.[1] ?? '');
+    expect(await res.json()).toEqual(JSON.parse(example));
+  });
+  it('parámetros incorrectos dan 400 y un periodo sin datos 404', async () => {
+    expect((await fetch(`${base}/cruce?indicador_a=ipc-indice`)).status).toBe(400);
+    expect((await fetch(`${base}/cruce?indicador_a=ipc-indice&indicador_b=coste-salarial&periodo=1900`)).status).toBe(404);
   });
 });

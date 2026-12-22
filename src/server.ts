@@ -13,6 +13,8 @@ import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js
 import { COMPARAR_PATH } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
+import { CRUCE_PATH, cruceOf } from './cruce.js';
+import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
@@ -162,7 +164,7 @@ const RELACIONES: Asset = { type: 'text/html; charset=utf-8', body: RELACIONES_H
 ASSETS.set(RELACIONES_PATH, RELACIONES);
 ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
-const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContratoDoc(COMPARAR) };
+const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContratoDoc(COMPARAR, CRUCE_EJEMPLO) };
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
@@ -170,8 +172,24 @@ for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body })
 
 export type DataConfig = Partial<IpcConfig>;
 
+/** Consulta «cruce»: dos indicadores y un periodo, con los datos publicados junto a la web. */
+function serveCruce(query: string | undefined, res: http.ServerResponse): void {
+  const r = cruceOf(CRUCE_SOURCE, query);
+  const body = r.ok ? JSON.stringify(r.value, null, 2) : JSON.stringify({ error: r.error });
+  res.writeHead(r.ok ? 200 : r.status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
+}
+
+/** Consulta «cruce» (GET); false si la petición no es para ella. */
+function routeCruce(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const [path, query] = String(req.url).split('?');
+  if (req.method !== 'GET' || path !== CRUCE_PATH) return false;
+  serveCruce(query, res);
+  return true;
+}
+
 /** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
 function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (routeCruce(req, res)) return true;
   const [path, query] = String(req.url).split('?');
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
