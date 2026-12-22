@@ -179,15 +179,20 @@ function serveCruce(query: string | undefined, res: http.ServerResponse): void {
   res.writeHead(r.ok ? 200 : r.status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
 }
 
+/** Consulta «cruce» (GET); false si la petición no es para ella. */
+function routeCruce(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const [path, query] = String(req.url).split('?');
+  if (req.method !== 'GET' || path !== CRUCE_PATH) return false;
+  serveCruce(query, res);
+  return true;
+}
+
 /** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
 function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (routeCruce(req, res)) return true;
   const [path, query] = String(req.url).split('?');
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
-    return true;
-  }
-  if (req.method === 'GET' && path === CRUCE_PATH) {
-    serveCruce(query, res);
     return true;
   }
   if (req.method === 'GET' && path === DATA_PATH) {

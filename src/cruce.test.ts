@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRUCE_EXAMPLE_URL, CRUCE_FIELDS, cruceOf, cruceSchema, type CruceSource } from './cruce.js';
+import { CRUCE_EXAMPLE_URL, CRUCE_FIELDS, cruceExampleOf, cruceOf, cruceSchema, type CruceSource } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 
 const SRC: CruceSource = {
@@ -32,17 +32,17 @@ describe('cruceOf', () => {
     expect(r.ok && r.value.fuente).toBe('F');
   });
   it('rechaza parámetros que faltan', () => {
-    for (const q of [undefined, 'indicador_b=b&periodo=2025', 'indicador_a=a&periodo=2025', 'indicador_a=a&indicador_b=b']) expect(cruceOf(SRC, q)).toMatchObject({ ok: false, status: 400 });
+    for (const q of [undefined, 'indicador_b=b&periodo=2025', 'indicador_a=a&periodo=2025', 'indicador_a=a&indicador_b=b']) expect(cruceOf(SRC, q)).toEqual({ ok: false, status: 400, error: 'Faltan parámetros: indicador_a, indicador_b y periodo' });
   });
   it('rechaza indicadores desconocidos, también los heredados', () => {
-    expect(cruceOf(SRC, 'indicador_a=zz&indicador_b=b&periodo=2025')).toMatchObject({ ok: false, status: 400 });
-    expect(cruceOf(SRC, 'indicador_a=a&indicador_b=zz&periodo=2025')).toMatchObject({ ok: false, status: 400 });
-    expect(cruceOf(SRC, 'indicador_a=toString&indicador_b=b&periodo=2025')).toMatchObject({ ok: false, status: 400 });
+    expect(cruceOf(SRC, 'indicador_a=zz&indicador_b=b&periodo=2025')).toEqual({ ok: false, status: 400, error: 'Indicador desconocido' });
+    expect(cruceOf(SRC, 'indicador_a=a&indicador_b=zz&periodo=2025')).toEqual({ ok: false, status: 400, error: 'Indicador desconocido' });
+    expect(cruceOf(SRC, 'indicador_a=toString&indicador_b=b&periodo=2025')).toEqual({ ok: false, status: 400, error: 'Indicador desconocido' });
   });
   it('404 si no hay datos de ese periodo en ambos', () => {
-    expect(cruceOf(SRC, 'indicador_a=a&indicador_b=b&periodo=2024')).toMatchObject({ ok: false, status: 404 });
-    expect(cruceOf(SRC, 'indicador_a=a&indicador_b=b&periodo=toString')).toMatchObject({ ok: false, status: 404 });
-    expect(cruceOf(SRC, 'indicador_a=b&indicador_b=a&periodo=2024')).toMatchObject({ ok: false, status: 404 });
+    expect(cruceOf(SRC, 'indicador_a=a&indicador_b=b&periodo=2024')).toEqual({ ok: false, status: 404, error: 'Sin datos de ese periodo' });
+    expect(cruceOf(SRC, 'indicador_a=a&indicador_b=b&periodo=toString')).toEqual({ ok: false, status: 404, error: 'Sin datos de ese periodo' });
+    expect(cruceOf(SRC, 'indicador_a=b&indicador_b=a&periodo=2024')).toEqual({ ok: false, status: 404, error: 'Sin datos de ese periodo' });
   });
 });
 
@@ -51,6 +51,10 @@ describe('ejemplo y esquema', () => {
     expect(CRUCE_EXAMPLE_URL).toBe('/cruce?indicador_a=ipc-indice&indicador_b=coste-salarial&periodo=2025');
     expect(CRUCE_EJEMPLO.periodo).toBe('2025');
     expect(CRUCE_EJEMPLO.territorios[0]).toEqual({ codigo: 'espana', nombre: 'España', valor_a: CRUCE_SOURCE.indicadores['ipc-indice']!.territorios['espana']!.datos['2025'], valor_b: 2376.55 });
+  });
+  it('cruceExampleOf da el ejemplo con los datos publicados y lanza sin ellos', () => {
+    expect(cruceExampleOf(CRUCE_SOURCE)).toEqual(CRUCE_EJEMPLO);
+    expect(() => cruceExampleOf({ fecha_descarga: '2026-01-01', indicadores: {} })).toThrow('Indicador desconocido');
   });
   it('el esquema exige todos los campos con su tipo', () => {
     const s = cruceSchema() as { required: string[]; properties: Record<string, { type: string; required?: string[]; items?: { required: string[]; properties: Record<string, { type: string }> } }> };

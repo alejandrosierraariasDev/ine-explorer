@@ -84,6 +84,13 @@ export function cruceOf(source: CruceSource, query: string | undefined): CruceRe
   return { ok: true, value: { periodo, indicador_a: meta(a, ia), indicador_b: meta(b, ib), fuente, fecha_descarga: source.fecha_descarga, total_territorios: territorios.length, territorios } };
 }
 
+/** Respuesta del ejemplo real de la documentación; lanza si los datos no la contienen. */
+export function cruceExampleOf(source: CruceSource): Cruce {
+  const r = cruceOf(source, CRUCE_EXAMPLE_URL.split('?')[1]);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+}
+
 /** JSON Schema (todos los campos documentados, obligatorios y con tipo) de la respuesta de «cruce». */
 export function cruceSchema(fields: readonly Campo[] = CRUCE_FIELDS): Record<string, unknown> {
   return objectSchema(fields, '');
@@ -94,7 +101,13 @@ function objectSchema(fields: readonly Campo[], prefix: string): Record<string, 
   const properties: Record<string, unknown> = {};
   for (const f of own) {
     const name = f.nombre.slice(prefix.length);
-    properties[name] = f.tipo === 'object' ? objectSchema(fields, `${f.nombre}.`) : f.tipo === 'array' ? { type: 'array', items: objectSchema(fields, `${f.nombre}[].`) } : { type: f.tipo };
+    properties[name] = propertySchema(fields, f);
   }
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
+}
+
+function propertySchema(fields: readonly Campo[], f: Campo): Record<string, unknown> {
+  if (f.tipo === 'object') return objectSchema(fields, `${f.nombre}.`);
+  if (f.tipo === 'array') return { type: 'array', items: objectSchema(fields, `${f.nombre}[].`) };
+  return { type: f.tipo };
 }

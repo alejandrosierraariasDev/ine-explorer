@@ -47,6 +47,9 @@ describe('documento del contrato', () => {
     const dos = { ...RESP, total_territorios: 2, territorios: [...RESP.territorios, { ...RESP.territorios[0]!, codigo: 'madrid' }] };
     expect(compararExampleHtml(dos)).toContain('espana</code>, <code data-testid="contrato-comparar-ejemplo-territorio">madrid</code>.');
   });
+});
+
+describe('sección cruce del contrato', () => {
   it('cruce: tres parámetros, respuesta, esquema y ejemplo', () => {
     const html = renderContratoDoc(RESP, CRUCE_EJEMPLO);
     expect(html.split('data-testid="cruce-parametro"')).toHaveLength(4);
