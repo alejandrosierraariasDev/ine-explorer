@@ -537,3 +537,9 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Haz un probe que muestre las marcas y las peticiones.
    - Ejecuta la suite unitaria con la configuración del harness, también en un solo hilo y sin aislamiento (así la corre Stryker).
    - Borra .pw/, dist/ y test-results/ y deja `git status` limpio.
+
+## FACT-55
+1. How to recognise it: the verifier rejects the delivery with «false_claim: Tests desactivados, debilitados o borrados sin declarar: [<file under tests/>]» even though the functionality is fine. This happens when you rename, move or delete a fixture or test file, often to work around a tool such as Stryker, a linter or a server.
+2. Root cause: the factory compares your declaration with `git diff --name-status`. To git, a rename is a delete plus an add, and any file under tests/ that disappears or changes counts as a possibly weakened test unless you list it in `tests_skipped_or_modified`. Putting it in files_changed is not enough.
+3. How to fix it: (a) Before you hand in, run `git diff --name-status <base>..HEAD` plus `git status --short` and look at every path under tests/ and every *.test.ts / *.spec.ts. (b) For each one that was deleted, renamed or edited, add an entry to `tests_skipped_or_modified` that says what changed and why it doesn't weaken anything. For example: «rename with 100% similarity, toBe check unchanged». (c) In files_changed, a rename goes in as two entries: delete for the old path and add for the new one. (d) If you can avoid touching the test (by setting up the tool instead), do that.
+4. How to check before delivering: run `git diff -M --stat <base>` to confirm the renames show as `{a => b}` with 0 lines changed. Run the affected test file with vitest and confirm the same number of cases pass. Then check that every path under tests/ in the diff appears in `tests_skipped_or_modified`.
