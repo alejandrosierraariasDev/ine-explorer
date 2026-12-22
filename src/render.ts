@@ -163,7 +163,7 @@ export const NAV = '<nav><a href="#grafico">Gráfico</a><a href="#datos">Datos</
 
 export const FAVICON_PATH = '/favicon.svg';
 export const EXPLORE_PATH = '/explore.js';
-const EXPLORE_TAG = '<script src="explore.js" defer></script>';
+export const EXPLORE_TAG = '<script src="explore.js" defer></script>';
 
 /** Detrás de un gráfico con su script de dibujo va el de exploración (public/explore.js): ratón, toque y flechas. */
 export const withExplore = (chart: string): string => (chart.includes('<script>') ? chart + EXPLORE_TAG : chart);

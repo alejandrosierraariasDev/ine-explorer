@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HEADER_RULES, PORTADA_FUNCTIONS, PORTADA_IPC_HTML, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT, PORTADA_IPC_STYLE, PORTADA_STYLE, PORTADA_TABLE } from './ipc-portada-page.js';
+import { conGraficoIpc, HEADER_RULES, PORTADA_FUNCTIONS, PORTADA_IPC_TAG, PORTADA_IPC_HTML, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT, PORTADA_IPC_STYLE, PORTADA_STYLE, PORTADA_TABLE } from './ipc-portada-page.js';
 import { FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { EXPLORE_TAG, renderPage } from './render.js';
 import { CLIENT_FUNCTIONS, LOADER, chart, finAnual, montarPortada, scriptOf, type DocPortada, type Nodo } from './relaciones-view.js';
 
 const SERIE = { datos: [{ periodo: '2019-04', valor: 150.5 }, { periodo: '2019-05', valor: 160.5 }, { periodo: '2019-06', valor: 170.5 }] };
@@ -95,5 +96,28 @@ describe('sección, hoja y script de la portada', () => {
     expect(PORTADA_FUNCTIONS).toEqual([...CLIENT_FUNCTIONS, finAnual, montarPortada]);
     const boot = `montarPortada(document,{"estilo":${JSON.stringify(PORTADA_IPC_STYLE)},"html":${JSON.stringify(PORTADA_IPC_HTML)}},"data/serie/ipc-general/espana.json",${LOADER},window);`;
     expect(PORTADA_IPC_SCRIPT).toBe(scriptOf(PORTADA_FUNCTIONS, boot));
+  });
+});
+
+describe('gráfico del IPC en cualquier portada servida', () => {
+  it('la etiqueta pide el script del gráfico con ruta relativa a la portada', () => {
+    expect(PORTADA_IPC_TAG).toBe('<script src="ipc-portada.js" defer></script>');
+  });
+  it('sin script de exploración (portada sin el gráfico de salarios) añade el del IPC antes de </body>', () => {
+    expect(conGraficoIpc('<body><main>Datos no disponibles</main><footer>$&</footer></body>\n</html>')).toBe(
+      '<body><main>Datos no disponibles</main><footer>$&</footer><script src="ipc-portada.js" defer></script></body>\n</html>',
+    );
+  });
+  it('con el script de exploración no añade nada: ese script ya carga el del IPC', () => {
+    const html = `<body><main></main>${EXPLORE_TAG}</body>`;
+    expect(conGraficoIpc(html)).toBe(html);
+  });
+  it('la portada sin datos y la portada sin gráfico cargan el gráfico del IPC una sola vez; la portada con gráfico, por explore.js', () => {
+    for (const html of [renderPage('Datos no disponibles: el INE no responde en este momento.'), renderPage('frase', '<svg></svg>')]) {
+      expect(conGraficoIpc(html).split(PORTADA_IPC_TAG)).toHaveLength(2);
+      expect(conGraficoIpc(html).endsWith(`${PORTADA_IPC_TAG}</body>\n</html>`)).toBe(true);
+    }
+    const withChart = renderPage('frase', '<figure><script>1</script></figure>');
+    expect(conGraficoIpc(withChart)).toBe(withChart);
   });
 });

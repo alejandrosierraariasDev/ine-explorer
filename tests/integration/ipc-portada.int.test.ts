@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDataCache } from '../../src/ipc-route.js';
 import { createApp } from '../../src/server.js';
+import { fakeMcp, fixtures } from '../fake.js';
 import { ipcMcp, SERIE, type IpcMode } from '../ipc-mcp.js';
 
 // FACT-55: el gráfico del IPC de la portada, servido por la app de verdad con el doble del MCP del IPC. El script
@@ -117,5 +118,30 @@ describe('gráfico del IPC en la portada', () => {
     const { nodes } = await openPortada();
     expect(avisos(nodes['rel-avisos']?.innerHTML ?? '')).toContain('Dato nuevo: octubre de 2026');
     expect(periodos(nodes['rel-marcas']?.innerHTML ?? '').at(-1)).toBe('2026-10');
+  });
+});
+
+describe('gráfico del IPC en la portada cuando el MCP solo sirve el IPC', () => {
+  it('la portada se queda sin la frase de salarios, pero carga el gráfico del IPC y este pinta los datos de «serie»', async () => {
+    const soloIpc = (): ReturnType<typeof fixtures> => {
+      const fx = fixtures();
+      const step5 = fx[4] as unknown as { results: unknown[] };
+      step5.results = step5.results.slice(0, 1);
+      return fx;
+    };
+    app.close();
+    app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeMcp(soloIpc).fetcher }, undefined, undefined, createDataCache(0), { deadlineMs: 200 });
+    await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(app.address() as AddressInfo).port}/`;
+    const home = await (await fetch(base)).text();
+    expect(home).toContain('Datos no disponibles: el INE no responde en este momento.');
+    expect(home).not.toContain('<script src="explore.js" defer></script>');
+    expect(home.split('<script src="ipc-portada.js" defer></script>')).toHaveLength(2);
+    const { requested, nodes } = await openPortada();
+    expect(requested).toEqual(['data/serie/ipc-general/espana.json']);
+    const serie = (await (await fetch(new URL('data/serie/ipc-general/espana.json', base))).json()) as { datos: Array<{ periodo: string; valor: number }> };
+    expect(serie.datos.length).toBeGreaterThan(0);
+    expect(periodos(nodes['rel-marcas']?.innerHTML ?? '')).toEqual(serie.datos.map((d) => d.periodo));
+    expect(valores(nodes['rel-marcas']?.innerHTML ?? '')).toEqual(serie.datos.map((d) => d.valor));
   });
 });

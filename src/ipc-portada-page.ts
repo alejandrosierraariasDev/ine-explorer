@@ -9,6 +9,7 @@
  */
 import { FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { CLIENT_FUNCTIONS, finAnual, LOADER, montarPortada, scriptOf } from './relaciones-view.js';
+import { EXPLORE_TAG } from './render.js';
 import { SERIE_PATH } from './serie.js';
 
 /** Ruta del script (la pide public/explore.js con la misma ruta, relativa a la portada). */
@@ -59,3 +60,16 @@ const BOOT = `montarPortada(document,${JSON.stringify({ estilo: PORTADA_IPC_STYL
 
 /** Script de la portada (/ipc-portada.js). */
 export const PORTADA_IPC_SCRIPT = scriptOf(PORTADA_FUNCTIONS, BOOT);
+
+/** Etiqueta que carga el gráfico del IPC cuando la portada no lleva el script de exploración (que ya lo carga). */
+export const PORTADA_IPC_TAG = `<script src="${PORTADA_IPC_PATH.slice(1)}" defer></script>`;
+
+/**
+ * Portada servida → portada con el gráfico del IPC. Si la portada no tiene el gráfico de IPC frente a salarios (sin
+ * datos de salarios, o el aviso de datos no disponibles), tampoco pide public/explore.js, que es quien carga el gráfico
+ * del IPC: entonces se añade su script antes de </body>. El gráfico del IPC no depende de la otra serie.
+ */
+export function conGraficoIpc(html: string): string {
+  if (html.includes(EXPLORE_TAG)) return html;
+  return html.replace('</body>', () => `${PORTADA_IPC_TAG}</body>`);
+}

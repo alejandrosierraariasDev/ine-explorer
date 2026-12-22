@@ -20,7 +20,7 @@ import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUp
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
-import { PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
+import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -135,11 +135,11 @@ export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp:
 
 const RENDERED = new WeakMap<Page, Buffer>();
 
-/** HTML de la portada, generado una sola vez por cada página cacheada. */
+/** HTML de la portada (siempre con el gráfico del IPC), generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice, page.figure), 'utf8');
+    body = Buffer.from(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure)), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
