@@ -51,8 +51,13 @@ test('con una respuesta de «serie» de tres periodos, el gráfico muestra exact
     ['2019-06', '170.5'],
   ]);
   await expect(seccion.getByTestId('ipc-aviso')).toHaveCount(0);
-  await seccion.getByRole('button', { name: 'Ver tabla de datos' }).click();
-  await expect(seccion.locator('tbody tr')).toHaveCount(3);
+  await expect(seccion.getByRole('button')).toHaveCount(0);
+  await expect(seccion.getByTestId('tabla-ipc')).toBeVisible();
+  expect(await seccion.locator('tbody tr').evaluateAll((rs) => rs.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent)))).toEqual([
+    ['abril 2019', '150,5'],
+    ['mayo 2019', '160,5'],
+    ['junio 2019', '170,5'],
+  ]);
 });
 
 test('el aviso de la consulta se ve junto al gráfico, en una región aria-live, con el texto de siempre', async ({ page }) => {

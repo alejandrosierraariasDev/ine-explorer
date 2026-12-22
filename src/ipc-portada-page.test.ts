@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { conGraficoIpc, HEADER_RULES, PORTADA_FUNCTIONS, PORTADA_IPC_TAG, PORTADA_IPC_HTML, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT, PORTADA_IPC_STYLE, PORTADA_STYLE, PORTADA_TABLE } from './ipc-portada-page.js';
-import { FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DATA_TABLE, FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { EXPLORE_TAG, renderPage } from './render.js';
 import { CLIENT_FUNCTIONS, LOADER, chart, finAnual, montarPortada, scriptOf, type DocPortada, type Nodo } from './relaciones-view.js';
 
@@ -55,6 +55,32 @@ describe('montarPortada', () => {
     expect(nodes['rel-avisos']?.innerHTML).toContain('Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE');
     expect(nodes['rel-frase']?.textContent).toBe('En junio 2019, la variación anual del IPC general de España fue de +170,5 %.');
   });
+  it('añade la sección solo cuando llega la respuesta de «serie», ya con sus datos', async () => {
+    const { doc, head, main, nodes } = portada();
+    const resolvers: Array<(v: unknown) => void> = [];
+    const promise = new Promise<unknown>((r) => {
+      resolvers.push(r);
+    });
+    const resolve = (v: unknown): void => resolvers.forEach((r) => r(v));
+    const pending = montarPortada(doc, { estilo: 'ESTILO', html: 'HTML' }, 'u', () => promise, { addEventListener: vi.fn() });
+    await Promise.resolve();
+    expect(head).toEqual([]);
+    expect(main).toEqual([]);
+    resolve(SERIE);
+    await pending;
+    expect(main).toEqual(['beforeend|HTML']);
+    expect(nodes['rel-filas']?.innerHTML).toContain('<tr data-periodo="2019-06">');
+  });
+  it('si «serie» falla, añade la sección con el mensaje de error y sin gráfico', async () => {
+    const { doc, head, main, nodes } = portada();
+    const load = vi.fn(() => Promise.reject(new Error('HTTP 503')));
+    await montarPortada(doc, { estilo: 'ESTILO', html: 'HTML' }, 'u', load, { addEventListener: vi.fn() });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(head).toEqual(['beforeend|ESTILO']);
+    expect(main).toEqual(['beforeend|HTML']);
+    expect(nodes['rel-frase']?.textContent).toBe('No se han podido cargar los datos del IPC. Vuelve a intentarlo más tarde.');
+    expect(nodes['rel-grafico']?.innerHTML).toBe('');
+  });
   it('sin <main> no añade nada ni pide datos', async () => {
     const { doc, head } = portada(false);
     const load = vi.fn(() => Promise.resolve(SERIE as unknown));
@@ -65,13 +91,14 @@ describe('montarPortada', () => {
 });
 
 describe('sección, hoja y script de la portada', () => {
-  it('la sección lleva título, la figura de «Relaciones» y su tabla con caja propia', () => {
+  it('la sección lleva título, la figura de «Relaciones» y su tabla a la vista, sin botón, con caja propia', () => {
     expect(PORTADA_IPC_HTML).toBe(
       `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2>${FIGURE}${PORTADA_TABLE}</section>`,
     );
     expect(TABLE).toContain('class="table-card"');
-    expect(PORTADA_TABLE).toBe(TABLE.replace('class="table-card"', 'class="ipc-tabla"'));
-    expect(PORTADA_TABLE).not.toContain('table-card');
+    expect(PORTADA_TABLE).toBe(`<div class="ipc-tabla" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`);
+    expect(PORTADA_TABLE).not.toContain('hidden');
+    expect(PORTADA_IPC_HTML).not.toContain('<button');
   });
   it('la hoja es la de «Relaciones» sin sus reglas de cabecera, la caja de la tabla y los ajustes de tamaño', () => {
     expect(RELACIONES_STYLE).toContain(HEADER_RULES);
@@ -80,7 +107,7 @@ describe('sección, hoja y script de la portada', () => {
     expect(PORTADA_IPC_STYLE.startsWith(RELACIONES_STYLE.replace(HEADER_RULES, ''))).toBe(true);
     expect(PORTADA_IPC_STYLE.endsWith(PORTADA_STYLE)).toBe(true);
     expect(PORTADA_IPC_STYLE).toContain(
-      '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;width:100%;max-width:var(--rel-table-max)}</style>',
+      '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);margin-block:var(--space-4) var(--space-0);overflow-x:auto;width:100%;max-width:var(--rel-table-max)}</style>',
     );
     expect(PORTADA_STYLE).toBe(
       '<style>.ipc-portada{--ipc-font-size-chart:.8rem}' +

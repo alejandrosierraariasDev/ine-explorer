@@ -301,15 +301,19 @@ export interface PiezasPortada {
 }
 
 /**
- * Gráfico del IPC de la portada: añade la hoja a la cabecera y la sección al final de <main>, y dibuja con los datos
- * de `url` (la consulta «serie», relativa a la portada). Sin <main> no hace nada.
+ * Gráfico del IPC de la portada: pide los datos de `url` (la consulta «serie», relativa a la portada) y, cuando llega
+ * la respuesta (buena o mala), añade la hoja a la cabecera y la sección al final de <main> y dibuja con ella. Así la
+ * sección nunca está a medias: si existe, ya muestra los datos de esta respuesta y sus avisos (o el error). Sin <main>
+ * no hace nada.
  */
 export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url: string, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
+  const pedido = load(url);
+  await pedido.catch(() => undefined);
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   main.insertAdjacentHTML('beforeend', piezas.html);
-  await mount(doc, load, win, url, finAnual);
+  await mount(doc, () => pedido, win, url, finAnual);
 }
 
 /** Funciones que forman el script de la página, en orden. */

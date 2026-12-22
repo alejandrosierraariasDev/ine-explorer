@@ -7,7 +7,7 @@
  * <main> y su hoja a la cabecera, y dibuja el gráfico con las mismas funciones que «Relaciones»
  * (src/relaciones-view.ts). El navegador solo pide la consulta «serie» al propio sitio; nunca al INE.
  */
-import { FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DATA_TABLE, FIGURE, RELACIONES_STYLE } from './relaciones-page.js';
 import { CLIENT_FUNCTIONS, finAnual, LOADER, montarPortada, scriptOf } from './relaciones-view.js';
 import { EXPLORE_TAG } from './render.js';
 import { SERIE_PATH } from './serie.js';
@@ -32,14 +32,15 @@ export const PORTADA_STYLE =
 export const HEADER_RULES = '.brand{text-decoration:none}.site-header nav a[aria-current]{color:var(--color-text);text-decoration-thickness:2px}';
 
 /**
- * La tabla de la sección: la de «Relaciones» con su propia clase de caja. En la portada `.table-card` es solo la
- * tabla de IPC frente a salarios (#datos); esta caja repite su aspecto con los mismos tokens.
+ * La tabla de la sección, siempre a la vista (como en la portada publicada): la tabla de «Relaciones» sin botón, con su
+ * propia clase de caja. En la portada `.table-card` es solo la tabla de IPC frente a salarios (#datos); esta caja
+ * repite su aspecto con los mismos tokens.
  */
-export const PORTADA_TABLE = TABLE.replace('class="table-card"', 'class="ipc-tabla"');
+export const PORTADA_TABLE = `<div class="ipc-tabla" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`;
 
 const TABLE_STYLE =
   '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);' +
-  'overflow-x:auto;width:100%;max-width:var(--rel-table-max)}</style>';
+  'margin-block:var(--space-4) var(--space-0);overflow-x:auto;width:100%;max-width:var(--rel-table-max)}</style>';
 
 /** Hojas que se añaden a la cabecera de la portada: la de «Relaciones» sin sus reglas de cabecera y los ajustes. */
 export const PORTADA_IPC_STYLE = RELACIONES_STYLE.replace(HEADER_RULES, '') + TABLE_STYLE + PORTADA_STYLE;
