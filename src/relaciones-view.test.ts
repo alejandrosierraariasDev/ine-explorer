@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SERIE_PATH } from './serie.js';
 import {
   CLIENT_FUNCTIONS,
   CLIENT_SCRIPT,
@@ -9,6 +10,7 @@ import {
   dmy,
   monthDe,
   chart,
+  datoTexto,
   conclusion,
   decimal,
   frame,
@@ -20,6 +22,11 @@ import {
   peak,
   pointLabel,
   puntos,
+  avisosMarcados,
+  marcasHtml,
+  leerEstado,
+  scriptOf,
+  LOADER,
   signed,
   tableRows,
   tickText,
@@ -194,8 +201,8 @@ describe('gráfico', () => {
   });
   it('encadena rejilla y marcas sin nada entre ellas', () => {
     expect(svg).toContain('</text><line class="rel-zero"');
-    expect(svg).toContain('</circle><circle');
-    expect(svg.split('<').map((part) => part.slice(part.indexOf('>') + 1)).join('')).toBe('-1 %0 %1 %2 %3 %4 %ago 2026oct 2026agosto 2026: +2,7 %septiembre 2026: -0,4 %octubre 2026: +3,1 %2026-082.72026-09-0.42026-103.1+3,1 %IPC general');
+    expect(svg).toContain('</text></g><g data-testid="grafico-ipc-dato"><circle');
+    expect(svg.split('<').map((part) => part.slice(part.indexOf('>') + 1)).join('')).toBe('-1 %0 %1 %2 %3 %4 %ago 2026oct 2026agosto 2026: +2,7 %agosto 2026 2,7septiembre 2026: -0,4 %septiembre 2026 -0,4octubre 2026: +3,1 %octubre 2026 3,1+3,1 %IPC general');
   });
 });
 
@@ -257,11 +264,12 @@ function page(): { nodes: Record<string, FakeNode>; doc: { getElementById: (id: 
 }
 
 describe('mount', () => {
-  it('lee el fichero propio y pone la frase, el gráfico y las filas; redibuja al cambiar el ancho', async () => {
+  it('lee la consulta «serie» y pone la frase, el gráfico y las filas; redibuja al cambiar el ancho', async () => {
     const { nodes, doc, win } = page();
     const load = vi.fn(() => Promise.resolve(THREE as unknown));
     await mount(doc, load, win);
-    expect(load).toHaveBeenCalledWith('data/ipc-variacion-anual.json');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledWith(SERIE_PATH.slice(1));
     expect(nodes['rel-frase']?.textContent).toBe(conclusion(THREE));
     expect(nodes['rel-grafico']?.innerHTML).toBe(chart(THREE, 640));
     expect(nodes['rel-filas']?.innerHTML).toBe(tableRows(THREE));
@@ -287,7 +295,7 @@ describe('mount', () => {
 
 describe('script de la página', () => {
   it('declara cada función de la lista y arranca la página leyendo el fichero propio del mismo sitio', () => {
-    expect(CLIENT_FUNCTIONS).toHaveLength(25);
+    expect(CLIENT_FUNCTIONS).toHaveLength(31);
     for (const f of CLIENT_FUNCTIONS) expect(CLIENT_SCRIPT).toContain(`function ${f.name}(`);
     expect(CLIENT_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(CLIENT_SCRIPT).toContain(`${String(n1)}\n${String(monthLabel)}\n`);
@@ -366,7 +374,75 @@ describe('mount con avisos', () => {
 
 describe('gráfico: datos marcados', () => {
   it('marca cada dato con su periodo y su valor, en orden, dentro del gráfico', () => {
-    const datos = [...chart(THREE, 640).matchAll(/<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">(.*?)<\/desc><desc data-testid="grafico-ipc-dato-valor">(.*?)<\/desc><\/g>/g)].map((m) => [m[1], m[2]]);
-    expect(datos).toEqual([['2026-08', '2.7'], ['2026-09', '-0.4'], ['2026-10', '3.1']]);
+    const svg = chart(THREE, 640);
+    const grupos = svg.split('<g data-testid="grafico-ipc-dato"><circle ').slice(1);
+    const datos = grupos.map((g) => [
+      /data-periodo="([^"]*)"/.exec(g)?.[1],
+      /<tspan data-testid="grafico-ipc-dato-periodo">([^<]*)<\/tspan> /.exec(g)?.[1],
+      /<tspan data-testid="grafico-ipc-dato-valor">([^<]*)<\/tspan><\/text><\/g>/.exec(g)?.[1],
+    ]);
+    expect(grupos.every((g) => g.indexOf('</circle><text ') < g.indexOf('<tspan'))).toBe(true);
+    expect(datos).toEqual([['2026-08', 'agosto 2026', '2,7'], ['2026-09', 'septiembre 2026', '-0,4'], ['2026-10', 'octubre 2026', '3,1']]);
+    expect(svg).toContain('<text class="rel-dato" x="300" y="257.3" text-anchor="start"');
+    expect(svg).toContain('<text class="rel-dato" x="552" y="78.1" text-anchor="end"');
+  });
+  it('con un número par de puntos, la primera mitad sale a la derecha y la segunda a la izquierda', () => {
+    const anclas = [...chart([P('2026-01', 1), P('2026-02', 2)], 640).matchAll(/class="rel-dato" [^>]*text-anchor="(\w+)"/g)].map((m) => m[1]);
+    expect(anclas).toEqual(['start', 'end']);
+  });
+  it('el texto de un dato es transparente, no recibe el puntero ni se lee (el punto ya tiene nombre)', () => {
+    expect(datoTexto(P('2026-01', 2.84), 10.04, 20.06, true)).toBe(
+      '<text class="rel-dato" x="10" y="20.1" text-anchor="start" opacity="0" pointer-events="none" aria-hidden="true"><tspan data-testid="grafico-ipc-dato-periodo">enero 2026</tspan> <tspan data-testid="grafico-ipc-dato-valor">2,8</tspan></text>',
+    );
+    expect(datoTexto(P('2026-12', 3), 1, 2, false)).toContain('text-anchor="end"');
+    expect(datoTexto(P('2026-12', 3), 1, 2, false)).toContain('>diciembre 2026</tspan> <tspan data-testid="grafico-ipc-dato-valor">3,0<');
+  });
+});
+
+describe('consulta «serie»: datos y marcas (FACT-55)', () => {
+  it('puntos lee la respuesta de «serie» (objeto con datos) igual que una lista', () => {
+    expect(puntos({ datos: THREE })).toEqual(THREE);
+    expect(() => puntos({ datos: 'x' })).toThrow('no es una lista');
+    expect(() => puntos(null)).toThrow('no es una lista');
+  });
+  it('marcasHtml marca cada periodo y cada valor, en orden', () => {
+    expect(marcasHtml(THREE.slice(0, 2))).toBe(
+      '<li><span data-testid="ipc-periodo">2026-08</span> <span data-testid="ipc-valor">2.7</span></li><li><span data-testid="ipc-periodo">2026-09</span> <span data-testid="ipc-valor">-0.4</span></li>',
+    );
+    expect(marcasHtml([])).toBe('');
+  });
+  it('leerEstado devuelve el objeto o undefined', () => {
+    expect(leerEstado('{"a":1}')).toEqual({ a: 1 });
+    expect(leerEstado('{no')).toBeUndefined();
+    expect(leerEstado(5)).toBeUndefined();
+  });
+  it('avisosMarcados distingue último dato bueno y cambios, con el texto de siempre', () => {
+    const estado = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }] });
+    const marca = (id: string, t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+    expect(avisosMarcados(estado)).toBe(
+      marca('aviso-ultimo-dato-bueno', 'Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE') + marca('aviso-cambios', 'Dato nuevo: octubre de 2026'),
+    );
+    expect(avisosMarcados(JSON.stringify({ fallo: false, cambios: [] }))).toBe('');
+    expect(avisosMarcados(undefined)).toBe('');
+    expect(avisosMarcados('{no')).toBe('');
+  });
+  it('mount rellena la lista de marcas y carga la dirección y la etiqueta final que se le pasan', async () => {
+    const { nodes, doc, win } = page();
+    nodes['rel-marcas'] = node();
+    const urls: string[] = [];
+    const fin = (v: number): string => `fin ${v}`;
+    await mount(doc, (u) => { urls.push(u); return Promise.resolve({ datos: THREE }); }, win, 'data/serie/ipc-general/espana.json', fin);
+    expect(urls).toEqual(['data/serie/ipc-general/espana.json']);
+    expect(nodes['rel-marcas']?.innerHTML).toBe(marcasHtml(THREE));
+    expect(nodes['rel-grafico']?.innerHTML).toBe(chart(THREE, 640, fin));
+    expect(nodes['rel-grafico']?.innerHTML).toContain('>fin 3.1</text>');
+  });
+  it('chart escribe la etiqueta final con la función que se le pasa; por defecto, el valor con signo', () => {
+    expect(chart(THREE, 640, (v) => `[${v}]`)).toContain('<text class="rel-end" x="562" y="78.1">[3.1]</text>');
+    expect(chart(THREE, 640)).toBe(chart(THREE, 640, signed));
+  });
+  it('scriptOf envuelve las funciones y el arranque en una función autoejecutada, una función por línea', () => {
+    expect(scriptOf([n1, decimal], 'n1(1);')).toBe(`(function(){\n${String(n1)}\n${String(decimal)}\nn1(1);})();\n`);
+    expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`));
   });
 });

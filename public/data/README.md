@@ -1,7 +1,8 @@
 # Fichero de datos propio: variación anual del IPC
 
-`ipc-variacion-anual.json` se publica junto a la web (`/data/ipc-variacion-anual.json`). El gráfico de la página
-«Relaciones» lee **solo** este formato, nunca la respuesta cruda del INE.
+`ipc-variacion-anual.json` se publica junto a la web (`/data/ipc-variacion-anual.json`). Con los mismos registros
+se publica la consulta «serie» (ver abajo), que es lo único que lee el gráfico del IPC de la portada y de
+«Relaciones» (FACT-55); nunca la respuesta cruda del INE.
 
 Se genera en cada construcción (`npm run build`, con `INE_MCP_URL`) descargando la serie del INE por su MCP, y la
 app en vivo lo sirve con la misma descarga. Nunca se escribe a mano.
@@ -49,3 +50,10 @@ o un valor no numérico se rechaza entera. La página «Relaciones» muestra con
 ## Consulta «serie»
 
 La misma serie, con sus metadatos, se publica como respuesta de «serie» en `/data/serie/ipc-general/espana.json`; sus parámetros, campos y un ejemplo real están en `/serie.html`.
+
+La web publicada lleva su respuesta precalculada en `public/data/serie/ipc-general/espana.json`, de modo que el
+gráfico del IPC de la portada tiene datos aunque la construcción no pueda descargar la serie. Es la **variación anual**
+(%, con un decimal) calculada con el índice general de las respuestas grabadas del MCP real del INE (18-12-2026):
+(índice del mes / índice del mismo mes del año anterior − 1) × 100. Se regenera con `node scripts/serie-grabada.mjs`
+tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa salida. Con `INE_MCP_URL`,
+`npm run build` la sustituye por la descarga recién hecha.

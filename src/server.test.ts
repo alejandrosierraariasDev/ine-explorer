@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, createPageCache, logCall, portOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
+import { buildPage, createApp, createPageCache, loadFresh, logCall, portOf, serieTtlOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
 import type { Fetcher } from './mcp.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { renderContratoDoc } from './contrato-page.js';
@@ -82,6 +82,43 @@ describe('ttlOf', () => {
     expect(ttlOf({ INE_CACHE_TTL_SECONDS: '  ', CACHE_TTL_SECONDS: '45' })).toBe(45_000);
     expect(ttlOf({ INE_CACHE_TTL_SECONDS: '' })).toBe(3_600_000);
     expect(ttlOf({ INE_CACHE_TTL_SECONDS: 'abc', CACHE_TTL_SECONDS: '45' })).toBe(3_600_000);
+  });
+});
+
+describe('serieTtlOf', () => {
+  it('reads SERIE_CACHE_TTL_SECONDS and otherwise falls back to the page ttl', () => {
+    expect(serieTtlOf({})).toBe(3_600_000);
+    expect(serieTtlOf({ SERIE_CACHE_TTL_SECONDS: '1' })).toBe(1000);
+    expect(serieTtlOf({ SERIE_CACHE_TTL_SECONDS: ' 0 ', CACHE_TTL_SECONDS: '45' })).toBe(0);
+    expect(serieTtlOf({ SERIE_CACHE_TTL_SECONDS: '2', INE_CACHE_TTL_SECONDS: '9' })).toBe(2000);
+    expect(serieTtlOf({ CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+    expect(serieTtlOf({ INE_CACHE_TTL_SECONDS: '7', CACHE_TTL_SECONDS: '45' })).toBe(7000);
+    for (const bad of ['', '   ', '-1', 'abc', 'Infinity']) expect(serieTtlOf({ SERIE_CACHE_TTL_SECONDS: bad, CACHE_TTL_SECONDS: '45' })).toBe(45_000);
+  });
+  it('start asks the MCP again for the serie once SERIE_CACHE_TTL_SECONDS expires', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const realFetch = globalThis.fetch;
+    const { fetcher, methods } = fakeMcp();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const toolCalls = () => methods.filter((m) => m === 'tools/call').length;
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', SERIE_CACHE_TTL_SECONDS: '1' });
+      servers.push(s);
+      await vi.waitFor(() => expect(toolCalls()).toBe(5));
+      const serie = `http://127.0.0.1:${(s.address() as AddressInfo).port}/data/serie/ipc-general/espana.json`;
+      expect((await realFetch(serie)).status).toBe(200);
+      expect(toolCalls()).toBe(10);
+      expect((await realFetch(serie)).status).toBe(200);
+      expect(toolCalls()).toBe(10);
+      vi.advanceTimersByTime(1001);
+      expect((await realFetch(serie)).status).toBe(200);
+      expect(toolCalls()).toBe(15);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -629,5 +666,28 @@ describe('contrato y cruce por HTTP', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
     expect(text).toBe(COMPARAR_JSON);
+  });
+});
+
+describe('loadFresh', () => {
+  it('invalidates the serie cache only when the page brings complete data', async () => {
+    // Se restaura al acabar: un espía que sobrevive al test suma sus llamadas al `quiet()` de los tests siguientes.
+    const err = quiet();
+    try {
+      const ok = { get: vi.fn(), invalidate: vi.fn(), store: {} };
+      const loaded = await loadFresh({ url: 'u', fetcher: fakeMcp().fetcher }, createPageCache(), ok, new Date('2026-12-01T00:00:00Z'));
+      expect(loaded.cacheable).toBe(true);
+      expect(ok.invalidate).toHaveBeenCalledTimes(1);
+      const failing: Fetcher = () => Promise.resolve(new Response('boom', { status: 500 }));
+      const ko = { get: vi.fn(), invalidate: vi.fn(), store: {} };
+      const cache = createPageCache();
+      const fallback = await loadFresh({ url: 'u', fetcher: failing }, cache, ko);
+      expect(fallback.cacheable).toBe(false);
+      expect(ko.invalidate).not.toHaveBeenCalled();
+      expect(cache.store.good).toBeUndefined();
+      expect(err).toHaveBeenCalledWith('buildPage', expect.any(Error));
+    } finally {
+      err.mockRestore();
+    }
   });
 });

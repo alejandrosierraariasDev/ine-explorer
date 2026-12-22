@@ -42,24 +42,30 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
 
-const FIGURE =
+export const FIGURE =
   '<figure class="rel-figure">' +
   '<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption>' +
   '<div class="rel-chart" id="rel-grafico"></div>' +
   '<ul class="rel-datos" id="rel-datos" aria-hidden="true"></ul>' +
   '<div class="rel-avisos" id="rel-avisos" role="status" aria-live="polite"></div>' +
   `<p class="rel-source" data-testid="fuente-grafico">Fuente: <a href="${TABLE_URL}">${FUENTE_NOMBRE}</a>. Variación anual en %, un punto por mes.</p>` +
-  '</figure>';
+  '</figure>' +
+  '<ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul>';
 
-const TABLE =
+/** La tabla de datos del gráfico (sus filas las pone el script), sin caja ni botón. */
+export const DATA_TABLE =
+  '<table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +
+  '<thead><tr><th scope="col">Mes</th><th scope="col">Variación anual %</th></tr></thead><tbody id="rel-filas"></tbody></table>';
+
+export const TABLE =
   '<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>' +
   '<div class="table-card" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0" hidden>' +
-  '<table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +
-  '<thead><tr><th scope="col">Mes</th><th scope="col">Variación anual %</th></tr></thead><tbody id="rel-filas"></tbody></table></div>';
+  DATA_TABLE +
+  '</div>';
 
 /**
  * Página «Relaciones». El marcado es fijo: la frase, el gráfico y las filas de la tabla los pone el script con el
- * fichero propio (data/ipc-variacion-anual.json). Todas las rutas son relativas, para que la misma página valga
+ * la consulta «serie» (data/serie/ipc-general/espana.json). Todas las rutas son relativas, para que la misma página valga
  * servida por la app y publicada como web estática bajo un subdirectorio.
  */
 export const RELACIONES_HTML = `<!doctype html>

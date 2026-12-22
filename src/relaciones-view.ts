@@ -1,6 +1,6 @@
 /**
- * Lógica de la página «Relaciones» que corre en el navegador: lee el fichero propio de datos del IPC
- * (data/ipc-variacion-anual.json, ver public/data/README.md) y dibuja con él la frase de conclusión, el gráfico de
+ * Lógica de la página «Relaciones» que corre en el navegador: lee los datos del IPC solo de la consulta «serie»
+ * (data/serie/ipc-general/espana.json, ver public/data/README.md) y dibuja con ellos la frase de conclusión, el gráfico de
  * líneas y la tabla de datos. Nunca consulta al INE.
  *
  * Cada función es autocontenida (no usa nada del módulo salvo otras funciones de esta lista): CLIENT_SCRIPT las
@@ -43,10 +43,11 @@ export function isPunto(r: unknown): r is Punto {
   return typeof periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) && Number.isFinite(valor);
 }
 
-/** Registros del fichero propio → puntos, del mes más antiguo al más reciente. */
+/** Respuesta de la consulta «serie» (objeto con `datos`) o lista de registros → puntos, del mes más antiguo al más reciente. */
 export function puntos(data: unknown): Punto[] {
-  if (!Array.isArray(data)) throw new Error('El fichero de datos no es una lista');
-  const out = data.filter(isPunto).map((r) => ({ periodo: r.periodo, valor: r.valor }));
+  const list = Array.isArray(data) ? data : (data as { datos?: unknown } | null)?.datos;
+  if (!Array.isArray(list)) throw new Error('El fichero de datos no es una lista');
+  const out = list.filter(isPunto).map((r) => ({ periodo: r.periodo, valor: r.valor }));
   if (out.length === 0) throw new Error('El fichero de datos no trae registros mensuales');
   return out.sort((a, b) => a.periodo.localeCompare(b.periodo));
 }
@@ -113,8 +114,8 @@ export function n1(v: number): string {
   return String(Number(v.toFixed(1)));
 }
 
-/** SVG del gráfico de líneas, una marca por punto, con su periodo y su valor. */
-export function chart(p: Punto[], width: number): string {
+/** SVG del gráfico de líneas, una marca por punto, con su periodo y su valor; `fin` escribe la etiqueta del último valor. */
+export function chart(p: Punto[], width: number, fin: (v: number) => string = signed): string {
   const f = frame(width > 0 ? width : 640);
   const ticks = yTicks(p.map((r) => r.valor));
   const min = ticks[0] as number;
@@ -133,15 +134,24 @@ export function chart(p: Punto[], width: number): string {
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      return `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      const circle = `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      return `<g data-testid="grafico-ipc-dato">${circle}${datoTexto(r, x(i), y(r.valor), i < p.length / 2)}</g>`;
     })
     .join('');
-  const datos = p.map((r) => `<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">${r.periodo}</desc><desc data-testid="grafico-ipc-dato-valor">${r.valor}</desc></g>`).join('');
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
-  const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${signed(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
-  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${datos}${end}</svg>`;
+  const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
+}
+
+/**
+ * Texto de un dato del gráfico, junto a su punto: el periodo («enero 2026») y el valor («2,8»), como en la tabla. Es
+ * transparente y no recibe el puntero (el punto ya lleva su nombre accesible, así que tampoco se lee dos veces); en la
+ * primera mitad sale hacia la derecha del punto y en la segunda hacia la izquierda, para no salirse del gráfico.
+ */
+export function datoTexto(r: Punto, cx: number, cy: number, haciaDerecha: boolean): string {
+  return `<text class="rel-dato" x="${n1(cx)}" y="${n1(cy)}" text-anchor="${haciaDerecha ? 'start' : 'end'}" opacity="0" pointer-events="none" aria-hidden="true"><tspan data-testid="grafico-ipc-dato-periodo">${monthLabel(r.periodo)}</tspan> <tspan data-testid="grafico-ipc-dato-valor">${decimal(r.valor)}</tspan></text>`;
 }
 
 /** Nota sobre el máximo de la serie, si no es el último punto (ese ya lleva su etiqueta). */
@@ -168,24 +178,49 @@ export function cambioText(c: unknown): string | undefined {
   return `Dato revisado: ${monthDe(periodo)}, antes ${decimal(antes as number)} %, ahora ${decimal(ahora as number)} %`;
 }
 
+/** Estado de la descarga (cabecera JSON) como objeto; undefined si no hay o no es JSON. */
+export function leerEstado(estado: unknown): Record<string, unknown> | undefined {
+  if (typeof estado !== 'string') return undefined;
+  try {
+    return JSON.parse(estado) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Aviso de último dato bueno: la última actualización falló y se muestran los datos anteriores. */
+export function avisoFallo(s: Record<string, unknown>): string[] {
+  const fecha = dmy(s.ultima_descarga);
+  return s.fallo === true && fecha !== undefined ? [`Mostrando el último dato disponible del ${fecha}: no se pudo actualizar desde el INE`] : [];
+}
+
+/** Avisos de cambios: un periodo nuevo o un valor revisado. */
+export function avisoCambios(s: Record<string, unknown>): string[] {
+  return Array.isArray(s.cambios) ? s.cambios.flatMap((c) => cambioText(c) ?? []) : [];
+}
+
 /** Avisos que se ven junto al gráfico según el estado que acompaña a los datos (cabecera JSON); sin estado, ninguno. */
 export function avisos(estado: unknown): string[] {
-  if (typeof estado !== 'string') return [];
-  let s: Record<string, unknown>;
-  try {
-    s = JSON.parse(estado) as Record<string, unknown>;
-  } catch {
-    return [];
-  }
-  const fecha = dmy(s.ultima_descarga);
-  const fallo = s.fallo === true && fecha !== undefined ? [`Mostrando el último dato disponible del ${fecha}: no se pudo actualizar desde el INE`] : [];
-  const cambios = Array.isArray(s.cambios) ? s.cambios.flatMap((c) => cambioText(c) ?? []) : [];
-  return [...fallo, ...cambios];
+  const s = leerEstado(estado);
+  return s === undefined ? [] : [...avisoFallo(s), ...avisoCambios(s)];
 }
 
 /** Los avisos como párrafos marcados para las pruebas. */
 export function avisosHtml(lista: string[]): string {
   return lista.map((t) => `<p class="notice rel-aviso" data-testid="ipc-aviso">${t}</p>`).join('');
+}
+
+/** Los avisos con su marca de tipo dentro de cada párrafo: último dato bueno o cambios (el texto es el mismo de `avisos`). */
+export function avisosMarcados(estado: unknown): string {
+  const s = leerEstado(estado);
+  if (s === undefined) return '';
+  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+  return avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')).join('') + avisoCambios(s).map(marca('aviso-cambios')).join('');
+}
+
+/** Lista oculta con el periodo (AAAA-MM) y el valor de cada punto, en el mismo orden, marcados para las pruebas. */
+export function marcasHtml(p: Punto[]): string {
+  return p.map((r) => `<li><span data-testid="ipc-periodo">${r.periodo}</span> <span data-testid="ipc-valor">${r.valor}</span></li>`).join('');
 }
 
 /** Filas de la tabla de datos: una por punto, en el mismo orden, con el mismo mes y el mismo valor. */
@@ -220,20 +255,26 @@ export interface Win {
   addEventListener(type: string, listener: () => void): void;
 }
 
-/** Arranca la página: botón de la tabla, lectura del fichero propio y dibujo (también al cambiar el ancho). */
-export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
+/**
+ * Arranca el gráfico: botón de la tabla, lectura de `url` (por defecto la consulta «serie», relativa a la página: el
+ * gráfico del IPC no lee ninguna otra fuente) y dibujo
+ * (también al cambiar el ancho). `fin` escribe la etiqueta del último valor. Sin botón (tabla siempre a la vista),
+ * no hay nada que conmutar.
+ */
+export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win, url = 'data/serie/ipc-general/espana.json', fin: (v: number) => string = signed): Promise<void> {
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
-  const [frase, grafico, filas, boton, tabla, aviso, datos] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo, Nodo | null, Nodo | null];
-  boton.addEventListener('click', () => toggle(boton, tabla));
+  const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo | null, Nodo, Nodo | null, Nodo | null, Nodo | null];
+  boton?.addEventListener('click', () => toggle(boton, tabla));
   try {
-    const p = puntos(await load('data/ipc-variacion-anual.json'));
-    if (aviso !== null) aviso.innerHTML = avisosHtml(avisos(win.ipcEstado));
+    const p = puntos(await load(url));
+    if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
     grafico.setAttribute('data-testid', 'ipc-grafico');
     frase.textContent = conclusion(p);
     filas.innerHTML = tableRows(p);
     if (datos !== null) datos.innerHTML = datosHtml(p);
+    if (marcas !== null) marcas.innerHTML = marcasHtml(p);
     const draw = (): void => {
-      grafico.innerHTML = chart(p, grafico.clientWidth);
+      grafico.innerHTML = chart(p, grafico.clientWidth, fin);
     };
     draw();
     win.addEventListener('resize', draw);
@@ -243,14 +284,65 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
   }
 }
 
-/** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, avisos, avisosHtml, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
+/** Lo que la portada usa de un elemento para añadirle marcado. */
+export interface Insertable {
+  insertAdjacentHTML(position: 'beforeend', html: string): void;
+}
 
-/** Lee el fichero propio del mismo sitio (ruta relativa a la página); cualquier respuesta que no sea 2xx es un error. */
-const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})},window);";
+/** Lo que la portada usa del documento: además de buscar por id, la cabecera y el <main>. */
+export interface DocPortada extends Doc {
+  head: Insertable;
+  querySelector(selector: 'main'): Insertable | null;
+}
+
+/**
+ * Etiqueta del último valor en el gráfico del IPC de la portada: «+3,1 % anual». En la portada el único texto que
+ * es solo una cifra con signo y «%» es el dato clave; la etiqueta lleva la palabra que dice qué mide.
+ */
+export function finAnual(v: number): string {
+  return `${signed(v)} anual`;
+}
+
+/** Lo que la portada añade: la hoja (va a la cabecera) y la sección (va al final de <main>). */
+export interface PiezasPortada {
+  readonly estilo: string;
+  readonly html: string;
+}
+
+/**
+ * Gráfico del IPC de la portada: pide los datos de `url` (la consulta «serie», relativa a la portada) y, cuando llega
+ * la respuesta (buena o mala), añade la hoja a la cabecera y la sección al final de <main> y dibuja con ella. Así la
+ * sección nunca está a medias: si existe, ya muestra los datos de esta respuesta y sus avisos (o el error). Sin <main>
+ * no hace nada.
+ */
+export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url: string, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
+  const main = doc.querySelector('main');
+  if (main === null) return;
+  const pedido = load(url);
+  await pedido.catch(() => undefined);
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  main.insertAdjacentHTML('beforeend', piezas.html);
+  await mount(doc, () => pedido, win, url, finAnual);
+}
+
+/** Funciones que forman el script de la página, en orden. */
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+
+/**
+ * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
+ * cualquier respuesta que no sea 2xx es un error.
+ */
+export const LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})}";
+
+const BOOT = `mount(document,${LOADER},window);`;
 
 /** Cada función va en su propia línea. */
 const LINE = '\n';
 
 /** Script de la página «Relaciones» (/relaciones.js). */
-export const CLIENT_SCRIPT = `(function(){\n${CLIENT_FUNCTIONS.map(String).join(LINE)}\n${BOOT}})();\n`;
+export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT);
+
+/** Script autocontenido: las funciones, cada una en su línea, y la llamada que lo arranca. */
+export function scriptOf(functions: ReadonlyArray<(...args: never[]) => unknown>, boot: string): string {
+  return `(function(){\n${functions.map(String).join(LINE)}\n${boot}})();\n`;
+}

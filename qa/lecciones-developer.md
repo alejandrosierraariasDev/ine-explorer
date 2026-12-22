@@ -463,3 +463,83 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: fragment tests can't see changes to the rest of the static text. Emptying a CSS block, the meta description, the favicon href or a paragraph doesn't break any toContain. These mutants aren't equivalent, because the HTML does change. They just aren't observed.
 3. How to fix it: (a) Add a golden test. Render the full document with fixed input (fixture data, and also the no-data case) and compare it with toBe against a committed file in tests/fixtures/<page>/*.html. Generate the file once from the code you consider correct, then review it by eye: favicon, titles, no «Stryker was here» text. That is the same pattern the other pages already use. (b) Kill the remaining mutants with a specific test each. A separator in .join(', ') needs input with at least two elements. An exported constant such as a public path gets an exact assertion or a test on the route that uses it. (c) Don't use Stryker comments to disable mutants, and don't weaken any test.
 4. How to check before delivering: run Stryker directly on just the changed file, using the harness's vitest config and mutate:["src/<file>.ts"]. The F2 run can fail because of .qa-tools (EISDIR when copying lib64) or a missing `ps`. If so, delete .qa-tools and create a `ps` shim that does `exit 1` inside an executable folder in the repo (/tmp and $HOME may be noexec). Remove the shim and .stryker-tmp afterwards. You want 0 Survived. Then run F1 (lint 0), the full vitest suite, and delete metrics/, reports/ and .qa-tools/ so git status shows only your changes.
+
+## FACT-55
+1. Cómo reconocerlo: el QE informa de un fallo, pero en el propio fallo se ve que la app hace lo correcto. Muestra el dato bueno y el aviso aparece con su texto de siempre. Lo que falla es cómo localiza el test el elemento: busca una palabra que el texto protegido no contiene, una regex que también coincide con etiquetas que ya existían, o un patrón de aria_snapshot que no admite comillas de YAML.
+2. Causa de fondo: el test se basa en una suposición sobre el texto o la serialización, no en el contrato que la spec protege. Cuando la spec exige texto «idéntico al de antes», ese texto no se puede tocar para que encaje con el test.
+3. Cómo resolverlo:
+   (a) Compara el texto actual con el de la rama base (`git show <base>:<fichero> | grep`) para demostrar que no ha cambiado.
+   (b) Comprueba que lo que el test confunde (etiquetas, nombres con «:») ya existía antes del cambio.
+   (c) No cambies el producto para contentar al test si eso rompe un requisito de igualdad o un invariante. Declara una disputa test_defect con la prueba concreta.
+4. Cómo comprobarlo antes de entregar:
+   - Tests unitarios que fijen el texto exacto de cada aviso y el caso sin avisos.
+   - `git diff <base>` sobre las funciones que generan esos textos: no debe salir ningún cambio en las cadenas.
+
+## FACT-55
+1. Cómo reconocerlo: lint_errors > 0 con la regla sonarjs/no-alphabetical-sort en un `.sort()` sin argumentos, a menudo en un test que ordena claves de objeto (`Object.keys(x).sort()`).
+2. Causa: sin función de comparación, `sort()` ordena por código UTF-16 y no alfabéticamente. Sonar lo marca también en los tests, porque el lint de la CI incluye todo el código versionado.
+3. Solución: pasar siempre un comparador explícito, `arr.sort((a, b) => a.localeCompare(b))` para cadenas o `(a, b) => a - b` para números. Si el orden da igual, se puede comparar con `expect.arrayContaining` y la longitud, o con `toEqual` sobre un Set. No se desactiva la regla.
+4. Comprobación: ejecutar F1 (o eslint del harness) sobre los ficheros cambiados, tests incluidos, y volver a pasar sus tests con vitest para confirmar que el resultado esperado no cambia.
+
+## FACT-55
+1. Cómo reconocerlo: fallan a la vez todas las pruebas de aceptación y de humo de la historia (acceptance_criteria_verified_on_app_ratio = 0, ui_smoke_failures = N), mientras tus e2e pasan. Tus pruebas arrancan su propio servidor (createApp en un puerto libre) o montan la página con setContent; las del QE navegan a `./` sobre baseURL.
+2. Causa de fondo: la app que prueba la fábrica es la web publicada (qa/publish.json: build y servir `dist` en estático), no el servidor Node. Lo que solo existe en el servidor (páginas que genera al vuelo, scripts que inyecta, cabeceras) no está en la portada publicada, que sale de `index.html` copiado a dist.
+3. Cómo resolverlo:
+   (a) Lee qa/publish.json y el paso de build (scripts/copy-static.mjs) para saber qué HTML hay en baseURL.
+   (b) Pon la funcionalidad en esa página publicada. Si el esqueleto index.html está fijado por pruebas antiguas, no lo edites: genera dist/index.html en la build con una función pura (esqueleto → documento) que solo añade piezas en puntos únicos (`</head>`, `</main>`). Usa `replace` con función para que el texto insertado no interprete `$&`, y falla si el esqueleto no es el esperado.
+   (c) Reutiliza el script y el marcado de la página que ya funciona y apúntalos a la fuente de datos exigida, con una ruta relativa a la portada.
+   (d) Coloca todas las marcas data-testid de los test_hooks en esa página, y deja visible lo que el QE va a comprobar (por ejemplo, la tabla sin `hidden`).
+4. Cómo comprobarlo antes de entregar:
+   - Haz la build con el MCP simulado (`INE_MCP_URL=…`).
+   - Sirve dist en estático y ejecuta tu e2e con `page.goto('./')` contra QA_APP_URL. Ejecuta también la suite entera: N passed, 0 failed.
+   - Haz capturas a 375 y 1280 px y pasa axe.
+   - Añade un test de referencia del documento generado para la mutación.
+   - Borra dist/, test-results/ y las carpetas auxiliares antes de entregar.
+
+## FACT-55
+1. Cómo reconocerlo: fallan todas las pruebas de aceptación y de humo de una historia y algunas e2e propias de la web publicada, pero en tu máquina pasan. Tú construyes con la dependencia simulada (INE_MCP_URL=…); la fábrica construye con `npm ci && npm run build` sin esa variable. Señal típica: el número de fallos de regresión coincide con las pruebas que esperan los datos sin sustituir la respuesta con page.route.
+2. Causa de fondo: la web estática solo tiene los ficheros de datos que la build consigue descargar. Si la descarga es opcional (sin URL no escribe nada), la página publicada pide un fichero que no existe (404) y se queda en su estado de error.
+3. Cómo resolverlo:
+   (a) Reproduce el entorno de la fábrica: `rm -rf dist && npm run build` sin variables de entorno. Sirve dist en estático en un subdirectorio y ejecuta la suite e2e completa con QA_APP_URL.
+   (b) Busca si el producto ya publica respuestas precalculadas en public/data (por ejemplo las de otras consultas) y sigue ese patrón. Versiona la respuesta en public/data/<ruta exacta que pide la página>, generada por la propia build con las respuestas grabadas del servicio real; nunca cifras inventadas.
+   (c) Deja que la build la sobrescriba cuando haya URL real, y documenta el comportamiento en el README de los datos.
+   (d) Añade un test de integración: el fichero cumple el contrato de la consulta, está en la ruta que pide el script y coincide con las otras respuestas precalculadas de la misma descarga.
+4. Cómo comprobarlo antes de entregar: ejecuta la suite e2e dos veces, con la build sin variables y con la build con el MCP simulado; en las dos, N passed y 0 failed. Comprueba que dist/<ruta de datos> existe tras `npm run build` sin entorno. Si no hay navegador, instala Chromium con PLAYWRIGHT_BROWSERS_PATH dentro del repo, saca las librerías de los .deb (fontconfig y fonts-dejavu incluidas, con FONTCONFIG_FILE propio, o Chromium aborta en SkFontMgr) y borra después esas carpetas, dist/ y test-results/.
+
+## FACT-55
+1. Cómo reconocerlo: el lint de la CI marca un test con max-lines-per-function (un `describe` de más de 50 líneas) o con sonarjs/no-extra-arguments sobre una llamada que el test hace con un dato a propósito.
+2. Causa de fondo: el lint de la CI revisa todo el código versionado, tests incluidos. Un `describe` es una función flecha y cuenta como tal. Sonar saca el tipo de una variable de su valor inicial: si escribes `let release = () => undefined` y luego le asignas un resolver, para Sonar sigue siendo una función sin parámetros, y cada llamada con dato es un «argumento de más».
+3. Cómo se resuelve: (a) Parte el describe en varios bloques temáticos de menos de 50 líneas cada uno. (b) Para controlar a mano cuándo se resuelve una promesa, usa un helper `deferred<T>()` que devuelva `{ promise, resolve }`, con `resolve` tipado `(v: T) => void`, en vez de reasignar variables con un valor inicial vacío. (c) No desactives la regla ni quites aserciones.
+4. Cómo comprobarlo antes de entregar: ejecuta los tests del fichero con vitest y comprueba que salen igual de verdes y con el mismo número de casos. Pasa `tsc --noEmit` y cuenta las líneas de cada bloque `describe` para confirmar que ninguno pasa de 50.
+
+## FACT-55
+1. How to recognise it: F2 reports flaky_tests = 1 and unit_test_failures = 1, but the test passes when you run it on its own and in most full runs. The failure says a spy (console.error, console.log) was called N+1 times instead of N. The extra call has a message from a different test.
+2. Root cause: a test does `vi.spyOn(console, 'error')` and never restores it, and that test file has no `vi.restoreAllMocks()` in afterEach. When the next test calls `vi.spyOn` on the same method, Vitest gives back the spy that already exists, with its calls from before. The harness shuffles test order with a random seed, so it only fails when the leaking test runs right before the one that counts calls.
+3. How to fix it: (a) Reproduce it with a fixed seed: `QA_VITEST_SUITE=unit QA_VITEST_SEED=<n> npx vitest run --config qa/phases/typescript/vitest.qa.config.mts <file>`. Loop over seeds until it fails, then print `spy.mock.calls` to see where the extra call comes from. (b) In the test that leaks, keep the spy in a variable and call `spy.mockRestore()` in a `finally`. It is better still to reuse the file's quiet() helper, or to add `afterEach(() => vi.restoreAllMocks())` if that doesn't change other tests. (c) Don't loosen the count (toHaveBeenCalled instead of toHaveBeenCalledTimes) and don't add retries.
+4. How to check before delivering: for each test file you touched, run it with 50+ different seeds and look for 0 failures. Then run the full suite with the harness config and several random seeds, and with coverage on. Whenever a new test spies on a global, search its file for spyOn calls that are never restored.
+
+## FACT-55
+1. How to recognise it: the CI lint reports sonarjs/super-linear-regex on a regex, often in a test that parses HTML or SVG with one long pattern full of `.*?` and `[^>]*` parts.
+2. Root cause: two or more open-ended parts in a row (`[^>]*x="(.*?)"[^>]*>.*?`) can match the same characters in many ways. The engine backtracks, and the cost can grow faster than the text. Sonar flags this in tests too, because the CI lint covers every versioned file.
+3. How to fix it: (a) Split the text on a fixed marker (`split('<g data-testid="...">')`) so you work on one piece at a time. (b) Pull out each field with a short regex whose captures are negated classes that stop at a delimiter (`"([^"]*)"`, `>([^<]*)<`), never `.*?`. (c) If the original regex also checked the structure or order, keep that check separately (with `indexOf` or `toContain`). Do not drop assertions or turn the rule off.
+4. How to check before delivering: run the file's tests with vitest and confirm the same number of cases pass with the same expected values. Search the changed files for `.*?` and for back-to-back `[^>]*` in the same regex, and run the harness eslint on the file if you can.
+
+## FACT-55
+1. Cómo reconocerlo: tras varias entregas muy distintas, las métricas de negocio (acceptance_criteria_verified_on_app_ratio, ui_smoke_failures) salen exactamente iguales, y tus propias e2e pasan contra la misma app publicada. Mira la serie de evidencias en qa/evidence/<historia>.json a lo largo de los commits «evidencia de la fábrica».
+2. Causa de fondo: si el resultado no cambia con el código, el fallo no está en el código. Suele estar en el entorno o en las pruebas ocultas: un fichero que no compila, una marca o ruta que no existe en la spec, un servidor distinto del que crees. Reescribir la funcionalidad en cada intento no lo arregla y además introduce riesgos nuevos, como más mutantes o más tiempo de mutación.
+3. Cómo resolverlo:
+   (a) Reproduce el entorno exacto de la fábrica: clon limpio, `npm ci && npm run build` sin variables, y sirve dist con la misma herramienta y configuración que usa el harness (lib.sh, `qa_tools.py serve-config`, la misma versión de serve).
+   (b) Si no hay navegador, descarga chrome-headless-shell con PLAYWRIGHT_BROWSERS_PATH dentro del repo, porque /tmp puede ser noexec. Saca las librerías de los .deb del índice Packages.xz de Debian (descomprimido con python lzma) y usa LD_LIBRARY_PATH y FONTCONFIG_FILE propios.
+   (c) Comprueba cada test_hook, el registro de peticiones y la sustitución de la consulta con page.route, con un script corto.
+   (d) Si todo cumple la spec, no toques el producto. Declara una disputa con las pruebas concretas y pide el mensaje de error real.
+4. Cómo comprobarlo antes de entregar:
+   - Ejecuta la suite e2e completa contra la app servida como en la CI: N passed, 0 failed.
+   - Haz un probe que muestre las marcas y las peticiones.
+   - Ejecuta la suite unitaria con la configuración del harness, también en un solo hilo y sin aislamiento (así la corre Stryker).
+   - Borra .pw/, dist/ y test-results/ y deja `git status` limpio.
+
+## FACT-55
+1. How to recognise it: the verifier rejects the delivery with «false_claim: Tests desactivados, debilitados o borrados sin declarar: [<file under tests/>]» even though the functionality is fine. This happens when you rename, move or delete a fixture or test file, often to work around a tool such as Stryker, a linter or a server.
+2. Root cause: the factory compares your declaration with `git diff --name-status`. To git, a rename is a delete plus an add, and any file under tests/ that disappears or changes counts as a possibly weakened test unless you list it in `tests_skipped_or_modified`. Putting it in files_changed is not enough.
+3. How to fix it: (a) Before you hand in, run `git diff --name-status <base>..HEAD` plus `git status --short` and look at every path under tests/ and every *.test.ts / *.spec.ts. (b) For each one that was deleted, renamed or edited, add an entry to `tests_skipped_or_modified` that says what changed and why it doesn't weaken anything. For example: «rename with 100% similarity, toBe check unchanged». (c) In files_changed, a rename goes in as two entries: delete for the old path and add for the new one. (d) If you can avoid touching the test (by setting up the tool instead), do that.
+4. How to check before delivering: run `git diff -M --stat <base>` to confirm the renames show as `{a => b}` with 0 lines changed. Run the affected test file with vitest and confirm the same number of cases pass. Then check that every path under tests/ in the diff appears in `tests_skipped_or_modified`.

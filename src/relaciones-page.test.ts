@@ -48,6 +48,9 @@ describe('página «Relaciones»', () => {
     expect(figure).toContain('<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption><div class="rel-chart" id="rel-grafico"></div>');
     expect(RELACIONES_HTML).toContain('Variación anual en %, un punto por mes.</p></figure>');
   });
+  it('lleva la lista oculta de periodos y valores marcados, fuera de la figura', () => {
+    expect(RELACIONES_HTML).toContain('</figure><ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul><button');
+  });
   it('lleva el botón «Ver tabla de datos» y la tabla oculta con título y las dos cabeceras', () => {
     expect(RELACIONES_HTML).toContain('<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>');
     const table = between(RELACIONES_HTML, 'id="rel-tabla"', '</table>');

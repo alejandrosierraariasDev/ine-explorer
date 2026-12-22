@@ -20,6 +20,7 @@ import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUp
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -134,11 +135,11 @@ export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp:
 
 const RENDERED = new WeakMap<Page, Buffer>();
 
-/** HTML de la portada, generado una sola vez por cada página cacheada. */
+/** HTML de la portada (siempre con el gráfico del IPC), generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(renderPage(page.phrase, page.chart, page.notice, page.figure), 'utf8');
+    body = Buffer.from(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure)), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
@@ -164,6 +165,8 @@ const RELACIONES: Asset = { type: 'text/html; charset=utf-8', body: RELACIONES_H
 ASSETS.set(RELACIONES_PATH, RELACIONES);
 ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
+// Gráfico del IPC de la portada: lo carga public/explore.js y lee la consulta «serie».
+ASSETS.set(PORTADA_IPC_PATH, { type: 'text/javascript; charset=utf-8', body: PORTADA_IPC_SCRIPT });
 const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContratoDoc(COMPARAR, CRUCE_EJEMPLO) };
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
@@ -206,6 +209,16 @@ function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: ht
   return false;
 }
 
+/**
+ * Carga la portada y, si trae datos nuevos del INE, da por caducada la consulta «serie»: el gráfico del IPC que la
+ * portada pide justo después muestra los mismos datos que el resto de la página, sin esperar a que caduque su caché.
+ */
+export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCache, now: Date = new Date()): Promise<Loaded<Page>> {
+  const loaded = await loadPage(opts, now, cache.store);
+  if (loaded.cacheable) data.invalidate();
+  return loaded;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
@@ -224,7 +237,7 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
       replyHealth(res, health);
       return;
     }
-    void cache.get(() => loadPage(opts, new Date(), cache.store)).then((page) => {
+    void cache.get(() => loadFresh(opts, cache, data)).then((page) => {
       const body = htmlOf(page);
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
@@ -247,10 +260,23 @@ export function portOf(env: NodeJS.ProcessEnv): number {
  * 0 = sin caché (cada visita vuelve a consultar el INE); vacío, no numérico o negativo → 1 hora.
  */
 export function ttlOf(env: NodeJS.ProcessEnv): number {
-  const raw = env.INE_CACHE_TTL_SECONDS?.trim() || env.CACHE_TTL_SECONDS?.trim();
-  if (!raw) return DEFAULT_TTL_MS;
-  const s = Number(raw);
-  return Number.isFinite(s) && s >= 0 ? s * 1000 : DEFAULT_TTL_MS;
+  return msOf(env.INE_CACHE_TTL_SECONDS?.trim() || env.CACHE_TTL_SECONDS, DEFAULT_TTL_MS);
+}
+
+/** Segundos (texto) → milisegundos; vacío, no numérico o negativo → `fallback`. */
+function msOf(raw: string | undefined, fallback: number): number {
+  const text = raw?.trim();
+  if (!text) return fallback;
+  const s = Number(text);
+  return Number.isFinite(s) && s >= 0 ? s * 1000 : fallback;
+}
+
+/**
+ * Vigencia de la caché de la consulta «serie» (y del fichero de datos del IPC), en segundos: SERIE_CACHE_TTL_SECONDS
+ * con las mismas reglas que `ttlOf`; si no está, está vacía o no es válida, la de la portada.
+ */
+export function serieTtlOf(env: NodeJS.ProcessEnv): number {
+  return msOf(env.SERIE_CACHE_TTL_SECONDS, ttlOf(env));
 }
 
 export function logCall(tool: string, series: string): void {
@@ -269,7 +295,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(ttlOf(env)), config).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {

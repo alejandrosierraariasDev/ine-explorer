@@ -87,7 +87,8 @@ describe('página «Relaciones» en la app', () => {
     // Se ejecuta el script tal cual lo recibe el navegador, con document, fetch y window sustituidos por los de prueba.
     await runServed(script, document, browserFetch, window);
     await expect.poll(() => nodes['rel-frase']?.textContent).toContain('octubre 2026');
-    expect(requested).toEqual(['data/ipc-variacion-anual.json']);
+    // FACT-55: el gráfico lee solo la consulta «serie», con los mismos registros que el fichero propio.
+    expect(requested).toEqual(['data/serie/ipc-general/espana.json']);
     const file = (await (await fetch(new URL('data/ipc-variacion-anual.json', base))).json()) as Array<{ periodo: string }>;
     expect(file.map((r) => r.periodo)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10']);
     expect(nodes['rel-frase']?.textContent).toBe('En octubre 2026, la variación anual del IPC general de España fue de +3,1 %.');

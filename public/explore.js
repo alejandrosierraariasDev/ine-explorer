@@ -101,3 +101,10 @@
     show(Math.min(data.length - 1, Math.max(0, from + step)), true);
   });
 })();
+
+// Gráfico del IPC de la portada (FACT-55): su script lo añade al final de <main> con los datos de la consulta «serie».
+(function () {
+  var s = document.createElement('script');
+  s.src = 'ipc-portada.js';
+  document.head.appendChild(s);
+})();
