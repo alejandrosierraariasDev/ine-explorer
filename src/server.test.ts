@@ -671,17 +671,23 @@ describe('contrato y cruce por HTTP', () => {
 
 describe('loadFresh', () => {
   it('invalidates the serie cache only when the page brings complete data', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const ok = { get: vi.fn(), invalidate: vi.fn(), store: {} };
-    const loaded = await loadFresh({ url: 'u', fetcher: fakeMcp().fetcher }, createPageCache(), ok, new Date('2026-12-01T00:00:00Z'));
-    expect(loaded.cacheable).toBe(true);
-    expect(ok.invalidate).toHaveBeenCalledTimes(1);
-    const failing: Fetcher = () => Promise.resolve(new Response('boom', { status: 500 }));
-    const ko = { get: vi.fn(), invalidate: vi.fn(), store: {} };
-    const cache = createPageCache();
-    const fallback = await loadFresh({ url: 'u', fetcher: failing }, cache, ko);
-    expect(fallback.cacheable).toBe(false);
-    expect(ko.invalidate).not.toHaveBeenCalled();
-    expect(cache.store.good).toBeUndefined();
+    // Se restaura al acabar: un espía que sobrevive al test suma sus llamadas al `quiet()` de los tests siguientes.
+    const err = quiet();
+    try {
+      const ok = { get: vi.fn(), invalidate: vi.fn(), store: {} };
+      const loaded = await loadFresh({ url: 'u', fetcher: fakeMcp().fetcher }, createPageCache(), ok, new Date('2026-12-01T00:00:00Z'));
+      expect(loaded.cacheable).toBe(true);
+      expect(ok.invalidate).toHaveBeenCalledTimes(1);
+      const failing: Fetcher = () => Promise.resolve(new Response('boom', { status: 500 }));
+      const ko = { get: vi.fn(), invalidate: vi.fn(), store: {} };
+      const cache = createPageCache();
+      const fallback = await loadFresh({ url: 'u', fetcher: failing }, cache, ko);
+      expect(fallback.cacheable).toBe(false);
+      expect(ko.invalidate).not.toHaveBeenCalled();
+      expect(cache.store.good).toBeUndefined();
+      expect(err).toHaveBeenCalledWith('buildPage', expect.any(Error));
+    } finally {
+      err.mockRestore();
+    }
   });
 });
