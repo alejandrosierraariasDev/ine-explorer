@@ -134,15 +134,24 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      return `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      const circle = `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      return `<g data-testid="grafico-ipc-dato">${circle}${datoTexto(r, x(i), y(r.valor), i < p.length / 2)}</g>`;
     })
     .join('');
-  const datos = p.map((r) => `<g data-testid="grafico-ipc-dato"><desc data-testid="grafico-ipc-dato-periodo">${r.periodo}</desc><desc data-testid="grafico-ipc-dato-valor">${r.valor}</desc></g>`).join('');
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
   const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
-  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${datos}${end}</svg>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
+}
+
+/**
+ * Texto de un dato del gráfico, junto a su punto: el periodo («enero 2026») y el valor («2,8»), como en la tabla. Es
+ * transparente y no recibe el puntero (el punto ya lleva su nombre accesible, así que tampoco se lee dos veces); en la
+ * primera mitad sale hacia la derecha del punto y en la segunda hacia la izquierda, para no salirse del gráfico.
+ */
+export function datoTexto(r: Punto, cx: number, cy: number, haciaDerecha: boolean): string {
+  return `<text class="rel-dato" x="${n1(cx)}" y="${n1(cy)}" text-anchor="${haciaDerecha ? 'start' : 'end'}" opacity="0" pointer-events="none" aria-hidden="true"><tspan data-testid="grafico-ipc-dato-periodo">${monthLabel(r.periodo)}</tspan> <tspan data-testid="grafico-ipc-dato-valor">${decimal(r.valor)}</tspan></text>`;
 }
 
 /** Nota sobre el máximo de la serie, si no es el último punto (ese ya lleva su etiqueta). */
@@ -317,7 +326,7 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
