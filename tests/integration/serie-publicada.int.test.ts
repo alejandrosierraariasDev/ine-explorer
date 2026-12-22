@@ -1,18 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMPARAR } from '../../src/comparar-snapshot.js';
-import { PORTADA_SERIE_SCRIPT } from '../../src/portada-estatica.js';
+import { serieGrabada } from '../../src/grabado.js';
+import { PORTADA_IPC_SCRIPT } from '../../src/ipc-portada-page.js';
 import { puntos } from '../../src/relaciones-view.js';
 import { contractErrors, SERIE_PATH, type Serie } from '../../src/serie.js';
 
 // FACT-55: la web publicada lleva la respuesta precalculada de «serie» (public/ se copia a dist). Así el gráfico del
 // IPC de la portada tiene datos aunque la construcción no tenga INE_MCP_URL; con ella, la build la sobrescribe.
+// Es la variación anual calculada con el índice general de las respuestas grabadas del MCP del INE.
 const JSON_TEXT = readFileSync(new URL(`../../public${SERIE_PATH}`, import.meta.url), 'utf8');
 const SERIE = JSON.parse(JSON_TEXT) as Serie;
 
 describe('respuesta precalculada de «serie» en la web publicada', () => {
   it('está en la ruta que pide el script de la portada', () => {
-    expect(PORTADA_SERIE_SCRIPT).toContain(JSON.stringify(SERIE_PATH.slice(1)));
+    expect(PORTADA_IPC_SCRIPT).toContain(JSON.stringify(SERIE_PATH.slice(1)));
   });
 
   it('cumple el contrato documentado de «serie»', () => {
@@ -22,10 +23,13 @@ describe('respuesta precalculada de «serie» en la web publicada', () => {
     expect(SERIE.hasta).toBe(SERIE.datos.at(-1)?.periodo);
   });
 
-  it('trae los mismos periodos y valores de España que «comparar» (la misma descarga del INE)', () => {
-    const espana = COMPARAR.territorios.find((t) => t.codigo === 'espana');
-    expect(SERIE.datos).toEqual(espana?.datos);
-    expect(SERIE.fuente).toBe(COMPARAR.fuente);
+  it('es exactamente la variación anual calculada con las respuestas grabadas del MCP (scripts/serie-grabada.mjs)', () => {
+    expect(JSON_TEXT).toBe(`${JSON.stringify(serieGrabada(), null, 2)}\n`);
+  });
+
+  it('son variaciones anuales en %, no el nivel del índice (que ronda 100)', () => {
+    expect(SERIE.unidad).toBe('%');
+    expect(SERIE.datos.every((d) => Math.abs(d.valor) < 20)).toBe(true);
   });
 
   it('el script del gráfico la lee como puntos ordenados, uno por periodo', () => {

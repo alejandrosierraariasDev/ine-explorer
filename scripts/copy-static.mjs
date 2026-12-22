@@ -1,4 +1,4 @@
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, writeFileSync } from 'node:fs';
 import { FAVICON_SVG } from '../dist/render.js';
 import { RELACIONES_HTML } from '../dist/relaciones-page.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
@@ -7,17 +7,17 @@ import { COMPARAR } from '../dist/comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
-import { PORTADA_SERIE_SCRIPT, portadaEstatica } from '../dist/portada-estatica.js';
+import { portadaPublicada } from '../dist/portada-estatica.js';
+import { mcpGrabado } from '../dist/grabado.js';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
 // fonts/) y el icono que sirve la app: así la portada publicada bajo un subdirectorio encuentra sus recursos
 // con la misma ruta relativa, y el link rel="icon" del documento responde 200.
 // También la página «Relaciones» y su script, los mismos que sirve la app: leen data/ipc-variacion-anual.json.
 cpSync('public', 'dist', { recursive: true });
-// La portada publicada es el esqueleto index.html con el gráfico del IPC (FACT-55): lee solo la consulta «serie»
-// (data/serie/ipc-general/espana.json), con el mismo script que «Relaciones».
-writeFileSync('dist/index.html', portadaEstatica(readFileSync('index.html', 'utf8')));
-writeFileSync('dist/portada-ipc.js', PORTADA_SERIE_SCRIPT);
+// La portada publicada es la misma que sirve la app (diseño de FACT-30 y gráfico del IPC, que lee solo la consulta
+// «serie»), generada con las respuestas grabadas del MCP del INE; fetch-ipc-data.mjs la rehace con INE_MCP_URL.
+writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() }));
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);

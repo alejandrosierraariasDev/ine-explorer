@@ -51,7 +51,9 @@ o un valor no numérico se rechaza entera. La página «Relaciones» muestra con
 
 La misma serie, con sus metadatos, se publica como respuesta de «serie» en `/data/serie/ipc-general/espana.json`; sus parámetros, campos y un ejemplo real están en `/serie.html`.
 
-La web publicada lleva su respuesta precalculada en `public/data/serie/ipc-general/espana.json` (generada por la
-construcción con las respuestas grabadas del MCP real; los mismos datos que «comparar»), de modo que el gráfico del
-IPC de la portada tiene datos aunque la construcción no pueda descargar la serie. Con `INE_MCP_URL`, `npm run build`
-la sustituye por la descarga recién hecha.
+La web publicada lleva su respuesta precalculada en `public/data/serie/ipc-general/espana.json`, de modo que el
+gráfico del IPC de la portada tiene datos aunque la construcción no pueda descargar la serie. Es la **variación anual**
+(%, con un decimal) calculada con el índice general de las respuestas grabadas del MCP real del INE (18-12-2026):
+(índice del mes / índice del mismo mes del año anterior − 1) × 100. Se regenera con `node scripts/serie-grabada.mjs`
+tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa salida. Con `INE_MCP_URL`,
+`npm run build` la sustituye por la descarga recién hecha.

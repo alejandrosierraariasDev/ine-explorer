@@ -107,7 +107,9 @@ describe('sección, hoja y script de la portada', () => {
     expect(PORTADA_IPC_STYLE.startsWith(RELACIONES_STYLE.replace(HEADER_RULES, ''))).toBe(true);
     expect(PORTADA_IPC_STYLE.endsWith(PORTADA_STYLE)).toBe(true);
     expect(PORTADA_IPC_STYLE).toContain(
-      '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);margin-block:var(--space-4) var(--space-0);overflow-x:auto;width:100%;max-width:var(--rel-table-max)}</style>',
+      '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);margin-block:var(--space-4) var(--space-0);overflow-x:auto;width:100%;max-width:var(--rel-table-max)}' +
+        '.ipc-tabla{--ipc-table-max-height:24rem;max-height:var(--ipc-table-max-height);overflow-y:auto}' +
+        '.ipc-tabla thead th{position:sticky;top:var(--space-0)}.ipc-tabla td:first-child{white-space:nowrap}</style>',
     );
     expect(PORTADA_STYLE).toBe(
       '<style>.ipc-portada{--ipc-font-size-chart:.8rem}' +

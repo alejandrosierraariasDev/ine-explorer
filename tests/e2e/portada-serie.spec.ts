@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// FACT-55: la portada publicada (la web estática que sirve baseURL) lleva el gráfico del IPC, que lee solo la
-// consulta «serie» del propio sitio. La respuesta de «serie» se sustituye en el navegador cuando la prueba necesita
-// unos datos concretos (datos de prueba, no cifras del INE).
+// FACT-55: la portada publicada (la web estática que sirve baseURL) es la de la app, con el diseño de FACT-30 y el
+// gráfico del IPC, que lee solo la consulta «serie» del propio sitio. La respuesta de «serie» se sustituye en el
+// navegador cuando la prueba necesita unos datos concretos (datos de prueba, no cifras del INE).
 const SERIE = '**/data/serie/ipc-general/espana.json';
 const TRES = {
   indicador: 'IPC general. Variación anual',
@@ -24,7 +24,7 @@ async function open(page: Page, width = 1280): Promise<string[]> {
   page.on('request', (r) => requests.push(r.url()));
   await page.setViewportSize({ width, height: 800 });
   await page.goto('./');
-  await expect(page.getByTestId('seccion-grafico').getByTestId('grafico-ipc')).toBeVisible();
+  await expect(page.getByTestId('seccion-ipc').getByTestId('grafico-ipc')).toBeVisible();
   return requests;
 }
 
@@ -37,10 +37,18 @@ test('la portada publicada pide la consulta «serie» al propio sitio y nada al 
   expect(requests.filter((u) => u.includes('ipc-variacion-anual'))).toEqual([]);
 });
 
+test('con la «serie» publicada, el gráfico enseña la variación anual (cifras de un dígito), no el nivel del índice', async ({ page }) => {
+  await open(page);
+  const valores = await page.getByTestId('seccion-ipc').getByTestId('grafico-ipc-dato-valor').allTextContents();
+  expect(valores.length).toBeGreaterThan(12);
+  expect(valores.every((v) => Math.abs(Number(v)) < 20)).toBe(true);
+  await expect(page.getByTestId('seccion-ipc').getByTestId('frase-conclusion')).toHaveText(/^En [a-z]+ \d{4}, la variación anual del IPC general de España fue de [+−-]\d,\d %\.$/);
+});
+
 test('con una «serie» de tres periodos, gráfico y tabla muestran exactamente esos periodos y valores @smoke', async ({ page }) => {
   await page.route(SERIE, (route) => route.fulfill({ json: TRES }));
   await open(page);
-  const seccion = page.getByTestId('seccion-grafico');
+  const seccion = page.getByTestId('seccion-ipc');
   const grafico = seccion.getByTestId('grafico-ipc');
   await expect(grafico.getByTestId('grafico-ipc-dato-periodo')).toHaveText(['2019-04', '2019-05', '2019-06']);
   await expect(grafico.getByTestId('grafico-ipc-dato-valor')).toHaveText(['150.5', '160.5', '170.5']);
@@ -61,27 +69,37 @@ test('los avisos de último dato bueno y de cambios se ven junto al gráfico con
   await expect(avisos).toHaveText(['Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE', 'Dato nuevo: junio de 2019']);
 });
 
-test('la portada publicada conserva titular y enlaces, y añade fichas de fuentes y pie', async ({ page }) => {
+test('la portada publicada tiene el diseño de FACT-30 (marca, gráfico de IPC frente a salarios, tabla, fichas y pie) y los enlaces', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('heading', { level: 1, name: 'IPC frente a salarios' })).toBeVisible();
-  await expect(page.getByTestId('serie-doc-enlace')).toHaveCount(1);
+  await expect(page.getByTestId('marca')).toBeVisible();
+  const grafico = page.getByTestId('seccion-grafico');
+  await expect(grafico.getByTestId('chart')).toBeVisible();
+  await expect(grafico.getByTestId('serie-ipc')).toBeAttached();
+  await expect(grafico.getByTestId('serie-salarios')).toBeAttached();
+  await expect(page.getByTestId('tabla-datos')).toBeAttached();
   await expect(page.getByTestId('fichas-fuentes')).toContainText('Índice de Precios de Consumo (IPC)');
+  await expect(page.getByTestId('ficha-ipc')).toBeVisible();
+  await expect(page.getByTestId('ficha-salarios')).toBeVisible();
   await expect(page.getByTestId('pie')).toContainText('Instituto Nacional de Estadística (INE)');
+  await expect(page.getByTestId('serie-doc-enlace')).toHaveCount(1);
+  await expect(page.getByTestId('enlace-contrato')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Relaciones' })).toHaveCount(1);
+  // La sección del IPC es otra, al final del contenido principal.
+  await expect(page.locator('main > section').last()).toHaveAttribute('data-testid', 'seccion-ipc');
 });
 
 for (const width of [375, 768, 1280]) {
-  test(`a ${width} px la portada no tiene scroll horizontal y el gráfico ocupa el hueco que tenía reservado`, async ({ page }) => {
+  test(`a ${width} px la portada no tiene scroll horizontal`, async ({ page }) => {
     await page.route(SERIE, (route) => route.fulfill({ json: TRES }));
     await open(page, width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const [hueco, svg] = await page.locator('#rel-grafico').evaluate((c) => [c.getBoundingClientRect().height, (c.firstElementChild as Element).getBoundingClientRect().height]);
-    expect(Math.abs(Number(hueco) - Number(svg))).toBeLessThanOrEqual(1);
   });
 }
 
 test('si «serie» no responde, la sección lo dice y no dibuja un gráfico vacío', async ({ page }) => {
   await page.route(SERIE, (route) => route.fulfill({ status: 503, body: 'no' }));
   await page.goto('./');
-  await expect(page.getByTestId('seccion-grafico').getByTestId('frase-conclusion')).toHaveText('No se han podido cargar los datos del IPC. Vuelve a intentarlo más tarde.');
+  await expect(page.getByTestId('seccion-ipc').getByTestId('frase-conclusion')).toHaveText('No se han podido cargar los datos del IPC. Vuelve a intentarlo más tarde.');
   await expect(page.getByTestId('grafico-ipc')).toHaveCount(0);
 });
