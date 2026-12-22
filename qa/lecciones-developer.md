@@ -480,3 +480,18 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Causa: sin función de comparación, `sort()` ordena por código UTF-16 y no alfabéticamente. Sonar lo marca también en los tests, porque el lint de la CI incluye todo el código versionado.
 3. Solución: pasar siempre un comparador explícito, `arr.sort((a, b) => a.localeCompare(b))` para cadenas o `(a, b) => a - b` para números. Si el orden da igual, se puede comparar con `expect.arrayContaining` y la longitud, o con `toEqual` sobre un Set. No se desactiva la regla.
 4. Comprobación: ejecutar F1 (o eslint del harness) sobre los ficheros cambiados, tests incluidos, y volver a pasar sus tests con vitest para confirmar que el resultado esperado no cambia.
+
+## FACT-55
+1. Cómo reconocerlo: fallan a la vez todas las pruebas de aceptación y de humo de la historia (acceptance_criteria_verified_on_app_ratio = 0, ui_smoke_failures = N), mientras tus e2e pasan. Tus pruebas arrancan su propio servidor (createApp en un puerto libre) o montan la página con setContent; las del QE navegan a `./` sobre baseURL.
+2. Causa de fondo: la app que prueba la fábrica es la web publicada (qa/publish.json: build y servir `dist` en estático), no el servidor Node. Lo que solo existe en el servidor (páginas que genera al vuelo, scripts que inyecta, cabeceras) no está en la portada publicada, que sale de `index.html` copiado a dist.
+3. Cómo resolverlo:
+   (a) Lee qa/publish.json y el paso de build (scripts/copy-static.mjs) para saber qué HTML hay en baseURL.
+   (b) Pon la funcionalidad en esa página publicada. Si el esqueleto index.html está fijado por pruebas antiguas, no lo edites: genera dist/index.html en la build con una función pura (esqueleto → documento) que solo añade piezas en puntos únicos (`</head>`, `</main>`). Usa `replace` con función para que el texto insertado no interprete `$&`, y falla si el esqueleto no es el esperado.
+   (c) Reutiliza el script y el marcado de la página que ya funciona y apúntalos a la fuente de datos exigida, con una ruta relativa a la portada.
+   (d) Coloca todas las marcas data-testid de los test_hooks en esa página, y deja visible lo que el QE va a comprobar (por ejemplo, la tabla sin `hidden`).
+4. Cómo comprobarlo antes de entregar:
+   - Haz la build con el MCP simulado (`INE_MCP_URL=…`).
+   - Sirve dist en estático y ejecuta tu e2e con `page.goto('./')` contra QA_APP_URL. Ejecuta también la suite entera: N passed, 0 failed.
+   - Haz capturas a 375 y 1280 px y pasa axe.
+   - Añade un test de referencia del documento generado para la mutación.
+   - Borra dist/, test-results/ y las carpetas auxiliares antes de entregar.
