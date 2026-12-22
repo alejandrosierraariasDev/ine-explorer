@@ -495,3 +495,13 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Haz capturas a 375 y 1280 px y pasa axe.
    - Añade un test de referencia del documento generado para la mutación.
    - Borra dist/, test-results/ y las carpetas auxiliares antes de entregar.
+
+## FACT-55
+1. Cómo reconocerlo: fallan todas las pruebas de aceptación y de humo de una historia y algunas e2e propias de la web publicada, pero en tu máquina pasan. Tú construyes con la dependencia simulada (INE_MCP_URL=…); la fábrica construye con `npm ci && npm run build` sin esa variable. Señal típica: el número de fallos de regresión coincide con las pruebas que esperan los datos sin sustituir la respuesta con page.route.
+2. Causa de fondo: la web estática solo tiene los ficheros de datos que la build consigue descargar. Si la descarga es opcional (sin URL no escribe nada), la página publicada pide un fichero que no existe (404) y se queda en su estado de error.
+3. Cómo resolverlo:
+   (a) Reproduce el entorno de la fábrica: `rm -rf dist && npm run build` sin variables de entorno. Sirve dist en estático en un subdirectorio y ejecuta la suite e2e completa con QA_APP_URL.
+   (b) Busca si el producto ya publica respuestas precalculadas en public/data (por ejemplo las de otras consultas) y sigue ese patrón. Versiona la respuesta en public/data/<ruta exacta que pide la página>, generada por la propia build con las respuestas grabadas del servicio real; nunca cifras inventadas.
+   (c) Deja que la build la sobrescriba cuando haya URL real, y documenta el comportamiento en el README de los datos.
+   (d) Añade un test de integración: el fichero cumple el contrato de la consulta, está en la ruta que pide el script y coincide con las otras respuestas precalculadas de la misma descarga.
+4. Cómo comprobarlo antes de entregar: ejecuta la suite e2e dos veces, con la build sin variables y con la build con el MCP simulado; en las dos, N passed y 0 failed. Comprueba que dist/<ruta de datos> existe tras `npm run build` sin entorno. Si no hay navegador, instala Chromium con PLAYWRIGHT_BROWSERS_PATH dentro del repo, saca las librerías de los .deb (fontconfig y fonts-dejavu incluidas, con FONTCONFIG_FILE propio, o Chromium aborta en SkFontMgr) y borra después esas carpetas, dist/ y test-results/.
