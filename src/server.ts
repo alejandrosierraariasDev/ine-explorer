@@ -20,6 +20,7 @@ import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUp
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -164,6 +165,8 @@ const RELACIONES: Asset = { type: 'text/html; charset=utf-8', body: RELACIONES_H
 ASSETS.set(RELACIONES_PATH, RELACIONES);
 ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
+// Gráfico del IPC de la portada: lo carga public/explore.js y lee la consulta «serie».
+ASSETS.set(PORTADA_IPC_PATH, { type: 'text/javascript; charset=utf-8', body: PORTADA_IPC_SCRIPT });
 const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContratoDoc(COMPARAR, CRUCE_EJEMPLO) };
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);

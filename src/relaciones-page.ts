@@ -42,7 +42,7 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
 
-const FIGURE =
+export const FIGURE =
   '<figure class="rel-figure">' +
   '<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption>' +
   '<div class="rel-chart" id="rel-grafico"></div>' +
@@ -52,7 +52,7 @@ const FIGURE =
   '</figure>' +
   '<ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul>';
 
-const TABLE =
+export const TABLE =
   '<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>' +
   '<div class="table-card" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0" hidden>' +
   '<table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +

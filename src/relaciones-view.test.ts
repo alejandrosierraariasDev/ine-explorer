@@ -23,6 +23,8 @@ import {
   avisosMarcados,
   marcasHtml,
   leerEstado,
+  scriptOf,
+  LOADER,
   signed,
   tableRows,
   tickText,
@@ -264,7 +266,7 @@ describe('mount', () => {
     const { nodes, doc, win } = page();
     const load = vi.fn(() => Promise.resolve(THREE as unknown));
     await mount(doc, load, win);
-    expect(load).toHaveBeenCalledWith('data/serie/ipc-general/espana.json');
+    expect(load).toHaveBeenCalledWith('data/ipc-variacion-anual.json');
     expect(nodes['rel-frase']?.textContent).toBe(conclusion(THREE));
     expect(nodes['rel-grafico']?.innerHTML).toBe(chart(THREE, 640));
     expect(nodes['rel-filas']?.innerHTML).toBe(tableRows(THREE));
@@ -401,12 +403,23 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
     expect(avisosMarcados(undefined)).toBe('');
     expect(avisosMarcados('{no')).toBe('');
   });
-  it('mount rellena la lista de marcas y carga la consulta «serie»', async () => {
+  it('mount rellena la lista de marcas y carga la dirección y la etiqueta final que se le pasan', async () => {
     const { nodes, doc, win } = page();
     nodes['rel-marcas'] = node();
     const urls: string[] = [];
-    await mount(doc, (u) => { urls.push(u); return Promise.resolve({ datos: THREE }); }, win);
+    const fin = (v: number): string => `fin ${v}`;
+    await mount(doc, (u) => { urls.push(u); return Promise.resolve({ datos: THREE }); }, win, 'data/serie/ipc-general/espana.json', fin);
     expect(urls).toEqual(['data/serie/ipc-general/espana.json']);
     expect(nodes['rel-marcas']?.innerHTML).toBe(marcasHtml(THREE));
+    expect(nodes['rel-grafico']?.innerHTML).toBe(chart(THREE, 640, fin));
+    expect(nodes['rel-grafico']?.innerHTML).toContain('>fin 3.1</text>');
+  });
+  it('chart escribe la etiqueta final con la función que se le pasa; por defecto, el valor con signo', () => {
+    expect(chart(THREE, 640, (v) => `[${v}]`)).toContain('<text class="rel-end" x="562" y="78.1">[3.1]</text>');
+    expect(chart(THREE, 640)).toBe(chart(THREE, 640, signed));
+  });
+  it('scriptOf envuelve las funciones y el arranque en una función autoejecutada, una función por línea', () => {
+    expect(scriptOf([n1, decimal], 'n1(1);')).toBe(`(function(){\n${String(n1)}\n${String(decimal)}\nn1(1);})();\n`);
+    expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`));
   });
 });

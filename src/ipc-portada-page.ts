@@ -1,0 +1,61 @@
+/**
+ * Gráfico del IPC de la portada (FACT-55): la variación anual del IPC general, mes a mes, con los datos de la
+ * consulta «serie» y los avisos de último dato bueno y de cambios que la acompañan (cabecera X-Ipc-Estado).
+ *
+ * El documento de la portada no cambia ni un byte (sus pruebas lo fijan y su presupuesto de bytes no deja sitio):
+ * el script de exploración que ya pide la portada (public/explore.js) carga este, que añade la sección al final de
+ * <main> y su hoja a la cabecera, y dibuja el gráfico con las mismas funciones que «Relaciones»
+ * (src/relaciones-view.ts). El navegador solo pide la consulta «serie» al propio sitio; nunca al INE.
+ */
+import { FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { CLIENT_FUNCTIONS, finAnual, LOADER, montarPortada, scriptOf } from './relaciones-view.js';
+import { SERIE_PATH } from './serie.js';
+
+/** Ruta del script (la pide public/explore.js con la misma ruta, relativa a la portada). */
+export const PORTADA_IPC_PATH = '/ipc-portada.js';
+
+/**
+ * Ajustes de la sección en la portada, detrás de la hoja de «Relaciones» (mismos tokens). La portada solo tiene tres
+ * tamaños de letra (12,8 px en los gráficos, 16 px y el dato clave): el texto del SVG va todo a 12,8 px (el gráfico
+ * se dibuja a escala 1) y el resto, al tamaño base.
+ */
+export const PORTADA_STYLE =
+  '<style>.ipc-portada{--ipc-font-size-chart:.8rem}' +
+  '.ipc-portada h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
+  '.ipc-portada .conclusion{font-size:var(--font-size-base);font-weight:400;color:var(--color-text-muted);margin-bottom:var(--space-2)}' +
+  '.ipc-portada .rel-svg{font-size:var(--ipc-font-size-chart)}' +
+  '.ipc-portada .rel-axis,.ipc-portada .rel-end-name,.ipc-portada .rel-peak{font-size:inherit}' +
+  '.ipc-portada .rel-source{font-size:var(--font-size-base)}</style>';
+
+/** Reglas de la hoja de «Relaciones» para su propia cabecera: en la portada no van (su cabecera no cambia). */
+export const HEADER_RULES = '.brand{text-decoration:none}.site-header nav a[aria-current]{color:var(--color-text);text-decoration-thickness:2px}';
+
+/**
+ * La tabla de la sección: la de «Relaciones» con su propia clase de caja. En la portada `.table-card` es solo la
+ * tabla de IPC frente a salarios (#datos); esta caja repite su aspecto con los mismos tokens.
+ */
+export const PORTADA_TABLE = TABLE.replace('class="table-card"', 'class="ipc-tabla"');
+
+const TABLE_STYLE =
+  '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);' +
+  'overflow-x:auto;width:100%;max-width:var(--rel-table-max)}</style>';
+
+/** Hojas que se añaden a la cabecera de la portada: la de «Relaciones» sin sus reglas de cabecera y los ajustes. */
+export const PORTADA_IPC_STYLE = RELACIONES_STYLE.replace(HEADER_RULES, '') + TABLE_STYLE + PORTADA_STYLE;
+
+/** La sección que se añade al final de <main>: título, el gráfico de «Relaciones» (con sus avisos) y su tabla. */
+export const PORTADA_IPC_HTML =
+  '<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc">' +
+  '<h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2>' +
+  FIGURE +
+  PORTADA_TABLE +
+  '</section>';
+
+/** Funciones del script de la portada: las de «Relaciones» y las propias, en orden. */
+export const PORTADA_FUNCTIONS = [...CLIENT_FUNCTIONS, finAnual, montarPortada];
+
+/** Arranque: los textos van como literales JSON, así el script no depende de nada más. */
+const BOOT = `montarPortada(document,${JSON.stringify(PORTADA_IPC_STYLE)},${JSON.stringify(PORTADA_IPC_HTML)},${JSON.stringify(SERIE_PATH.slice(1))},${LOADER},window);`;
+
+/** Script de la portada (/ipc-portada.js). */
+export const PORTADA_IPC_SCRIPT = scriptOf(PORTADA_FUNCTIONS, BOOT);

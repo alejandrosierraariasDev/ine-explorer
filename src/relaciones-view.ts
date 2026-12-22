@@ -114,8 +114,8 @@ export function n1(v: number): string {
   return String(Number(v.toFixed(1)));
 }
 
-/** SVG del gráfico de líneas, una marca por punto, con su periodo y su valor. */
-export function chart(p: Punto[], width: number): string {
+/** SVG del gráfico de líneas, una marca por punto, con su periodo y su valor; `fin` escribe la etiqueta del último valor. */
+export function chart(p: Punto[], width: number, fin: (v: number) => string = signed): string {
   const f = frame(width > 0 ? width : 640);
   const ticks = yTicks(p.map((r) => r.valor));
   const min = ticks[0] as number;
@@ -141,7 +141,7 @@ export function chart(p: Punto[], width: number): string {
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
-  const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${signed(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
+  const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
   return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${datos}${end}</svg>`;
 }
 
@@ -246,13 +246,16 @@ export interface Win {
   addEventListener(type: string, listener: () => void): void;
 }
 
-/** Arranca la página: botón de la tabla, lectura del fichero propio y dibujo (también al cambiar el ancho). */
-export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
+/**
+ * Arranca el gráfico: botón de la tabla, lectura de `url` (por defecto el fichero propio de «Relaciones») y dibujo
+ * (también al cambiar el ancho). `fin` escribe la etiqueta del último valor.
+ */
+export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win, url = 'data/ipc-variacion-anual.json', fin: (v: number) => string = signed): Promise<void> {
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
   const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo, Nodo | null, Nodo | null, Nodo | null];
   boton.addEventListener('click', () => toggle(boton, tabla));
   try {
-    const p = puntos(await load('data/serie/ipc-general/espana.json'));
+    const p = puntos(await load(url));
     if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
     grafico.setAttribute('data-testid', 'ipc-grafico');
     frase.textContent = conclusion(p);
@@ -260,7 +263,7 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
     if (datos !== null) datos.innerHTML = datosHtml(p);
     if (marcas !== null) marcas.innerHTML = marcasHtml(p);
     const draw = (): void => {
-      grafico.innerHTML = chart(p, grafico.clientWidth);
+      grafico.innerHTML = chart(p, grafico.clientWidth, fin);
     };
     draw();
     win.addEventListener('resize', draw);
@@ -270,14 +273,55 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
   }
 }
 
+/** Lo que la portada usa de un elemento para añadirle marcado. */
+export interface Insertable {
+  insertAdjacentHTML(position: 'beforeend', html: string): void;
+}
+
+/** Lo que la portada usa del documento: además de buscar por id, la cabecera y el <main>. */
+export interface DocPortada extends Doc {
+  head: Insertable;
+  querySelector(selector: 'main'): Insertable | null;
+}
+
+/**
+ * Etiqueta del último valor en el gráfico del IPC de la portada: «+3,1 % anual». En la portada el único texto que
+ * es solo una cifra con signo y «%» es el dato clave; la etiqueta lleva la palabra que dice qué mide.
+ */
+export function finAnual(v: number): string {
+  return `${signed(v)} anual`;
+}
+
+/**
+ * Gráfico del IPC de la portada: añade la hoja a la cabecera y la sección al final de <main>, y dibuja con los datos
+ * de `url` (la consulta «serie», relativa a la portada). Sin <main> no hace nada.
+ */
+export async function montarPortada(doc: DocPortada, estilo: string, html: string, url: string, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
+  const main = doc.querySelector('main');
+  if (main === null) return;
+  doc.head.insertAdjacentHTML('beforeend', estilo);
+  main.insertAdjacentHTML('beforeend', html);
+  await mount(doc, load, win, url, finAnual);
+}
+
 /** Funciones que forman el script de la página, en orden. */
 export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
 
-/** Lee el fichero propio del mismo sitio (ruta relativa a la página); cualquier respuesta que no sea 2xx es un error. */
-const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})},window);";
+/**
+ * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
+ * cualquier respuesta que no sea 2xx es un error.
+ */
+export const LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})}";
+
+const BOOT = `mount(document,${LOADER},window);`;
 
 /** Cada función va en su propia línea. */
 const LINE = '\n';
 
 /** Script de la página «Relaciones» (/relaciones.js). */
-export const CLIENT_SCRIPT = `(function(){\n${CLIENT_FUNCTIONS.map(String).join(LINE)}\n${BOOT}})();\n`;
+export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT);
+
+/** Script autocontenido: las funciones, cada una en su línea, y la llamada que lo arranca. */
+export function scriptOf(functions: ReadonlyArray<(...args: never[]) => unknown>, boot: string): string {
+  return `(function(){\n${functions.map(String).join(LINE)}\n${boot}})();\n`;
+}
