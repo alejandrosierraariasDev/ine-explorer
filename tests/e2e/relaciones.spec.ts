@@ -5,9 +5,9 @@ import { createApp } from '../../src/server.js';
 import { fakeMcp, longFixtures } from '../fake.js';
 
 // FACT-42: página «Relaciones» (variación anual del IPC, mes a mes), medida en el navegador sobre la app de verdad
-// (src/server.ts con las respuestas grabadas del INE), como nav.spec.ts. El fichero propio se sustituye en el
-// navegador por uno de prueba: así se ve que el gráfico dibuja solo lo que trae ese fichero.
-const DATA = '**/data/ipc-variacion-anual.json';
+// (src/server.ts con las respuestas grabadas del INE), como nav.spec.ts. La consulta «serie», su única fuente de datos
+// (FACT-55), se sustituye en el navegador por una respuesta de prueba: así se ve que el gráfico dibuja solo lo que trae.
+const DATA = '**/data/serie/ipc-general/espana.json';
 const record = (periodo: string, valor: number): Record<string, unknown> => ({
   indicador: 'IPC general. Variación anual',
   territorio: 'España',

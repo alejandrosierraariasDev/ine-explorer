@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SERIE_PATH } from './serie.js';
 import {
   CLIENT_FUNCTIONS,
   CLIENT_SCRIPT,
@@ -262,11 +263,12 @@ function page(): { nodes: Record<string, FakeNode>; doc: { getElementById: (id: 
 }
 
 describe('mount', () => {
-  it('lee el fichero propio y pone la frase, el gráfico y las filas; redibuja al cambiar el ancho', async () => {
+  it('lee la consulta «serie» y pone la frase, el gráfico y las filas; redibuja al cambiar el ancho', async () => {
     const { nodes, doc, win } = page();
     const load = vi.fn(() => Promise.resolve(THREE as unknown));
     await mount(doc, load, win);
-    expect(load).toHaveBeenCalledWith('data/ipc-variacion-anual.json');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledWith(SERIE_PATH.slice(1));
     expect(nodes['rel-frase']?.textContent).toBe(conclusion(THREE));
     expect(nodes['rel-grafico']?.innerHTML).toBe(chart(THREE, 640));
     expect(nodes['rel-filas']?.innerHTML).toBe(tableRows(THREE));

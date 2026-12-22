@@ -1,6 +1,6 @@
 /**
- * Lógica de la página «Relaciones» que corre en el navegador: lee el fichero propio de datos del IPC
- * (data/ipc-variacion-anual.json, ver public/data/README.md) y dibuja con él la frase de conclusión, el gráfico de
+ * Lógica de la página «Relaciones» que corre en el navegador: lee los datos del IPC solo de la consulta «serie»
+ * (data/serie/ipc-general/espana.json, ver public/data/README.md) y dibuja con ellos la frase de conclusión, el gráfico de
  * líneas y la tabla de datos. Nunca consulta al INE.
  *
  * Cada función es autocontenida (no usa nada del módulo salvo otras funciones de esta lista): CLIENT_SCRIPT las
@@ -247,11 +247,12 @@ export interface Win {
 }
 
 /**
- * Arranca el gráfico: botón de la tabla, lectura de `url` (por defecto el fichero propio de «Relaciones») y dibujo
+ * Arranca el gráfico: botón de la tabla, lectura de `url` (por defecto la consulta «serie», relativa a la página: el
+ * gráfico del IPC no lee ninguna otra fuente) y dibujo
  * (también al cambiar el ancho). `fin` escribe la etiqueta del último valor. Sin botón (tabla siempre a la vista),
  * no hay nada que conmutar.
  */
-export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win, url = 'data/ipc-variacion-anual.json', fin: (v: number) => string = signed): Promise<void> {
+export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win, url = 'data/serie/ipc-general/espana.json', fin: (v: number) => string = signed): Promise<void> {
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
   const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo | null, Nodo, Nodo | null, Nodo | null, Nodo | null];
   boton?.addEventListener('click', () => toggle(boton, tabla));

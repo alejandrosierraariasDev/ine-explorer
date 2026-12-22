@@ -1,7 +1,8 @@
 # Fichero de datos propio: variación anual del IPC
 
-`ipc-variacion-anual.json` se publica junto a la web (`/data/ipc-variacion-anual.json`). El gráfico de la página
-«Relaciones» lee **solo** este formato, nunca la respuesta cruda del INE.
+`ipc-variacion-anual.json` se publica junto a la web (`/data/ipc-variacion-anual.json`). Con los mismos registros
+se publica la consulta «serie» (ver abajo), que es lo único que lee el gráfico del IPC de la portada y de
+«Relaciones» (FACT-55); nunca la respuesta cruda del INE.
 
 Se genera en cada construcción (`npm run build`, con `INE_MCP_URL`) descargando la serie del INE por su MCP, y la
 app en vivo lo sirve con la misma descarga. Nunca se escribe a mano.

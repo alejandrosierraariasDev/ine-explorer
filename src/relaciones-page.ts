@@ -65,7 +65,7 @@ export const TABLE =
 
 /**
  * Página «Relaciones». El marcado es fijo: la frase, el gráfico y las filas de la tabla los pone el script con el
- * fichero propio (data/ipc-variacion-anual.json). Todas las rutas son relativas, para que la misma página valga
+ * la consulta «serie» (data/serie/ipc-general/espana.json). Todas las rutas son relativas, para que la misma página valga
  * servida por la app y publicada como web estática bajo un subdirectorio.
  */
 export const RELACIONES_HTML = `<!doctype html>
