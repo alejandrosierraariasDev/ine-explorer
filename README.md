@@ -70,10 +70,11 @@ INE_MCP_URL=http://localhost:3000/mcp npm start
 | `PORT` | Puerto HTTP de la aplicación. | `8080` |
 | `CACHE_TTL_SECONDS` | Vigencia de la caché de la portada, en segundos. `0` desactiva la caché (cada visita vuelve a consultar el INE); un valor vacío, no numérico o negativo se ignora. El calentamiento inicial caduca igual. | `3600` (1 hora) |
 | `INE_CACHE_TTL_SECONDS` | Igual que `CACHE_TTL_SECONDS`, con las mismas reglas; si está definida y no vacía, manda sobre ella. | vacía (se usa `CACHE_TTL_SECONDS`) |
+| `SERIE_CACHE_TTL_SECONDS` | Vigencia de la caché de la consulta «serie» (`data/serie/ipc-general/espana.json`, que alimenta el gráfico del IPC de la portada) y del fichero `data/ipc-variacion-anual.json`, en segundos, con las mismas reglas. Al caducar, la siguiente petición vuelve a pedir la serie al MCP. | vacía (se usa la de la portada) |
 | `INE_TIMEOUT_SECONDS` | Plazo de la descarga del IPC desde el INE, en segundos. Pasado ese tiempo la descarga se da por fallida y se siguen publicando los datos anteriores con el aviso. Un valor vacío, no numérico, `0` o negativo se ignora. | `30` |
 | `IPC_PERMITIR_FECHA_SIMULADA` | **Solo pruebas.** Con `1`, `POST /api/ipc/actualizar` usa el campo `fecha` del cuerpo como fecha de la descarga. Con cualquier otro valor la fecha se ignora y se usa la del reloj. | vacía (desactivada) |
 
-`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS`, `CACHE_TTL_SECONDS`, `INE_TIMEOUT_SECONDS` e `IPC_PERMITIR_FECHA_SIMULADA` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
+`.env.example` sirve de plantilla; `compose.yaml` lee `INE_MCP_URL`, `INE_CACHE_TTL_SECONDS`, `CACHE_TTL_SECONDS`, `SERIE_CACHE_TTL_SECONDS`, `INE_TIMEOUT_SECONDS` e `IPC_PERMITIR_FECHA_SIMULADA` del entorno. Dentro de Compose la aplicación escucha en el 8080 (el `Dockerfile` fija `PORT=8080`). `scripts/mock-mcp.mjs` usa también `PORT` (por defecto 3000).
 
 ## Actualizar el IPC a demanda
 

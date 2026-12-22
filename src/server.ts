@@ -250,10 +250,23 @@ export function portOf(env: NodeJS.ProcessEnv): number {
  * 0 = sin caché (cada visita vuelve a consultar el INE); vacío, no numérico o negativo → 1 hora.
  */
 export function ttlOf(env: NodeJS.ProcessEnv): number {
-  const raw = env.INE_CACHE_TTL_SECONDS?.trim() || env.CACHE_TTL_SECONDS?.trim();
-  if (!raw) return DEFAULT_TTL_MS;
-  const s = Number(raw);
-  return Number.isFinite(s) && s >= 0 ? s * 1000 : DEFAULT_TTL_MS;
+  return msOf(env.INE_CACHE_TTL_SECONDS?.trim() || env.CACHE_TTL_SECONDS, DEFAULT_TTL_MS);
+}
+
+/** Segundos (texto) → milisegundos; vacío, no numérico o negativo → `fallback`. */
+function msOf(raw: string | undefined, fallback: number): number {
+  const text = raw?.trim();
+  if (!text) return fallback;
+  const s = Number(text);
+  return Number.isFinite(s) && s >= 0 ? s * 1000 : fallback;
+}
+
+/**
+ * Vigencia de la caché de la consulta «serie» (y del fichero de datos del IPC), en segundos: SERIE_CACHE_TTL_SECONDS
+ * con las mismas reglas que `ttlOf`; si no está, está vacía o no es válida, la de la portada.
+ */
+export function serieTtlOf(env: NodeJS.ProcessEnv): number {
+  return msOf(env.SERIE_CACHE_TTL_SECONDS, ttlOf(env));
 }
 
 export function logCall(tool: string, series: string): void {
@@ -272,7 +285,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(ttlOf(env)), config).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
