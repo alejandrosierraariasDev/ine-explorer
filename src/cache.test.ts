@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createCache, DEFAULT_TTL_MS, type Loaded } from './cache.js';
 
+function deferred<T>(): { promise: Promise<T>; resolve: (v: T) => void } {
+  const box: { resolve?: (v: T) => void } = {};
+  const promise = new Promise<T>((r) => {
+    box.resolve = r;
+  });
+  return { promise, resolve: (v: T) => box.resolve?.(v) };
+}
+
 describe('cache', () => {
   it('reuses a value within the ttl and reloads after it', async () => {
     let t = 0;
@@ -36,6 +44,10 @@ describe('cache', () => {
     await c.get(load);
     expect(load).toHaveBeenCalledTimes(2);
   });
+  it('defaults to one hour', () => expect(DEFAULT_TTL_MS).toBe(3_600_000));
+});
+
+describe('cache invalidate', () => {
   it('invalidate drops the stored value so the next visit loads again', async () => {
     const c = createCache<number>(1000, () => 0);
     const load = vi.fn(() => Promise.resolve({ value: load.mock.calls.length, cacheable: true }));
@@ -48,12 +60,12 @@ describe('cache', () => {
   });
   it('after invalidate, a load started before is not shared nor stored', async () => {
     const c = createCache<string>(1000, () => 0);
-    let release: (v: Loaded<string>) => void = () => undefined;
-    const old = c.get(() => new Promise<Loaded<string>>((r) => (release = r)));
+    const pending = deferred<Loaded<string>>();
+    const old = c.get(() => pending.promise);
     c.invalidate();
     const fresh = vi.fn(() => Promise.resolve({ value: 'new', cacheable: true }));
     const next = c.get(fresh);
-    release({ value: 'old', cacheable: true });
+    pending.resolve({ value: 'old', cacheable: true });
     expect(await old).toBe('old');
     expect(await next).toBe('new');
     expect(await c.get(fresh)).toBe('new');
@@ -61,18 +73,17 @@ describe('cache', () => {
   });
   it('a load started before invalidate does not clear the pending load started after it', async () => {
     const c = createCache<string>(1000, () => 0);
-    let releaseOld: (v: Loaded<string>) => void = () => undefined;
-    let releaseNew: (v: Loaded<string>) => void = () => undefined;
-    const old = c.get(() => new Promise<Loaded<string>>((r) => (releaseOld = r)));
+    const oldLoad = deferred<Loaded<string>>();
+    const newLoad = deferred<Loaded<string>>();
+    const old = c.get(() => oldLoad.promise);
     c.invalidate();
-    const newer = vi.fn(() => new Promise<Loaded<string>>((r) => (releaseNew = r)));
+    const newer = vi.fn(() => newLoad.promise);
     const a = c.get(newer);
-    releaseOld({ value: 'old', cacheable: true });
+    oldLoad.resolve({ value: 'old', cacheable: true });
     expect(await old).toBe('old');
     const b = c.get(newer);
-    releaseNew({ value: 'new', cacheable: true });
+    newLoad.resolve({ value: 'new', cacheable: true });
     expect(await Promise.all([a, b])).toEqual(['new', 'new']);
     expect(newer).toHaveBeenCalledTimes(1);
   });
-  it('defaults to one hour', () => expect(DEFAULT_TTL_MS).toBe(3_600_000));
 });
