@@ -463,3 +463,14 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: fragment tests can't see changes to the rest of the static text. Emptying a CSS block, the meta description, the favicon href or a paragraph doesn't break any toContain. These mutants aren't equivalent, because the HTML does change. They just aren't observed.
 3. How to fix it: (a) Add a golden test. Render the full document with fixed input (fixture data, and also the no-data case) and compare it with toBe against a committed file in tests/fixtures/<page>/*.html. Generate the file once from the code you consider correct, then review it by eye: favicon, titles, no «Stryker was here» text. That is the same pattern the other pages already use. (b) Kill the remaining mutants with a specific test each. A separator in .join(', ') needs input with at least two elements. An exported constant such as a public path gets an exact assertion or a test on the route that uses it. (c) Don't use Stryker comments to disable mutants, and don't weaken any test.
 4. How to check before delivering: run Stryker directly on just the changed file, using the harness's vitest config and mutate:["src/<file>.ts"]. The F2 run can fail because of .qa-tools (EISDIR when copying lib64) or a missing `ps`. If so, delete .qa-tools and create a `ps` shim that does `exit 1` inside an executable folder in the repo (/tmp and $HOME may be noexec). Remove the shim and .stryker-tmp afterwards. You want 0 Survived. Then run F1 (lint 0), the full vitest suite, and delete metrics/, reports/ and .qa-tools/ so git status shows only your changes.
+
+## FACT-55
+1. Cómo reconocerlo: el QE informa de un fallo, pero en el propio fallo se ve que la app hace lo correcto. Muestra el dato bueno y el aviso aparece con su texto de siempre. Lo que falla es cómo localiza el test el elemento: busca una palabra que el texto protegido no contiene, una regex que también coincide con etiquetas que ya existían, o un patrón de aria_snapshot que no admite comillas de YAML.
+2. Causa de fondo: el test se basa en una suposición sobre el texto o la serialización, no en el contrato que la spec protege. Cuando la spec exige texto «idéntico al de antes», ese texto no se puede tocar para que encaje con el test.
+3. Cómo resolverlo:
+   (a) Compara el texto actual con el de la rama base (`git show <base>:<fichero> | grep`) para demostrar que no ha cambiado.
+   (b) Comprueba que lo que el test confunde (etiquetas, nombres con «:») ya existía antes del cambio.
+   (c) No cambies el producto para contentar al test si eso rompe un requisito de igualdad o un invariante. Declara una disputa test_defect con la prueba concreta.
+4. Cómo comprobarlo antes de entregar:
+   - Tests unitarios que fijen el texto exacto de cada aviso y el caso sin avisos.
+   - `git diff <base>` sobre las funciones que generan esos textos: no debe salir ningún cambio en las cadenas.
