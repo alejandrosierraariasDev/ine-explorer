@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildPage, createApp, createPageCache, logCall, portOf, serieTtlOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
+import { buildPage, createApp, createPageCache, loadFresh, logCall, portOf, serieTtlOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
 import type { Fetcher } from './mcp.js';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { renderContratoDoc } from './contrato-page.js';
@@ -666,5 +666,22 @@ describe('contrato y cruce por HTTP', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
     expect(text).toBe(COMPARAR_JSON);
+  });
+});
+
+describe('loadFresh', () => {
+  it('invalidates the serie cache only when the page brings complete data', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ok = { get: vi.fn(), invalidate: vi.fn(), store: {} };
+    const loaded = await loadFresh({ url: 'u', fetcher: fakeMcp().fetcher }, createPageCache(), ok, new Date('2026-12-01T00:00:00Z'));
+    expect(loaded.cacheable).toBe(true);
+    expect(ok.invalidate).toHaveBeenCalledTimes(1);
+    const failing: Fetcher = () => Promise.resolve(new Response('boom', { status: 500 }));
+    const ko = { get: vi.fn(), invalidate: vi.fn(), store: {} };
+    const cache = createPageCache();
+    const fallback = await loadFresh({ url: 'u', fetcher: failing }, cache, ko);
+    expect(fallback.cacheable).toBe(false);
+    expect(ko.invalidate).not.toHaveBeenCalled();
+    expect(cache.store.good).toBeUndefined();
   });
 });

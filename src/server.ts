@@ -209,6 +209,16 @@ function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: ht
   return false;
 }
 
+/**
+ * Carga la portada y, si trae datos nuevos del INE, da por caducada la consulta «serie»: el gráfico del IPC que la
+ * portada pide justo después muestra los mismos datos que el resto de la página, sin esperar a que caduque su caché.
+ */
+export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCache, now: Date = new Date()): Promise<Loaded<Page>> {
+  const loaded = await loadPage(opts, now, cache.store);
+  if (loaded.cacheable) data.invalidate();
+  return loaded;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
@@ -227,7 +237,7 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
       replyHealth(res, health);
       return;
     }
-    void cache.get(() => loadPage(opts, new Date(), cache.store)).then((page) => {
+    void cache.get(() => loadFresh(opts, cache, data)).then((page) => {
       const body = htmlOf(page);
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',

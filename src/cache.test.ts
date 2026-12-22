@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createCache, DEFAULT_TTL_MS } from './cache.js';
+import { createCache, DEFAULT_TTL_MS, type Loaded } from './cache.js';
 
 describe('cache', () => {
   it('reuses a value within the ttl and reloads after it', async () => {
@@ -35,6 +35,44 @@ describe('cache', () => {
     await c.get(load);
     await c.get(load);
     expect(load).toHaveBeenCalledTimes(2);
+  });
+  it('invalidate drops the stored value so the next visit loads again', async () => {
+    const c = createCache<number>(1000, () => 0);
+    const load = vi.fn(() => Promise.resolve({ value: load.mock.calls.length, cacheable: true }));
+    expect(await c.get(load)).toBe(1);
+    expect(await c.get(load)).toBe(1);
+    c.invalidate();
+    expect(await c.get(load)).toBe(2);
+    expect(await c.get(load)).toBe(2);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+  it('after invalidate, a load started before is not shared nor stored', async () => {
+    const c = createCache<string>(1000, () => 0);
+    let release: (v: Loaded<string>) => void = () => undefined;
+    const old = c.get(() => new Promise<Loaded<string>>((r) => (release = r)));
+    c.invalidate();
+    const fresh = vi.fn(() => Promise.resolve({ value: 'new', cacheable: true }));
+    const next = c.get(fresh);
+    release({ value: 'old', cacheable: true });
+    expect(await old).toBe('old');
+    expect(await next).toBe('new');
+    expect(await c.get(fresh)).toBe('new');
+    expect(fresh).toHaveBeenCalledTimes(1);
+  });
+  it('a load started before invalidate does not clear the pending load started after it', async () => {
+    const c = createCache<string>(1000, () => 0);
+    let releaseOld: (v: Loaded<string>) => void = () => undefined;
+    let releaseNew: (v: Loaded<string>) => void = () => undefined;
+    const old = c.get(() => new Promise<Loaded<string>>((r) => (releaseOld = r)));
+    c.invalidate();
+    const newer = vi.fn(() => new Promise<Loaded<string>>((r) => (releaseNew = r)));
+    const a = c.get(newer);
+    releaseOld({ value: 'old', cacheable: true });
+    expect(await old).toBe('old');
+    const b = c.get(newer);
+    releaseNew({ value: 'new', cacheable: true });
+    expect(await Promise.all([a, b])).toEqual(['new', 'new']);
+    expect(newer).toHaveBeenCalledTimes(1);
   });
   it('defaults to one hour', () => expect(DEFAULT_TTL_MS).toBe(3_600_000));
 });
