@@ -292,15 +292,21 @@ export function finAnual(v: number): string {
   return `${signed(v)} anual`;
 }
 
+/** Lo que la portada añade: la hoja (va a la cabecera) y la sección (va al final de <main>). */
+export interface PiezasPortada {
+  readonly estilo: string;
+  readonly html: string;
+}
+
 /**
  * Gráfico del IPC de la portada: añade la hoja a la cabecera y la sección al final de <main>, y dibuja con los datos
  * de `url` (la consulta «serie», relativa a la portada). Sin <main> no hace nada.
  */
-export async function montarPortada(doc: DocPortada, estilo: string, html: string, url: string, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
+export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url: string, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
-  doc.head.insertAdjacentHTML('beforeend', estilo);
-  main.insertAdjacentHTML('beforeend', html);
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  main.insertAdjacentHTML('beforeend', piezas.html);
   await mount(doc, load, win, url, finAnual);
 }
 

@@ -71,7 +71,7 @@ for (const width of [360, 768, 1280]) {
     const sizes = await page.getByTestId('seccion-ipc').evaluate((s) => {
       const own = (e: Element): boolean => [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '');
       const shown = [...s.querySelectorAll('*')].filter((e) => own(e) && !['title', 'desc'].includes(e.tagName) && getComputedStyle(e).display !== 'none');
-      return [...new Set(shown.map((e) => `${e.closest('svg') === null ? 'texto' : 'grafico'} ${getComputedStyle(e).fontSize}`))].sort();
+      return [...new Set(shown.map((e) => `${e.closest('svg') === null ? 'texto' : 'grafico'} ${getComputedStyle(e).fontSize}`))].sort((a, b) => a.localeCompare(b));
     });
     expect(sizes).toEqual(['grafico 12.8px', 'texto 16px']);
   });

@@ -55,7 +55,7 @@ export const PORTADA_IPC_HTML =
 export const PORTADA_FUNCTIONS = [...CLIENT_FUNCTIONS, finAnual, montarPortada];
 
 /** Arranque: los textos van como literales JSON, así el script no depende de nada más. */
-const BOOT = `montarPortada(document,${JSON.stringify(PORTADA_IPC_STYLE)},${JSON.stringify(PORTADA_IPC_HTML)},${JSON.stringify(SERIE_PATH.slice(1))},${LOADER},window);`;
+const BOOT = `montarPortada(document,${JSON.stringify({ estilo: PORTADA_IPC_STYLE, html: PORTADA_IPC_HTML })},${JSON.stringify(SERIE_PATH.slice(1))},${LOADER},window);`;
 
 /** Script de la portada (/ipc-portada.js). */
 export const PORTADA_IPC_SCRIPT = scriptOf(PORTADA_FUNCTIONS, BOOT);

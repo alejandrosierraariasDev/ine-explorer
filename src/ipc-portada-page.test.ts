@@ -44,7 +44,7 @@ describe('montarPortada', () => {
     const { doc, head, main, nodes } = portada();
     const urls: string[] = [];
     const win = { ipcEstado: JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [] }), addEventListener: vi.fn() };
-    await montarPortada(doc, 'ESTILO', 'HTML', 'data/serie/x.json', (u) => (urls.push(u), Promise.resolve(SERIE)), win);
+    await montarPortada(doc, { estilo: 'ESTILO', html: 'HTML' }, 'data/serie/x.json', (u) => (urls.push(u), Promise.resolve(SERIE)), win);
     expect(head).toEqual(['beforeend|ESTILO']);
     expect(main).toEqual(['beforeend|HTML']);
     expect(urls).toEqual(['data/serie/x.json']);
@@ -57,7 +57,7 @@ describe('montarPortada', () => {
   it('sin <main> no añade nada ni pide datos', async () => {
     const { doc, head } = portada(false);
     const load = vi.fn(() => Promise.resolve(SERIE as unknown));
-    await montarPortada(doc, 'ESTILO', 'HTML', 'u', load, { addEventListener: vi.fn() });
+    await montarPortada(doc, { estilo: 'ESTILO', html: 'HTML' }, 'u', load, { addEventListener: vi.fn() });
     expect(head).toEqual([]);
     expect(load).not.toHaveBeenCalled();
   });
@@ -93,7 +93,7 @@ describe('sección, hoja y script de la portada', () => {
   it('el script tiene las funciones de «Relaciones» y las propias, y arranca con la consulta «serie» relativa a la portada', () => {
     expect(PORTADA_IPC_PATH).toBe('/ipc-portada.js');
     expect(PORTADA_FUNCTIONS).toEqual([...CLIENT_FUNCTIONS, finAnual, montarPortada]);
-    const boot = `montarPortada(document,${JSON.stringify(PORTADA_IPC_STYLE)},${JSON.stringify(PORTADA_IPC_HTML)},"data/serie/ipc-general/espana.json",${LOADER},window);`;
+    const boot = `montarPortada(document,{"estilo":${JSON.stringify(PORTADA_IPC_STYLE)},"html":${JSON.stringify(PORTADA_IPC_HTML)}},"data/serie/ipc-general/espana.json",${LOADER},window);`;
     expect(PORTADA_IPC_SCRIPT).toBe(scriptOf(PORTADA_FUNCTIONS, boot));
   });
 });
