@@ -5,6 +5,8 @@ import { ENLACES_DOCS, portadaEstatica, portadaPublicada } from './portada-estat
 import { mount, type Doc, type Nodo } from './relaciones-view.js';
 import { buildPage, htmlOf } from './server.js';
 
+// El documento de referencia va con extensión .txt: Stryker, al copiar el repositorio a su carpeta de trabajo, añade un
+// comentario dentro de los <script> de los ficheros .html, y entonces dejaría de ser idéntico.
 const fixture = (name: string): string => readFileSync(new URL(`../tests/fixtures/portada-estatica/${name}`, import.meta.url), 'utf8');
 const NOW = new Date('2026-12-20T00:00:00Z');
 const grabado = { url: 'grabado:', fetcher: mcpGrabado() };
@@ -12,7 +14,7 @@ const CABECERA = '<header><a href=relaciones.html>Relaciones</a></header>';
 
 describe('portada publicada (FACT-55)', () => {
   it('es la portada de la app con las respuestas grabadas, icono relativo y enlaces a los documentos (documento de referencia)', async () => {
-    expect(await portadaPublicada(grabado, NOW)).toBe(fixture('index.html'));
+    expect(await portadaPublicada(grabado, NOW)).toBe(fixture('index.html.txt'));
   });
 
   it('parte exactamente de la portada que sirve la app', async () => {
