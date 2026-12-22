@@ -474,3 +474,9 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 4. Cómo comprobarlo antes de entregar:
    - Tests unitarios que fijen el texto exacto de cada aviso y el caso sin avisos.
    - `git diff <base>` sobre las funciones que generan esos textos: no debe salir ningún cambio en las cadenas.
+
+## FACT-55
+1. Cómo reconocerlo: lint_errors > 0 con la regla sonarjs/no-alphabetical-sort en un `.sort()` sin argumentos, a menudo en un test que ordena claves de objeto (`Object.keys(x).sort()`).
+2. Causa: sin función de comparación, `sort()` ordena por código UTF-16 y no alfabéticamente. Sonar lo marca también en los tests, porque el lint de la CI incluye todo el código versionado.
+3. Solución: pasar siempre un comparador explícito, `arr.sort((a, b) => a.localeCompare(b))` para cadenas o `(a, b) => a - b` para números. Si el orden da igual, se puede comparar con `expect.arrayContaining` y la longitud, o con `toEqual` sobre un Set. No se desactiva la regla.
+4. Comprobación: ejecutar F1 (o eslint del harness) sobre los ficheros cambiados, tests incluidos, y volver a pasar sus tests con vitest para confirmar que el resultado esperado no cambia.
