@@ -163,7 +163,7 @@ describe('GET de «serie» y su documento', () => {
   it('la respuesta de serie lleva el estado de la descarga, y el documento no', async () => {
     const { res } = await get(fakeMcp(data).fetcher, 'GET', SERIE_PATH);
     const state = JSON.parse(res.headers.get(STATE_HEADER) ?? 'null') as { ultima_descarga: string; fallo: boolean; cambios: unknown[] };
-    expect(Object.keys(state).sort()).toEqual(['cambios', 'fallo', 'ultima_descarga']);
+    expect(Object.keys(state).sort((a, b) => a.localeCompare(b))).toEqual(['cambios', 'fallo', 'ultima_descarga']);
     expect(state.ultima_descarga).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(state.fallo).toBe(false);
     expect(state.cambios).toEqual([]);
