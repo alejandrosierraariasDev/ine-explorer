@@ -49,7 +49,8 @@ const FIGURE =
   '<ul class="rel-datos" id="rel-datos" aria-hidden="true"></ul>' +
   '<div class="rel-avisos" id="rel-avisos" role="status" aria-live="polite"></div>' +
   `<p class="rel-source" data-testid="fuente-grafico">Fuente: <a href="${TABLE_URL}">${FUENTE_NOMBRE}</a>. Variación anual en %, un punto por mes.</p>` +
-  '</figure>';
+  '</figure>' +
+  '<ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul>';
 
 const TABLE =
   '<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>' +

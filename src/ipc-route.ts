@@ -85,7 +85,8 @@ export async function serveSerie(opts: McpOptions, cache: DataCache, res: http.S
     const { desde, hasta } = rangeOf(req.query);
     const body = req.doc ? renderSerieDoc(state.records) : JSON.stringify(serieOf(state.records, desde, hasta), null, 2);
     const type = req.doc ? 'text/html' : 'application/json';
-    res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
+    const estado = req.doc ? {} : { [STATE_HEADER]: JSON.stringify(estadoOf(state)) };
+    res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', ...estado, 'content-length': Buffer.byteLength(body) }).end(body);
   } catch (e) {
     unavailable(res, e);
   }

@@ -43,10 +43,11 @@ export function isPunto(r: unknown): r is Punto {
   return typeof periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) && Number.isFinite(valor);
 }
 
-/** Registros del fichero propio → puntos, del mes más antiguo al más reciente. */
+/** Respuesta de la consulta «serie» (objeto con `datos`) o lista de registros → puntos, del mes más antiguo al más reciente. */
 export function puntos(data: unknown): Punto[] {
-  if (!Array.isArray(data)) throw new Error('El fichero de datos no es una lista');
-  const out = data.filter(isPunto).map((r) => ({ periodo: r.periodo, valor: r.valor }));
+  const list = Array.isArray(data) ? data : (data as { datos?: unknown } | null)?.datos;
+  if (!Array.isArray(list)) throw new Error('El fichero de datos no es una lista');
+  const out = list.filter(isPunto).map((r) => ({ periodo: r.periodo, valor: r.valor }));
   if (out.length === 0) throw new Error('El fichero de datos no trae registros mensuales');
   return out.sort((a, b) => a.periodo.localeCompare(b.periodo));
 }
@@ -168,24 +169,49 @@ export function cambioText(c: unknown): string | undefined {
   return `Dato revisado: ${monthDe(periodo)}, antes ${decimal(antes as number)} %, ahora ${decimal(ahora as number)} %`;
 }
 
+/** Estado de la descarga (cabecera JSON) como objeto; undefined si no hay o no es JSON. */
+export function leerEstado(estado: unknown): Record<string, unknown> | undefined {
+  if (typeof estado !== 'string') return undefined;
+  try {
+    return JSON.parse(estado) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Aviso de último dato bueno: la última actualización falló y se muestran los datos anteriores. */
+export function avisoFallo(s: Record<string, unknown>): string[] {
+  const fecha = dmy(s.ultima_descarga);
+  return s.fallo === true && fecha !== undefined ? [`Mostrando el último dato disponible del ${fecha}: no se pudo actualizar desde el INE`] : [];
+}
+
+/** Avisos de cambios: un periodo nuevo o un valor revisado. */
+export function avisoCambios(s: Record<string, unknown>): string[] {
+  return Array.isArray(s.cambios) ? s.cambios.flatMap((c) => cambioText(c) ?? []) : [];
+}
+
 /** Avisos que se ven junto al gráfico según el estado que acompaña a los datos (cabecera JSON); sin estado, ninguno. */
 export function avisos(estado: unknown): string[] {
-  if (typeof estado !== 'string') return [];
-  let s: Record<string, unknown>;
-  try {
-    s = JSON.parse(estado) as Record<string, unknown>;
-  } catch {
-    return [];
-  }
-  const fecha = dmy(s.ultima_descarga);
-  const fallo = s.fallo === true && fecha !== undefined ? [`Mostrando el último dato disponible del ${fecha}: no se pudo actualizar desde el INE`] : [];
-  const cambios = Array.isArray(s.cambios) ? s.cambios.flatMap((c) => cambioText(c) ?? []) : [];
-  return [...fallo, ...cambios];
+  const s = leerEstado(estado);
+  return s === undefined ? [] : [...avisoFallo(s), ...avisoCambios(s)];
 }
 
 /** Los avisos como párrafos marcados para las pruebas. */
 export function avisosHtml(lista: string[]): string {
   return lista.map((t) => `<p class="notice rel-aviso" data-testid="ipc-aviso">${t}</p>`).join('');
+}
+
+/** Los avisos con su marca de tipo dentro de cada párrafo: último dato bueno o cambios (el texto es el mismo de `avisos`). */
+export function avisosMarcados(estado: unknown): string {
+  const s = leerEstado(estado);
+  if (s === undefined) return '';
+  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+  return avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')).join('') + avisoCambios(s).map(marca('aviso-cambios')).join('');
+}
+
+/** Lista oculta con el periodo (AAAA-MM) y el valor de cada punto, en el mismo orden, marcados para las pruebas. */
+export function marcasHtml(p: Punto[]): string {
+  return p.map((r) => `<li><span data-testid="ipc-periodo">${r.periodo}</span> <span data-testid="ipc-valor">${r.valor}</span></li>`).join('');
 }
 
 /** Filas de la tabla de datos: una por punto, en el mismo orden, con el mismo mes y el mismo valor. */
@@ -223,15 +249,16 @@ export interface Win {
 /** Arranca la página: botón de la tabla, lectura del fichero propio y dibujo (también al cambiar el ancho). */
 export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, win: Win): Promise<void> {
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
-  const [frase, grafico, filas, boton, tabla, aviso, datos] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo, Nodo | null, Nodo | null];
+  const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo, Nodo, Nodo | null, Nodo | null, Nodo | null];
   boton.addEventListener('click', () => toggle(boton, tabla));
   try {
-    const p = puntos(await load('data/ipc-variacion-anual.json'));
-    if (aviso !== null) aviso.innerHTML = avisosHtml(avisos(win.ipcEstado));
+    const p = puntos(await load('data/serie/ipc-general/espana.json'));
+    if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
     grafico.setAttribute('data-testid', 'ipc-grafico');
     frase.textContent = conclusion(p);
     filas.innerHTML = tableRows(p);
     if (datos !== null) datos.innerHTML = datosHtml(p);
+    if (marcas !== null) marcas.innerHTML = marcasHtml(p);
     const draw = (): void => {
       grafico.innerHTML = chart(p, grafico.clientWidth);
     };
@@ -244,7 +271,7 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, avisos, avisosHtml, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, niceStep, yTicks, xLabels, xText, frame, tickText, chart, peak, tableRows, toggle, mount];
 
 /** Lee el fichero propio del mismo sitio (ruta relativa a la página); cualquier respuesta que no sea 2xx es un error. */
 const BOOT = "mount(document,function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ipcEstado=r.headers.get('x-ipc-estado');return r.json()})},window);";

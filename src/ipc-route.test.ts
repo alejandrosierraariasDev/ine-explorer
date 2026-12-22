@@ -160,6 +160,12 @@ describe('GET de «serie» y su documento', () => {
     const ranged = await get(fakeMcp(data).fetcher, 'GET', `${SERIE_PATH}?desde=2026-11`);
     expect((JSON.parse(ranged.text) as { datos: unknown[] }).datos).toEqual([]);
   });
+  it('la respuesta de serie lleva el estado de la descarga, y el documento no', async () => {
+    const { res } = await get(fakeMcp(data).fetcher, 'GET', SERIE_PATH);
+    expect(JSON.parse(res.headers.get(STATE_HEADER) ?? 'null')).toEqual({ ultima_descarga: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), fallo: false, cambios: [] });
+    const doc = await get(fakeMcp(data).fetcher, 'GET', SERIE_DOC_PATH);
+    expect(doc.res.headers.get(STATE_HEADER)).toBeNull();
+  });
   it('sirve el documento como HTML, también sin extensión', async () => {
     for (const path of [SERIE_DOC_PATH, '/serie']) {
       const { res, text } = await get(fakeMcp(data).fetcher, 'GET', path);
