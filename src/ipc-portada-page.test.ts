@@ -93,10 +93,10 @@ describe('montarPortada', () => {
 describe('sección, hoja y script de la portada', () => {
   it('la sección lleva título, la figura de «Relaciones» y su tabla a la vista, sin botón, con caja propia', () => {
     expect(PORTADA_IPC_HTML).toBe(
-      `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2>${FIGURE}${PORTADA_TABLE}</section>`,
+      `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2><div class="rel-card" data-testid="ipc-chart">${FIGURE}${PORTADA_TABLE}</div></section>`,
     );
     expect(TABLE).toContain('class="table-card"');
-    expect(PORTADA_TABLE).toBe(`<div class="ipc-tabla" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`);
+    expect(PORTADA_TABLE).toBe(`<div class="ipc-tabla" id="rel-tabla" data-testid="chart-table" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`);
     expect(PORTADA_TABLE).not.toContain('hidden');
     expect(PORTADA_IPC_HTML).not.toContain('<button');
   });
@@ -108,9 +108,10 @@ describe('sección, hoja y script de la portada', () => {
     expect(PORTADA_IPC_STYLE.endsWith(PORTADA_STYLE)).toBe(true);
     expect(PORTADA_IPC_STYLE).toContain(
       '<style>.ipc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);margin-block:var(--space-4) var(--space-0);overflow-x:auto;width:100%;max-width:var(--rel-table-max)}' +
-        '.ipc-tabla{--ipc-table-max-height:24rem;max-height:var(--ipc-table-max-height);overflow-y:auto}' +
-        '.ipc-tabla thead th{position:sticky;top:var(--space-0)}.ipc-tabla td:first-child{white-space:nowrap}</style>',
+        '.ipc-tabla td:first-child{white-space:nowrap}</style>',
     );
+    expect(PORTADA_IPC_STYLE).not.toContain('max-height');
+    expect(PORTADA_IPC_STYLE).not.toContain('overflow-y');
     expect(PORTADA_STYLE).toBe(
       '<style>.ipc-portada{--ipc-font-size-chart:.8rem}' +
         '.ipc-portada h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +

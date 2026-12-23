@@ -160,9 +160,9 @@ describe('gráfico', () => {
   const svg = chart(THREE, 640);
   it('dibuja una marca por punto, con su periodo, su valor y su texto', () => {
     expect(svg.match(/<circle /g)).toHaveLength(3);
-    expect(svg).toContain('<circle class="punto" cx="48" cy="98.6" r="3.5" data-periodo="2026-08" data-valor="2.7" role="graphics-symbol" aria-label="agosto 2026: +2,7 %"><title>agosto 2026: +2,7 %</title></circle>');
-    expect(svg).toContain('<circle class="punto" cx="300" cy="257.3" r="3.5" data-periodo="2026-09" data-valor="-0.4" role="graphics-symbol" aria-label="septiembre 2026: -0,4 %"><title>septiembre 2026: -0,4 %</title></circle>');
-    expect(svg).toContain('<circle class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-valor="3.1" role="graphics-symbol" aria-label="octubre 2026: +3,1 %"><title>octubre 2026: +3,1 %</title></circle>');
+    expect(svg).toContain('<circle data-testid="chart-point" class="punto" cx="48" cy="98.6" r="3.5" data-periodo="2026-08" data-valor="2.7" role="graphics-symbol" aria-label="agosto 2026: +2,7 %"><title>agosto 2026: +2,7 %</title></circle>');
+    expect(svg).toContain('<circle data-testid="chart-point" class="punto" cx="300" cy="257.3" r="3.5" data-periodo="2026-09" data-valor="-0.4" role="graphics-symbol" aria-label="septiembre 2026: -0,4 %"><title>septiembre 2026: -0,4 %</title></circle>');
+    expect(svg).toContain('<circle data-testid="chart-point" class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-valor="3.1" role="graphics-symbol" aria-label="octubre 2026: +3,1 %"><title>octubre 2026: +3,1 %</title></circle>');
   });
   it('une los puntos con una sola línea', () => {
     expect(svg).toContain('<polyline class="rel-line" points="48,98.6 300,257.3 552,78.1"/>');
@@ -197,7 +197,7 @@ describe('gráfico', () => {
     const p = [P('2026-01', 1), P('2026-02', 5), P('2026-03', 2)];
     expect(chart(p, 536)).toContain('rel-peak');
     expect(chart(p, 535)).not.toContain('rel-peak');
-    expect(chart(p, 535)).toContain('</text><polyline');
+    expect(chart(p, 535)).toContain('</text></g><polyline');
   });
   it('encadena rejilla y marcas sin nada entre ellas', () => {
     expect(svg).toContain('</text><line class="rel-zero"');
@@ -295,7 +295,7 @@ describe('mount', () => {
 
 describe('script de la página', () => {
   it('declara cada función de la lista y arranca la página leyendo el fichero propio del mismo sitio', () => {
-    expect(CLIENT_FUNCTIONS).toHaveLength(31);
+    expect(CLIENT_FUNCTIONS).toHaveLength(36);
     for (const f of CLIENT_FUNCTIONS) expect(CLIENT_SCRIPT).toContain(`function ${f.name}(`);
     expect(CLIENT_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(CLIENT_SCRIPT).toContain(`${String(n1)}\n${String(monthLabel)}\n`);
