@@ -432,6 +432,9 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
     expect(avisosMarcados(undefined)).toBe('');
     expect(avisosMarcados('{no')).toBe('');
   });
+});
+
+describe('consulta «serie»: montaje y script (FACT-55)', () => {
   it('mount rellena la lista de marcas y carga la dirección y la etiqueta final que se le pasan', async () => {
     const { nodes, doc, win } = page();
     nodes['rel-marcas'] = node();
