@@ -18,6 +18,7 @@ describe('quarterOf', () => {
     expect(quarterOf({})).toBeUndefined();
     expect(quarterOf({ Periodo: { Nombre: 'T5' } })).toBeUndefined();
     expect(quarterOf({ Periodo: { Nombre: 'xT1' } })).toBeUndefined();
+    expect(quarterOf({ Periodo: { Nombre: 'T1x', Codigo: 'III' } })).toBe(3);
   });
 });
 

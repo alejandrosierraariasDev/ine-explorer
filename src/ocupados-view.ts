@@ -57,7 +57,7 @@ export function avisoUltimo(estado: unknown): string {
   try {
     s = JSON.parse(String(estado)) as typeof s;
   } catch {
-    return '';
+    /* no es JSON: sin aviso */
   }
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s?.ultima_descarga));
   if (s?.fallo !== true || m === null) return '';
@@ -100,8 +100,9 @@ export function apilar(filas: Fila[]): number[][] {
 }
 
 /** Geometría del gráfico para `w` px: 1 unidad del SVG es 1 px; a la derecha, sitio para el nombre de cada área si cabe. */
-export function marco(w: number): { w: number; h: number; l: number; r: number; t: number; b: number } {
-  return { w, h: Math.round(Math.min(360, Math.max(240, w * 0.55))), l: 56, r: w >= 520 ? 104 : 8, t: 16, b: 32 };
+export function marco(w: number): { w: number; h: number; l: number; r: number; t: number; b: number; nombres: boolean } {
+  const nombres = w >= 520;
+  return { w, h: Math.round(Math.min(360, Math.max(240, w * 0.55))), l: 56, r: nombres ? 104 : 8, t: 16, b: 32, nombres };
 }
 
 /** Texto del eje Y: «5.000». */
@@ -144,7 +145,7 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[]): s
     .map((i) => `<text class="oc-axis oc-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 20}">${trimestre((cols[i] as Fila).periodo)}</text>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
-  const nombresSvg = f.r < 50 ? '' : nombres.map((n, k) => `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`).join('');
+  const nombresSvg = f.nombres ? nombres.map((n, k) => `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`).join('') : '';
   return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" aria-label="Ocupados por sector en España por trimestre, en miles de personas, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}${nombresSvg}</svg>`;
 }
 

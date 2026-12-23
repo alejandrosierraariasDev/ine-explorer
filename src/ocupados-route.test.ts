@@ -81,6 +81,7 @@ describe('serveOcupados', () => {
     expect(out.status).toBe(503);
     expect(out.headers).toEqual({ 'content-type': 'text/plain' });
     expect(out.body).toBe('Datos no disponibles');
+    expect(console.error).toHaveBeenCalledWith('ocupados-data', expect.any(Error));
   });
   it('si el INE falla después de una descarga buena sirve los datos buenos con el fallo marcado', async () => {
     const cache = createOcupadosCache(0);

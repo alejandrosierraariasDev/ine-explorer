@@ -121,7 +121,7 @@ describe('auxiliares', () => {
 
 describe('marco y ejes', () => {
   it('el marco crece con el ancho y solo deja sitio a los nombres si cabe', () => {
-    expect(marco(300)).toEqual({ w: 300, h: 240, l: 56, r: 8, t: 16, b: 32 });
+    expect(marco(300)).toEqual({ w: 300, h: 240, l: 56, r: 8, t: 16, b: 32, nombres: false });
     expect(marco(519).r).toBe(8);
     expect(marco(520).r).toBe(104);
     expect(marco(1000)).toMatchObject({ h: 360 });

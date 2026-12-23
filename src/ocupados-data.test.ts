@@ -133,3 +133,47 @@ describe('fetchOcupados', () => {
     await expect(downloadOcupados({ url: 'u', fetcher: fakeMcp(() => sinGrupos).fetcher })).rejects.toThrow('4 sectores');
   });
 });
+
+describe('fetchOcupados: cada paso toma lo de su tabla y operación', () => {
+  it('registra cada llamada con la etiqueta «epa»', async () => {
+    const log: string[] = [];
+    const fake = fakeMcp(() => epaFixtures());
+    await fetchOcupados({ ...(await connect({ url: 'u', fetcher: fake.fetcher })), log: (_n, s) => log.push(s) });
+    expect(log).toEqual(['epa', 'epa', 'epa', 'epa', 'epa']);
+  });
+  it('ignora lo que venga antes de otra operación o de otra tabla', async () => {
+    const fx = epaFixtures();
+    const ops = (fx[1] as { results_by_operation: unknown[] }).results_by_operation;
+    ops.unshift({ operation_id: '99', tables: [table(777, 'Ocupados por sector. Otra')] });
+    const groups = (fx[2] as { results_by_table: unknown[] }).results_by_table;
+    groups.unshift({ table_id: '777', selected_variables: [{ Id: 9, Nombre: 'Otra' }] });
+    const data = (fx[4] as unknown as { results: Array<Record<string, unknown>> }).results;
+    data.unshift({ ...(data[0] as Record<string, unknown>), table_id: '777', results: [] });
+    const fake = fakeMcp(() => fx);
+    const o = await downloadOcupados({ url: 'u', fetcher: fake.fetcher });
+    expect(fake.args[2]).toEqual({ requests: [{ table_id: '4128' }] });
+    expect(fake.args[3]).toMatchObject({ requests: [{ table_id: '4128', group_id: '1' }, { table_id: '4128', group_id: '2' }, { table_id: '4128', group_id: '3' }] });
+    expect(o.datos).toHaveLength(11);
+  });
+});
+
+describe('tvOf y choose: casos límite', () => {
+  it('usa los nombres de los grupos de la tabla pedida, no de otra', () => {
+    const groups: GroupsResp = {
+      results_by_table: [
+        { table_id: '8', selected_variables: [{ Id: 1, Nombre: 'Sectores' }, { Id: 2, Nombre: 'Sexo' }] },
+        { table_id: '7', selected_variables: [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Sectores' }] },
+      ],
+    };
+    const values: ValuesResp = {
+      results: [
+        { table_id: '7', group_id: '1', selected_values: [{ Id: 10, FK_Variable: 100, Nombre: 'Ambos sexos' }] },
+        { table_id: '7', group_id: '2', selected_values: ['Agricultura', 'Industria', 'Construcción', 'Servicios'].map((Nombre, i) => ({ Id: 20 + i, FK_Variable: 200, Nombre })) },
+      ],
+    };
+    expect(tvOf(groups, values, '7')).toEqual(['100:10', '200:20', '200:21', '200:22', '200:23']);
+  });
+  it('en otro grupo el total es el que empieza por «Total»', () => {
+    expect(choose('Otro', [value(1, 'Subtotal norte'), value(2, 'Total')]).map((v) => v.Id)).toEqual([2]);
+  });
+});

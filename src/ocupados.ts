@@ -57,7 +57,7 @@ function valores(data: Obs[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const o of data) {
     const q = quarterOf(o);
-    if (q !== undefined && typeof o.Anyo === 'number' && typeof o.Valor === 'number' && Number.isFinite(o.Valor)) out.set(`${o.Anyo}-T${q}`, o.Valor);
+    if (q !== undefined && typeof o.Anyo === 'number' && Number.isFinite(o.Valor)) out.set(`${o.Anyo}-T${q}`, o.Valor as number);
   }
   return out;
 }

@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createOcupadosCache } from './ocupados-route.js';
 import { OCUPADOS_PATH } from './ocupados.js';
+import { AREAS_SCRIPT } from './ocupados-page.js';
 import { createApp } from './server.js';
 import { fakeMcp } from '../tests/fake.js';
 import { epaFixtures } from '../tests/fake-epa.js';
@@ -37,5 +38,15 @@ describe('ruta de la consulta ocupados-sector en la app', () => {
     const res = await fetch(base() + OCUPADOS_PATH, { method: 'POST' });
     expect(res.status).toBe(404);
     await res.text();
+  });
+});
+
+describe('script de la sección en la app', () => {
+  it('GET /relaciones-areas.js sirve el script como JavaScript', async () => {
+    listen(true);
+    const res = await fetch(`${base()}/relaciones-areas.js`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+    expect(await res.text()).toBe(AREAS_SCRIPT);
   });
 });

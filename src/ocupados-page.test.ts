@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AREAS_BOOT, AREAS_LOADER, AREAS_MARCO, AREAS_PATH, AREAS_SCRIPT, AREAS_STYLE, AREAS_TAG, conAreas } from './ocupados-page.js';
-import { AREAS_FUNCTIONS } from './ocupados-view.js';
+import { AREAS_FUNCTIONS, avisoHtml, cuerpoHtml, graficoAreas } from './ocupados-view.js';
 import { OCUPADOS_PATH } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
 
@@ -52,5 +52,19 @@ describe('carga desde la portada', () => {
   it('con el script de exploración la portada no cambia', () => {
     const html = `<body>${EXPLORE_TAG}</body>`;
     expect(conAreas(html)).toBe(html);
+  });
+});
+
+describe('reglas de la hoja y arranque', () => {
+  it('cada clase que usa la sección tiene su regla en la hoja', () => {
+    const svg = graficoAreas([{ periodo: '2026-T1', agricultura: 1, industria: 2, construccion: 3, servicios: 4 }], 700, ['A', 'B', 'C', 'D']);
+    const html = AREAS_MARCO + cuerpoHtml([{ periodo: '2026-T1', agricultura: 1, industria: 2, construccion: 3, servicios: 4 }], {}, ['A', 'B', 'C', 'D'], null) + svg + avisoHtml('x', 'y');
+    const clases = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((m) => String(m[1]).split(' ')).filter((c) => c.startsWith('oc-')));
+    expect(clases.size).toBeGreaterThan(20);
+    for (const c of clases) expect(AREAS_STYLE).toMatch(new RegExp(`\\.${c}[{,: >]`));
+    for (const regla of ['<style>:root{', '.oc-section h2{', '.oc-card>*{', '.oc-tabla table{', '.oc-tabla tbody th{', '.oc-leyenda li{', '}</style>']) expect(AREAS_STYLE).toContain(regla);
+  });
+  it('el arranque lleva la hoja, el marco y los nombres de los 4 sectores', () => {
+    expect(AREAS_BOOT.startsWith(`montarAreas(document,{"estilo":${JSON.stringify(AREAS_STYLE)},"marco":${JSON.stringify(AREAS_MARCO)},"nombres":["Agricultura","Industria","Construcción","Servicios"]},`)).toBe(true);
   });
 });
