@@ -177,7 +177,7 @@ export function tipLeft(centro: number, ancho: number, caja: number): number {
 
 /** Marca del resalte: un anillo centrado en el punto, que no recibe el puntero. */
 export function highlightHtml(cx: string, cy: string): string {
-  return `<circle class="punto-resalte" data-testid="ipc-chart-active-point" cx="${cx}" cy="${cy}" r="8" fill="none" pointer-events="none"/>`;
+  return `<circle class="punto-resalte" data-testid="ipc-chart-point-active" cx="${cx}" cy="${cy}" r="8" fill="none" pointer-events="none"/>`;
 }
 
 /** Lo que la etiqueta usa de un elemento. */
@@ -246,7 +246,7 @@ export function interactuar(zona: Zona, figura: { getBoundingClientRect(): Caja 
   const quitar = (): void => {
     activo = '';
     const svg = zona.querySelector('svg') as Lienzo | null;
-    svg?.querySelector('[data-testid="ipc-chart-active-point"]')?.remove();
+    svg?.querySelector('[data-testid="ipc-chart-point-active"]')?.remove();
     tip.hidden = true;
   };
   const mostrar = (p: Punta): void => {

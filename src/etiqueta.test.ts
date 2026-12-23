@@ -52,7 +52,7 @@ describe('etiqueta de un mes', () => {
     expect(tipLeft(50, 400, 300)).toBe(0);
   });
   it('el resalte se centra en el punto y no recibe el puntero', () => {
-    expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="ipc-chart-active-point" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
+    expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="ipc-chart-point-active" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
   });
 });
 
