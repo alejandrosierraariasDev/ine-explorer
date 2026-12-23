@@ -156,7 +156,7 @@ describe('gráfico del IPC en cualquier portada servida', () => {
 describe('selección de tramo de la portada', () => {
   it('trae «Desde», «Hasta» y «Ver todo» con nombre y sus estilos con tokens', () => {
     expect(ZOOM_CONTROLS).toBe(
-      '<div class="rel-zoom" role="group" aria-label="Tramo de fechas"><label for="rel-desde">Desde</label><select id="rel-desde"></select><label for="rel-hasta">Hasta</label><select id="rel-hasta"></select><button type="button" class="rel-toggle" id="rel-todo">Ver todo</button></div>',
+      '<div class="rel-zoom" role="group" aria-label="Tramo de fechas"><label for="rel-desde">Desde</label><select id="rel-desde" data-testid="ipc-chart-tramo"></select><label for="rel-hasta">Hasta</label><select id="rel-hasta" data-testid="ipc-chart-tramo"></select><button type="button" class="rel-toggle" id="rel-todo">Ver todo</button></div>',
     );
     expect(PORTADA_IPC_STYLE).toContain(
       '<style>.rel-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4)}.rel-zoom label{font-size:var(--font-size-base);font-weight:700;color:var(--color-text)}.rel-zoom select{font:inherit;font-size:var(--font-size-base);color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2);max-width:100%;min-width:0}',

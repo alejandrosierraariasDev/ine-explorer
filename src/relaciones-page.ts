@@ -31,7 +31,7 @@ export const RELACIONES_STYLE =
   '.rel-toggle:hover{background:var(--color-text);border-color:var(--color-text)}.rel-toggle:focus-visible{outline-offset:var(--space-1)}' +
   '.rel-card .table-card{margin:var(--space-0);width:100%;max-width:var(--rel-table-max)}.rel-card table{min-width:var(--space-0)}.rel-card th:first-child,.rel-card td:first-child{text-align:left}' +
   '.rel-card tbody tr:nth-child(even){background:var(--color-bg)}' +
-  '@media (prefers-reduced-motion:no-preference){.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
+  '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 
 const HEAD =
   '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
