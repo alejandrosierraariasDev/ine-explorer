@@ -561,3 +561,21 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: hidden tests read the value «shown» by an element from its textContent or its accessible name, usually with a generic parser: the first number, or stripping everything that isn't a digit before converting. If the text mixes in other numbers («Territory, 2023T4: 17.61 %»), the parser picks the year or returns NaN, and the comparison fails even though the data is correct.
 3. How to fix it: (a) Find every hook whose spec says «shows the value» and look at its textContent in the browser. (b) Leave the value as the only number in its text and accessible name, formatted exactly like the element it's compared with (same decimals, same separator, same unit). (c) Move the context (territory, period) to data-* attributes or to the parent element. If the parent has to «show the name», give it its own <title> or text. (d) Don't add aria-label to SVG elements without a role, because axe may flag it.
 4. How to check before delivering: write a short browser probe that reads `allTextContents()` of the hook. Parse it as a test would (`Number(t.replace(/[^\d,.-]/g,'').replace(',', '.'))`) and confirm that the min and max match the legend. Add a unit test asserting that the only number in each element's text equals its data-value. Run the full e2e suite and axe against the built dist.
+
+## FACT-67
+1. How to recognise it: the acceptance metrics (acceptance_criteria_verified_on_app_ratio < 1, ui_smoke_failures = 1) stay exactly the same across very different deliveries. Your browser probe shows everything right, and only one criterion and one smoke test fail. The app has data that is downloaded on demand from a slow external dependency (MCP, API), and /health only waits for part of that data.
+
+2. Root cause: what fails is the first visit, not the code. The app reports itself healthy once some data is warm. The rest (a new query, a new chart) is downloaded on the first request, and against a freshly started dependency that download can take longer than the per-call limit (cold catalogues, pagination). It returns 503 or arrives after the test's 5 s wait. The first test to open that page fails and the rest pass from the cache: exactly 1 failure, stable.
+
+3. How to fix it:
+(a) Reproduce with the real dependency started cold. Start it fresh, launch the app with its URL, wait for /health and time the first request to each data endpoint with curl. A first request that is slow or returns 503 while later ones are fast confirms it.
+(b) Warm every dataset the pages request at startup, inside the data layer and through the same cache. Retry a bounded number of times, and stop if the server closes.
+(c) Have /health wait for that warm-up as well, after the one that already existed.
+(d) Raise the healthcheck start_period in compose to cover the worst case.
+(e) Existing tests that count exact calls to the test double will change. Separate the counts by flow (filter by the call's arguments), keep the exact values, wait for the warm-up to finish so flows don't interleave in a stateful double, and declare each one in tests_skipped_or_modified.
+
+4. How to check before delivering:
+- Repeat the cold measurement: after /health returns 200, the first request to each endpoint must answer at once from the cache.
+- Write an integration test with a double that holds the slow step. It asserts that /health stays at 503 while the step is held, and that once /health is 200 the endpoint answers with no new calls.
+- Confirm that this test fails with the previous start().
+- Run the whole suite with the harness config and two seeds.
