@@ -122,7 +122,7 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
   - `steps.ts`, `flow.ts`: las 5 llamadas y la selección de operaciones, tablas y filtros.
   - `points.ts`, `period.ts`, `source.ts`: lectura de datos, periodos y fuentes.
   - `compute.ts`: cálculo y frase. `stale.ts`: detección de datos antiguos.
-  - `chart.ts`, `chart.render.ts`, `render.ts`: datos del gráfico, SVG y HTML (con las hojas de estilos; la de tipografía es `TYPE_STYLE`).
+  - `chart.ts`, `chart.render.ts`, `render.ts`: sistema de gráficos (datos del gráfico, piezas comunes de escalas y cifras, componente de dispersión de «Relaciones»), SVG y HTML (con las hojas de estilos; la de tipografía es `TYPE_STYLE`).
   - `fonts.ts`: lee las fuentes de `public/fonts/` para servirlas.
   - `ipc-data.ts`, `ipc-route.ts`: descarga de la variación anual del IPC y fichero propio `/data/ipc-variacion-anual.json`.
   - `relaciones-page.ts`, `relaciones-view.ts`: página «Relaciones» y su script de navegador (cada función se publica con su propio texto en `/relaciones.js`).

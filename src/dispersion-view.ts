@@ -1,40 +1,21 @@
 import { CRUCE_RENTA_PARO_PATH } from './cruce.js';
-import {
-  cruceDatos,
-  decimal,
-  dispersion,
-  dmy,
-  ejesDispersion,
-  escalas,
-  eurosText,
-  frame,
-  isTerritorio,
-  leerEstado,
-  montarDispersion,
-  n1,
-  niceStep,
-  notaDispersion,
-  puntosDispersion,
-  puntoTitulo,
-  scriptOf,
-  tickText,
-  ticksIn,
-  yTicks,
-} from './relaciones-view.js';
+import { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
+import { dmy, leerEstado, montarDispersion, notaDispersion, scriptOf } from './relaciones-view.js';
 
 /**
- * Script del gráfico de dispersión de «Relaciones» (renta neta media por persona frente a tasa de paro): se monta solo
- * con el sistema de gráficos de la página (src/relaciones-view.ts), cuyas funciones publica tal cual, sin copias. Sus
- * datos salen solo de la respuesta de «cruce» del fichero propio (CRUCE_RENTA_PARO_PATH).
+ * Script del gráfico de dispersión de «Relaciones» (renta neta media por persona frente a tasa de paro): se monta con el
+ * componente de dispersión del sistema de gráficos (src/chart.ts), cuyas funciones publica tal cual, sin copias; la
+ * página solo añade la nota y el montaje (src/relaciones-view.ts). Sus datos salen solo de la respuesta de «cruce» del
+ * fichero propio (CRUCE_RENTA_PARO_PATH).
  */
 
 /** Ruta (relativa a la página) de la respuesta de «cruce» de renta y paro del último año común. */
 export const DISPERSION_URL = CRUCE_RENTA_PARO_PATH.slice(1);
 
-/** Funciones propias del gráfico de dispersión, en orden. */
+/** Funciones del gráfico de dispersión, en orden: el componente del sistema de gráficos y su nota y montaje en la página. */
 export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, notaDispersion, montarDispersion];
 
-/** Funciones del sistema de gráficos que usa (src/relaciones-view.ts): van en el script tal cual, sin copias. */
+/** Piezas comunes del sistema de gráficos (src/chart.ts) y avisos de la página: van en el script tal cual, sin copias. */
 export const SISTEMA_FUNCTIONS = [n1, decimal, niceStep, ticksIn, yTicks, tickText, eurosText, frame, dmy, leerEstado];
 
 /** Ruta del script de la dispersión. */
