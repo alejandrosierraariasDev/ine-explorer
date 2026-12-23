@@ -1,26 +1,30 @@
-import { HEAT_FUNCTIONS, HEAT_LOADER, HEAT_SCRIPT_PATH } from './heatmap-view.js';
+import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { scriptOf } from './relaciones-view.js';
 
-/** Script de la cuadrícula (/relaciones-calor.js): las funciones de heatmap-view.ts y su arranque. */
-export const HEAT_SCRIPT = scriptOf(HEAT_FUNCTIONS, `mountHeatmap(document,${HEAT_LOADER});`);
+/** Script de la cuadrícula (/relaciones-calor.js): las funciones del mapa de calor del sistema de gráficos y su arranque. */
+export const HEAT_SCRIPT = scriptOf(HEAT_FUNCTIONS, HEAT_BOOT);
 
-/** Hoja de la cuadrícula: solo tokens; los que añade los declara en su :root. 12 columnas que se reparten el ancho (nada desborda). */
+/**
+ * Hoja de la cuadrícula, detrás de la de «Relaciones» (sus clases `rel-*` dan la tarjeta, los ejes y la fuente): solo
+ * tokens. El SVG lleva su propia clase (no `rel-svg`, que es la del gráfico del IPC) con las mismas reglas.
+ */
 export const HEAT_STYLE =
-  '<style>:root{--heat-label:5.75rem;--heat-cell:1.25rem;--heat-gap:2px;--heat-ramp-max:16rem}' +
-  '.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}' +
-  '.heat-grid{display:grid;gap:var(--heat-gap);min-width:0}' +
-  '.heat-head,.heat-row{display:grid;grid-template-columns:var(--heat-label) repeat(12,minmax(0,1fr));gap:var(--heat-gap);align-items:center;min-width:0}' +
-  '.heat-label,.heat-col{font-size:var(--font-size-axis);color:var(--color-text-muted);white-space:nowrap}' +
-  '.heat-label{overflow:hidden;text-overflow:ellipsis;padding-inline-end:var(--space-1)}' +
-  '.heat-cell{display:block;height:var(--heat-cell);background:var(--color-grid)}' +
-  '.heat-legend{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-4);font-size:var(--font-size-axis);color:var(--color-text-muted);font-variant-numeric:tabular-nums}' +
-  '.heat-ramp{flex:1;max-width:var(--heat-ramp-max);height:var(--space-3);background:linear-gradient(to right,color-mix(in srgb,var(--color-series-ipc) 10%,var(--color-surface)),color-mix(in srgb,var(--color-series-ipc) 90%,var(--color-surface)))}</style>';
+  '<style>.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}' +
+  '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
+  '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}</style>';
 
-/** Sección de la cuadrícula (la rellena el script con la consulta «comparar territorios»). */
+/** Página del INE de la Encuesta de Población Activa, la operación de la que salen los datos. */
+export const EPA_URL = 'https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595';
+
+/**
+ * Sección de la cuadrícula, en la tarjeta del sistema de gráficos (la rellena el script con «comparar territorios»). Es
+ * una caja con título propio (no otra <figure>): la figura de la página sigue siendo la del gráfico del IPC.
+ */
 export const HEAT_SECTION =
   HEAT_STYLE +
-  '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><figure class="rel-figure">' +
-  '<figcaption class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></figcaption>' +
-  '<div class="rel-chart" id="heat-grid"><p>Cargando la tasa de paro…</p></div><div id="heat-legend"></div>' +
-  '<p class="rel-source">Fuente: INE, Encuesta de Población Activa (EPA). Tasa de paro en %, por trimestre.</p></figure>' +
+  '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div class="rel-figure">' +
+  '<div class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></div>' +
+  '<div class="rel-chart" id="heat-grid"><p>Cargando la tasa de paro…</p></div>' +
+  '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
+  `<p class="rel-source">Fuente: <a href="${EPA_URL}">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>` +
   `<script src="${HEAT_SCRIPT_PATH.slice(1)}" defer></script></section>`;

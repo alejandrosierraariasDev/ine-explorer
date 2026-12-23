@@ -114,6 +114,34 @@ export function n1(v: number): string {
   return String(Number(v.toFixed(1)));
 }
 
+/** Una etiqueta del eje X del sistema de gráficos: su posición y su texto. */
+export interface MarcaX {
+  x: number;
+  y: number;
+  texto: string;
+}
+
+/** Eje X del sistema de gráficos: un grupo con una etiqueta centrada por marca, marcado con `id`. */
+export function ejeX(marcas: MarcaX[], id = 'chart-axis-x'): string {
+  const textos = marcas.map((m) => '<text class="rel-axis rel-axis-x" x="' + n1(m.x) + '" y="' + n1(m.y) + '">' + m.texto + '</text>').join('');
+  return `<g data-testid="${id}">${textos}</g>`;
+}
+
+/** Una etiqueta del eje Y del sistema de gráficos, alineada a la derecha de `x` y centrada en `y`. */
+export function etiquetaY(x: number, y: number, texto: string): string {
+  return `<text class="rel-axis rel-axis-y" x="${n1(x)}" y="${n1(y)}">${texto}</text>`;
+}
+
+/** Eje Y del sistema de gráficos: un grupo con sus filas (etiquetas y, si las hay, líneas de rejilla), marcado con `id`. */
+export function ejeY(filas: string, id = 'chart-axis-y'): string {
+  return `<g data-testid="${id}">${filas}</g>`;
+}
+
+/** Leyenda del sistema de gráficos: un grupo con su contenido, marcado con `id`. */
+export function leyenda(contenido: string, id = 'chart-legend'): string {
+  return `<g data-testid="${id}">${contenido}</g>`;
+}
+
 /** SVG del gráfico de líneas, una marca por punto, con su periodo y su valor; `fin` escribe la etiqueta del último valor. */
 export function chart(p: Punto[], width: number, fin: (v: number) => string = signed): string {
   const f = frame(width > 0 ? width : 640);
@@ -124,13 +152,10 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const x = (i: number): number => f.l + (p.length === 1 ? innerW / 2 : (i * innerW) / (p.length - 1));
   const y = (v: number): number => f.t + ((max - v) / (max - min)) * (f.h - f.t - f.b);
   const gridRows = ticks
-    .map((t) => `<line class="${t === 0 ? 'rel-zero' : 'rel-grid'}" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="rel-axis rel-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${tickText(t)}</text>`)
+    .map((t) => `<line class="${t === 0 ? 'rel-zero' : 'rel-grid'}" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/>${etiquetaY(f.l - 8, y(t), tickText(t))}`)
     .join('');
-  const grid = `<g data-testid="ipc-chart-axis-y"><g data-testid="chart-axis-y">${gridRows}</g></g>`;
-  const labelRows = xLabels(p, innerW)
-    .map((i) => `<text class="rel-axis rel-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 18}">${xText((p[i] as Punto).periodo)}</text>`)
-    .join('');
-  const labels = `<g data-testid="ipc-chart-axis-x"><g data-testid="chart-axis-x">${labelRows}</g></g>`;
+  const grid = `<g data-testid="ipc-chart-axis-y">${ejeY(gridRows)}</g>`;
+  const labels = `<g data-testid="ipc-chart-axis-x">${ejeX(xLabels(p, innerW).map((i) => ({ x: x(i), y: f.h - f.b + 18, texto: xText((p[i] as Punto).periodo) })))}</g>`;
   const line = `<polyline class="rel-line" data-testid="ipc-chart-series" points="${p.map((r, i) => n1(x(i)) + ',' + n1(y(r.valor))).join(' ')}"/>`;
   const radius = p.length > 60 ? 2 : 3.5;
   const dots = p
@@ -143,7 +168,8 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
-  const end = `<g data-testid="ipc-chart-legend"><g data-testid="chart-legend"><text class="rel-end" data-testid="ipc-chart-label" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text></g></g>`;
+  const etiqueta = `<text class="rel-end" data-testid="ipc-chart-label" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
+  const end = `<g data-testid="ipc-chart-legend">${leyenda(etiqueta)}</g>`;
   return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
 }
 
@@ -501,8 +527,189 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
   await mount(doc, () => pedido, win, url, finAnual);
 }
 
+/*
+ * Mapa de calor del sistema de gráficos: la cuadrícula de la tasa de paro (INE, EPA) por comunidad autónoma y
+ * trimestre de «Relaciones». Usa las mismas piezas que el gráfico de líneas: el SVG al ancho de su caja (`frame`),
+ * sus ejes (`ejeX`, `ejeY`, `etiquetaY`), su leyenda (`leyenda`), sus coordenadas (`n1`), sus clases (`rel-axis`) y los
+ * avisos de la descarga (`leerEstado`, `avisoFallo`). Lee solo la consulta «comparar territorios» (data/comparar/paro-ccaa.json).
+ */
+
+export interface HeatRow {
+  nombre: string;
+  valores: Array<number | undefined>;
+}
+
+export interface HeatGrid {
+  periodos: string[];
+  filas: HeatRow[];
+  min: number;
+  max: number;
+}
+
+/** Geometría de la cuadrícula para un ancho: columna de nombres (`l`), celda (`cw` × `ch`) y alto total (`h`). */
+export interface HeatLayout {
+  w: number;
+  l: number;
+  t: number;
+  cw: number;
+  ch: number;
+  gridH: number;
+  h: number;
+}
+
+/** Lo que se usa de un elemento de la página. */
+export interface HeatNodo {
+  innerHTML: string;
+  clientWidth?: number;
+}
+
+export interface HeatDoc {
+  getElementById(id: string): HeatNodo | null;
+}
+
+export interface HeatWin {
+  addEventListener(type: string, listener: () => void): void;
+}
+
+/** ¿Es un trimestre AAAATn (T1–T4)? */
+export function isQuarter(p: unknown): p is string {
+  return typeof p === 'string' && /^\d{4}T[1-4]$/.test(p);
+}
+
+/** Texto seguro para ir dentro de un atributo o de un elemento. */
+export function heatEsc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Los `n` trimestres más recientes que traen los territorios, del más antiguo al más reciente. */
+export function lastQuarters(territorios: Array<{ datos: Array<{ periodo: unknown }> }>, n: number): string[] {
+  const all = new Set<string>();
+  for (const t of territorios) for (const d of t.datos) if (isQuarter(d.periodo)) all.add(d.periodo);
+  return [...all].sort((a, b) => a.localeCompare(b)).slice(-n);
+}
+
+/** Respuesta de «comparar territorios» → filas por territorio y trimestres mostrados, con el mínimo y el máximo mostrados. */
+export function heatGrid(data: unknown, n = 12): HeatGrid {
+  const list = (data as { territorios?: unknown } | null)?.territorios;
+  if (!Array.isArray(list) || list.length === 0) throw new Error('La respuesta no trae territorios');
+  const terr = list.map((t) => ({ nombre: String((t as { nombre?: unknown }).nombre), datos: Array.isArray((t as { datos?: unknown }).datos) ? ((t as { datos: Array<{ periodo: unknown; valor: unknown }> }).datos) : [] }));
+  const periodos = lastQuarters(terr, n);
+  const filas = terr.map((t) => ({
+    nombre: t.nombre,
+    valores: periodos.map((p) => {
+      const v = t.datos.find((d) => d.periodo === p)?.valor;
+      return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+    }),
+  }));
+  const shown = filas.flatMap((f) => f.valores.filter((v): v is number => v !== undefined));
+  if (shown.length === 0) throw new Error('La respuesta no trae tasas de paro');
+  return { periodos, filas, min: Math.min(...shown), max: Math.max(...shown) };
+}
+
+/** Color de una tasa: de menos a más intensidad del color de la serie según su posición entre el mínimo y el máximo. */
+export function heatColor(v: number, min: number, max: number): string {
+  const pct = max === min ? 50 : Math.round(10 + ((v - min) / (max - min)) * 80);
+  return `color-mix(in srgb, var(--color-series-ipc) ${pct}%, var(--color-surface))`;
+}
+
+/** Valor con punto decimal y %: «12.34 %». */
+export function heatValue(v: number): string {
+  return `${v} %`;
+}
+
+/** Nombre corto para el eje: lo que va antes de la coma («Madrid, Comunidad de» → «Madrid»). */
+export function shortName(nombre: string): string {
+  return nombre.split(',')[0] as string;
+}
+
+/** Geometría para `width` px (1 unidad del SVG es 1 px): el ancho del sistema de gráficos y `n` columnas que lo reparten. */
+export function heatLayout(width: number, rows: number, n: number): HeatLayout {
+  const w = frame(width > 0 ? width : 640).w;
+  const l = 136;
+  const t = 4;
+  const cw = Math.max(1, (w - l - 4) / Math.max(1, n));
+  const ch = Math.min(28, Math.max(16, Math.round(cw * 0.6)));
+  const gridH = rows * ch;
+  return { w, l, t, cw, ch, gridH, h: t + gridH + 58 };
+}
+
+/** Una celda: territorio, trimestre (AAAATn) y tasa (número con punto decimal), con su color. */
+export function heatCell(nombre: string, periodo: string, v: number | undefined, at: { x: number; y: number; L: HeatLayout }, g: HeatGrid): string {
+  const name = heatEsc(nombre);
+  const fill = v === undefined ? ' class="heat-empty"' : ` style="fill:${heatColor(v, g.min, g.max)}"`;
+  const box = `x="${n1(at.x)}" y="${n1(at.y)}" width="${n1(at.L.cw - 2)}" height="${n1(at.L.ch - 2)}"`;
+  const title = `${name}, ${periodo}: ${v === undefined ? 'sin dato' : heatValue(v)}`;
+  return `<rect data-testid="heatmap-cell" data-territory="${name}" data-period="${periodo}" data-value="${v === undefined ? '' : v}" ${box}${fill}><title>${title}</title></rect>`;
+}
+
+/** Una fila: las celdas de un territorio, una por trimestre. */
+export function heatRow(f: HeatRow, i: number, g: HeatGrid, L: HeatLayout): string {
+  const y = L.t + i * L.ch;
+  const cells = f.valores.map((v, j) => heatCell(f.nombre, g.periodos[j] as string, v, { x: L.l + j * L.cw, y, L }, g)).join('');
+  return `<g data-testid="heatmap-row" data-territory="${heatEsc(f.nombre)}">${cells}</g>`;
+}
+
+/** Marcas del eje X: con sitio, cada trimestre («T1 2024»); si no, el año en cada primer trimestre. */
+export function heatXMarks(periodos: string[], L: HeatLayout): MarcaX[] {
+  const y = L.t + L.gridH + 14;
+  const wide = L.cw >= 52;
+  return periodos.flatMap((p, j) => {
+    if (!wide && !p.endsWith('T1')) return [];
+    return [{ x: L.l + j * L.cw + L.cw / 2, y, texto: wide ? p.slice(4) + ' ' + p.slice(0, 4) : p.slice(0, 4) }];
+  });
+}
+
+/** Leyenda: el mínimo y el máximo de lo mostrado, con una rampa de 6 tonos entre ambos. */
+export function heatLegend(g: HeatGrid, L: HeatLayout): string {
+  const y = L.t + L.gridH + 40;
+  const rampW = Math.max(48, Math.min(240, L.w - 104));
+  const step = rampW / 6;
+  const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${n1(52 + k * step)}" y="${n1(y - 6)}" width="${n1(step)}" height="12" style="fill:${heatColor(g.min + ((g.max - g.min) * k) / 5, g.min, g.max)}"/>`).join('');
+  const min = `<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-min" x="0" y="${n1(y)}">${heatValue(g.min)}</text>`;
+  const max = `<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-max" x="${n1(rampW + 104)}" y="${n1(y)}" text-anchor="end">${heatValue(g.max)}</text>`;
+  return leyenda(`${min}<g aria-hidden="true">${ramp}</g>${max}`, 'heatmap-legend');
+}
+
+/** SVG de la cuadrícula al ancho `width`: nombres (eje Y), celdas, trimestres (eje X) y leyenda. */
+export function heatSvg(g: HeatGrid, width: number): string {
+  const L = heatLayout(width, g.filas.length, g.periodos.length);
+  const names = g.filas.map((f, i) => etiquetaY(L.l - 8, L.t + i * L.ch + (L.ch - 2) / 2, heatEsc(shortName(f.nombre)))).join('');
+  const rows = g.filas.map((f, i) => heatRow(f, i, g, L)).join('');
+  const desc = `Tasa de paro por comunidad autónoma, del ${g.periodos[0] as string} al ${g.periodos[g.periodos.length - 1] as string}`;
+  return (
+    `<svg class="heat-svg" viewBox="0 0 ${n1(L.w)} ${n1(L.h)}" width="${n1(L.w)}" height="${n1(L.h)}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="${desc}" data-testid="heatmap">` +
+    `${ejeY(names, 'heatmap-axis-y')}${rows}${ejeX(heatXMarks(g.periodos, L), 'heatmap-axis-x')}${heatLegend(g, L)}</svg>`
+  );
+}
+
+/** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
+export function heatAvisos(estado: unknown): string {
+  return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso">${t}</p>`).join('');
+}
+
+/**
+ * Pide la consulta «comparar territorios» (`url`, relativa a la página) y dibuja la cuadrícula al ancho de su caja
+ * (también al cambiar el ancho), con el aviso de la descarga si lo hay; si falla, lo dice.
+ */
+export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<unknown>, win: HeatWin, estado: () => unknown, url = 'data/comparar/paro-ccaa.json'): Promise<void> {
+  const grid = doc.getElementById('heat-grid');
+  if (grid === null) return;
+  const avisos = doc.getElementById('heat-avisos');
+  try {
+    const g = heatGrid(await load(url));
+    const draw = (): void => {
+      grid.innerHTML = heatSvg(g, grid.clientWidth ?? 0);
+    };
+    draw();
+    if (avisos !== null) avisos.innerHTML = heatAvisos(estado());
+    win.addEventListener('resize', draw);
+  } catch {
+    grid.innerHTML = '<p class="notice">No se han podido cargar los datos de la tasa de paro. Vuelve a intentarlo más tarde.</p>';
+  }
+}
+
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, ejeX, etiquetaY, ejeY, leyenda, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;

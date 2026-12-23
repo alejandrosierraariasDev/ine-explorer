@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
 import { downloadIpc } from '../dist/ipc-data.js';
+import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 
 // Descarga la variación anual del IPC general del INE (por el MCP) y escribe el fichero propio junto a la web.
@@ -10,7 +11,7 @@ import { portadaPublicada } from '../dist/portada-estatica.js';
 // copiada a dist, como «comparar»); con INE_MCP_URL se sobrescribe con la descarga recién hecha.
 const url = process.env.INE_MCP_URL;
 if (!url) {
-  console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json');
+  console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json ni dist/data/comparar/paro-ccaa.json');
 } else {
   const records = await downloadIpc({ url });
   mkdirSync('dist/data', { recursive: true });
@@ -23,5 +24,14 @@ if (!url) {
   await portadaPublicada({ url }).then(
     (html) => writeFileSync('dist/index.html', html),
     (e) => console.warn(`dist/index.html con las respuestas grabadas: ${e.message}`),
+  );
+  // «Comparar territorios» de la tasa de paro (EPA) con la misma descarga que hace la app; si falla, no se publica.
+  await downloadParo({ url }).then(
+    (records) => {
+      mkdirSync('dist/data/comparar', { recursive: true });
+      writeFileSync('dist/data/comparar/paro-ccaa.json', `${JSON.stringify(paroCompararOf(records), null, 2)}\n`);
+      console.log(`dist/data/comparar/paro-ccaa.json: ${records.length} registros`);
+    },
+    (e) => console.warn(`dist/data/comparar/paro-ccaa.json no generado: ${e.message}`),
   );
 }

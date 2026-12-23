@@ -63,5 +63,9 @@ tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa s
 `/data/comparar/paro-ccaa.json` tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
 `indicador: "paro-ccaa"`, 19 territorios (17 comunidades autónomas, Ceuta y Melilla; sin total nacional ni provincias)
 y, por territorio, la tasa de paro (%) de cada trimestre con `periodo` en formato `AAAATn` (p. ej. `2026T3`). La
-cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12 trimestres más recientes. El fichero
-versionado es una copia de trabajo: se sustituirá por la descarga del INE (EPA) cuando el MCP la sirva.
+cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12 trimestres más recientes.
+
+No hay fichero versionado: la app la descarga del INE (MCP, Encuesta de Población Activa, tabla de tasas de paro por
+comunidad autónoma, ambos sexos y total de edades) a través de su capa de datos, con la misma caché
+(`CACHE_TTL_SECONDS`), el mismo último dato bueno y los mismos avisos (cabecera `X-Ipc-Estado`) que la serie del IPC.
+La web estática solo la lleva si se construye con `INE_MCP_URL`; sin ella la sección dice que no hay datos.

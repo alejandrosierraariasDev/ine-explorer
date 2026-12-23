@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Fetcher } from '../src/mcp.js';
+import type { Obs } from '../src/points.js';
 import type { DataEntry } from '../src/source.js';
 import type { GroupsResp, OperationsResp, TablesResp, ValuesResp } from '../src/steps.js';
 
@@ -36,6 +37,15 @@ export function upToSecondQuarter(): Fixtures {
   if (wages?.Data[0]?.Fecha !== THIRD_QUARTER_2026) throw new Error('la serie larga ya no empieza en el tercer trimestre de 2026');
   wages.Data = wages.Data.slice(1);
   return fx;
+}
+
+/** Respuestas del MCP para la tasa de paro (EPA) con las formas grabadas: 19 comunidades, el total nacional y 16 trimestres. */
+export type EpaFixtures = [OperationsResp, TablesResp, GroupsResp, ValuesResp, { results: Array<{ table_id: string; results: Array<{ Nombre: string; Data: Obs[] }> }> }];
+
+const loadEpa = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/epa/step${n}.json`, import.meta.url), 'utf8'));
+
+export function epaFixtures(): EpaFixtures {
+  return [1, 2, 3, 4, 5].map(loadEpa) as EpaFixtures;
 }
 
 export const TOOLS = [
@@ -83,4 +93,9 @@ export function fakeMcp(getFixtures: () => Fixtures = fixtures): Fake {
     return Promise.resolve(json(envelope(Number(body.id), out)));
   };
   return { fetcher, calls, args, methods };
+}
+
+/** Doble del MCP para la tasa de paro (EPA): exige sesión y los 5 pasos en orden, como el servidor real. */
+export function fakeEpaMcp(getFixtures: () => EpaFixtures = epaFixtures): Fake {
+  return fakeMcp(getFixtures as unknown as () => Fixtures);
 }

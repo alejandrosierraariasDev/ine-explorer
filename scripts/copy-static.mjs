@@ -22,7 +22,8 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
-// Cuadrícula de calor de la tasa de paro: lee data/comparar/paro-ccaa.json (consulta «comparar territorios»).
+// Cuadrícula de calor de la tasa de paro: lee data/comparar/paro-ccaa.json (consulta «comparar territorios»), que
+// solo existe si fetch-ipc-data.mjs la descarga del INE con INE_MCP_URL (nunca se inventa).
 writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);

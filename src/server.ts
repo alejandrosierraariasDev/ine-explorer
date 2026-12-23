@@ -12,11 +12,11 @@ import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js
 
 import { COMPARAR_PATH, PARO_PATH } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
-import { COMPARAR, COMPARAR_JSON, PARO_JSON } from './comparar-snapshot.js';
+import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, cruceOf } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
@@ -173,7 +173,6 @@ const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContrato
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
-ASSETS.set(PARO_PATH, { type: 'application/json; charset=utf-8', body: PARO_JSON });
 ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
@@ -194,10 +193,20 @@ function routeCruce(req: http.IncomingMessage, res: http.ServerResponse): boolea
   return true;
 }
 
-/** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
-function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+/** Las cachés de la capa de datos: la del IPC (fichero propio y «serie») y la de la tasa de paro («comparar territorios»). */
+export interface DataCaches {
+  data: DataCache;
+  paro: DataCache;
+}
+
+/** Consultas de datos (GET) y descarga a demanda (POST); false si la petición no es de ninguna. */
+function routeData(opts: McpOptions, { data, paro }: DataCaches, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
   if (routeCruce(req, res)) return true;
   const [path, query] = String(req.url).split('?');
+  if (req.method === 'GET' && path === PARO_PATH) {
+    void serveParo(opts, paro, res, config.deadlineMs);
+    return true;
+  }
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
     return true;
@@ -223,10 +232,10 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}, paro: DataCache = createDataCache()): http.Server {
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
-    if (routeData(opts, data, ipc, req, res)) return;
+    if (routeData(opts, { data, paro }, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
@@ -299,7 +308,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config, createDataCache(serieTtlOf(env))).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {

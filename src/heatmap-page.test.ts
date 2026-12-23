@@ -1,9 +1,11 @@
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { fakeEpaMcp } from '../tests/fake.js';
 import { HEAT_SCRIPT, HEAT_SECTION, HEAT_STYLE } from './heatmap-page.js';
-import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
+import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_SCRIPT_PATH } from './heatmap-view.js';
+import { downloadParo, paroCompararOf } from './paro-data.js';
 import { RELACIONES_HTML } from './relaciones-page.js';
+import { scriptOf } from './relaciones-view.js';
 
 describe('sección de la cuadrícula en «Relaciones»', () => {
   it('está dentro de la sección marcada, tras el gráfico del IPC, con su script', () => {
@@ -14,37 +16,58 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
     expect(RELACIONES_HTML.indexOf(HEAT_SECTION)).toBeLessThan(RELACIONES_HTML.indexOf('</main>'));
     expect(HEAT_SECTION).toContain(`<script src="${HEAT_SCRIPT_PATH.slice(1)}" defer></script>`);
   });
-  it('tiene los sitios donde el script pinta la cuadrícula y la leyenda, y su fuente', () => {
-    expect(HEAT_SECTION).toContain('id="heat-grid"');
-    expect(HEAT_SECTION).toContain('id="heat-legend"');
+  it('va en la tarjeta del sistema de gráficos, con sitio para el dibujo, sus avisos y su fuente, sin otra figura', () => {
+    expect(HEAT_SECTION).toContain('<div class="rel-figure">');
+    expect(HEAT_SECTION).not.toContain('<figure');
+    expect(HEAT_SECTION).toContain('<div class="rel-chart" id="heat-grid">');
+    expect(HEAT_SECTION).toContain('<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>');
+    expect(HEAT_SECTION).toContain('<p class="rel-source">Fuente: <a href="https://www.ine.es/');
     expect(HEAT_SECTION).toContain('Encuesta de Población Activa');
+    expect(HEAT_SECTION.split('data-testid="chart-figure"')).toHaveLength(1);
   });
-  it('la hoja solo usa tokens y declara los suyos', () => {
-    const decl = HEAT_STYLE.slice(HEAT_STYLE.indexOf(':root{') + 6, HEAT_STYLE.indexOf('}'));
-    for (const t of ['--heat-label', '--heat-cell', '--heat-gap', '--heat-ramp-max']) expect(decl).toContain(`${t}:`);
+  it('es exactamente la sección publicada', () => {
+    expect(HEAT_SECTION).toBe(
+      HEAT_STYLE +
+        '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div class="rel-figure">' +
+        '<div class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></div>' +
+        '<div class="rel-chart" id="heat-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
+        '<p class="rel-source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>' +
+        '<script src="relaciones-calor.js" defer></script></section>',
+    );
+  });
+  it('la hoja solo usa tokens', () => {
+    expect(HEAT_STYLE).toBe('<style>.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}</style>');
     expect(HEAT_STYLE).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(HEAT_STYLE).toContain('repeat(12,minmax(0,1fr))');
-    expect(HEAT_STYLE).not.toContain('overflow-x');
+    expect(HEAT_STYLE).not.toMatch(/\d+px/);
+    expect(HEAT_STYLE).toContain('.heat-empty{fill:var(--color-grid)}');
   });
 });
 
 describe('script de la cuadrícula', () => {
-  it('es un script autocontenido que pide la consulta y pinta 228 celdas', async () => {
-    expect(HEAT_SCRIPT.startsWith('(function(){\n')).toBe(true);
-    const data = JSON.parse(readFileSync(new URL('../public/data/comparar/paro-ccaa.json', import.meta.url), 'utf8')) as unknown;
-    const nodes: Record<string, { innerHTML: string }> = { 'heat-grid': { innerHTML: '' }, 'heat-legend': { innerHTML: '' } };
+  it('es el script autocontenido de sus funciones y su arranque', () => {
+    expect(HEAT_SCRIPT).toBe(scriptOf(HEAT_FUNCTIONS, HEAT_BOOT));
+  });
+  it('pide la consulta al propio sitio, dibuja 228 celdas con la leyenda y pinta el aviso de la cabecera', async () => {
+    const data = paroCompararOf(await downloadParo({ url: 'u', fetcher: fakeEpaMcp().fetcher }));
+    const nodes: Record<string, { innerHTML: string; clientWidth: number }> = { 'heat-grid': { innerHTML: '', clientWidth: 390 }, 'heat-avisos': { innerHTML: '', clientWidth: 0 } };
     const asked: string[] = [];
+    const estado = JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] });
     const sandbox = {
       document: { getElementById: (id: string) => nodes[id] ?? null },
+      window: { addEventListener: () => undefined },
       fetch: (u: string) => {
         asked.push(u);
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(data) });
+        return Promise.resolve({ ok: true, headers: { get: (h: string) => (h === 'x-ipc-estado' ? estado : null) }, json: () => Promise.resolve(data) });
       },
     };
     vm.runInNewContext(HEAT_SCRIPT, sandbox);
     await new Promise((r) => setTimeout(r, 20));
     expect(asked).toEqual(['data/comparar/paro-ccaa.json']);
-    expect(nodes['heat-grid']?.innerHTML.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
-    expect(nodes['heat-legend']?.innerHTML).toContain('heatmap-legend-max');
+    const html = nodes['heat-grid']?.innerHTML ?? '';
+    expect(html.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
+    expect(html.match(/data-testid="heatmap-row"/g)).toHaveLength(19);
+    expect(html).toContain('data-testid="heatmap-legend-min"');
+    expect(nodes['heat-avisos']?.innerHTML).toContain('20/12/2026');
   });
 });

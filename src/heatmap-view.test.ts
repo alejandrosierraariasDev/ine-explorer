@@ -1,22 +1,27 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  HEAT_BOOT,
   HEAT_FUNCTIONS,
   HEAT_LOADER,
+  heatAvisos,
   heatCell,
   heatColor,
   heatEsc,
   heatGrid,
-  heatHead,
-  heatHtml,
+  heatLayout,
   heatLegend,
   heatRow,
+  heatSvg,
   heatValue,
+  heatXMarks,
   isQuarter,
   lastQuarters,
   mountHeatmap,
+  shortName,
   type HeatGrid,
   type HeatNodo,
 } from './heatmap-view.js';
+import { ejeX, ejeY, etiquetaY, frame, leyenda, n1 } from './relaciones-view.js';
 
 const quarters = (n: number): string[] => Array.from({ length: n }, (_, i) => `${2023 + Math.floor((i + 2) / 4)}T${((i + 2) % 4) + 1}`);
 const response = (names: string[], n: number): unknown => ({
@@ -69,110 +74,181 @@ describe('heatGrid', () => {
 
 describe('piezas de la cuadrícula', () => {
   const g: HeatGrid = { periodos: ['2025T4', '2026T1'], filas: [{ nombre: 'Aragón & <Co>', valores: [4, undefined] }], min: 4, max: 8 };
+  const L = heatLayout(390, 1, 2);
 
-  it('escapa el texto', () => {
+  it('escapa el texto y acorta los nombres por la coma', () => {
     expect(heatEsc('a&b<c>"d"')).toBe('a&amp;b&lt;c&gt;&quot;d&quot;');
+    expect(['Madrid, Comunidad de', 'Rioja, La', 'Castilla - La Mancha'].map(shortName)).toEqual(['Madrid', 'Rioja', 'Castilla - La Mancha']);
   });
   it('el color va del 10 % al 90 % entre el mínimo y el máximo, y al 50 % si son iguales', () => {
     expect(heatColor(4, 4, 8)).toBe('color-mix(in srgb, var(--color-series-ipc) 10%, var(--color-surface))');
     expect(heatColor(8, 4, 8)).toBe('color-mix(in srgb, var(--color-series-ipc) 90%, var(--color-surface))');
     expect(heatColor(6, 4, 8)).toContain(' 50%,');
+    expect(heatColor(5, 4, 8)).toContain(' 30%,');
     expect(heatColor(3, 3, 3)).toContain(' 50%,');
   });
   it('el valor lleva punto decimal y %', () => {
     expect(heatValue(12.34)).toBe('12.34 %');
   });
-  it('la celda lleva territorio, trimestre y valor', () => {
-    const c = heatCell('Ceuta', '2026T3', 12.34, 4, 20);
-    expect(c).toContain('data-testid="heatmap-cell"');
-    expect(c).toContain('data-territory="Ceuta"');
-    expect(c).toContain('data-period="2026T3"');
-    expect(c).toContain('data-value="12.34"');
-    expect(c).toContain('title="Ceuta, 2026T3: 12.34 %"');
-    expect(c).toContain(`style="background:${heatColor(12.34, 4, 20)}"`);
+  it('la celda es un rectángulo con territorio, trimestre, valor, color y nombre', () => {
+    const c = heatCell('Ceuta', '2026T3', 12.34, { x: 140.25, y: 20, L }, { ...g, min: 4, max: 20 });
+    expect(c).toBe(
+      `<rect data-testid="heatmap-cell" data-territory="Ceuta" data-period="2026T3" data-value="12.34" x="140.3" y="20" width="${n1(L.cw - 2)}" height="${L.ch - 2}" style="fill:${heatColor(12.34, 4, 20)}"><title>Ceuta, 2026T3: 12.34 %</title></rect>`,
+    );
   });
   it('la celda sin dato no lleva color ni valor', () => {
-    const c = heatCell('Ceuta', '2026T3', undefined, 4, 20);
+    const c = heatCell('Ceuta', '2026T3', undefined, { x: 0, y: 0, L }, g);
     expect(c).toContain('data-value=""');
-    expect(c).toContain('sin dato');
+    expect(c).toContain('class="heat-empty"');
+    expect(c).toContain('<title>Ceuta, 2026T3: sin dato</title>');
     expect(c).not.toContain('style=');
   });
-  it('la fila trae el nombre escapado y una celda por trimestre', () => {
-    const r = heatRow(g.filas[0]!, g);
-    expect(r).toContain('data-testid="heatmap-row"');
-    expect(r).toContain('<span class="heat-label" title="Aragón &amp; &lt;Co&gt;">Aragón &amp; &lt;Co&gt;</span>');
+  it('la fila es un grupo con el territorio escapado y una celda por trimestre, en su altura', () => {
+    const r = heatRow(g.filas[0]!, 2, g, L);
+    expect(r.startsWith('<g data-testid="heatmap-row" data-territory="Aragón &amp; &lt;Co&gt;"><rect')).toBe(true);
+    expect(r.endsWith('</rect></g>')).toBe(true);
     expect(r.match(/data-testid="heatmap-cell"/g)).toHaveLength(2);
-    expect(r).toContain('data-period="2025T4"');
-    expect(r).toContain('data-period="2026T1"');
+    expect(r).toContain(`data-period="2025T4" data-value="4" x="136" y="${L.t + 2 * L.ch}"`);
+    expect(r).toContain(`data-period="2026T1" data-value="" x="${n1(136 + L.cw)}"`);
   });
 });
 
-describe('cabecera, cuadrícula y leyenda', () => {
-  const g: HeatGrid = { periodos: ['2025T4', '2026T1'], filas: [{ nombre: 'Aragón & <Co>', valores: [4, undefined] }], min: 4, max: 8 };
-
-  it('la cabecera pone el año solo en los primeros trimestres', () => {
-    const h = heatHead(['2025T4', '2026T1']);
-    expect(h).toContain('<span class="heat-col" title="2025T4"></span>');
-    expect(h).toContain('<span class="heat-col" title="2026T1">2026</span>');
-    expect(h).toContain('aria-hidden="true"');
+describe('geometría', () => {
+  it('reparte el ancho del sistema de gráficos entre las columnas, con celdas de 16 a 28 px de alto', () => {
+    expect(heatLayout(390, 19, 12)).toEqual({ w: frame(390).w, l: 136, t: 4, cw: 250 / 12, ch: 16, gridH: 304, h: 366 });
+    expect(heatLayout(0, 19, 12)).toEqual({ w: 640, l: 136, t: 4, cw: 500 / 12, ch: 25, gridH: 475, h: 537 });
+    expect(heatLayout(-5, 19, 12).w).toBe(640);
+    expect(heatLayout(1280, 19, 12)).toMatchObject({ cw: 95, ch: 28, gridH: 532 });
+    expect(heatLayout(640, 2, 0)).toMatchObject({ cw: 500, ch: 28 });
+    expect(heatLayout(100, 1, 12)).toMatchObject({ cw: 1, ch: 16 });
   });
-  it('la cuadrícula tiene su marca, su nombre accesible y la cabecera antes de las filas', () => {
-    const h = heatHtml(g);
-    expect(h).toContain('data-testid="heatmap" role="img" aria-label="Tasa de paro por comunidad autónoma, del 2025T4 al 2026T1"');
-    expect(h.indexOf('heat-head')).toBeLessThan(h.indexOf('heatmap-row'));
-  });
-  it('la leyenda trae el mínimo y el máximo mostrados', () => {
-    const l = heatLegend(g);
-    expect(l).toContain('data-testid="heatmap-legend"');
-    expect(l).toContain('<span data-testid="heatmap-legend-min">4 %</span>');
-    expect(l).toContain('<span data-testid="heatmap-legend-max">8 %</span>');
-    expect(l.indexOf('legend-min')).toBeLessThan(l.indexOf('legend-max'));
+  it('con sitio, el eje X lleva cada trimestre; si no, el año en cada primer trimestre', () => {
+    const periodos = ['2025T3', '2025T4', '2026T1', '2026T2'];
+    const wide = heatLayout(1280, 1, 4);
+    expect(heatXMarks(periodos, wide)).toEqual(periodos.map((p, j) => ({ x: 136 + j * wide.cw + wide.cw / 2, y: 4 + 28 + 14, texto: `${p.slice(4)} ${p.slice(0, 4)}` })));
+    const narrow = heatLayout(390, 1, 12);
+    expect(heatXMarks(periodos, narrow)).toEqual([{ x: 136 + 2 * narrow.cw + narrow.cw / 2, y: 4 + 16 + 14, texto: '2026' }]);
+    expect(heatXMarks(periodos, { ...narrow, cw: 52 })).toHaveLength(4);
+    expect(heatXMarks(periodos, { ...narrow, cw: 51.9 })).toHaveLength(1);
   });
 });
 
-describe('mountHeatmap', () => {
-  const node = (): HeatNodo => ({ innerHTML: 'x' });
-  const doc = (grid: HeatNodo | null, legend: HeatNodo | null) => ({ getElementById: (id: string) => (id === 'heat-grid' ? grid : id === 'heat-legend' ? legend : null) });
+describe('leyenda', () => {
+  const g: HeatGrid = { periodos: ['2026T1'], filas: [{ nombre: 'A', valores: [4] }], min: 4, max: 9 };
 
-  it('pide la consulta «comparar territorios» una vez y pinta 19 filas × 12 columnas con su leyenda', async () => {
-    const [grid, legend] = [node(), node()];
-    const load = vi.fn().mockResolvedValue(response(Array.from({ length: 19 }, (_, i) => `T${i}`), 15));
-    await mountHeatmap(doc(grid, legend), load);
+  it('es la leyenda del sistema con el mínimo, una rampa de 6 tonos y el máximo', () => {
+    const L = heatLayout(390, 19, 12);
+    const l = heatLegend(g, L);
+    const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${52 + k * 40}" y="342" width="40" height="12" style="fill:${heatColor(4 + k, 4, 9)}"/>`).join('');
+    const min = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-min" x="0" y="348">4 %</text>';
+    const max = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-max" x="344" y="348" text-anchor="end">9 %</text>';
+    expect(l).toBe(leyenda(`${min}<g aria-hidden="true">${ramp}</g>${max}`, 'heatmap-legend'));
+  });
+  it('la rampa se estrecha con la caja, entre 48 y 240 px', () => {
+    expect(heatLegend(g, heatLayout(320, 19, 12))).toContain('data-testid="heatmap-legend-max" x="320"');
+    expect(heatLegend(g, heatLayout(320, 19, 12))).toContain('width="36"');
+    expect(heatLegend(g, { ...heatLayout(320, 19, 12), w: 100 })).toContain('width="8"');
+  });
+});
+
+describe('SVG de la cuadrícula', () => {
+  const names = Array.from({ length: 19 }, (_, i) => (i === 0 ? 'Madrid, Comunidad de' : `T${i}`));
+  const g = heatGrid(response(names, 15));
+
+  it('es un SVG del sistema de gráficos al ancho de su caja, con su nombre accesible', () => {
+    const svg = heatSvg(g, 390);
+    const L = heatLayout(390, 19, 12);
+    expect(svg.startsWith(`<svg class="heat-svg" viewBox="0 0 390 ${L.h}" width="390" height="${L.h}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="Tasa de paro por comunidad autónoma, del 2024T2 al 2027T1" data-testid="heatmap">`)).toBe(true);
+    expect(svg.endsWith(`${heatLegend(g, L)}</svg>`)).toBe(true);
+    expect(svg).toContain(ejeX(heatXMarks(g.periodos, L), 'heatmap-axis-x'));
+    expect(svg).toContain(ejeY(g.filas.map((f, i) => etiquetaY(128, 4 + i * 16 + 7, shortName(f.nombre))).join(''), 'heatmap-axis-y'));
+    expect(svg).toContain('<text class="rel-axis rel-axis-y" x="128" y="11">Madrid</text>');
+  });
+  it('tiene 19 filas de 12 celdas, en el orden de la respuesta', () => {
+    const svg = heatSvg(g, 1280);
+    expect(svg.match(/data-testid="heatmap-row"/g)).toHaveLength(19);
+    expect(svg.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
+    expect(svg.indexOf('data-territory="Madrid, Comunidad de"')).toBeLessThan(svg.indexOf('data-territory="T1"'));
+    expect(heatSvg(g, 0)).toContain('viewBox="0 0 640 ');
+  });
+});
+
+describe('avisos de la descarga', () => {
+  it('avisa del último dato bueno si la descarga falló; si no, nada', () => {
+    expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] }))).toBe(
+      '<p class="notice rel-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
+    );
+    expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: false, cambios: [{ tipo: 'nuevo', periodo: '2026T3' }] }))).toBe('');
+    expect(heatAvisos(null)).toBe('');
+    expect(heatAvisos('no es json')).toBe('');
+  });
+});
+
+const node = (clientWidth = 390): HeatNodo => ({ innerHTML: 'x', clientWidth });
+const doc = (grid: HeatNodo | null, avisos: HeatNodo | null = null) => {
+  const nodes: Record<string, HeatNodo | null> = { 'heat-grid': grid, 'heat-avisos': avisos };
+  return { getElementById: (id: string) => nodes[id] ?? null };
+};
+const win = () => {
+  const listeners: Array<[string, () => void]> = [];
+  return { listeners, addEventListener: (t: string, l: () => void) => listeners.push([t, l]) };
+};
+const data = response(Array.from({ length: 19 }, (_, i) => `T${i}`), 15);
+
+describe('mountHeatmap: dibujo', () => {
+  it('pide la consulta «comparar territorios» una vez y dibuja 19 × 12 al ancho de su caja, con su leyenda', async () => {
+    const grid = node(390);
+    const load = vi.fn().mockResolvedValue(data);
+    await mountHeatmap(doc(grid), load, win(), () => null);
     expect(load).toHaveBeenCalledTimes(1);
     expect(load).toHaveBeenCalledWith('data/comparar/paro-ccaa.json');
-    expect(grid.innerHTML.match(/data-testid="heatmap-row"/g)).toHaveLength(19);
-    expect(grid.innerHTML.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
-    expect(legend.innerHTML).toContain('heatmap-legend-min');
+    expect(grid.innerHTML).toBe(heatSvg(heatGrid(data), 390));
   });
-  it('usa la dirección que se le da', async () => {
-    const load = vi.fn().mockResolvedValue(response(['A'], 2));
-    await mountHeatmap(doc(node(), node()), load, 'otra.json');
+  it('vuelve a dibujar al cambiar el ancho', async () => {
+    const grid = node(390);
+    const w = win();
+    await mountHeatmap(doc(grid), () => Promise.resolve(data), w, () => null);
+    expect(w.listeners.map(([t]) => t)).toEqual(['resize']);
+    grid.clientWidth = 1280;
+    w.listeners[0]?.[1]();
+    expect(grid.innerHTML).toBe(heatSvg(heatGrid(data), 1280));
+  });
+  it('pinta el aviso de la descarga, si la sección tiene dónde', async () => {
+    const avisos = node();
+    const estado = JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] });
+    await mountHeatmap(doc(node(), avisos), () => Promise.resolve(data), win(), () => estado);
+    expect(avisos.innerHTML).toBe(heatAvisos(estado));
+  });
+});
+
+describe('mountHeatmap: dirección y errores', () => {
+  it('usa la dirección que se le da y, sin ancho, el del sistema', async () => {
+    const load = vi.fn().mockResolvedValue(data);
+    const grid = { innerHTML: '' };
+    await mountHeatmap(doc(grid), load, win(), () => null, 'otra.json');
     expect(load).toHaveBeenCalledWith('otra.json');
+    expect(grid.innerHTML).toContain('viewBox="0 0 640 ');
   });
-  it('si la consulta falla, lo dice y deja la leyenda vacía', async () => {
-    const [grid, legend] = [node(), { innerHTML: 'previo' }];
-    await mountHeatmap(doc(grid, legend), () => Promise.reject(new Error('HTTP 500')));
-    expect(grid.innerHTML).toContain('No se han podido cargar los datos de la tasa de paro');
-    expect(legend.innerHTML).toBe('');
-  });
-  it('si los datos no sirven, también lo dice', async () => {
-    const grid = node();
-    await mountHeatmap(doc(grid, node()), () => Promise.resolve({}));
-    expect(grid.innerHTML).toContain('No se han podido cargar');
+  it('si la consulta falla o los datos no sirven, lo dice y no escucha el ancho', async () => {
+    for (const load of [() => Promise.reject(new Error('HTTP 500')), () => Promise.resolve({})]) {
+      const [grid, w] = [node(), win()];
+      await mountHeatmap(doc(grid), load, w, () => null);
+      expect(grid.innerHTML).toBe('<p class="notice">No se han podido cargar los datos de la tasa de paro. Vuelve a intentarlo más tarde.</p>');
+      expect(w.listeners).toEqual([]);
+    }
   });
   it('sin sitio donde pintar, no pide nada', async () => {
     const load = vi.fn();
-    await mountHeatmap(doc(null, node()), load);
-    await mountHeatmap(doc(node(), null), load);
+    await mountHeatmap(doc(null, node()), load, win(), () => null);
     expect(load).not.toHaveBeenCalled();
   });
 });
 
 describe('script', () => {
-  it('lista las funciones del script y un lector que no toca el estado del IPC', () => {
-    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'heatCell', 'heatRow', 'heatHead', 'heatHtml', 'heatLegend', 'mountHeatmap']);
-    expect(HEAT_LOADER).toContain('fetch(u)');
-    expect(HEAT_LOADER).toContain("throw new Error('HTTP '+r.status)");
+  it('publica las piezas del sistema de gráficos y las del mapa de calor, con un lector propio del estado', () => {
+    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'mountHeatmap']);
+    expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
+    expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
     expect(HEAT_LOADER).not.toContain('ipcEstado');
   });
 });
