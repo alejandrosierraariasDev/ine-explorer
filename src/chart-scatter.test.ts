@@ -37,7 +37,9 @@ describe('scripts con piezas importadas del sistema de gráficos', () => {
   });
   it('los scripts de la página no llevan nombres del transformador y llaman a las piezas por su nombre', () => {
     for (const s of [view.CLIENT_SCRIPT, DISPERSION_SCRIPT]) expect(s).not.toContain('__vite_ssr_import');
-    expect(view.fuenteDe(view.chart)).toContain('const f = frame(width > 0 ? width : 640);');
-    expect(view.fuenteDe(view.montarDispersion)).toContain('const d = cruceDatos(await load(url));');
+    // El texto exacto cambia si Stryker instrumenta la función; lo que importa es la llamada por su nombre, sin prefijo.
+    expect(view.fuenteDe(view.chart)).toMatch(/[^.\w$]frame\(/);
+    expect(view.fuenteDe(view.montarDispersion)).toMatch(/[^.\w$]cruceDatos\(/);
+    for (const f of [view.chart, view.montarDispersion]) expect(view.fuenteDe(f)).not.toMatch(/\.(frame|cruceDatos)\)/);
   });
 });
