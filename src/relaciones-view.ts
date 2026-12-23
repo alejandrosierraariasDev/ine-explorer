@@ -136,7 +136,7 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      const circle = `<circle data-testid="ipc-chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-month="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      const circle = `<circle data-testid="chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-month="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
       return `<g data-testid="grafico-ipc-dato">${circle}${datoTexto(r, x(i), y(r.valor), i < p.length / 2)}</g>`;
     })
     .join('');
@@ -144,7 +144,7 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
   const end = `<g data-testid="chart-legend"><text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text></g>`;
-  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="ipc-chart">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
 }
 
 /**

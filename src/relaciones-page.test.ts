@@ -48,6 +48,7 @@ describe('página «Relaciones»', () => {
     expect(figure).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">INE – Índice de Precios de Consumo</a>');
     expect(figure).toContain('<figcaption class="conclusion" data-testid="frase-conclusion"><span id="rel-frase" data-testid="chart-conclusion" aria-live="polite">Cargando los datos del IPC…</span></figcaption><div class="rel-chart" id="rel-grafico"></div>');
     expect(RELACIONES_HTML).toContain('Variación anual en %, un punto por mes.</span></p></figure>');
+    expect(RELACIONES_HTML).toContain('<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart"><figure');
   });
   it('lleva la lista oculta de periodos y valores marcados, fuera de la figura', () => {
     expect(RELACIONES_HTML).toContain('</figure><ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul><button');
