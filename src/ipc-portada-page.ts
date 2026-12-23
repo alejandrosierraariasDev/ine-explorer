@@ -54,7 +54,7 @@ export const PORTADA_IPC_STYLE = RELACIONES_STYLE.replace(HEADER_RULES, '') + TA
 export const PORTADA_IPC_HTML =
   '<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc">' +
   '<h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2>' +
-  '<div class="rel-card" data-testid="ipc-chart">' +
+  '<div class="rel-card">' +
   FIGURE +
   PORTADA_TABLE +
   '</div></section>';

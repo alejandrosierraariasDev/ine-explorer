@@ -26,7 +26,7 @@ function setup(): {
         svg.removed++;
       } }),
   };
-  const zona = { querySelector: () => lienzo, addEventListener: (t: string, f: Oyente): void => {
+  const zona = { querySelector: () => lienzo, querySelectorAll: () => [] as Punta[], addEventListener: (t: string, f: Oyente): void => {
       oyentes.set(t, f);
     } };
   const tip: Etiqueta = { textContent: '', hidden: true, offsetWidth: 100, offsetHeight: 20, style: { left: '', top: '' }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) };
@@ -52,7 +52,7 @@ describe('etiqueta de un mes', () => {
     expect(tipLeft(50, 400, 300)).toBe(0);
   });
   it('el resalte se centra en el punto y no recibe el puntero', () => {
-    expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="chart-point-highlight" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
+    expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="ipc-chart-point-active" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
   });
 });
 
@@ -66,6 +66,12 @@ describe('interacción con el ratón', () => {
     expect(tip.style).toEqual({ left: '3.5px', top: '22px' });
     expect(svg.html).toEqual([highlightHtml('50', '60')]);
     expect(svg.removed).toBe(1);
+  });
+  it('si cabe justo encima (sin margen de sobra), la pone encima en 0', () => {
+    const { oyentes, tip, run } = setup();
+    run();
+    oyentes.get('pointerover')?.({ target: attrs({ 'data-periodo': '2024-03', 'data-valor': '3.2', cx: '1', cy: '1' }, { left: 60, top: 128, width: 7, height: 7 }) });
+    expect(tip.style.top).toBe('0px');
   });
   it('si no cabe encima, la pone debajo', () => {
     const { oyentes, tip, run } = setup();
