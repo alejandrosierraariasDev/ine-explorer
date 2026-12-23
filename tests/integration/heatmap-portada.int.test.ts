@@ -61,7 +61,7 @@ describe('cuadrícula de calor en la portada servida', () => {
   });
   it('añade la sección «Relaciones» y dibuja 19 filas por 12 trimestres pidiendo solo «comparar territorios»', async () => {
     const { requested, main, grid } = await openPortada();
-    expect(requested).toEqual(['data/comparar/paro-ccaa.json']);
+    expect(requested).toEqual(['comparar/paro-ccaa.json']);
     expect(main).toHaveLength(1);
     expect(main[0]).toContain('id="relaciones"');
     expect(main[0]).toContain('data-testid="heatmap-section"');

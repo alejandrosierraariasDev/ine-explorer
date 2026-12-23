@@ -4,7 +4,8 @@
  * INE_MCP_URL: datos del INE tal como los dio, nunca cifras escritas a mano.
  */
 import { readFileSync } from 'node:fs';
-import { toRecords, type IpcRecord } from './ipc-data.js';
+import { dayOf, toRecords, type IpcRecord } from './ipc-data.js';
+import { succeed, type IpcState } from './ipc-state.js';
 import type { Fetcher } from './mcp.js';
 import type { Obs } from './points.js';
 import type { Comparar } from './comparar.js';
@@ -103,7 +104,23 @@ export function serieGrabada(respuestas: readonly unknown[] = grabadas()): Serie
   return serieOf(registrosGrabados(respuestas));
 }
 
-/** Respuesta de «comparar territorios» de la tasa de paro que se publica con la web (data/comparar/paro-ccaa.json). */
+/** Respuesta de «comparar territorios» de la tasa de paro que se publica con la web (comparar/paro-ccaa.json). */
 export async function paroGrabado(respuestas: readonly unknown[] = grabadasEpa()): Promise<Comparar> {
-  return paroCompararOf(await downloadParo({ url: 'grabado:', fetcher: mcpGrabado(respuestas) }, FECHA_GRABACION_EPA));
+  return paroCompararOf(await paroRegistrosGrabados(respuestas));
+}
+
+/** Registros de la tasa de paro de las respuestas grabadas: la misma descarga de la app, contra el MCP grabado. */
+function paroRegistrosGrabados(respuestas: readonly unknown[]): Promise<IpcRecord[]> {
+  return downloadParo({ url: 'grabado:', fetcher: mcpGrabado(respuestas) }, FECHA_GRABACION_EPA);
+}
+
+let estadoEpa: Promise<IpcState> | undefined;
+
+/**
+ * Último dato bueno de partida de la tasa de paro en la app: el que publica la web (las respuestas grabadas del MCP real,
+ * con su día de grabación). Se calcula una vez; si el INE no da la EPA y la app no tiene otro, se sirve este con su aviso.
+ */
+export function paroGrabadoEstado(): Promise<IpcState> {
+  estadoEpa ??= (async () => succeed(undefined, await paroRegistrosGrabados(grabadasEpa()), dayOf(FECHA_GRABACION_EPA)))();
+  return estadoEpa;
 }

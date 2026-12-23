@@ -64,7 +64,7 @@ describe('script de la cuadrícula', () => {
       return Promise.resolve(data);
     };
     await mountHeatmap(doc, load, win, () => estado);
-    expect(asked).toEqual(['data/comparar/paro-ccaa.json']);
+    expect(asked).toEqual(['comparar/paro-ccaa.json']);
     const html = nodes['heat-grid']?.innerHTML ?? '';
     expect(html.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
     expect(html.match(/data-testid="heatmap-row"/g)).toHaveLength(19);

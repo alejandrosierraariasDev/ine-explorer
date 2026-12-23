@@ -23,7 +23,7 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
-// Cuadrícula de calor de la tasa de paro: lee data/comparar/paro-ccaa.json (consulta «comparar territorios»), generada
+// Cuadrícula de calor de la tasa de paro: lee comparar/paro-ccaa.json (consulta «comparar territorios»), generada
 // con las respuestas grabadas del MCP real del INE (tests/fixtures/epa-grabada); fetch-ipc-data.mjs la rehace con
 // INE_MCP_URL. Si las respuestas no dan los 19 territorios, no se publica (nunca se inventa).
 writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
@@ -31,10 +31,10 @@ writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
 writeFileSync('dist/heatmap-portada.js', HEAT_PORTADA_SCRIPT);
 await paroGrabado().then(
   (comparar) => {
-    mkdirSync('dist/data/comparar', { recursive: true });
-    writeFileSync('dist/data/comparar/paro-ccaa.json', `${JSON.stringify(comparar, null, 2)}\n`);
+    mkdirSync('dist/comparar', { recursive: true });
+    writeFileSync('dist/comparar/paro-ccaa.json', `${JSON.stringify(comparar, null, 2)}\n`);
   },
-  (e) => console.warn(`dist/data/comparar/paro-ccaa.json no generado: ${e.message}`),
+  (e) => console.warn(`dist/comparar/paro-ccaa.json no generado: ${e.message}`),
 );
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);

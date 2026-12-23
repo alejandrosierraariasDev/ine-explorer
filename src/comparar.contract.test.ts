@@ -59,8 +59,8 @@ describe('contrato de «comparar territorios»: tasa de paro por comunidad autó
   });
   it('lleva el estado de la descarga y su dirección es la publicada', () => {
     expect(JSON.parse(String(state))).toMatchObject({ fallo: false, cambios: [] });
-    expect(PARO_PATH).toBe('/data/comparar/paro-ccaa.json');
-    expect(PARO_URL).toBe('data/comparar/paro-ccaa.json');
+    expect(PARO_PATH).toBe('/comparar/paro-ccaa.json');
+    expect(PARO_URL).toBe('comparar/paro-ccaa.json');
   });
   it('falla si la tasa llega como texto', () => {
     const bad = { ...paro, territorios: [{ ...paro.territorios[0], datos: [{ periodo: '2026T1', valor: '5' }] }] };

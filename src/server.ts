@@ -16,7 +16,8 @@ import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, cruceOf } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
+import { paroGrabadoEstado } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
@@ -179,7 +180,11 @@ ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEA
 ASSETS.set(HEAT_PORTADA_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_PORTADA_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export type DataConfig = Partial<IpcConfig> & { paro?: DataCache };
+/**
+ * Ajustes de la capa de datos: `paro` es la caché de la tasa de paro y `paroSeed` su último dato bueno de partida. Sin
+ * caché propia, la app parte de la tasa de paro grabada (la que publica la web).
+ */
+export type DataConfig = Partial<IpcConfig> & { paro?: DataCache; paroSeed?: Seed };
 
 /** Consulta «cruce»: dos indicadores y un periodo, con los datos publicados junto a la web. */
 function serveCruce(query: string | undefined, res: http.ServerResponse): void {
@@ -200,14 +205,15 @@ function routeCruce(req: http.IncomingMessage, res: http.ServerResponse): boolea
 export interface DataCaches {
   data: DataCache;
   paro: DataCache;
+  paroSeed?: Seed;
 }
 
 const SERIE_PATHS = new Set([SERIE_PATH, SERIE_DOC_PATH, SERIE_DOC_PATH.replace('.html', '')]);
 
 /** Consultas de datos (GET); false si la ruta no es de ninguna. */
-function routeGet(opts: McpOptions, { data, paro }: DataCaches, config: IpcConfig, { path, query }: { path: string; query: string | undefined }, res: http.ServerResponse): boolean {
+function routeGet(opts: McpOptions, { data, paro, paroSeed }: DataCaches, config: IpcConfig, { path, query }: { path: string; query: string | undefined }, res: http.ServerResponse): boolean {
   if (path === PARO_PATH) {
-    void serveParo(opts, paro, res, config.deadlineMs);
+    void serveParo(opts, paro, res, config.deadlineMs, paroSeed);
     return true;
   }
   if (SERIE_PATHS.has(path)) {
@@ -245,9 +251,10 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
 
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
   const paro = config.paro ?? createDataCache();
+  const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
-    if (routeData(opts, { data, paro }, ipc, req, res)) return;
+    if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
@@ -321,7 +328,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
   const paro = createDataCache(serieTtlOf(env));
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro }).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   // Después de la portada, la tasa de paro de la cuadrícula: quien espere a /health la encuentra ya descargada.

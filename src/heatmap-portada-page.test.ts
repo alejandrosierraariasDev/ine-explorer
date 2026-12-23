@@ -45,14 +45,14 @@ describe('sección «Relaciones» de la portada', () => {
 describe('script de la cuadrícula de la portada', () => {
   it('son las funciones del mapa de calor y el montaje, y arranca con «comparar territorios» relativa a la portada', () => {
     expect(HEAT_PORTADA_PATH).toBe('/heatmap-portada.js');
-    expect(HEAT_DATA_PATH).toBe('data/comparar/paro-ccaa.json');
+    expect(HEAT_DATA_PATH).toBe('comparar/paro-ccaa.json');
     expect(HEAT_PORTADA_FUNCTIONS).toEqual([...HEAT_FUNCTIONS, montarCalor]);
-    const boot = `var heatEstado=null;montarCalor(document,${JSON.stringify({ estilo: HEAT_PORTADA_ESTILO, html: HEAT_PORTADA_HTML, url: 'data/comparar/paro-ccaa.json' })},${HEAT_LOADER},window,function(){return heatEstado});`;
+    const boot = `var heatEstado=null;montarCalor(document,${JSON.stringify({ estilo: HEAT_PORTADA_ESTILO, html: HEAT_PORTADA_HTML, url: 'comparar/paro-ccaa.json' })},${HEAT_LOADER},window,function(){return heatEstado});`;
     expect(HEAT_PORTADA_SCRIPT).toBe(scriptOf(HEAT_PORTADA_FUNCTIONS, boot));
   });
   it('la única URL de datos del script es la de «comparar territorios»', () => {
-    const urls = [...(HEAT_PORTADA_SCRIPT.split('\n').at(-2) ?? '').matchAll(/"((?:data|https?:)[^"]*\.json)"/g)].map((m) => m[1]);
-    expect(urls).toEqual(['data/comparar/paro-ccaa.json']);
+    const urls = [...(HEAT_PORTADA_SCRIPT.split('\n').at(-2) ?? '').matchAll(/"((?:data|comparar|https?:)[^"]*\.json)"/g)].map((m) => m[1]);
+    expect(urls).toEqual(['comparar/paro-ccaa.json']);
   });
   it('la etiqueta pide el script con ruta relativa a la portada', () => {
     expect(HEAT_PORTADA_TAG).toBe('<script src="heatmap-portada.js" defer></script>');

@@ -531,7 +531,7 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
  * Mapa de calor del sistema de gráficos: la cuadrícula de la tasa de paro (INE, EPA) por comunidad autónoma y
  * trimestre de «Relaciones». Usa las mismas piezas que el gráfico de líneas: el SVG al ancho de su caja (`frame`),
  * sus ejes (`ejeX`, `ejeY`, `etiquetaY`), su leyenda (`leyenda`), sus coordenadas (`n1`), sus clases (`rel-axis`) y los
- * avisos de la descarga (`leerEstado`, `avisoFallo`). Lee solo la consulta «comparar territorios» (data/comparar/paro-ccaa.json).
+ * avisos de la descarga (`leerEstado`, `avisoFallo`). Lee solo la consulta «comparar territorios» (comparar/paro-ccaa.json).
  */
 
 export interface HeatRow {
@@ -694,7 +694,7 @@ export function heatAvisos(estado: unknown): string {
  * Pide la consulta «comparar territorios» (`url`, relativa a la página) y dibuja la cuadrícula al ancho de su caja
  * (también al cambiar el ancho), con el aviso de la descarga si lo hay; si falla, lo dice.
  */
-export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<unknown>, win: HeatWin, estado: () => unknown, url = 'data/comparar/paro-ccaa.json'): Promise<void> {
+export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<unknown>, win: HeatWin, estado: () => unknown, url = 'comparar/paro-ccaa.json'): Promise<void> {
   const grid = doc.getElementById('heat-grid');
   if (grid === null) return;
   const avisos = doc.getElementById('heat-avisos');

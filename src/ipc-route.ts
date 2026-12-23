@@ -84,12 +84,29 @@ export async function serveData(opts: McpOptions, cache: DataCache, res: http.Se
  * Consulta «comparar territorios» de la tasa de paro por comunidad autónoma: la descarga del INE (EPA) pasa por la capa
  * de datos (caché propia, último dato bueno y avisos en la cabecera de estado); sin datos, 503.
  */
-export async function serveParo(opts: McpOptions, cache: DataCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+export async function serveParo(opts: McpOptions, cache: DataCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS, seed?: Seed): Promise<void> {
   try {
-    const state = await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs, downloadParo));
+    const state = await paroState(opts, cache, deadlineMs, seed);
     sendState(res, state, JSON.stringify(paroCompararOf(state.records), null, 2));
   } catch (e) {
     unavailable(res, e);
+  }
+}
+
+/** Último dato bueno de partida: el que se sirve (con su aviso de fallo) si el INE falla y no hay otro. */
+export type Seed = () => Promise<IpcState>;
+
+/**
+ * Estado de la tasa de paro: el de la caché (descargando si hace falta); si la descarga falla sin datos anteriores y hay
+ * un dato de partida (`seed`), ese, marcado como fallido. No se guarda: la siguiente visita vuelve a intentar el INE.
+ */
+export async function paroState(opts: McpOptions, cache: DataCache, deadlineMs: number, seed?: Seed): Promise<IpcState> {
+  try {
+    return await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs, downloadParo));
+  } catch (e) {
+    if (seed === undefined) throw e;
+    console.error('paro-ccaa', e);
+    return fail(await seed());
   }
 }
 

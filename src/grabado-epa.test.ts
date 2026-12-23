@@ -46,10 +46,10 @@ describe('«comparar territorios» publicada con la web', () => {
     paso5.results[0]?.results.splice(0, 1);
     await expect(paroGrabado([...r.slice(0, 4), paso5])).rejects.toThrow('18 territorios');
   });
-  it('la construcción la escribe en dist/data/comparar/paro-ccaa.json y no inventa nada si falla', () => {
+  it('la construcción la escribe en dist/comparar/paro-ccaa.json y no inventa nada si falla', () => {
     const script = readFileSync(new URL('../scripts/copy-static.mjs', import.meta.url), 'utf8');
     expect(script).toContain("import { mcpGrabado, paroGrabado } from '../dist/grabado.js';");
-    expect(script).toContain("writeFileSync('dist/data/comparar/paro-ccaa.json', `${JSON.stringify(comparar, null, 2)}\\n`);");
+    expect(script).toContain("writeFileSync('dist/comparar/paro-ccaa.json', `${JSON.stringify(comparar, null, 2)}\\n`);");
     expect(script).toContain("writeFileSync('dist/heatmap-portada.js', HEAT_PORTADA_SCRIPT);");
   });
 });

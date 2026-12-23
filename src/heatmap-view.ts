@@ -1,7 +1,7 @@
 /**
  * Cuadrícula de calor de la tasa de paro (INE, EPA) por comunidad autónoma y trimestre, en la página «Relaciones».
  * Es un gráfico del sistema de gráficos (relaciones-view.ts, sección «Mapa de calor»): lee solo la consulta «comparar
- * territorios» (data/comparar/paro-ccaa.json, que la app sirve desde su capa de datos) y dibuja con ella las 19 filas
+ * territorios» (comparar/paro-ccaa.json, que la app sirve desde su capa de datos) y dibuja con ella las 19 filas
  * (17 comunidades, Ceuta y Melilla) y los 12 últimos trimestres, con su leyenda de mínimo y máximo.
  *
  * HEAT_SCRIPT publica tal cual las funciones de HEAT_FUNCTIONS: las piezas comunes del sistema y las del mapa de calor.

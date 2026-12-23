@@ -60,7 +60,8 @@ tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa s
 
 ## Consulta «comparar territorios»: tasa de paro por comunidad autónoma
 
-`/data/comparar/paro-ccaa.json` tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
+`/comparar/paro-ccaa.json` (fuera de `/data/`, que es de los datos del IPC: «Relaciones» solo pide ahí la consulta
+«serie») tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
 `indicador: "paro-ccaa"`, 19 territorios (17 comunidades autónomas, Ceuta y Melilla; sin total nacional ni provincias)
 y, por territorio, la tasa de paro (%) de cada trimestre con `periodo` en formato `AAAATn` (p. ej. `2026T3`). La
 cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12 trimestres más recientes.
@@ -68,4 +69,6 @@ cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12
 No hay fichero versionado: la app la descarga del INE (MCP, Encuesta de Población Activa, tabla de tasas de paro por
 comunidad autónoma, ambos sexos y total de edades) a través de su capa de datos, con la misma caché
 (`CACHE_TTL_SECONDS`), el mismo último dato bueno y los mismos avisos (cabecera `X-Ipc-Estado`) que la serie del IPC.
-La web estática solo la lleva si se construye con `INE_MCP_URL`; sin ella la sección dice que no hay datos.
+Si el INE no da la EPA y la app aún no tiene un dato bueno, sirve el de partida: el calculado con las respuestas grabadas
+del MCP real (`tests/fixtures/epa-grabada`), con su día de grabación y el aviso de que no se pudo actualizar. La web
+estática lleva ese mismo dato grabado o, si se construye con `INE_MCP_URL`, la descarga recién hecha.

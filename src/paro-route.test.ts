@@ -45,7 +45,7 @@ async function get(fetcher: Fetcher, paro: DataCache): Promise<{ status: number;
   }
 }
 
-describe('GET /data/comparar/paro-ccaa.json (capa de datos)', () => {
+describe('GET /comparar/paro-ccaa.json (capa de datos)', () => {
   it('descarga la tasa de paro del INE y responde «comparar territorios», sin caché del navegador y con su estado', async () => {
     const fake = fakeEpaMcp();
     const r = await get(fake.fetcher, createDataCache());
@@ -94,7 +94,7 @@ describe('GET /data/comparar/paro-ccaa.json (capa de datos)', () => {
   });
 });
 
-describe('GET /data/comparar/paro-ccaa.json: caché y avisos', () => {
+describe('GET /comparar/paro-ccaa.json: caché y avisos', () => {
   it('tras caducar la caché un cambio del INE llega a la respuesta y al mínimo de la leyenda; antes, no', async () => {
     let now = 0;
     const paro = createDataCache(10_000, () => now);

@@ -2,8 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { createApp } from '../../src/server.js';
-import type { Fetcher } from '../../src/mcp.js';
-import { fakeMcpConParo, longFixtures } from '../fake.js';
+import { fakeMcp, longFixtures } from '../fake.js';
 
 // FACT-31: tipografía de la portada (REQ-DIS-4 a REQ-DIS-8), medida en el navegador sobre la portada completa.
 // La app efímera de la fase de interfaz es la web estática de dist, sin gráfico ni hoja de estilos, y con
@@ -16,7 +15,7 @@ const apps: Server[] = [];
 let origin: string;
 let longOrigin: string;
 
-async function start(fetcher: Fetcher): Promise<string> {
+async function start(fetcher: ReturnType<typeof fakeMcp>['fetcher']): Promise<string> {
   const app = createApp({ url: 'http://mcp.test/mcp', fetcher });
   apps.push(app);
   await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
@@ -24,8 +23,8 @@ async function start(fetcher: Fetcher): Promise<string> {
 }
 
 test.beforeAll(async () => {
-  origin = await start(fakeMcpConParo());
-  longOrigin = await start(fakeMcpConParo(longFixtures));
+  origin = await start(fakeMcp().fetcher);
+  longOrigin = await start(fakeMcp(longFixtures).fetcher);
 });
 test.afterAll(() => {
   for (const app of apps) app.close();

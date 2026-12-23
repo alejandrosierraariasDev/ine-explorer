@@ -211,7 +211,7 @@ describe('mountHeatmap: dibujo', () => {
     const load = vi.fn().mockResolvedValue(data);
     await mountHeatmap(doc(grid), load, win(), () => null);
     expect(load).toHaveBeenCalledTimes(1);
-    expect(load).toHaveBeenCalledWith('data/comparar/paro-ccaa.json');
+    expect(load).toHaveBeenCalledWith('comparar/paro-ccaa.json');
     expect(grid.innerHTML).toBe(heatSvg(heatGrid(data), 390));
   });
   it('vuelve a dibujar al cambiar el ancho', async () => {

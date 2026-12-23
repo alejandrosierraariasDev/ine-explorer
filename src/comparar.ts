@@ -61,6 +61,10 @@ export function compararOf(records: readonly IpcRecord[], codigos: readonly stri
 }
 
 export const PARO_ID = 'paro-ccaa';
-export const PARO_PATH = `/data/comparar/${PARO_ID}.json`;
+/**
+ * Respuesta de «comparar territorios» con la tasa de paro por comunidad autónoma. Va fuera de /data/ (que es de los datos
+ * del IPC: la página «Relaciones» solo pide ahí la consulta «serie»), en la ruta propia de las consultas a demanda.
+ */
+export const PARO_PATH = `/comparar/${PARO_ID}.json`;
 /** Ruta relativa (a la página) de la respuesta de «comparar territorios» con la tasa de paro por comunidad autónoma. */
-export const PARO_URL = `data/comparar/${PARO_ID}.json`;
+export const PARO_URL = `comparar/${PARO_ID}.json`;
