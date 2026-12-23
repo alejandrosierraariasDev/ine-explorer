@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
-import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE } from './relaciones-page.js';
+import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
@@ -74,6 +74,8 @@ describe('hoja de la página «Relaciones»', () => {
     expect(sizes.length).toBeGreaterThan(8);
     for (const v of sizes) expect(v).toMatch(/^(var\(--[a-z0-9-]+\) ?)+$/);
     expect(RELACIONES_STYLE).toContain('.rel-card table{min-width:var(--space-0)}');
+    expect(RELACIONES_STYLE).toContain('.rel-svg:focus-visible{outline:3px solid var(--color-accent);outline-offset:var(--space-1)}');
+    expect(TABLE.endsWith('</table></div>')).toBe(true);
     expect(RELACIONES_STYLE).toContain('.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);');
     expect(RELACIONES_STYLE).toContain('var(--color-accent);border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}');
     expect(RELACIONES_STYLE).toContain('@media (prefers-reduced-motion:no-preference)');

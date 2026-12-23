@@ -422,6 +422,12 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
     expect(avisosMarcados(estado)).toBe(
       marca('aviso-ultimo-dato-bueno', 'Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE') + marca('aviso-cambios', 'Dato nuevo: octubre de 2026'),
     );
+    const dos = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }, { tipo: 'nuevo', periodo: '2026-09' }] });
+    expect(avisosMarcados(dos)).toBe(
+      marca('aviso-ultimo-dato-bueno', 'Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE') +
+        marca('aviso-cambios', 'Dato nuevo: octubre de 2026') +
+        marca('aviso-cambios', 'Dato nuevo: septiembre de 2026'),
+    );
     expect(avisosMarcados(JSON.stringify({ fallo: false, cambios: [] }))).toBe('');
     expect(avisosMarcados(undefined)).toBe('');
     expect(avisosMarcados('{no')).toBe('');

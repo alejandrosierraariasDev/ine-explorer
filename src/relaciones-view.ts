@@ -228,9 +228,10 @@ export interface Raiz {
 /** Posición a la que lleva una flecha desde `actual` (-1: ninguna) entre `total` meses; undefined si no se mueve. */
 export function destinoFlecha(tecla: string | undefined, actual: number, total: number): number | undefined {
   const paso = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number | undefined>)[String(tecla)];
-  if (paso === undefined || total === 0) return undefined;
-  const destino = actual < 0 ? (paso > 0 ? 0 : total - 1) : actual + paso;
-  return destino >= 0 && destino < total && destino !== actual ? destino : undefined;
+  if (paso === undefined) return undefined;
+  const inicio = paso === 1 ? 0 : total - 1;
+  const destino = actual < 0 ? inicio : actual + paso;
+  return destino >= 0 && destino < total ? destino : undefined;
 }
 
 /**
@@ -242,16 +243,16 @@ export function interactuar(zona: Zona, figura: { getBoundingClientRect(): Caja 
     const el = t as Punta | null;
     return el !== null && typeof el.closest === 'function' ? el.closest('[data-periodo]') : null;
   };
-  let activo = '';
+  let activo: Punta | null = null;
   const quitar = (): void => {
-    activo = '';
+    activo = null;
     const svg = zona.querySelector('svg') as Lienzo | null;
     svg?.querySelector('[data-testid="ipc-chart-point-active"]')?.remove();
     tip.hidden = true;
   };
   const mostrar = (p: Punta): void => {
     quitar();
-    activo = String(p.getAttribute('data-periodo'));
+    activo = p;
     const svg = zona.querySelector('svg') as Lienzo | null;
     svg?.insertAdjacentHTML('beforeend', highlightHtml(String(p.getAttribute('cx')), String(p.getAttribute('cy'))));
     tip.textContent = tipText({ periodo: String(p.getAttribute('data-periodo')), valor: Number(p.getAttribute('data-valor')) });
@@ -270,7 +271,7 @@ export function interactuar(zona: Zona, figura: { getBoundingClientRect(): Caja 
   zona.addEventListener('keydown', (e) => {
     if (e.target !== zona.querySelector('svg')) return;
     const puntos = Array.from(zona.querySelectorAll('[data-periodo]'));
-    const destino = destinoFlecha(e.key, puntos.findIndex((q) => q.getAttribute('data-periodo') === activo), puntos.length);
+    const destino = destinoFlecha(e.key, puntos.indexOf(activo as Punta), puntos.length);
     if (destino === undefined) return;
     e.preventDefault?.();
     mostrar(puntos[destino] as Punta);

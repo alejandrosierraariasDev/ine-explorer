@@ -67,6 +67,12 @@ describe('interacción con el ratón', () => {
     expect(svg.html).toEqual([highlightHtml('50', '60')]);
     expect(svg.removed).toBe(1);
   });
+  it('si cabe justo encima (sin margen de sobra), la pone encima en 0', () => {
+    const { oyentes, tip, run } = setup();
+    run();
+    oyentes.get('pointerover')?.({ target: attrs({ 'data-periodo': '2024-03', 'data-valor': '3.2', cx: '1', cy: '1' }, { left: 60, top: 128, width: 7, height: 7 }) });
+    expect(tip.style.top).toBe('0px');
+  });
   it('si no cabe encima, la pone debajo', () => {
     const { oyentes, tip, run } = setup();
     run();
