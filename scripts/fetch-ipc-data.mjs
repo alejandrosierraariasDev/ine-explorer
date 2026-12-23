@@ -8,10 +8,11 @@ import { portadaPublicada } from '../dist/portada-estatica.js';
 // Descarga la variación anual del IPC general del INE (por el MCP) y escribe el fichero propio junto a la web.
 // Sin INE_MCP_URL no se escribe nada: el fichero nunca se inventa ni se escribe a mano (lo sirve la app en vivo).
 // La consulta «serie» de la portada publicada queda entonces con su respuesta precalculada (public/data/serie, ya
-// copiada a dist, como «comparar»); con INE_MCP_URL se sobrescribe con la descarga recién hecha.
+// copiada a dist, como «comparar») y la de la tasa de paro, con la que copy-static.mjs genera de las respuestas
+// grabadas del MCP del INE; con INE_MCP_URL las dos se sobrescriben con la descarga recién hecha.
 const url = process.env.INE_MCP_URL;
 if (!url) {
-  console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json ni dist/data/comparar/paro-ccaa.json');
+  console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json; dist/data/comparar/paro-ccaa.json queda con las respuestas grabadas');
 } else {
   const records = await downloadIpc({ url });
   mkdirSync('dist/data', { recursive: true });

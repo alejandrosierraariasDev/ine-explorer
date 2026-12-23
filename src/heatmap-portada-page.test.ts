@@ -1,0 +1,113 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fakeEpaMcp } from '../tests/fake.js';
+import { HEAT_SECTION, HEAT_STYLE, HEAT_TITLE, heatFigure } from './heatmap-page.js';
+import { conCalor, HEAT_DATA_PATH, HEAT_PORTADA_ESTILO, HEAT_PORTADA_FUNCTIONS, HEAT_PORTADA_HTML, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT, HEAT_PORTADA_STYLE, HEAT_PORTADA_TAG } from './heatmap-portada-page.js';
+import { HEAT_FUNCTIONS, HEAT_LOADER } from './heatmap-view.js';
+import { HEADER_RULES } from './ipc-portada-page.js';
+import { downloadParo, paroCompararOf } from './paro-data.js';
+import { RELACIONES_STYLE } from './relaciones-page.js';
+import { montarCalor, scriptOf, type HeatDocPortada } from './relaciones-view.js';
+import { EXPLORE_TAG, renderPage } from './render.js';
+
+describe('tarjeta de la cuadrícula', () => {
+  it('es la misma en «Relaciones» (h2) y en la portada (h3)', () => {
+    expect(heatFigure('h3')).toBe(heatFigure('h2').replace('<h2 id="heat-titulo">', '<h3 id="heat-titulo">').replace('</h2>', '</h3>'));
+    expect(heatFigure('h2')).toContain(`<h2 id="heat-titulo">${HEAT_TITLE}</h2>`);
+    expect(HEAT_SECTION).toContain(heatFigure('h2'));
+    expect(HEAT_TITLE).toBe('Tasa de paro por comunidad autónoma, en los últimos 12 trimestres');
+  });
+});
+
+describe('sección «Relaciones» de la portada', () => {
+  it('lleva el id, el título visible, la marca de la zona y la tarjeta de la cuadrícula, sin script propio', () => {
+    expect(HEAT_PORTADA_HTML).toBe(
+      '<section class="rel-card heat-card" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="heatmap-section">' +
+        `<h2 id="relaciones-titulo">Relaciones</h2>${heatFigure('h3')}</section>`,
+    );
+    expect(HEAT_PORTADA_HTML).not.toContain('<script');
+  });
+  it('sus hojas son las de «Relaciones» sin la cabecera, la de la cuadrícula y los ajustes de la portada', () => {
+    expect(HEAT_PORTADA_ESTILO).toBe(RELACIONES_STYLE.replace(HEADER_RULES, '') + HEAT_STYLE + HEAT_PORTADA_STYLE);
+    expect(HEAT_PORTADA_ESTILO).not.toContain(HEADER_RULES);
+  });
+  it('los ajustes solo usan los tamaños de la portada (12,8 px en el SVG, el base en el resto)', () => {
+    expect(HEAT_PORTADA_STYLE).toBe(
+      '<style>#relaciones{--ipc-font-size-chart:.8rem}' +
+        '#relaciones h2,#relaciones h3{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
+        '#relaciones .conclusion{font-size:var(--font-size-base);margin-bottom:var(--space-2)}' +
+        '#relaciones .heat-svg{font-size:var(--ipc-font-size-chart)}#relaciones .rel-axis{font-size:inherit}' +
+        '#relaciones .rel-source{font-size:var(--font-size-base)}</style>',
+    );
+    expect(HEAT_PORTADA_STYLE).not.toMatch(/\dpx|#[0-9a-f]{3,8}\b/i);
+  });
+});
+
+describe('script de la cuadrícula de la portada', () => {
+  it('son las funciones del mapa de calor y el montaje, y arranca con «comparar territorios» relativa a la portada', () => {
+    expect(HEAT_PORTADA_PATH).toBe('/heatmap-portada.js');
+    expect(HEAT_DATA_PATH).toBe('data/comparar/paro-ccaa.json');
+    expect(HEAT_PORTADA_FUNCTIONS).toEqual([...HEAT_FUNCTIONS, montarCalor]);
+    const boot = `var heatEstado=null;montarCalor(document,${JSON.stringify({ estilo: HEAT_PORTADA_ESTILO, html: HEAT_PORTADA_HTML, url: 'data/comparar/paro-ccaa.json' })},${HEAT_LOADER},window,function(){return heatEstado});`;
+    expect(HEAT_PORTADA_SCRIPT).toBe(scriptOf(HEAT_PORTADA_FUNCTIONS, boot));
+  });
+  it('la única URL de datos del script es la de «comparar territorios»', () => {
+    const urls = [...(HEAT_PORTADA_SCRIPT.split('\n').at(-2) ?? '').matchAll(/"((?:data|https?:)[^"]*\.json)"/g)].map((m) => m[1]);
+    expect(urls).toEqual(['data/comparar/paro-ccaa.json']);
+  });
+  it('la etiqueta pide el script con ruta relativa a la portada', () => {
+    expect(HEAT_PORTADA_TAG).toBe('<script src="heatmap-portada.js" defer></script>');
+  });
+});
+
+describe('conCalor', () => {
+  it('sin script de exploración añade la etiqueta antes de </body>, una vez y tal cual', () => {
+    expect(conCalor('<body><main>$&</main></body>\n</html>')).toBe('<body><main>$&</main><script src="heatmap-portada.js" defer></script></body>\n</html>');
+    const html = conCalor(renderPage('Datos no disponibles: el INE no responde en este momento.'));
+    expect(html.split(HEAT_PORTADA_TAG)).toHaveLength(2);
+  });
+  it('con el script de exploración no añade nada: ese script ya la carga', () => {
+    const html = `<body><main></main>${EXPLORE_TAG}</body>`;
+    expect(conCalor(html)).toBe(html);
+  });
+});
+
+/** Documento mínimo de la portada: registra lo que se añade y dónde. */
+function portada(conIpc: boolean): { doc: HeatDocPortada; log: string[]; grid: { innerHTML: string; clientWidth: number } } {
+  const log: string[] = [];
+  const grid = { innerHTML: '', clientWidth: 390 };
+  const ipc = { innerHTML: '', insertAdjacentHTML: (pos: string, html: string) => log.push(`ipc:${pos}:${html}`) };
+  const nodes: Record<string, unknown> = { 'heat-grid': grid, ...(conIpc ? { ipc } : {}) };
+  const doc: HeatDocPortada = {
+    head: { insertAdjacentHTML: (pos, html) => log.push(`head:${pos}:${html}`) },
+    querySelector: () => ({ insertAdjacentHTML: (pos, html) => log.push(`main:${pos}:${html}`) }),
+    getElementById: (id) => (nodes[id] ?? null) as ReturnType<HeatDocPortada['getElementById']>,
+  };
+  return { doc, log, grid };
+}
+
+describe('montarCalor', () => {
+  const datos = async (): Promise<unknown> => paroCompararOf(await downloadParo({ url: 'u', fetcher: fakeEpaMcp().fetcher }));
+
+  it('sin sección del IPC añade la hoja y la sección al final de <main> y dibuja las 228 celdas', async () => {
+    const { doc, log, grid } = portada(false);
+    const data = await datos();
+    const asked: string[] = [];
+    await montarCalor(doc, { estilo: 'E', html: 'H', url: 'data/x.json' }, (u) => (asked.push(u), Promise.resolve(data)), { addEventListener: vi.fn() }, () => null);
+    expect(log).toEqual(['head:beforeend:E', 'main:beforeend:H']);
+    expect(asked).toEqual(['data/x.json']);
+    expect(grid.innerHTML.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
+  });
+  it('con la sección del IPC ya puesta, la añade justo antes: la del IPC sigue siendo la última', async () => {
+    const { doc, log } = portada(true);
+    await montarCalor(doc, { estilo: 'E', html: 'H', url: 'u' }, () => Promise.resolve(null), { addEventListener: vi.fn() }, () => null);
+    expect(log).toEqual(['head:beforeend:E', 'ipc:beforebegin:H']);
+  });
+  it('sin <main> no hace nada ni pide datos', async () => {
+    const load = vi.fn();
+    const log: string[] = [];
+    const doc: HeatDocPortada = { head: { insertAdjacentHTML: (_p, h) => log.push(h) }, querySelector: () => null, getElementById: () => null };
+    await montarCalor(doc, { estilo: 'E', html: 'H', url: 'u' }, load, { addEventListener: vi.fn() }, () => null);
+    expect(load).not.toHaveBeenCalled();
+    expect(log).toEqual([]);
+  });
+});

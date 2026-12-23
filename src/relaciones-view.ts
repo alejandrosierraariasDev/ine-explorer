@@ -708,6 +708,38 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   }
 }
 
+/** Un elemento de la portada: además de su contenido, se puede insertar HTML justo antes de él. */
+export interface HeatNodoPortada extends HeatNodo {
+  insertAdjacentHTML(position: 'beforebegin', html: string): void;
+}
+
+/** Lo que el mapa de calor de la portada usa del documento: buscar por id, la cabecera y el <main>. */
+export interface HeatDocPortada extends HeatDoc {
+  getElementById(id: string): HeatNodoPortada | null;
+  head: Insertable;
+  querySelector(selector: 'main'): Insertable | null;
+}
+
+/** Lo que añade el mapa de calor a la portada (hoja y sección) y de dónde lee sus datos (`url`, relativa a la portada). */
+export interface PiezasCalor extends PiezasPortada {
+  readonly url: string;
+}
+
+/**
+ * Mapa de calor de la portada: añade su hoja a la cabecera y su sección al final de <main>, justo antes de la sección
+ * del IPC si ya está (así esa sigue siendo la última), y la rellena con la consulta «comparar territorios». Sin <main>
+ * no hace nada.
+ */
+export async function montarCalor(doc: HeatDocPortada, piezas: PiezasCalor, load: (url: string) => Promise<unknown>, win: HeatWin, estado: () => unknown): Promise<void> {
+  const main = doc.querySelector('main');
+  if (main === null) return;
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  const ipc = doc.getElementById('ipc');
+  if (ipc === null) main.insertAdjacentHTML('beforeend', piezas.html);
+  else ipc.insertAdjacentHTML('beforebegin', piezas.html);
+  await mountHeatmap(doc, load, win, estado, piezas.url);
+}
+
 /** Funciones que forman el script de la página, en orden. */
 export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, ejeX, etiquetaY, ejeY, leyenda, datoTexto, chart, peak, tableRows, toggle, mount];
 

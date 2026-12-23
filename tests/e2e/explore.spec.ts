@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { createApp } from '../../src/server.js';
-import { fakeMcp, longFixtures } from '../fake.js';
+import { fakeMcpConParo, longFixtures } from '../fake.js';
 
 // FACT-36: gráfico explorable con ratón, toque y teclado. La app efímera de la fase de interfaz es la web estática
 // de dist (solo el titular, sin gráfico ni script): como hero.spec.ts, este fichero arranca la aplicación de verdad
@@ -12,7 +12,7 @@ let app: Server | undefined;
 let origin = '';
 
 test.beforeAll(async () => {
-  const server = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeMcp(longFixtures).fetcher });
+  const server = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeMcpConParo(longFixtures) });
   app = server;
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;

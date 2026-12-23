@@ -1,4 +1,4 @@
-import { cpSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { FAVICON_SVG } from '../dist/render.js';
 import { RELACIONES_HTML } from '../dist/relaciones-page.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
@@ -9,7 +9,8 @@ import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
-import { mcpGrabado } from '../dist/grabado.js';
+import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
+import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
 // fonts/) y el icono que sirve la app: así la portada publicada bajo un subdirectorio encuentra sus recursos
@@ -22,9 +23,19 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
-// Cuadrícula de calor de la tasa de paro: lee data/comparar/paro-ccaa.json (consulta «comparar territorios»), que
-// solo existe si fetch-ipc-data.mjs la descarga del INE con INE_MCP_URL (nunca se inventa).
+// Cuadrícula de calor de la tasa de paro: lee data/comparar/paro-ccaa.json (consulta «comparar territorios»), generada
+// con las respuestas grabadas del MCP real del INE (tests/fixtures/epa-grabada); fetch-ipc-data.mjs la rehace con
+// INE_MCP_URL. Si las respuestas no dan los 19 territorios, no se publica (nunca se inventa).
 writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
+// La misma cuadrícula en la portada (sección «Relaciones»; la carga explore.js).
+writeFileSync('dist/heatmap-portada.js', HEAT_PORTADA_SCRIPT);
+await paroGrabado().then(
+  (comparar) => {
+    mkdirSync('dist/data/comparar', { recursive: true });
+    writeFileSync('dist/data/comparar/paro-ccaa.json', `${JSON.stringify(comparar, null, 2)}\n`);
+  },
+  (e) => console.warn(`dist/data/comparar/paro-ccaa.json no generado: ${e.message}`),
+);
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).

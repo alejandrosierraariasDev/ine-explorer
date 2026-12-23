@@ -23,6 +23,7 @@ import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { HEAT_SCRIPT } from './heatmap-page.js';
 import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
+import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -137,11 +138,11 @@ export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp:
 
 const RENDERED = new WeakMap<Page, Buffer>();
 
-/** HTML de la portada (siempre con el gráfico del IPC), generado una sola vez por cada página cacheada. */
+/** HTML de la portada (siempre con el gráfico del IPC y la cuadrícula de calor), generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure)), 'utf8');
+    body = Buffer.from(conGraficoIpc(conCalor(renderPage(page.phrase, page.chart, page.notice, page.figure))), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
@@ -174,6 +175,8 @@ ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
 ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
+// Cuadrícula de calor de la portada (sección «Relaciones»): la carga public/explore.js y lee «comparar territorios».
+ASSETS.set(HEAT_PORTADA_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_PORTADA_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
 export type DataConfig = Partial<IpcConfig> & { paro?: DataCache };

@@ -99,3 +99,39 @@ export function fakeMcp(getFixtures: () => Fixtures = fixtures): Fake {
 export function fakeEpaMcp(getFixtures: () => EpaFixtures = epaFixtures): Fake {
   return fakeMcp(getFixtures as unknown as () => Fixtures);
 }
+
+/** Operación y tabla de la tasa de paro en las respuestas grabadas del MCP real (tests/fixtures/epa-grabada). */
+export const EPA_GRABADA = { operation: '293', table: '14506' };
+
+const loadEpaGrabada = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/epa-grabada/step${n}.json`, import.meta.url), 'utf8'));
+
+interface EpaParams {
+  queries?: string[];
+  operations?: Array<{ operation_id?: string }>;
+  requests?: Array<{ table_id?: string }>;
+}
+
+/** ¿Pide la llamada la tasa de paro (EPA)? Por «EPA» en el paso 1 o por su operación o su tabla en los demás. */
+export function isEpaCall(params: EpaParams = {}): boolean {
+  if (params.queries?.includes('EPA') === true) return true;
+  const ids = [...(params.operations ?? []).map((o) => o.operation_id), ...(params.requests ?? []).map((r) => r.table_id)];
+  return ids.includes(EPA_GRABADA.operation) || ids.includes(EPA_GRABADA.table);
+}
+
+/**
+ * Doble del MCP para las pruebas que abren la portada en el navegador (su cuadrícula de calor pide «comparar
+ * territorios» a la vez que el IPC se descarga): responde a cada herramienta con su respuesta, la de la tasa de paro
+ * (EPA) con las grabadas del MCP real y las demás con `getFixtures`. No guarda estado entre llamadas, así que dos
+ * descargas a la vez no se pisan.
+ */
+export function fakeMcpConParo(getFixtures: () => Fixtures = fixtures): Fetcher {
+  return (_url, init) => {
+    const body = JSON.parse(init?.body as string) as { id?: number; method: string; params?: { name?: string; arguments?: { params?: EpaParams } } };
+    if (body.method === 'initialize') return Promise.resolve(json({ jsonrpc: '2.0', id: body.id, result: {} }, { 'mcp-session-id': SID }));
+    if (body.method === 'notifications/initialized') return Promise.resolve(new Response(null, { status: 202 }));
+    const step = TOOLS.indexOf(String(body.params?.name));
+    if (step < 0) return Promise.resolve(new Response('bad', { status: 400 }));
+    const out = isEpaCall(body.params?.arguments?.params) ? loadEpaGrabada(step + 1) : getFixtures()[step];
+    return Promise.resolve(json(envelope(Number(body.id), out)));
+  };
+}
