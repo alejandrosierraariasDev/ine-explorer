@@ -32,7 +32,7 @@ test('«Relaciones» publicada pide la consulta «serie» al propio sitio y ning
   const origin = new URL(String(baseURL)).origin;
   expect(requests.filter((u) => new URL(u).origin !== origin)).toEqual([]);
   expect(requests.filter((u) => u.endsWith('/data/serie/ipc-general/espana.json'))).toHaveLength(1);
-  expect(requests.filter((u) => u.includes('/data/') && !u.includes('/data/serie/'))).toEqual([]);
+  expect(requests.filter((u) => u.includes('/data/') && !u.includes('/data/serie/') && !u.endsWith('/data/comparar/paro-ccaa.json'))).toEqual([]);
   await expect(page.getByTestId('tabla-ipc').locator('tbody tr').first()).toBeAttached();
 });
 

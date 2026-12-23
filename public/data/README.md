@@ -57,3 +57,11 @@ gráfico del IPC de la portada tiene datos aunque la construcción no pueda desc
 (índice del mes / índice del mismo mes del año anterior − 1) × 100. Se regenera con `node scripts/serie-grabada.mjs`
 tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa salida. Con `INE_MCP_URL`,
 `npm run build` la sustituye por la descarga recién hecha.
+
+## Consulta «comparar territorios»: tasa de paro por comunidad autónoma
+
+`/data/comparar/paro-ccaa.json` tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
+`indicador: "paro-ccaa"`, 19 territorios (17 comunidades autónomas, Ceuta y Melilla; sin total nacional ni provincias)
+y, por territorio, la tasa de paro (%) de cada trimestre con `periodo` en formato `AAAATn` (p. ej. `2026T3`). La
+cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12 trimestres más recientes. El fichero
+versionado es una copia de trabajo: se sustituirá por la descarga del INE (EPA) cuando el MCP la sirva.

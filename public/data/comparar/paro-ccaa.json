@@ -1,0 +1,1264 @@
+{
+  "indicador": "paro-ccaa",
+  "nombre": "Tasa de paro por comunidad autónoma",
+  "unidad": "%",
+  "fuente": "INE – Encuesta de Población Activa (EPA), tasa de paro (https://www.ine.es/jaxiT3/Tabla.htm?t=4247). Copia de trabajo sin descargar del INE",
+  "fecha_descarga": "2026-12-23",
+  "total_territorios": 19,
+  "territorios": [
+    {
+      "codigo": "andalucia",
+      "nombre": "Andalucía",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 21.12
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 19.67
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 17.98
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 18.99
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 19.96
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 18.19
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 16.68
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 18.21
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 19.55
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 17.67
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 15.67
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 16.77
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 18.15
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 16.73
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 15.19
+        }
+      ]
+    },
+    {
+      "codigo": "aragon",
+      "nombre": "Aragón",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 10.72
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 9.36
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 8.2
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 9.27
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 10.41
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 9.42
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 8.15
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 8.73
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 9.46
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 8.5
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 7.69
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 8.73
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 9.49
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 8.11
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 6.82
+        }
+      ]
+    },
+    {
+      "codigo": "asturias",
+      "nombre": "Asturias, Principado de",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 13.23
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 12.26
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 11.11
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 11.9
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 12.57
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 11.18
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 10.07
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 11.32
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 12.45
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 11.1
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 9.57
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 10.32
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 11.35
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 10.37
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 9.35
+        }
+      ]
+    },
+    {
+      "codigo": "baleares",
+      "nombre": "Balears, Illes",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 12.91
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 11.41
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 10.05
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 11.13
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 12.36
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 11.31
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 9.99
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 10.65
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 11.39
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 10.23
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 9.28
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 10.45
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 11.37
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 9.9
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 8.43
+        }
+      ]
+    },
+    {
+      "codigo": "canarias",
+      "nombre": "Canarias",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 21.28
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 19.84
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 18.28
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 19.43
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 20.4
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 18.47
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 16.81
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 18.33
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 19.81
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 18.06
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 16.08
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 17.08
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 18.32
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 16.82
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 15.36
+        }
+      ]
+    },
+    {
+      "codigo": "cantabria",
+      "nombre": "Cantabria",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 11.19
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 9.79
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 8.48
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 9.42
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 10.56
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 9.68
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 8.54
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 9.17
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 9.79
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 8.66
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 7.78
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 8.92
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 9.86
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 8.54
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 7.14
+        }
+      ]
+    },
+    {
+      "codigo": "castilla-y-leon",
+      "nombre": "Castilla y León",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 11.72
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 10.82
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 9.88
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 10.77
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 11.42
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 10.0
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 8.81
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 9.96
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 11.14
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 10.02
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 8.65
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 9.28
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 10.09
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 9.1
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 8.22
+        }
+      ]
+    },
+    {
+      "codigo": "castilla-la-mancha",
+      "nombre": "Castilla - La Mancha",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 16.2
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 14.55
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 12.89
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 13.93
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 15.21
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 14.08
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 12.73
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 13.58
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 14.35
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 12.85
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 11.62
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 12.96
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 14.15
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 12.6
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 10.91
+        }
+      ]
+    },
+    {
+      "codigo": "cataluna",
+      "nombre": "Cataluña",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 11.25
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 10.34
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 9.46
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 10.41
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 11.1
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 9.68
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 8.44
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 9.51
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 10.69
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 9.68
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 8.39
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 9.0
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 9.73
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 8.69
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 7.82
+        }
+      ]
+    },
+    {
+      "codigo": "comunitat-valenciana",
+      "nombre": "Comunitat Valenciana",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 14.76
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 13.24
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 11.64
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 12.54
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 13.72
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 12.69
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 11.51
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 12.37
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 13.08
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 11.59
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 10.38
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 11.66
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 12.86
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 11.48
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 9.89
+        }
+      ]
+    },
+    {
+      "codigo": "extremadura",
+      "nombre": "Extremadura",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 18.82
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 17.41
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 16.1
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 17.4
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 18.43
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 16.55
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 14.79
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 16.07
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 17.52
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 16.13
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 14.47
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 15.37
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 16.31
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 14.74
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 13.41
+        }
+      ]
+    },
+    {
+      "codigo": "galicia",
+      "nombre": "Galicia",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 12.14
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 10.83
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 9.38
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 10.12
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 11.13
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 10.25
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 9.29
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 10.13
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 10.76
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 9.37
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 8.23
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 9.4
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 10.55
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 9.4
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 8.01
+        }
+      ]
+    },
+    {
+      "codigo": "madrid",
+      "nombre": "Madrid, Comunidad de",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 10.49
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 9.49
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 8.67
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 9.74
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 10.54
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 9.17
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 7.84
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 8.73
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 9.86
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 9.01
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 7.92
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 8.56
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 9.16
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 8.0
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 7.11
+        }
+      ]
+    },
+    {
+      "codigo": "murcia",
+      "nombre": "Murcia, Región de",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 14.45
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 13.08
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 11.51
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 12.28
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 13.29
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 12.25
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 11.2
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 12.2
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 12.96
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 11.39
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 10.04
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 11.23
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 12.5
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 11.3
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 9.82
+        }
+      ]
+    },
+    {
+      "codigo": "navarra",
+      "nombre": "Navarra, Comunidad Foral de",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 8.5
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 7.55
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 6.82
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 7.86
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 8.68
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 7.46
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 6.21
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 6.95
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 7.95
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 7.25
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 6.36
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 6.98
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 7.49
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 6.37
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 5.53
+        }
+      ]
+    },
+    {
+      "codigo": "pais-vasco",
+      "nombre": "País Vasco",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 9.25
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 8.26
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 7.04
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 7.57
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 8.32
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 7.53
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 6.82
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 7.71
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 8.34
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 7.06
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 5.93
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 6.88
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 7.97
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 7.14
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 6.04
+        }
+      ]
+    },
+    {
+      "codigo": "la-rioja",
+      "nombre": "Rioja, La",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 9.29
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 8.2
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 7.38
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 8.49
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 9.41
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 8.2
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 6.89
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 7.58
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 8.55
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 7.81
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 6.95
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 7.66
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 8.2
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 6.98
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 6.02
+        }
+      ]
+    },
+    {
+      "codigo": "ceuta",
+      "nombre": "Ceuta",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 27.76
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 25.77
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 23.5
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 24.69
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 26.03
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 24.09
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 22.29
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 23.93
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 25.29
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 22.92
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 20.64
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 22.18
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 23.92
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 22.06
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 19.95
+        }
+      ]
+    },
+    {
+      "codigo": "melilla",
+      "nombre": "Melilla",
+      "datos": [
+        {
+          "periodo": "2023T1",
+          "valor": 26.02
+        },
+        {
+          "periodo": "2023T2",
+          "valor": 23.88
+        },
+        {
+          "periodo": "2023T3",
+          "valor": 22.02
+        },
+        {
+          "periodo": "2023T4",
+          "valor": 23.73
+        },
+        {
+          "periodo": "2024T1",
+          "valor": 25.32
+        },
+        {
+          "periodo": "2024T2",
+          "valor": 23.2
+        },
+        {
+          "periodo": "2024T3",
+          "valor": 20.92
+        },
+        {
+          "periodo": "2024T4",
+          "valor": 22.14
+        },
+        {
+          "periodo": "2025T1",
+          "valor": 23.63
+        },
+        {
+          "periodo": "2025T2",
+          "valor": 21.9
+        },
+        {
+          "periodo": "2025T3",
+          "valor": 20.12
+        },
+        {
+          "periodo": "2025T4",
+          "valor": 21.51
+        },
+        {
+          "periodo": "2026T1",
+          "valor": 22.68
+        },
+        {
+          "periodo": "2026T2",
+          "valor": 20.42
+        },
+        {
+          "periodo": "2026T3",
+          "valor": 18.4
+        }
+      ]
+    }
+  ]
+}

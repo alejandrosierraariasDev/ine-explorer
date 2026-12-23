@@ -10,9 +10,9 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-import { COMPARAR_PATH } from './comparar.js';
+import { COMPARAR_PATH, PARO_PATH } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
-import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
+import { COMPARAR, COMPARAR_JSON, PARO_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, cruceOf } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
@@ -20,6 +20,8 @@ import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUp
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { HEAT_SCRIPT } from './heatmap-page.js';
+import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
@@ -171,6 +173,8 @@ const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContrato
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
+ASSETS.set(PARO_PATH, { type: 'application/json; charset=utf-8', body: PARO_JSON });
+ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
 export type DataConfig = Partial<IpcConfig>;

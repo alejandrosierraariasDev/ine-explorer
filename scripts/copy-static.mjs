@@ -6,6 +6,7 @@ import { renderContratoDoc } from '../dist/contrato-page.js';
 import { COMPARAR } from '../dist/comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
+import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 import { mcpGrabado } from '../dist/grabado.js';
@@ -21,6 +22,8 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
+// Cuadrícula de calor de la tasa de paro: lee data/comparar/paro-ccaa.json (consulta «comparar territorios»).
+writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).
