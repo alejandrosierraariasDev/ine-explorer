@@ -1,132 +1,132 @@
 import { describe, expect, it } from 'vitest';
-import { cruceOf, type CruceSource } from './cruce.js';
-import { CRUCE_SOURCE } from './cruce-snapshot.js';
+import { DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS } from './dispersion-view.js';
 import {
-  c1, cargarCruce, cruceDatos, cruceUrl, DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, dec1, dispersion, euros, isTerritorio, LOADER_CRUCE, marcasLineales, montarDispersion, pasoLineal, type CruceDatos,
-} from './dispersion-view.js';
+  cruceDatos, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp,
+} from './relaciones-view.js';
 
 const T = (codigo: string, nombre: string, valor_a: number, valor_b: number) => ({ codigo, nombre, valor_a, valor_b });
 const DATOS: CruceDatos = { periodo: '2022', territorios: [T('a', 'Alfa', 10000, 5), T('b', 'Beta', 20000, 25)] };
+/** 19 territorios de prueba: renta y paro crecen con la posición. */
+const DIECINUEVE: CruceDatos = { periodo: '2022', territorios: Array.from({ length: 19 }, (_, i) => T(`t${i}`, `Territorio ${i}`, 11000 + i * 500, 6 + i)) };
+const num = (svg: string, re: RegExp): number[] => [...svg.matchAll(re)].map((m) => Number(m[1]));
 
-/** Fuente de prueba (SUP-1): renta en 2022 y 2023, paro solo hasta 2022. */
-const SRC: CruceSource = {
-  fecha_descarga: '2026-01-01',
-  indicadores: {
-    'renta-neta-media-persona': { nombre: 'Renta', unidad: '€', fuente: 'F', territorios: { x: { nombre: 'X', datos: { '2022': 10000, '2023': 11000 } } } },
-    'tasa-paro': { nombre: 'Paro', unidad: '%', fuente: 'G', territorios: { x: { nombre: 'X', datos: { '2022': 12 } } } },
-  },
-};
-const viaCruce = (source: CruceSource) => (url: string): Promise<unknown> => {
-  const r = cruceOf(source, url.split('?')[1]);
-  return r.ok ? Promise.resolve(r.value) : Promise.reject(new Error(`HTTP ${r.status}`));
-};
-
-describe('datos de «cruce»', () => {
-  it('pide renta y paro del año', () => {
-    expect(cruceUrl(2022)).toBe('cruce?indicador_a=renta-neta-media-persona&indicador_b=tasa-paro&periodo=2022');
-  });
-  it('isTerritorio exige nombre y dos números', () => {
+describe('datos de «cruce» para la dispersión', () => {
+  it('isTerritorio exige código, nombre y dos números', () => {
     expect(isTerritorio(T('a', 'A', 1, 2))).toBe(true);
     for (const x of [null, 3, {}, { ...T('a', 'A', 1, 2), valor_b: '2' }, { ...T('a', 'A', 1, 2), valor_a: NaN }, { ...T('a', 'A', 1, 2), nombre: 1 }, { ...T('a', 'A', 1, 2), codigo: 1 }]) expect(isTerritorio(x)).toBe(false);
   });
   it('cruceDatos deja cada territorio una vez y rechaza lo inválido', () => {
     const d = cruceDatos({ periodo: '2022', territorios: [T('a', 'A', 1, 2), T('a', 'A', 3, 4), { x: 1 }, T('b', 'B', 5, 6)] });
-    expect(d.territorios.map((t) => t.codigo)).toEqual(['a', 'b']);
-    expect(d.territorios[0]).toEqual(T('a', 'A', 1, 2));
-    for (const x of [null, {}, { periodo: 2022, territorios: [] }, { periodo: '2022', territorios: 'x' }, { periodo: '2022', territorios: [] }]) expect(() => cruceDatos(x)).toThrow();
+    expect(d).toEqual({ periodo: '2022', territorios: [T('a', 'A', 1, 2), T('b', 'B', 5, 6)] });
+    for (const x of [null, {}, { periodo: 2022, territorios: [] }, { periodo: '2022', territorios: 'x' }, { periodo: '2022', territorios: [] }]) expect(() => cruceDatos(x)).toThrow('cruce');
+  });
+  it('cifras del sistema: marcas en un rango, euros y título del punto', () => {
+    expect(ticksIn(9000, 17000)).toEqual([8000, 10000, 12000, 14000, 16000, 18000]);
+    expect(ticksIn(5, 5)).toEqual([5, 5.5]);
+    expect(yTicks([2.7, -0.4, 3.1])).toEqual(ticksIn(-0.4, 3.1));
+    expect([eurosText(12345.6), eurosText(900), eurosText(1000), eurosText(-1234), eurosText(-0.4), eurosText(0)]).toEqual(['12\u00a0346 €', '900 €', '1\u00a0000 €', '-1\u00a0234 €', '0 €', '0 €']);
+    expect(puntoTitulo(T('a', 'Aragón', 16717, 8.04))).toBe('Aragón: 16\u00a0717 €, 8,0 %');
+  });
+  it('ruta relativa del fichero propio de renta y paro', () => {
+    expect(DISPERSION_URL).toBe('data/cruce/renta-neta-media-persona/tasa-paro.json');
+    expect(DISPERSION_SCRIPT_PATH).toBe('/relaciones-dispersion.js');
   });
 });
 
-describe('último año común (AC-REL-1-3)', () => {
-  it('con renta en 2022 y 2023 y paro hasta 2022 usa 2022 para ambos', async () => {
-    const d = await cargarCruce(viaCruce(SRC), 2026);
-    expect(d.periodo).toBe('2022');
-    expect(d.territorios).toEqual([T('x', 'X', 10000, 12)]);
+describe('dispersion(): un punto por territorio en (renta, paro)', () => {
+  const svg = dispersion(DIECINUEVE, 640);
+  it('19 círculos marcados, con el nombre del territorio y sus dos valores exactos', () => {
+    expect(svg.match(/<circle data-testid="relaciones-punto"/g)).toHaveLength(19);
+    expect(svg).toContain('aria-label="Territorio 0"');
+    expect(svg).toContain('data-codigo="t18" data-renta="20000" data-paro="24"');
+    expect(svg).toContain('<title>Territorio 3: 12\u00a0500 €, 9,0 %</title>');
   });
-  it('propaga un fallo que no sea «sin datos»', async () => {
-    await expect(cargarCruce(() => Promise.reject(new Error('HTTP 500')), 2026)).rejects.toThrow('HTTP 500');
-    await expect(cargarCruce(() => Promise.reject('x'), 2026)).rejects.toBe('x');
+  it('X crece con la renta e Y baja con el paro, en la escala de las marcas', () => {
+    const e = escalas(DIECINUEVE, 640);
+    expect(e.xs).toEqual(ticksIn(11000, 20000));
+    expect(e.ys).toEqual(yTicks(DIECINUEVE.territorios.map((t) => t.valor_b)));
+    expect(e.g).toEqual({ ...frame(640), l: 72, r: 24, t: 16, b: 60 });
+    expect([e.x(e.xs[0] as number), e.x(e.xs[e.xs.length - 1] as number)]).toEqual([72, 616]);
+    expect([e.y(e.ys[e.ys.length - 1] as number), e.y(0)]).toEqual([16, e.g.h - 60]);
+    const cx = num(svg, / cx="([\d.]+)"/g);
+    const cy = num(svg, / cy="([\d.]+)"/g);
+    expect(cx).toEqual([...cx].sort((a, b) => a - b));
+    expect(cy).toEqual([...cy].sort((a, b) => b - a));
+    expect(cx[0]).toBe(Number(e.x(11000).toFixed(1)));
+    expect(cy[0]).toBe(Number(e.y(6).toFixed(1)));
   });
-  it('se rinde tras los intentos y pide un año menos cada vez', async () => {
-    const pedidos: string[] = [];
-    await expect(cargarCruce((u) => (pedidos.push(u), Promise.reject(new Error('HTTP 404'))), 2026, 3)).rejects.toThrow('No hay un año');
-    expect(pedidos).toEqual([cruceUrl(2026), cruceUrl(2025), cruceUrl(2024)]);
-  });
-  it('con los datos publicados son 19 territorios del último año común', async () => {
-    const d = await cargarCruce(viaCruce(CRUCE_SOURCE), 2030);
-    expect(d.territorios).toHaveLength(19);
-    expect(Number(d.periodo)).toBeGreaterThanOrEqual(2024);
-  });
-});
-
-describe('escalas y cifras', () => {
-  it('pasoLineal, marcasLineales, euros, c1 y dec1', () => {
-    expect([pasoLineal(8), pasoLineal(1000), pasoLineal(3.2), pasoLineal(7000)]).toEqual([2, 500, 1, 2000]);
-    expect(marcasLineales(9000, 17000)).toEqual([8000, 10000, 12000, 14000, 16000, 18000]);
-    expect(marcasLineales(0, 25)).toEqual([0, 10, 20, 30]);
-    expect(marcasLineales(5, 5).length).toBeGreaterThan(1);
-    expect(euros(12345.6)).toBe('12\u00a0346 €');
-    expect(euros(900)).toBe('900 €');
-    expect([c1(1.04), c1(2), dec1(3.14), dec1(-0.04)]).toEqual(['1', '2', '3,1', '0,0']);
-  });
-});
-
-describe('dispersion', () => {
-  const svg = dispersion(DATOS, 640);
-  it('dibuja un punto por territorio con su nombre y su posición', () => {
-    expect(svg.match(/data-testid="relaciones-punto"/g)).toHaveLength(2);
-    expect(svg).toContain('aria-label="Alfa"');
-    expect(svg).toContain('data-renta="10000" data-paro="5"');
-    const [x1, x2] = [...svg.matchAll(/class="punto punto-disp" cx="([\d.]+)"/g)].map((m) => Number(m[1]));
-    expect(x2).toBeGreaterThan(x1 as number);
-    const [y1, y2] = [...svg.matchAll(/ cy="([\d.]+)" r="6"/g)].map((m) => Number(m[1]));
-    expect(y2).toBeLessThan(y1 as number);
-  });
-  it('rotula los ejes con magnitud y unidad', () => {
-    expect(svg).toContain('data-testid="relaciones-eje-x" x="344" y="376" text-anchor="middle">Renta neta media por persona (€)</text>');
-    expect(svg).toContain('data-testid="relaciones-eje-y"');
-    expect(svg).toContain('>Tasa de paro (%)</text>');
+  it('rotula los ejes con la magnitud y su unidad, y las marcas en € y %', () => {
+    expect(svg).toContain('data-testid="relaciones-eje-x" x="344" y="314" text-anchor="middle">Renta neta media por persona (€)</text>');
+    expect(svg).toContain('data-testid="relaciones-eje-y" x="-138" y="14" text-anchor="middle" transform="rotate(-90)">Tasa de paro (%)</text>');
+    expect(svg).toContain('>10\u00a0000 €</text>');
+    expect(svg).toContain('>20 %</text>');
+    expect(svg).toContain('<line class="rel-zero" x1="72" x2="616"');
+    expect(svg).toContain('<text class="rel-axis rel-axis-y" x="64" y="');
+    expect(svg).toContain(`<text class="rel-axis rel-axis-x" x="72" y="${frame(640).h - 60 + 18}">10\u00a0000 €</text>`);
     expect(svg).toContain('aria-label="Renta neta media por persona y tasa de paro por comunidad autónoma, 2022"');
+    expect(svg).toContain('data-periodo="2022"');
   });
-  it('sin ancho usa 640 y limita el alto', () => {
-    expect(dispersion(DATOS, 0)).toContain('viewBox="0 0 640 384"');
-    expect(dispersion(DATOS, 100)).toContain('viewBox="0 0 100 280"');
-    expect(dispersion(DATOS, 2000)).toContain('viewBox="0 0 2000 440"');
+  it('en estrecho solo rotula las marcas de X que caben (≥ 72 px entre etiquetas), sin perder la rejilla ni los puntos', () => {
+    const d = { periodo: '2025', territorios: [T('a', 'A', 12554, 12), T('b', 'B', 19923, 7)] };
+    const etiquetas = (w: number): string[] => [...dispersion(d, w).matchAll(/rel-axis-x" x="[\d.]+" y="[\d.]+">([^<]+)</g)].map((m) => String(m[1]));
+    expect(escalas(d, 320).xs).toEqual([12000, 14000, 16000, 18000, 20000]);
+    expect(etiquetas(320)).toEqual(['12\u00a0000 €', '16\u00a0000 €', '20\u00a0000 €']);
+    expect(etiquetas(640)).toHaveLength(5);
+    expect(dispersion(d, 320).match(/class="rel-grid"/g)).toHaveLength(3);
+    expect(dispersion(d, 320).match(/data-testid="relaciones-punto"/g)).toHaveLength(2);
+  });
+  it('sin ancho usa 640; la altura es la de frame()', () => {
+    expect(dispersion(DATOS, 0)).toContain(`viewBox="0 0 640 ${frame(640).h}"`);
+    expect(dispersion(DATOS, 1200)).toContain(`viewBox="0 0 1200 ${frame(1200).h}" width="1200" height="${frame(1200).h}"`);
+  });
+});
+
+describe('nota bajo el gráfico', () => {
+  it('cuenta los territorios y el año; si falló la descarga, dice desde cuándo son los datos', () => {
+    expect(notaDispersion(DATOS, null)).toBe('2 territorios, año 2022');
+    expect(notaDispersion(DATOS, '{"ultima_descarga":"2026-11-15","fallo":false}')).toBe('2 territorios, año 2022');
+    expect(notaDispersion(DATOS, '{"ultima_descarga":"2026-11-15","fallo":true}')).toBe('2 territorios, año 2022. Se muestran los últimos datos guardados: datos del 15/11/2026.');
+    expect(notaDispersion(DATOS, '{"ultima_descarga":"ayer","fallo":true}')).toBe('2 territorios, año 2022');
+    expect(notaDispersion(DATOS, 'no es json')).toBe('2 territorios, año 2022');
   });
 });
 
 describe('montaje y script', () => {
-  const nodo = () => ({ innerHTML: '', textContent: '' as string | null, clientWidth: 500 });
-  const doc = (caja: ReturnType<typeof nodo> | null, aviso: ReturnType<typeof nodo> | null) => ({ getElementById: (id: string) => (id === 'rel-dispersion' ? caja : id === 'rel-dispersion-aviso' ? aviso : null) });
-  it('dibuja con la respuesta, redibuja al cambiar el ancho y avisa del año', async () => {
-    const [caja, aviso, oyentes] = [nodo(), nodo(), new Map<string, () => void>()];
-    await montarDispersion(doc(caja, aviso), () => Promise.resolve({ periodo: '2022', territorios: DATOS.territorios }), { addEventListener: (t, f) => oyentes.set(t, f) }, 2022);
-    expect(caja.innerHTML).toContain('<svg');
-    expect(aviso.textContent).toBe('2 territorios, año 2022');
+  const nodo = (): NodoDisp => ({ innerHTML: '', textContent: '', clientWidth: 500 });
+  const doc = (caja: NodoDisp | null, nota: NodoDisp | null) => ({ getElementById: (id: string) => new Map([['rel-dispersion', caja], ['rel-dispersion-aviso', nota]]).get(id) ?? null });
+  it('pide la url dada, dibuja con la respuesta y redibuja al cambiar el ancho', async () => {
+    const [caja, nota, oyentes, pedidos] = [nodo(), nodo(), new Map<string, () => void>(), [] as string[]];
+    const win = { cruceEstado: '{"ultima_descarga":"2026-11-15","fallo":true}', addEventListener: (t: string, f: () => void) => oyentes.set(t, f) };
+    await montarDispersion(doc(caja, nota), (u) => (pedidos.push(u), Promise.resolve(DATOS)), win, 'x.json');
+    expect(pedidos).toEqual(['x.json']);
+    expect(caja.innerHTML).toBe(dispersion(DATOS, 500));
+    expect(nota.textContent).toBe(notaDispersion(DATOS, win.cruceEstado));
     caja.innerHTML = '';
+    caja.clientWidth = 900;
     oyentes.get('resize')?.();
-    expect(caja.innerHTML).toContain('<svg');
+    expect(caja.innerHTML).toBe(dispersion(DATOS, 900));
   });
-  it('sin aviso en la página también dibuja; sin caja no hace nada', async () => {
+  it('sin nota también dibuja; sin caja no pide nada', async () => {
     const caja = nodo();
-    await montarDispersion(doc(caja, null), () => Promise.resolve(DATOS), { addEventListener: () => undefined }, 2022);
+    await montarDispersion(doc(caja, null), () => Promise.resolve(DATOS), { addEventListener: () => undefined }, 'x');
     expect(caja.innerHTML).toContain('<svg');
-    await expect(montarDispersion(doc(null, null), () => Promise.reject(new Error('x')), { addEventListener: () => undefined })).resolves.toBeUndefined();
+    const pedidos: string[] = [];
+    await montarDispersion(doc(null, nodo()), (u) => (pedidos.push(u), Promise.resolve(DATOS)), { addEventListener: () => undefined }, 'x');
+    expect(pedidos).toEqual([]);
   });
   it('si «cruce» falla lo dice y no dibuja', async () => {
-    const [caja, aviso] = [nodo(), nodo()];
+    const [caja, nota] = [nodo(), nodo()];
     caja.innerHTML = 'viejo';
-    await montarDispersion(doc(caja, aviso), () => Promise.reject(new Error('HTTP 500')), { addEventListener: () => undefined }, 2022);
-    expect(caja.innerHTML).toBe('');
-    expect(aviso.textContent).toContain('No se han podido cargar');
-    await montarDispersion(doc(caja, null), () => Promise.reject(new Error('HTTP 500')), { addEventListener: () => undefined }, 2022);
+    await montarDispersion(doc(caja, nota), () => Promise.reject(new Error('HTTP 404')), { addEventListener: () => undefined }, 'x');
+    expect([caja.innerHTML, nota.textContent]).toEqual(['', 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.']);
+    caja.innerHTML = 'viejo';
+    await montarDispersion(doc(caja, null), () => Promise.resolve({}), { addEventListener: () => undefined }, 'x');
     expect(caja.innerHTML).toBe('');
   });
-  it('el script lleva cada función y su arranque', () => {
-    expect(DISPERSION_FUNCTIONS).toHaveLength(12);
-    for (const f of DISPERSION_FUNCTIONS) expect(DISPERSION_SCRIPT).toContain(String(f));
-    expect(DISPERSION_SCRIPT.startsWith('(function(){\n')).toBe(true);
-    expect(DISPERSION_SCRIPT.endsWith(`montarDispersion(document,${LOADER_CRUCE},window);})();\n`)).toBe(true);
-    expect(LOADER_CRUCE).not.toContain('ipcEstado');
+  it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
+    expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'montarDispersion']);
+    expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
+    expect(LOADER_CRUCE).toContain("window.cruceEstado=r.headers.get('x-cruce-estado')");
   });
 });

@@ -55,7 +55,7 @@ También se abre en <http://localhost:8080/>. El MCP tarda en estar listo (insta
 
 **Cuándo está lista:** `GET /health` responde `503` (`starting`) mientras la app calienta la portada y `200` (`ok`) cuando ya puede servirla con datos. Al arrancar, la app pide los datos al MCP y, si falla o tarda más que el límite de la página (la primera consulta a un MCP recién arrancado es lenta), lo reintenta cada 2 s. Así, quien espera a `/health` (Compose, la publicación, las pruebas) encuentra el gráfico en su primera visita. Si pasados 60 s sigue sin datos, `/health` pasa a `200` igualmente y la portada muestra el mensaje de datos no disponibles hasta que el INE responda.
 
-Sin acceso al INE se puede usar el MCP de prueba, que sirve respuestas grabadas (`tests/fixtures`):
+Sin acceso al INE se puede usar el MCP de prueba (`scripts/mock-mcp.mjs`), con el mismo protocolo que el MCP real. Elige la respuesta por los argumentos de cada llamada: para el IPC y el coste salarial sirve respuestas grabadas del MCP real (`tests/fixtures/step1..5.json`); para la renta (ECV, tabla 9947) y el paro (EPA, tabla 65334) de las 17 comunidades autónomas, Ceuta y Melilla sirve **datos de prueba, no cifras del INE** (`tests/fixtures/rp-step1..5.json`, generados con el doble `tests/renta-paro-mcp.ts`: renta de 2021 a 2023 y paro de 2021 a 2022, así que el gráfico de «Relaciones» muestra 2022):
 
 ```bash
 PORT=3000 node scripts/mock-mcp.mjs

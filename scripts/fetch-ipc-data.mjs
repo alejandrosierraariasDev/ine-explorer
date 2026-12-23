@@ -1,17 +1,33 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
+import { CRUCE_RENTA_PARO_PATH, cruceBody, cruceRentaParo } from '../dist/cruce.js';
+import { downloadRentaParo } from '../dist/renta-paro-data.js';
 
 // Descarga la variación anual del IPC general del INE (por el MCP) y escribe el fichero propio junto a la web.
 // Sin INE_MCP_URL no se escribe nada: el fichero nunca se inventa ni se escribe a mano (lo sirve la app en vivo).
 // La consulta «serie» de la portada publicada queda entonces con su respuesta precalculada (public/data/serie, ya
 // copiada a dist, como «comparar»); con INE_MCP_URL se sobrescribe con la descarga recién hecha.
 const url = process.env.INE_MCP_URL;
+const rentaParo = `dist${CRUCE_RENTA_PARO_PATH}`;
+
+/** Renta y paro (capa de datos, por el MCP): la respuesta de «cruce» del último año común, la misma que sirve la app. */
+async function writeRentaParo() {
+  const r = cruceRentaParo(await downloadRentaParo({ url }));
+  if (!r.ok) throw new Error(r.error);
+  mkdirSync(dirname(rentaParo), { recursive: true });
+  writeFileSync(rentaParo, cruceBody(r.value));
+  console.log(`${rentaParo}: ${r.value.total_territorios} territorios, ${r.value.periodo}`);
+}
+
 if (!url) {
-  console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json');
+  console.warn(`INE_MCP_URL no definida: no se generan dist/data/ipc-variacion-anual.json ni ${rentaParo}`);
 } else {
+  // Si la descarga falla no se escribe nada (nunca un dato inventado): la página lo dice en su aviso.
+  await writeRentaParo().catch((e) => console.warn(`${rentaParo} no generado: ${e.message}`));
   const records = await downloadIpc({ url });
   mkdirSync('dist/data', { recursive: true });
   writeFileSync('dist/data/ipc-variacion-anual.json', `${JSON.stringify(records, null, 2)}\n`);

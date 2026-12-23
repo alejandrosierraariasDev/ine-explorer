@@ -13,8 +13,9 @@ import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js
 import { COMPARAR_PATH } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
-import { CRUCE_PATH, cruceOf } from './cruce.js';
-import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
+import { CRUCE_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
+import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
+import { createCruceCache, serveCruce, serveRentaParo, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
@@ -175,26 +176,22 @@ ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export type DataConfig = Partial<IpcConfig>;
+/** Ajustes de los datos: los del IPC y la caché de renta y paro (por defecto una propia, de 1 hora). */
+export type DataConfig = Partial<IpcConfig> & { cruce?: CruceCache };
 
-/** Consulta «cruce»: dos indicadores y un periodo, con los datos publicados junto a la web. */
-function serveCruce(query: string | undefined, res: http.ServerResponse): void {
-  const r = cruceOf(CRUCE_SOURCE, query);
-  const body = r.ok ? JSON.stringify(r.value, null, 2) : JSON.stringify({ error: r.error });
-  res.writeHead(r.ok ? 200 : r.status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
-}
-
-/** Consulta «cruce» (GET); false si la petición no es para ella. */
-function routeCruce(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+/** Consulta «cruce» y fichero propio de renta y paro (GET); false si la petición no es para ninguno de los dos. */
+function routeCruce(opts: McpOptions, cruce: CruceCache, deadlineMs: number, req: http.IncomingMessage, res: http.ServerResponse): boolean {
   const [path, query] = String(req.url).split('?');
-  if (req.method !== 'GET' || path !== CRUCE_PATH) return false;
-  serveCruce(query, res);
+  if (req.method !== 'GET') return false;
+  if (path === CRUCE_PATH) void serveCruce(opts, cruce, query, res, deadlineMs);
+  else if (path === CRUCE_RENTA_PARO_PATH) void serveRentaParo(opts, cruce, res, deadlineMs);
+  else return false;
   return true;
 }
 
 /** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
-function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
-  if (routeCruce(req, res)) return true;
+function routeData(opts: McpOptions, data: DataCache, config: IpcConfig & { cruce: CruceCache }, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (routeCruce(opts, config.cruce, config.deadlineMs, req, res)) return true;
   const [path, query] = String(req.url).split('?');
   if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
@@ -222,7 +219,7 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
 }
 
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
-  const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
+  const ipc = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
   return http.createServer((req, res) => {
     if (routeData(opts, data, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
@@ -296,7 +293,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const opts = { url, log: logCall };
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
-  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
+  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce: createCruceCache(serieTtlOf(env)) };
   const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;

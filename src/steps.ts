@@ -78,7 +78,7 @@ export const step1 = (o: McpOptions): Promise<OperationsResp> =>
   callTool(o, 'ine_select_operation', { queries: QUERIES }, LABEL) as Promise<OperationsResp>;
 
 /** Operación del plan: por id, si no por código y, en último caso, por nombre. Lo mostrado sale del paso 5. */
-export function findOperation(ops: Operation[], p: SeriesPlan): Operation | undefined {
+export function findOperation(ops: Operation[], p: Pick<SeriesPlan, 'operationId' | 'code' | 'operation'>): Operation | undefined {
   return (
     ops.find((o) => String(o.Id) === p.operationId) ??
     ops.find((o) => o.Codigo === p.code) ??

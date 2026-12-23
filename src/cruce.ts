@@ -84,6 +84,41 @@ export function cruceOf(source: CruceSource, query: string | undefined): CruceRe
   return { ok: true, value: { periodo, indicador_a: meta(a, ia), indicador_b: meta(b, ib), fuente, fecha_descarga: source.fecha_descarga, total_territorios: territorios.length, territorios } };
 }
 
+/** Indicadores del gráfico de dispersión de «Relaciones»: los descarga del INE la capa de datos (src/renta-paro-data.ts). */
+export const RENTA = 'renta-neta-media-persona';
+export const PARO = 'tasa-paro';
+/** Fichero propio con la respuesta de «cruce» de renta y paro del último año común (lo sirve la app y lo escribe el build). */
+export const CRUCE_RENTA_PARO_PATH = `/data/cruce/${RENTA}/${PARO}.json`;
+
+/**
+ * Último periodo en el que los dos indicadores tienen valor a la vez: de los periodos con más territorios con ambos
+ * valores, el más reciente. undefined si un indicador no existe o no comparten ningún periodo.
+ */
+export function ultimoPeriodoComun(source: CruceSource, a: string, b: string): string | undefined {
+  const ia = own(source.indicadores, a);
+  const ib = own(source.indicadores, b);
+  if (ia === undefined || ib === undefined) return undefined;
+  const counts = new Map<string, number>();
+  for (const [codigo, t] of Object.entries(ia.territorios)) {
+    const other = own(ib.territorios, codigo)?.datos ?? {};
+    for (const p of Object.keys(t.datos).filter((k) => Object.hasOwn(other, k))) counts.set(p, (counts.get(p) ?? 0) + 1);
+  }
+  const max = Math.max(...counts.values());
+  return [...counts].filter(([, n]) => n === max).map(([p]) => p).sort((x, y) => x.localeCompare(y)).pop();
+}
+
+/** Respuesta de «cruce» de renta y paro en su último periodo común; 404 si no comparten ninguno. */
+export function cruceRentaParo(source: CruceSource): CruceResult {
+  const periodo = ultimoPeriodoComun(source, RENTA, PARO);
+  if (periodo === undefined) return { ok: false, status: 404, error: 'Sin datos de ese periodo' };
+  return cruceOf(source, new URLSearchParams({ indicador_a: RENTA, indicador_b: PARO, periodo }).toString());
+}
+
+/** Cuerpo JSON de una respuesta de «cruce» (el mismo en la consulta y en el fichero propio). */
+export function cruceBody(c: Cruce): string {
+  return JSON.stringify(c, null, 2);
+}
+
 /** Respuesta del ejemplo real de la documentación; lanza si los datos no la contienen. */
 export function cruceExampleOf(source: CruceSource): Cruce {
   const r = cruceOf(source, CRUCE_EXAMPLE_URL.split('?')[1]);

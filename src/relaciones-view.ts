@@ -75,14 +75,17 @@ export function niceStep(span: number): number {
   return Math.min(...[1, 2, 5, 10].filter((s) => s * pow >= raw)) * pow;
 }
 
-/** Marcas del eje Y: siempre incluyen el 0 y cubren todos los valores. */
-export function yTicks(values: number[]): number[] {
-  const lo = Math.min(0, ...values);
-  const hi = Math.max(0, ...values);
+/** Marcas «redondas» (paso de `niceStep`) que cubren el rango [lo, hi]. */
+export function ticksIn(lo: number, hi: number): number[] {
   const step = niceStep(hi - lo || 1);
   const min = Math.floor(lo / step) * step;
   const count = Math.max(1, Math.ceil(hi / step) - Math.floor(lo / step));
   return Array.from({ length: count + 1 }, (_, i) => Number((min + i * step).toFixed(6)));
+}
+
+/** Marcas del eje Y: siempre incluyen el 0 y cubren todos los valores. */
+export function yTicks(values: number[]): number[] {
+  return ticksIn(Math.min(0, ...values), Math.max(0, ...values));
 }
 
 /** Índices de los puntos con etiqueta en el eje X: los eneros, espaciados al menos `gap` px; si no hay, el primero y el último. */
@@ -107,6 +110,15 @@ export function frame(w: number): { w: number; h: number; l: number; r: number; 
 /** Etiqueta de una marca del eje Y: «-2,5 %», «10 %». */
 export function tickText(t: number): string {
   return `${String(t).replace('.', ',')} %`;
+}
+
+/** Cifra en euros, sin decimales y con separador de miles: «12 346 €». */
+export function eurosText(v: number): string {
+  const r = Math.round(v);
+  const digits = String(Math.abs(r));
+  const groups: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) groups.unshift(digits.slice(Math.max(0, end - 3), end));
+  return `${r < 0 ? '-' : ''}${groups.join('\u00a0')} €`;
 }
 
 /** Coordenada con un decimal como mucho y sin «.0» sobrante. */
@@ -501,8 +513,143 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
   await mount(doc, () => pedido, win, url, finAnual);
 }
 
+/*
+ * Gráfico de dispersión (FACT-62): renta neta media por persona frente a tasa de paro, un punto por territorio, con la
+ * misma geometría (`frame`), marcas (`ticksIn`, `yTicks`), cifras (`n1`, `decimal`, `tickText`, `eurosText`) y avisos
+ * (`leerEstado`, `dmy`) que el gráfico de líneas. Lee solo la respuesta de «cruce» (src/dispersion-view.ts la publica).
+ */
+
+/** Un territorio de la respuesta de «cruce». */
+export interface Territorio {
+  codigo: string;
+  nombre: string;
+  valor_a: number;
+  valor_b: number;
+}
+
+/** Lo que el gráfico usa de la respuesta de «cruce». */
+export interface CruceDatos {
+  periodo: string;
+  territorios: Territorio[];
+}
+
+/** ¿Es un territorio con nombre y los dos valores numéricos? */
+export function isTerritorio(t: unknown): t is Territorio {
+  if (typeof t !== 'object' || t === null) return false;
+  const { codigo, nombre, valor_a, valor_b } = t as Record<string, unknown>;
+  return typeof codigo === 'string' && typeof nombre === 'string' && Number.isFinite(valor_a) && Number.isFinite(valor_b);
+}
+
+/** Respuesta de «cruce» → periodo y territorios (cada uno una sola vez); lanza si no trae ninguno. */
+export function cruceDatos(data: unknown): CruceDatos {
+  const { periodo, territorios } = (data ?? {}) as { periodo?: unknown; territorios?: unknown };
+  if (typeof periodo !== 'string' || !Array.isArray(territorios)) throw new Error('La respuesta de cruce no es válida');
+  const vistos = new Set<string>();
+  const lista = territorios.filter(isTerritorio).filter((t) => !vistos.has(t.codigo) && vistos.add(t.codigo));
+  if (lista.length === 0) throw new Error('La respuesta de cruce no trae territorios');
+  return { periodo, territorios: lista };
+}
+
+/** Nombre del punto con sus dos valores: «Aragón: 16 717 €, 8,1 %». */
+export function puntoTitulo(t: Territorio): string {
+  return `${t.nombre}: ${eurosText(t.valor_a)}, ${decimal(t.valor_b)} %`;
+}
+
+/** Escalas del gráfico: posición en px de una renta (X) y de un paro (Y), y las marcas de cada eje. */
+export interface Escalas {
+  x: (v: number) => number;
+  y: (v: number) => number;
+  xs: number[];
+  ys: number[];
+  g: { w: number; h: number; l: number; r: number; t: number; b: number };
+}
+
+/** Escalas para un ancho de `width` px: la geometría del sistema (`frame`) con sitio para los rótulos de los ejes. */
+export function escalas(d: CruceDatos, width: number): Escalas {
+  const f = frame(width > 0 ? width : 640);
+  const g = { ...f, l: f.l + 24, r: 24, t: 16, b: f.b + 28 };
+  const rentas = d.territorios.map((q) => q.valor_a);
+  const xs = ticksIn(Math.min(...rentas), Math.max(...rentas));
+  const ys = yTicks(d.territorios.map((q) => q.valor_b));
+  const [x0, x1, y0, y1] = [xs[0], xs[xs.length - 1], ys[0], ys[ys.length - 1]] as [number, number, number, number];
+  const x = (v: number): number => g.l + ((v - x0) / (x1 - x0)) * (g.w - g.l - g.r);
+  const y = (v: number): number => g.t + ((y1 - v) / (y1 - y0)) * (g.h - g.t - g.b);
+  return { x, y, xs, ys, g };
+}
+
+/** Rejilla, marcas (las del eje X, separadas al menos 72 px para que no se pisen) y rótulos de los ejes (magnitud y unidad). */
+export function ejesDispersion(e: Escalas): string {
+  const { g, x, y } = e;
+  const filas = e.ys.map((v) => `<line class="${v === 0 ? 'rel-zero' : 'rel-grid'}" x1="${g.l}" x2="${g.w - g.r}" y1="${n1(y(v))}" y2="${n1(y(v))}"/><text class="rel-axis rel-axis-y" x="${g.l - 8}" y="${n1(y(v))}">${tickText(v)}</text>`).join('');
+  const cada = Math.ceil(72 / ((g.w - g.l - g.r) / (e.xs.length - 1)));
+  const columnas = e.xs
+    .filter((_, i) => i % cada === 0)
+    .map((v) => `<text class="rel-axis rel-axis-x" x="${n1(x(v))}" y="${g.h - g.b + 18}">${eurosText(v)}</text>`)
+    .join('');
+  const ejeX = `<text class="rel-axis-title" data-testid="relaciones-eje-x" x="${n1((g.l + g.w - g.r) / 2)}" y="${g.h - 6}" text-anchor="middle">Renta neta media por persona (€)</text>`;
+  const ejeY = `<text class="rel-axis-title" data-testid="relaciones-eje-y" x="${n1(-(g.t + (g.h - g.t - g.b) / 2))}" y="14" text-anchor="middle" transform="rotate(-90)">Tasa de paro (%)</text>`;
+  return `${filas}${columnas}${ejeX}${ejeY}`;
+}
+
+/** Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. */
+export function puntosDispersion(d: CruceDatos, e: Escalas): string {
+  return d.territorios
+    .map((q) => `<circle data-testid="relaciones-punto" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" role="graphics-symbol" aria-label="${q.nombre}"><title>${puntoTitulo(q)}</title></circle>`)
+    .join('');
+}
+
+/** SVG de dispersión: X = renta (€), Y = paro (%), un punto por territorio y los rótulos de los ejes. */
+export function dispersion(d: CruceDatos, width: number): string {
+  const e = escalas(d, width);
+  return `<svg class="rel-svg" viewBox="0 0 ${e.g.w} ${e.g.h}" width="${e.g.w}" height="${e.g.h}" data-periodo="${d.periodo}" role="graphics-document" aria-roledescription="gráfico de dispersión" aria-label="Renta neta media por persona y tasa de paro por comunidad autónoma, ${d.periodo}">${ejesDispersion(e)}${puntosDispersion(d, e)}</svg>`;
+}
+
+/** Texto bajo el gráfico: cuántos territorios y de qué año; si la última descarga falló, desde cuándo son los datos. */
+export function notaDispersion(d: CruceDatos, estado: unknown): string {
+  const s = leerEstado(estado);
+  const fecha = s !== null && s.fallo === true ? dmy(s.ultima_descarga) : undefined;
+  const base = `${d.territorios.length} territorios, año ${d.periodo}`;
+  return fecha === undefined ? base : `${base}. Se muestran los últimos datos guardados: datos del ${fecha}.`;
+}
+
+/** Lo que la página usa de un elemento. */
+export interface NodoDisp {
+  innerHTML: string;
+  textContent: string | null;
+  clientWidth: number;
+}
+
+/** Lo que la página usa del documento. */
+export interface DocDisp {
+  getElementById(id: string): NodoDisp | null;
+}
+
+/** Lo que la página usa de la ventana: el estado de la descarga (cabecera X-Cruce-Estado) y el cambio de ancho. */
+export interface WinDisp {
+  cruceEstado?: string | null;
+  addEventListener(t: string, f: () => void): void;
+}
+
+/** Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota. */
+export async function montarDispersion(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, url: string): Promise<void> {
+  const [caja, nota] = [doc.getElementById('rel-dispersion'), doc.getElementById('rel-dispersion-aviso')];
+  if (caja === null) return;
+  try {
+    const d = cruceDatos(await load(url));
+    const draw = (): void => {
+      caja.innerHTML = dispersion(d, caja.clientWidth);
+    };
+    draw();
+    win.addEventListener('resize', draw);
+    if (nota !== null) nota.textContent = notaDispersion(d, win.cruceEstado);
+  } catch {
+    caja.innerHTML = '';
+    if (nota !== null) nota.textContent = 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.';
+  }
+}
+
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, ticksIn, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;

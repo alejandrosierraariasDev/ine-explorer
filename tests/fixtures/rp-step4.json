@@ -1,0 +1,266 @@
+{
+ "total_requests_processed": 5,
+ "results": [
+  {
+   "table_id": "9947",
+   "group_id": "70188",
+   "queries": null,
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 16473,
+     "FK_Variable": 349,
+     "Nombre": "Total Nacional"
+    },
+    {
+     "Id": 8997,
+     "FK_Variable": 70,
+     "Nombre": "Andalucía"
+    },
+    {
+     "Id": 8998,
+     "FK_Variable": 70,
+     "Nombre": "Aragón"
+    },
+    {
+     "Id": 8999,
+     "FK_Variable": 70,
+     "Nombre": "Asturias, Principado de"
+    },
+    {
+     "Id": 9000,
+     "FK_Variable": 70,
+     "Nombre": "Balears, Illes"
+    },
+    {
+     "Id": 9001,
+     "FK_Variable": 70,
+     "Nombre": "Canarias"
+    },
+    {
+     "Id": 9002,
+     "FK_Variable": 70,
+     "Nombre": "Cantabria"
+    },
+    {
+     "Id": 9003,
+     "FK_Variable": 70,
+     "Nombre": "Castilla y León"
+    },
+    {
+     "Id": 9004,
+     "FK_Variable": 70,
+     "Nombre": "Castilla - La Mancha"
+    },
+    {
+     "Id": 9005,
+     "FK_Variable": 70,
+     "Nombre": "Cataluña"
+    },
+    {
+     "Id": 9006,
+     "FK_Variable": 70,
+     "Nombre": "Comunitat Valenciana"
+    },
+    {
+     "Id": 9007,
+     "FK_Variable": 70,
+     "Nombre": "Extremadura"
+    },
+    {
+     "Id": 9008,
+     "FK_Variable": 70,
+     "Nombre": "Galicia"
+    },
+    {
+     "Id": 9009,
+     "FK_Variable": 70,
+     "Nombre": "Madrid, Comunidad de"
+    },
+    {
+     "Id": 9010,
+     "FK_Variable": 70,
+     "Nombre": "Murcia, Región de"
+    },
+    {
+     "Id": 9011,
+     "FK_Variable": 70,
+     "Nombre": "Navarra, Comunidad Foral de"
+    },
+    {
+     "Id": 9012,
+     "FK_Variable": 70,
+     "Nombre": "País Vasco"
+    },
+    {
+     "Id": 9013,
+     "FK_Variable": 70,
+     "Nombre": "Rioja, La"
+    },
+    {
+     "Id": 9015,
+     "FK_Variable": 70,
+     "Nombre": "Ceuta"
+    },
+    {
+     "Id": 8995,
+     "FK_Variable": 70,
+     "Nombre": "Melilla"
+    }
+   ]
+  },
+  {
+   "table_id": "9947",
+   "group_id": "70189",
+   "queries": [
+    "renta neta media por persona"
+   ],
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 284048,
+     "FK_Variable": 482,
+     "Nombre": "Renta neta media por persona"
+    }
+   ]
+  },
+  {
+   "table_id": "65334",
+   "group_id": "133219",
+   "queries": [
+    "ambos sexos"
+   ],
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 454,
+     "FK_Variable": 18,
+     "Nombre": "Ambos sexos"
+    }
+   ]
+  },
+  {
+   "table_id": "65334",
+   "group_id": "133220",
+   "queries": null,
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 16473,
+     "FK_Variable": 349,
+     "Nombre": "Total Nacional"
+    },
+    {
+     "Id": 8997,
+     "FK_Variable": 70,
+     "Nombre": "Andalucía"
+    },
+    {
+     "Id": 8998,
+     "FK_Variable": 70,
+     "Nombre": "Aragón"
+    },
+    {
+     "Id": 8999,
+     "FK_Variable": 70,
+     "Nombre": "Asturias, Principado de"
+    },
+    {
+     "Id": 9000,
+     "FK_Variable": 70,
+     "Nombre": "Balears, Illes"
+    },
+    {
+     "Id": 9001,
+     "FK_Variable": 70,
+     "Nombre": "Canarias"
+    },
+    {
+     "Id": 9002,
+     "FK_Variable": 70,
+     "Nombre": "Cantabria"
+    },
+    {
+     "Id": 9003,
+     "FK_Variable": 70,
+     "Nombre": "Castilla y León"
+    },
+    {
+     "Id": 9004,
+     "FK_Variable": 70,
+     "Nombre": "Castilla - La Mancha"
+    },
+    {
+     "Id": 9005,
+     "FK_Variable": 70,
+     "Nombre": "Cataluña"
+    },
+    {
+     "Id": 9006,
+     "FK_Variable": 70,
+     "Nombre": "Comunitat Valenciana"
+    },
+    {
+     "Id": 9007,
+     "FK_Variable": 70,
+     "Nombre": "Extremadura"
+    },
+    {
+     "Id": 9008,
+     "FK_Variable": 70,
+     "Nombre": "Galicia"
+    },
+    {
+     "Id": 9009,
+     "FK_Variable": 70,
+     "Nombre": "Madrid, Comunidad de"
+    },
+    {
+     "Id": 9010,
+     "FK_Variable": 70,
+     "Nombre": "Murcia, Región de"
+    },
+    {
+     "Id": 9011,
+     "FK_Variable": 70,
+     "Nombre": "Navarra, Comunidad Foral de"
+    },
+    {
+     "Id": 9012,
+     "FK_Variable": 70,
+     "Nombre": "País Vasco"
+    },
+    {
+     "Id": 9013,
+     "FK_Variable": 70,
+     "Nombre": "Rioja, La"
+    },
+    {
+     "Id": 9015,
+     "FK_Variable": 70,
+     "Nombre": "Ceuta"
+    },
+    {
+     "Id": 8995,
+     "FK_Variable": 70,
+     "Nombre": "Melilla"
+    }
+   ]
+  },
+  {
+   "table_id": "65334",
+   "group_id": "133221",
+   "queries": [
+    "total"
+   ],
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 15668,
+     "FK_Variable": 356,
+     "Nombre": "Total"
+    }
+   ]
+  }
+ ]
+}

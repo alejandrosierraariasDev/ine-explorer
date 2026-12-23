@@ -32,7 +32,8 @@ test('«Relaciones» publicada pide la consulta «serie» al propio sitio y ning
   const origin = new URL(String(baseURL)).origin;
   expect(requests.filter((u) => new URL(u).origin !== origin)).toEqual([]);
   expect(requests.filter((u) => u.endsWith('/data/serie/ipc-general/espana.json'))).toHaveLength(1);
-  expect(requests.filter((u) => u.includes('/data/') && !u.includes('/data/serie/'))).toEqual([]);
+  // El único otro fichero de datos es el del gráfico de dispersión (FACT-62), que no alimenta el gráfico del IPC.
+  expect(requests.filter((u) => u.includes('/data/') && !u.includes('/data/serie/') && !u.endsWith('/data/cruce/renta-neta-media-persona/tasa-paro.json'))).toEqual([]);
   await expect(page.getByTestId('tabla-ipc').locator('tbody tr').first()).toBeAttached();
 });
 

@@ -1,0 +1,52 @@
+{
+ "total_operations_queried": 2,
+ "results_by_operation": [
+  {
+   "operation_id": "155",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 49145,
+     "Nombre": "Renta por persona y unidad consumo por comunidades autónomas",
+     "Codigo": "",
+     "FK_Periodicidad": 12,
+     "Anyo_Periodo_ini": "2008"
+    },
+    {
+     "Id": 9947,
+     "Nombre": "Renta por persona y unidad consumo por comunidades autónomas",
+     "Codigo": "",
+     "FK_Periodicidad": 12,
+     "Anyo_Periodo_ini": "2008"
+    }
+   ]
+  },
+  {
+   "operation_id": "293",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 14506,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "",
+     "FK_Periodicidad": 3,
+     "Anyo_Periodo_ini": "2008"
+    },
+    {
+     "Id": 74999,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "",
+     "FK_Periodicidad": 12,
+     "Anyo_Periodo_ini": "2008"
+    },
+    {
+     "Id": 65334,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "",
+     "FK_Periodicidad": 3,
+     "Anyo_Periodo_ini": "2008"
+    }
+   ]
+  }
+ ]
+}

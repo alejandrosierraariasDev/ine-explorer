@@ -1,30 +1,67 @@
-import { describe, expect, it } from 'vitest';
-import { CRUCE_FIELDS, cruceOf } from './cruce.js';
-import { CRUCE_SOURCE } from './cruce-snapshot.js';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CCAA, paroDe, rentaDe, rentaParoMcp } from '../tests/renta-paro-mcp.js';
+import { CRUCE_FIELDS, CRUCE_RENTA_PARO_PATH, cruceSchema, PARO, RENTA, type Cruce } from './cruce.js';
+import { createApp } from './server.js';
 import { contractErrors } from './serie.js';
+import { slug } from './renta-paro-data.js';
 
-// Contrato de «cruce» con renta neta media por persona (€) y tasa de paro (%), 17 CCAA + Ceuta y Melilla.
-const anios = (id: string, codigo: string): string[] => Object.keys(CRUCE_SOURCE.indicadores[id]?.territorios[codigo]?.datos ?? {});
+// Contrato de «cruce» con renta neta media por persona (€) y tasa de paro (%) de las 17 comunidades autónomas, Ceuta y
+// Melilla, servidos por la capa de datos (MCP del INE, aquí un doble con datos de prueba: renta 2021-2023, paro 2021-2022).
 
-describe('contrato de «cruce»: renta y paro', () => {
-  const ultimo = [...anios('renta-neta-media-persona', 'andalucia')].filter((y) => anios('tasa-paro', 'andalucia').includes(y)).sort().pop() as string;
-  const r = cruceOf(CRUCE_SOURCE, `indicador_a=renta-neta-media-persona&indicador_b=tasa-paro&periodo=${ultimo}`);
-  it('responde con el contrato documentado y 19 territorios', () => {
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(contractErrors(r.value, CRUCE_FIELDS)).toEqual([]);
-    expect(r.value.total_territorios).toBe(19);
-    expect(new Set(r.value.territorios.map((t) => t.codigo)).size).toBe(19);
-    expect(r.value.indicador_a.unidad).toBe('€');
-    expect(r.value.indicador_b.unidad).toBe('%');
-    expect(r.value.territorios.map((t) => t.codigo)).toEqual(expect.arrayContaining(['ceuta', 'melilla', 'andalucia']));
-  });
-  it('los valores son números plausibles', () => {
-    if (!r.ok) throw new Error('sin datos');
-    for (const t of r.value.territorios) {
-      expect(t.valor_a).toBeGreaterThan(5000);
-      expect(t.valor_b).toBeGreaterThan(0);
-      expect(t.valor_b).toBeLessThan(40);
+/** Errores de un valor frente al JSON Schema de «cruce» (tipos, obligatorios y sin campos de más). */
+function schemaErrors(v: unknown, s: Record<string, unknown>, path = '$'): string[] {
+  let type: string = typeof v;
+  if (Array.isArray(v)) type = 'array';
+  else if (v === null) type = 'null';
+  if (type !== s.type) return [`${path}: se esperaba ${String(s.type)} y llegó ${type}`];
+  if (type === 'array') return (v as unknown[]).flatMap((x, i) => schemaErrors(x, s.items as Record<string, unknown>, `${path}[${i}]`));
+  if (type !== 'object') return [];
+  const props = s.properties as Record<string, Record<string, unknown>>;
+  const o = v as Record<string, unknown>;
+  const missing = (s.required as string[]).filter((k) => !(k in o)).map((k) => `${path}.${k}: falta`);
+  const extra = Object.keys(o).filter((k) => !(k in props)).map((k) => `${path}.${k}: no documentado`);
+  return [...missing, ...extra, ...Object.keys(props).filter((k) => k in o).flatMap((k) => schemaErrors(o[k], props[k] as Record<string, unknown>, `${path}.${k}`))];
+}
+
+let app: Server;
+let base: string;
+beforeAll(async () => {
+  app = createApp({ url: 'http://mcp.test/mcp', fetcher: rentaParoMcp().fetcher });
+  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+});
+afterAll(() => {
+  app.close();
+});
+
+const get = async (path: string): Promise<{ status: number; body: Cruce }> => {
+  const res = await fetch(base + path);
+  return { status: res.status, body: (await res.json()) as Cruce };
+};
+
+describe('contrato de «cruce»: renta y paro de la capa de datos', () => {
+  it('la consulta del último año común y el fichero propio cumplen el esquema documentado', async () => {
+    for (const path of [`/cruce?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=2022`, CRUCE_RENTA_PARO_PATH]) {
+      const { status, body } = await get(path);
+      expect(status, path).toBe(200);
+      expect(schemaErrors(body, cruceSchema()), path).toEqual([]);
+      expect(contractErrors(body, CRUCE_FIELDS), path).toEqual([]);
     }
+  });
+  it('trae los 19 territorios, cada uno una vez, del año 2022 y con los valores servidos', async () => {
+    const { body } = await get(CRUCE_RENTA_PARO_PATH);
+    expect(body).toMatchObject({ periodo: '2022', total_territorios: 19, indicador_a: { id: RENTA, unidad: '€' }, indicador_b: { id: PARO, unidad: '%' } });
+    expect(body.territorios.map((t) => t.codigo)).toEqual(CCAA.map(([, n]) => slug(n)));
+    expect(body.territorios).toEqual(CCAA.map(([, nombre], i) => ({ codigo: slug(nombre), nombre, valor_a: rentaDe(i, 2022), valor_b: paroDe(i, 2022) })));
+  });
+  it('el esquema detecta un campo de menos, uno de más o un tipo distinto', async () => {
+    const { body } = await get(CRUCE_RENTA_PARO_PATH);
+    const sinFuente: Record<string, unknown> = { ...body };
+    delete sinFuente.fuente;
+    expect(schemaErrors(sinFuente, cruceSchema())).toEqual(['$.fuente: falta']);
+    expect(schemaErrors({ ...body, extra: 1 }, cruceSchema())).toEqual(['$.extra: no documentado']);
+    expect(schemaErrors({ ...body, territorios: [{ ...body.territorios[0], valor_a: '1' }] }, cruceSchema())).toEqual(['$.territorios[0].valor_a: se esperaba number y llegó string']);
   });
 });
