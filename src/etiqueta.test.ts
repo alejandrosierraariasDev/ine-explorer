@@ -19,13 +19,21 @@ function setup(): {
   const raiz = new Map<string, Oyente>();
   const svg = { removed: 0, html: [] as string[] };
   const lienzo = {
-    insertAdjacentHTML: (_p: 'beforeend', h: string): void => void svg.html.push(h),
-    querySelector: () => ({ remove: () => void svg.removed++ }),
+    insertAdjacentHTML: (_p: 'beforeend', h: string): void => {
+      svg.html.push(h);
+    },
+    querySelector: () => ({ remove: (): void => {
+        svg.removed++;
+      } }),
   };
-  const zona = { querySelector: () => lienzo, addEventListener: (t: string, f: Oyente) => void oyentes.set(t, f) };
+  const zona = { querySelector: () => lienzo, addEventListener: (t: string, f: Oyente): void => {
+      oyentes.set(t, f);
+    } };
   const tip: Etiqueta = { textContent: '', hidden: true, offsetWidth: 100, offsetHeight: 20, style: { left: '', top: '' }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) };
   const figura = { getBoundingClientRect: (): Caja => ({ left: 10, top: 100, width: 300, height: 200 }) };
-  const run = (): void => interactuar(zona, figura, tip, { addEventListener: (t, f) => void raiz.set(t, f) });
+  const run = (): void => interactuar(zona, figura, tip, { addEventListener: (t, f) => {
+        raiz.set(t, f);
+      } });
   return { oyentes, raiz, tip, svg, run };
 }
 
@@ -111,5 +119,15 @@ describe('mount con etiqueta', () => {
     nodes['rel-grafico'] = node();
     await mount(sinDoc, () => Promise.resolve([{ periodo: '2024-03', valor: 3.2 }]), win);
     expect(nodes['rel-grafico']?.addEventListener).not.toHaveBeenCalled();
+  });
+  it.each(['rel-figura', 'rel-tip'])('sin %s no registra oyentes', async (falta) => {
+    const node = (): Record<string, unknown> => ({ innerHTML: '', textContent: '', hidden: false, clientWidth: 600, setAttribute: vi.fn(), addEventListener: vi.fn() });
+    const nodes: Record<string, Record<string, unknown>> = { 'rel-frase': node(), 'rel-grafico': node(), 'rel-filas': node(), 'rel-tabla': node(), 'rel-figura': node(), 'rel-tip': node() };
+    Reflect.deleteProperty(nodes, falta);
+    const add = vi.fn();
+    const doc = { getElementById: (id: string) => (nodes[id] ?? null) as never, addEventListener: add };
+    await mount(doc, () => Promise.resolve([{ periodo: '2024-03', valor: 3.2 }]), { addEventListener: vi.fn() });
+    expect(nodes['rel-grafico']?.addEventListener).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
   });
 });

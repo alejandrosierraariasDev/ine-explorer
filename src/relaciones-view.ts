@@ -357,6 +357,12 @@ export interface Win {
   addEventListener(type: string, listener: () => void): void;
 }
 
+/** Conecta la etiqueta del mes señalado si la página trae la figura, la etiqueta y oyentes en el documento. */
+function conectarEtiqueta(doc: Doc, el: (id: string) => Nodo, grafico: Nodo): void {
+  const [figura, tip] = [el('rel-figura'), el('rel-tip')] as unknown as [{ getBoundingClientRect(): Caja } | null, Etiqueta | null];
+  if (figura !== null && tip !== null && doc.addEventListener !== undefined) interactuar(grafico as unknown as Zona, figura, tip, doc as Raiz);
+}
+
 /**
  * Arranca el gráfico: botón de la tabla, lectura de `url` (por defecto la consulta «serie», relativa a la página: el
  * gráfico del IPC no lee ninguna otra fuente) y dibujo
@@ -367,8 +373,7 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
   const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo | null, Nodo, Nodo | null, Nodo | null, Nodo | null];
   boton?.addEventListener('click', () => toggle(boton, tabla));
-  const [figura, tip] = [el('rel-figura'), el('rel-tip')] as unknown as [{ getBoundingClientRect(): Caja } | null, Etiqueta | null];
-  if (figura !== null && tip !== null && doc.addEventListener !== undefined) interactuar(grafico as unknown as Zona, figura, tip, doc as Raiz);
+  conectarEtiqueta(doc, el, grafico);
   try {
     const p = puntos(await load(url));
     if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
@@ -430,7 +435,7 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, interactuar, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, interactuar, conectarEtiqueta, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
