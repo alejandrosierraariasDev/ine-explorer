@@ -627,6 +627,13 @@ describe('script de exploración del gráfico', () => {
     const { text } = await get('/');
     expect(text.split('<script src="explore.js" defer></script>').length - 1).toBe(text.includes('data-testid="chart"') ? 1 : 0);
   });
+  it('sirve el script del gráfico del IPC de la portada como JavaScript', async () => {
+    const app = createApp({ url: 'http://127.0.0.1:1/mcp' }).listen(0);
+    servers.push(app);
+    const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/ipc-portada.js`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+  });
 });
 
 describe('contrato y cruce por HTTP', () => {

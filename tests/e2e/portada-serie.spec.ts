@@ -24,7 +24,7 @@ async function open(page: Page, width = 1280): Promise<string[]> {
   page.on('request', (r) => requests.push(r.url()));
   await page.setViewportSize({ width, height: 800 });
   await page.goto('./');
-  await expect(page.getByTestId('seccion-ipc').getByTestId('grafico-ipc')).toBeVisible();
+  await expect(page.getByTestId('seccion-ipc').getByTestId('ipc-chart')).toBeVisible();
   return requests;
 }
 
@@ -49,7 +49,7 @@ test('con una «serie» de tres periodos, gráfico y tabla muestran exactamente 
   await page.route(SERIE, (route) => route.fulfill({ json: TRES }));
   await open(page);
   const seccion = page.getByTestId('seccion-ipc');
-  const grafico = seccion.getByTestId('grafico-ipc');
+  const grafico = seccion.getByTestId('ipc-chart');
   const datos = grafico.getByTestId('grafico-ipc-dato');
   await expect(datos).toHaveCount(3);
   for (const dato of await datos.all()) await expect(dato).toBeVisible();
@@ -105,5 +105,5 @@ test('si «serie» no responde, la sección lo dice y no dibuja un gráfico vac�
   await page.route(SERIE, (route) => route.fulfill({ status: 503, body: 'no' }));
   await page.goto('./');
   await expect(page.getByTestId('seccion-ipc').getByTestId('frase-conclusion')).toHaveText('No se han podido cargar los datos del IPC. Vuelve a intentarlo más tarde.');
-  await expect(page.getByTestId('grafico-ipc')).toHaveCount(0);
+  await expect(page.getByTestId('ipc-chart')).toHaveCount(0);
 });

@@ -85,26 +85,26 @@ for (const width of [360, 768, 1280]) {
 
 // FACT-60: tramo «Desde»–«Hasta» dentro del contenedor del gráfico, con teclado, y «Ver todo».
 const CATORCE = { ...TRES, desde: '2022-12', hasta: '2024-01', datos: ['2022-12', ...Array.from({ length: 12 }, (_, i) => `2023-${String(i + 1).padStart(2, '0')}`), '2024-01'].map((periodo, i) => ({ periodo, valor: i + 1 })) };
-const meses = (page: Page, id: string): Promise<Array<string | null>> => page.getByTestId('ipc-chart').getByTestId(id).evaluateAll((es) => es.map((e) => e.getAttribute('data-month')));
+const meses = (page: Page, id: string): Promise<Array<string | null>> => page.getByTestId('seccion-ipc').getByTestId(id).evaluateAll((es) => es.map((e) => e.getAttribute('data-month')));
 
 test('con «Desde» y «Hasta» el gráfico y la tabla muestran solo el tramo; al revés no se aplica; «Ver todo» lo quita', async ({ page }) => {
   await page.route(SERIE, (route) => route.fulfill({ json: CATORCE }));
   await open(page);
-  const chart = page.getByTestId('ipc-chart');
+  const chart = page.getByTestId('seccion-ipc');
   const frase = await chart.getByTestId('chart-conclusion').textContent();
   await chart.getByLabel('Desde').selectOption('2023-12');
   await chart.getByLabel('Hasta').selectOption('2023-01');
-  expect(await meses(page, 'chart-point')).toHaveLength(14);
+  expect(await meses(page, 'ipc-chart-point')).toHaveLength(14);
   await chart.getByLabel('Desde').selectOption('2023-01');
   await chart.getByLabel('Hasta').selectOption('2023-12');
   const tramo = CATORCE.datos.slice(1, 13).map((d) => d.periodo);
-  expect(await meses(page, 'chart-point')).toEqual(tramo);
+  expect(await meses(page, 'ipc-chart-point')).toEqual(tramo);
   expect(await meses(page, 'chart-table-row')).toEqual(tramo);
   await expect(chart.getByTestId('chart-conclusion')).toHaveText(frase ?? '');
   await chart.getByRole('button', { name: 'Ver todo' }).focus();
   await page.keyboard.press('Enter');
   expect(await meses(page, 'chart-table-row')).toHaveLength(14);
-  expect(await meses(page, 'chart-point')).toHaveLength(14);
+  expect(await meses(page, 'ipc-chart-point')).toHaveLength(14);
 });
 
 test('si «serie» no responde, la sección lo dice y no dibuja un gráfico vacío', async ({ page }) => {

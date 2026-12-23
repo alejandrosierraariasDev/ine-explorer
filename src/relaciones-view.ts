@@ -136,7 +136,7 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      const circle = `<circle data-testid="chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-month="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      const circle = `<circle data-testid="ipc-chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-month="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
       return `<g data-testid="grafico-ipc-dato">${circle}${datoTexto(r, x(i), y(r.valor), i < p.length / 2)}</g>`;
     })
     .join('');
@@ -144,7 +144,7 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
   const end = `<g data-testid="chart-legend"><text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text></g>`;
-  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="ipc-chart">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
 }
 
 /**
@@ -177,7 +177,7 @@ export function tipLeft(centro: number, ancho: number, caja: number): number {
 
 /** Marca del resalte: un anillo centrado en el punto, que no recibe el puntero. */
 export function highlightHtml(cx: string, cy: string): string {
-  return `<circle class="punto-resalte" data-testid="chart-point-highlight" cx="${cx}" cy="${cy}" r="8" fill="none" pointer-events="none"/>`;
+  return `<circle class="punto-resalte" data-testid="ipc-chart-point-active" cx="${cx}" cy="${cy}" r="8" fill="none" pointer-events="none"/>`;
 }
 
 /** Lo que la etiqueta usa de un elemento. */
@@ -211,15 +211,27 @@ export interface Lienzo {
 export interface Suceso {
   target: unknown;
   pointerType?: string;
+  key?: string;
+  preventDefault?(): void;
 }
 
 export interface Zona {
   querySelector(selector: string): unknown;
+  querySelectorAll(selector: string): ArrayLike<Punta>;
   addEventListener(type: string, listener: (e: Suceso) => void): void;
 }
 
 export interface Raiz {
   addEventListener(type: string, listener: (e: Suceso) => void): void;
+}
+
+/** Posición a la que lleva una flecha desde `actual` (-1: ninguna) entre `total` meses; undefined si no se mueve. */
+export function destinoFlecha(tecla: string | undefined, actual: number, total: number): number | undefined {
+  const paso = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number | undefined>)[String(tecla)];
+  if (paso === undefined) return undefined;
+  const inicio = paso === 1 ? 0 : total - 1;
+  const destino = actual < 0 ? inicio : actual + paso;
+  return destino >= 0 && destino < total ? destino : undefined;
 }
 
 /**
@@ -231,13 +243,16 @@ export function interactuar(zona: Zona, figura: { getBoundingClientRect(): Caja 
     const el = t as Punta | null;
     return el !== null && typeof el.closest === 'function' ? el.closest('[data-periodo]') : null;
   };
+  let activo: Punta | null = null;
   const quitar = (): void => {
+    activo = null;
     const svg = zona.querySelector('svg') as Lienzo | null;
-    svg?.querySelector('[data-testid="chart-point-highlight"]')?.remove();
+    svg?.querySelector('[data-testid="ipc-chart-point-active"]')?.remove();
     tip.hidden = true;
   };
   const mostrar = (p: Punta): void => {
     quitar();
+    activo = p;
     const svg = zona.querySelector('svg') as Lienzo | null;
     svg?.insertAdjacentHTML('beforeend', highlightHtml(String(p.getAttribute('cx')), String(p.getAttribute('cy'))));
     tip.textContent = tipText({ periodo: String(p.getAttribute('data-periodo')), valor: Number(p.getAttribute('data-valor')) });
@@ -253,6 +268,14 @@ export function interactuar(zona: Zona, figura: { getBoundingClientRect(): Caja 
     const p = punto(e.target);
     if (p !== null) mostrar(p);
   };
+  zona.addEventListener('keydown', (e) => {
+    if (e.target !== zona.querySelector('svg')) return;
+    const puntos = Array.from(zona.querySelectorAll('[data-periodo]'));
+    const destino = destinoFlecha(e.key, puntos.indexOf(activo as Punta), puntos.length);
+    if (destino === undefined) return;
+    e.preventDefault?.();
+    mostrar(puntos[destino] as Punta);
+  });
   zona.addEventListener('pointerover', sobre);
   zona.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse') quitar();
@@ -479,7 +502,7 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;

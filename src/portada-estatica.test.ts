@@ -65,7 +65,7 @@ describe('gráfico sin botón de tabla (la tabla siempre a la vista)', () => {
     expect(load).toHaveBeenCalledWith('data/serie/ipc-general/espana.json');
     expect(nodes['rel-frase']?.textContent).toBe('En mayo 2019, la variación anual del IPC general de España fue de +160,5 %.');
     expect(nodes['rel-filas']?.innerHTML).toBe('<tr data-testid="chart-table-row" data-periodo="2019-04" data-month="2019-04"><td>abril 2019</td><td>150,5</td></tr><tr data-testid="chart-table-row" data-periodo="2019-05" data-month="2019-05"><td>mayo 2019</td><td>160,5</td></tr>');
-    expect(nodes['rel-grafico']?.innerHTML).toContain('data-testid="grafico-ipc"');
+    expect(nodes['rel-grafico']?.innerHTML).toContain('data-testid="ipc-chart"');
     expect(nodes['rel-tabla']?.hidden).toBe(false);
   });
 });
