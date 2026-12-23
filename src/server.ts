@@ -176,7 +176,7 @@ ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPA
 ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export type DataConfig = Partial<IpcConfig>;
+export type DataConfig = Partial<IpcConfig> & { paro?: DataCache };
 
 /** Consulta «cruce»: dos indicadores y un periodo, con los datos publicados junto a la web. */
 function serveCruce(query: string | undefined, res: http.ServerResponse): void {
@@ -199,24 +199,32 @@ export interface DataCaches {
   paro: DataCache;
 }
 
-/** Consultas de datos (GET) y descarga a demanda (POST); false si la petición no es de ninguna. */
-function routeData(opts: McpOptions, { data, paro }: DataCaches, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
-  if (routeCruce(req, res)) return true;
-  const [path, query] = String(req.url).split('?');
-  if (req.method === 'GET' && path === PARO_PATH) {
+const SERIE_PATHS = new Set([SERIE_PATH, SERIE_DOC_PATH, SERIE_DOC_PATH.replace('.html', '')]);
+
+/** Consultas de datos (GET); false si la ruta no es de ninguna. */
+function routeGet(opts: McpOptions, { data, paro }: DataCaches, config: IpcConfig, { path, query }: { path: string; query: string | undefined }, res: http.ServerResponse): boolean {
+  if (path === PARO_PATH) {
     void serveParo(opts, paro, res, config.deadlineMs);
     return true;
   }
-  if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
+  if (SERIE_PATHS.has(path)) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
     return true;
   }
-  if (req.method === 'GET' && path === DATA_PATH) {
+  if (path === DATA_PATH) {
     void serveData(opts, data, res, config.deadlineMs);
     return true;
   }
+  return false;
+}
+
+/** Consultas de datos (GET) y descarga a demanda (POST); false si la petición no es de ninguna. */
+function routeData(opts: McpOptions, caches: DataCaches, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (routeCruce(req, res)) return true;
+  const [path, query] = String(req.url).split('?');
+  if (req.method === 'GET') return routeGet(opts, caches, config, { path: String(path), query }, res);
   if (req.method === 'POST' && path === UPDATE_PATH) {
-    void serveUpdate(opts, data, req, res, config);
+    void serveUpdate(opts, caches.data, req, res, config);
     return true;
   }
   return false;
@@ -232,7 +240,8 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}, paro: DataCache = createDataCache()): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
+  const paro = config.paro ?? createDataCache();
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
     if (routeData(opts, { data, paro }, ipc, req, res)) return;
@@ -308,7 +317,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config, createDataCache(serieTtlOf(env))).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro: createDataCache(serieTtlOf(env)) }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {

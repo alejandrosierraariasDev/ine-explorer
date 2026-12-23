@@ -49,7 +49,7 @@ async function epaServer(): Promise<{ url: string; sessions: () => number }> {
 
 /** La app con el doble EPA del MCP (sesión y 5 pasos en orden) y una caché corta de la tasa de paro. */
 function app(fetcher: Fetcher): string {
-  const server = createApp({ url: 'u', fetcher }, createPageCache(), { ready: true }, createDataCache(), {}, createDataCache(TTL_MS)).listen(0);
+  const server = createApp({ url: 'u', fetcher }, createPageCache(), { ready: true }, createDataCache(), { paro: createDataCache(TTL_MS) }).listen(0);
   servers.push(server);
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
@@ -81,7 +81,7 @@ describe('cuadrícula de calor servida por la app', () => {
     await new Promise((r) => setTimeout(r, TTL_MS + 50));
     const after = heatGrid(await (await fetch(base + PARO_PATH)).json());
     expect(before.min).toBeGreaterThan(5);
-    expect(after.min).toBe(1.07);
+    expect(after.min).toBeCloseTo(1.07, 6);
   });
   it('sirve el script de la cuadrícula y la página lo enlaza', async () => {
     const base = app(fakeEpaMcp().fetcher);

@@ -13,7 +13,7 @@ let state: string | null;
 let type: string | null;
 
 beforeAll(async () => {
-  const app = createApp({ url: 'u', fetcher: fakeEpaMcp().fetcher }, createPageCache(), { ready: true }, createDataCache(), {}, createDataCache()).listen(0);
+  const app = createApp({ url: 'u', fetcher: fakeEpaMcp().fetcher }, createPageCache(), { ready: true }, createDataCache(), { paro: createDataCache() }).listen(0);
   try {
     const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${PARO_PATH}`);
     expect(res.status).toBe(200);

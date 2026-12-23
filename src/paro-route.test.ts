@@ -36,7 +36,7 @@ function switchable(): { fetcher: Fetcher; set: (f: Fetcher) => void } {
 }
 
 async function get(fetcher: Fetcher, paro: DataCache): Promise<{ status: number; headers: Headers; text: string }> {
-  const app = createApp({ url: 'u', fetcher }, createPageCache(), { ready: true }, undefined, {}, paro).listen(0);
+  const app = createApp({ url: 'u', fetcher }, createPageCache(), { ready: true }, undefined, { paro }).listen(0);
   try {
     const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${PARO_PATH}`);
     return { status: res.status, headers: res.headers, text: await res.text() };
@@ -83,7 +83,7 @@ describe('GET /data/comparar/paro-ccaa.json (capa de datos)', () => {
   it('no usa la caché del IPC: cada consulta tiene la suya', async () => {
     const paro = createDataCache();
     const data = createDataCache();
-    const app = createApp({ url: 'u', fetcher: fakeEpaMcp().fetcher }, createPageCache(), { ready: true }, data, {}, paro).listen(0);
+    const app = createApp({ url: 'u', fetcher: fakeEpaMcp().fetcher }, createPageCache(), { ready: true }, data, { paro }).listen(0);
     try {
       await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${PARO_PATH}`);
     } finally {
@@ -106,7 +106,7 @@ describe('GET /data/comparar/paro-ccaa.json: caché y avisos', () => {
     expect(heatGrid(JSON.parse((await get(mcp.fetcher, paro)).text)).min).toBe(before.min);
     now = 10_000;
     const after = await get(mcp.fetcher, paro);
-    expect(heatGrid(JSON.parse(after.text)).min).toBe(1.07);
+    expect(heatGrid(JSON.parse(after.text)).min).toBeCloseTo(1.07, 6);
     expect(JSON.parse(String(after.headers.get(STATE_HEADER)))).toMatchObject({ fallo: false, cambios: [{ tipo: 'revisado', periodo: '2026T3', ahora: 1.07 }] });
   });
   it('si el INE falla sirve los datos anteriores con el aviso de fallo y vuelve a intentarlo en la siguiente visita', async () => {

@@ -1,8 +1,8 @@
-import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { fakeEpaMcp } from '../tests/fake.js';
 import { HEAT_SCRIPT, HEAT_SECTION, HEAT_STYLE } from './heatmap-page.js';
-import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_SCRIPT_PATH } from './heatmap-view.js';
+import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_LOADER, HEAT_SCRIPT_PATH, mountHeatmap } from './heatmap-view.js';
+import type { HeatDoc, HeatWin } from './heatmap-view.js';
 import { downloadParo, paroCompararOf } from './paro-data.js';
 import { RELACIONES_HTML } from './relaciones-page.js';
 import { scriptOf } from './relaciones-view.js';
@@ -39,7 +39,7 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
   it('la hoja solo usa tokens', () => {
     expect(HEAT_STYLE).toBe('<style>.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}</style>');
     expect(HEAT_STYLE).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(HEAT_STYLE).not.toMatch(/\d+px/);
+    expect(HEAT_STYLE).not.toMatch(/\dpx/);
     expect(HEAT_STYLE).toContain('.heat-empty{fill:var(--color-grid)}');
   });
 });
@@ -48,21 +48,22 @@ describe('script de la cuadrícula', () => {
   it('es el script autocontenido de sus funciones y su arranque', () => {
     expect(HEAT_SCRIPT).toBe(scriptOf(HEAT_FUNCTIONS, HEAT_BOOT));
   });
+  it('arranca con su propio lector, que guarda el estado de la descarga en su variable', () => {
+    expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
+    expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
+  });
   it('pide la consulta al propio sitio, dibuja 228 celdas con la leyenda y pinta el aviso de la cabecera', async () => {
     const data = paroCompararOf(await downloadParo({ url: 'u', fetcher: fakeEpaMcp().fetcher }));
     const nodes: Record<string, { innerHTML: string; clientWidth: number }> = { 'heat-grid': { innerHTML: '', clientWidth: 390 }, 'heat-avisos': { innerHTML: '', clientWidth: 0 } };
     const asked: string[] = [];
     const estado = JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] });
-    const sandbox = {
-      document: { getElementById: (id: string) => nodes[id] ?? null },
-      window: { addEventListener: () => undefined },
-      fetch: (u: string) => {
-        asked.push(u);
-        return Promise.resolve({ ok: true, headers: { get: (h: string) => (h === 'x-ipc-estado' ? estado : null) }, json: () => Promise.resolve(data) });
-      },
+    const doc: HeatDoc = { getElementById: (id: string) => nodes[id] ?? null };
+    const win: HeatWin = { addEventListener: () => undefined };
+    const load = (u: string): Promise<unknown> => {
+      asked.push(u);
+      return Promise.resolve(data);
     };
-    vm.runInNewContext(HEAT_SCRIPT, sandbox);
-    await new Promise((r) => setTimeout(r, 20));
+    await mountHeatmap(doc, load, win, () => estado);
     expect(asked).toEqual(['data/comparar/paro-ccaa.json']);
     const html = nodes['heat-grid']?.innerHTML ?? '';
     expect(html.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);

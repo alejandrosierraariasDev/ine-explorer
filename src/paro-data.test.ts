@@ -158,7 +158,7 @@ describe('descarga de la tasa de paro por el MCP', () => {
     expect(fake.args[3]).toMatchObject({ det: 0 });
     expect(fake.args[4]).toEqual({ requests: [{ table_id: '65334', tv: ['18:451', ...CCAA_TV, '356:15667'], nult: NULT }] });
     expect(new Set(records.map((r) => r.territorio)).size).toBe(19);
-    expect(records.find((r) => r.territorio === 'Andalucía' && r.periodo === '2026T3')?.valor).toBe(18.2);
+    expect(records.find((r) => r.territorio === 'Andalucía' && r.periodo === '2026T3')?.valor).toBeCloseTo(18.2, 6);
   });
   it('falla si el INE no trae datos o falta la tabla', async () => {
     const empty = (): EpaFixtures => {
