@@ -93,19 +93,20 @@ describe('piezas de la cuadrícula', () => {
   it('la celda es un rectángulo con territorio, trimestre, valor, color y nombre', () => {
     const c = heatCell('Ceuta', '2026T3', 12.34, { x: 140.25, y: 20, L }, { ...g, min: 4, max: 20 });
     expect(c).toBe(
-      `<rect data-testid="heatmap-cell" data-territory="Ceuta" data-period="2026T3" data-value="12.34" x="140.3" y="20" width="${n1(L.cw - 2)}" height="${L.ch - 2}" style="fill:${heatColor(12.34, 4, 20)}"><title>Ceuta, 2026T3: 12.34 %</title></rect>`,
+      `<rect data-testid="heatmap-cell" data-territory="Ceuta" data-period="2026T3" data-value="12.34" x="140.3" y="20" width="${n1(L.cw - 2)}" height="${L.ch - 2}" style="fill:${heatColor(12.34, 4, 20)}"><title>12.34 %</title></rect>`,
     );
+    expect(heatCell('A & B', '2026T3', 5, { x: 0, y: 0, L }, g)).toContain('data-territory="A &amp; B"');
   });
   it('la celda sin dato no lleva color ni valor', () => {
     const c = heatCell('Ceuta', '2026T3', undefined, { x: 0, y: 0, L }, g);
     expect(c).toContain('data-value=""');
     expect(c).toContain('class="heat-empty"');
-    expect(c).toContain('<title>Ceuta, 2026T3: sin dato</title>');
+    expect(c).toContain('<title>sin dato</title></rect>');
     expect(c).not.toContain('style=');
   });
   it('la fila es un grupo con el territorio escapado y una celda por trimestre, en su altura', () => {
     const r = heatRow(g.filas[0]!, 2, g, L);
-    expect(r.startsWith('<g data-testid="heatmap-row" data-territory="Aragón &amp; &lt;Co&gt;"><rect')).toBe(true);
+    expect(r.startsWith('<g data-testid="heatmap-row" data-territory="Aragón &amp; &lt;Co&gt;"><title>Aragón &amp; &lt;Co&gt;</title><rect')).toBe(true);
     expect(r.endsWith('</rect></g>')).toBe(true);
     expect(r.match(/data-testid="heatmap-cell"/g)).toHaveLength(2);
     expect(r).toContain(`data-period="2025T4" data-value="4" x="136" y="${L.t + 2 * L.ch}"`);
@@ -170,6 +171,15 @@ describe('SVG de la cuadrícula', () => {
     expect(svg.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
     expect(svg.indexOf('data-territory="Madrid, Comunidad de"')).toBeLessThan(svg.indexOf('data-territory="T1"'));
     expect(heatSvg(g, 0)).toContain('viewBox="0 0 640 ');
+  });
+  it('el único número del texto de cada celda es su tasa, y el mínimo y el máximo de la leyenda salen de esos textos', () => {
+    const svg = heatSvg(g, 768);
+    const cells = [...svg.matchAll(/data-testid="heatmap-cell"[^>]*data-value="([^"]*)"[^>]*><title>([^<]*)<\/title>/g)];
+    expect(cells).toHaveLength(228);
+    for (const [, value, text] of cells) expect(text!.match(/-?\d+(?:\.\d+)?/g)).toEqual([value]);
+    const shown = cells.map(([, , text]) => parseFloat(text!));
+    expect(svg).toContain(`data-testid="heatmap-legend-min" x="0" y="${n1(heatLayout(768, 19, 12).h - 18)}">${Math.min(...shown)} %</text>`);
+    expect(svg).toContain(`>${Math.max(...shown)} %</text>`);
   });
 });
 

@@ -633,20 +633,23 @@ export function heatLayout(width: number, rows: number, n: number): HeatLayout {
   return { w, l, t, cw, ch, gridH, h: t + gridH + 58 };
 }
 
-/** Una celda: territorio, trimestre (AAAATn) y tasa (número con punto decimal), con su color. */
+/**
+ * Una celda: territorio y trimestre (AAAATn) en sus atributos, y su tasa (con el mismo formato que la leyenda) como único
+ * texto: así la tasa es el único número que se lee de la celda (ni el año del trimestre ni otro).
+ */
 export function heatCell(nombre: string, periodo: string, v: number | undefined, at: { x: number; y: number; L: HeatLayout }, g: HeatGrid): string {
-  const name = heatEsc(nombre);
   const fill = v === undefined ? ' class="heat-empty"' : ` style="fill:${heatColor(v, g.min, g.max)}"`;
   const box = `x="${n1(at.x)}" y="${n1(at.y)}" width="${n1(at.L.cw - 2)}" height="${n1(at.L.ch - 2)}"`;
-  const title = `${name}, ${periodo}: ${v === undefined ? 'sin dato' : heatValue(v)}`;
-  return `<rect data-testid="heatmap-cell" data-territory="${name}" data-period="${periodo}" data-value="${v === undefined ? '' : v}" ${box}${fill}><title>${title}</title></rect>`;
+  const title = v === undefined ? 'sin dato' : heatValue(v);
+  return `<rect data-testid="heatmap-cell" data-territory="${heatEsc(nombre)}" data-period="${periodo}" data-value="${v === undefined ? '' : v}" ${box}${fill}><title>${title}</title></rect>`;
 }
 
-/** Una fila: las celdas de un territorio, una por trimestre. */
+/** Una fila: el nombre del territorio (su título) y sus celdas, una por trimestre. */
 export function heatRow(f: HeatRow, i: number, g: HeatGrid, L: HeatLayout): string {
   const y = L.t + i * L.ch;
+  const name = heatEsc(f.nombre);
   const cells = f.valores.map((v, j) => heatCell(f.nombre, g.periodos[j] as string, v, { x: L.l + j * L.cw, y, L }, g)).join('');
-  return `<g data-testid="heatmap-row" data-territory="${heatEsc(f.nombre)}">${cells}</g>`;
+  return `<g data-testid="heatmap-row" data-territory="${name}"><title>${name}</title>${cells}</g>`;
 }
 
 /** Marcas del eje X: con sitio, cada trimestre («T1 2024»); si no, el año en cada primer trimestre. */
