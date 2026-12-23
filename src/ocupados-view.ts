@@ -1,0 +1,234 @@
+/**
+ * Lógica de la sección «Relaciones» de la portada que corre en el navegador: lee la consulta «ocupados-sector»
+ * (ocupados por sector de la EPA, España, miles de personas) y dibuja un gráfico de áreas apiladas con su leyenda, la
+ * frase de conclusión, la fuente y la tabla. Sin interacción. Nunca consulta al INE.
+ *
+ * Cada función es autocontenida (solo usa otras funciones de la lista que publica el script): lo que se prueba aquí es
+ * lo que ejecuta el navegador (por eso no importa funciones de otros módulos: solo sus tipos).
+ */
+import type { Doc, Nodo, Win } from './relaciones-view.js';
+
+/** Un trimestre de la respuesta: el periodo (AAAA-Tn) y los ocupados de cada sector. */
+export interface Fila {
+  periodo: string;
+  agricultura: number;
+  industria: number;
+  construccion: number;
+  servicios: number;
+}
+
+/** Identificadores de los sectores, en el orden de apilado (de abajo arriba). */
+export function ids(): Array<'agricultura' | 'industria' | 'construccion' | 'servicios'> {
+  return ['agricultura', 'industria', 'construccion', 'servicios'];
+}
+
+/** ¿Es una fila con un trimestre AAAA-Tn y los 4 valores numéricos? */
+export function esFila(r: unknown): r is Fila {
+  if (typeof r !== 'object' || r === null) return false;
+  const o = r as Record<string, unknown>;
+  return typeof o.periodo === 'string' && /^\d{4}-T[1-4]$/.test(o.periodo) && ids().every((id) => Number.isFinite(o[id]));
+}
+
+/** Respuesta de la consulta → filas del trimestre más antiguo al más reciente; lanza si no hay ninguna. */
+export function filasDe(data: unknown): Fila[] {
+  const list = (data as { datos?: unknown } | null)?.datos;
+  if (!Array.isArray(list)) throw new Error('El fichero de datos no es una lista');
+  const out = list.filter(esFila).sort((a, b) => a.periodo.localeCompare(b.periodo));
+  if (out.length === 0) throw new Error('El fichero de datos no trae trimestres');
+  return out;
+}
+
+/** Coordenada con un decimal como mucho y sin «.0» sobrante. */
+export function n1(v: number): string {
+  return String(Number(v.toFixed(1)));
+}
+
+/** Marcas del eje Y: de 0 a un múltiplo «redondo» (1, 2 o 5 por una potencia de 10) que cubre `max`, en unas 5 divisiones. */
+export function ticksY(max: number): number[] {
+  const raw = max / 5;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const paso = ([1, 2, 5, 10].find((s) => s * pow >= raw) as number) * pow;
+  return Array.from({ length: Math.ceil(max / paso) + 1 }, (_, i) => i * paso);
+}
+
+/** Aviso de último dato bueno: la última actualización falló (cabecera de estado, JSON) y se muestran los datos anteriores. */
+export function avisoUltimo(estado: unknown): string {
+  let s = null as { fallo?: unknown; ultima_descarga?: unknown } | null;
+  try {
+    s = JSON.parse(String(estado)) as typeof s;
+  } catch {
+    return '';
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s?.ultima_descarga));
+  if (s?.fallo !== true || m === null) return '';
+  return avisoHtml(`Mostrando el último dato disponible del ${String(m[3])}/${String(m[2])}/${String(m[1])}: no se pudo actualizar desde el INE`, 'relaciones-aviso-ultimo-dato');
+}
+
+/** «2026-T3» → «T3 2026». */
+export function trimestre(periodo: string): string {
+  return `${periodo.slice(5)} ${periodo.slice(0, 4)}`;
+}
+
+/** Cifra con coma decimal (la del fichero, sin redondear). */
+export function cifra(v: number): string {
+  return String(v).replace('.', ',');
+}
+
+/** Total de ocupados de una fila, en miles de personas. */
+export function total(r: Fila): number {
+  return ids().reduce((suma, id) => suma + r[id], 0);
+}
+
+/** Peso de los servicios en el total de ocupados de una fila, con un decimal y coma: «76,2 %». */
+export function pesoServicios(r: Fila): string {
+  return `${(Math.round((r.servicios / total(r)) * 1000) / 10).toFixed(1).replace('.', ',')} %`;
+}
+
+/** Frase de conclusión: el peso de los servicios en el último trimestre. */
+export function conclusionAreas(filas: Fila[]): string {
+  const last = filas[filas.length - 1] as Fila;
+  return `En el ${trimestre(last.periodo)}, los servicios concentran el ${pesoServicios(last)} de los ocupados en España.`;
+}
+
+/** Acumulados por sector: para cada sector (de abajo arriba), el límite superior de su área en cada fila. */
+export function apilar(filas: Fila[]): number[][] {
+  const pilas: number[][] = [];
+  ids().forEach((id, k) => {
+    pilas.push(filas.map((r, i) => ((pilas[k - 1] as number[] | undefined)?.[i] ?? 0) + r[id]));
+  });
+  return pilas;
+}
+
+/** Geometría del gráfico para `w` px: 1 unidad del SVG es 1 px; a la derecha, sitio para el nombre de cada área si cabe. */
+export function marco(w: number): { w: number; h: number; l: number; r: number; t: number; b: number } {
+  return { w, h: Math.round(Math.min(360, Math.max(240, w * 0.55))), l: 56, r: w >= 520 ? 104 : 8, t: 16, b: 32 };
+}
+
+/** Texto del eje Y: «5.000». */
+export function milesTexto(v: number): string {
+  return String(v).replace(/\B(?=(\d{3})+$)/g, '.');
+}
+
+/** Índices con etiqueta en el eje X: uno de cada `salto` trimestres, para que no se pisen (≥ 64 px). */
+export function etiquetasX(n: number, anchoInterior: number): number[] {
+  const salto = Math.max(1, Math.ceil(64 / (anchoInterior / Math.max(1, n - 1))));
+  return Array.from({ length: n }, (_, i) => i).filter((i) => i % salto === 0);
+}
+
+/** SVG de áreas apiladas, una marca por sector, con sus nombres junto al último trimestre si hay sitio. */
+export function graficoAreas(filas: Fila[], ancho: number, nombres: string[]): string {
+  const f = marco(ancho > 0 ? ancho : 640);
+  const cols = filas.length === 1 ? [filas[0] as Fila, filas[0] as Fila] : filas;
+  const pilas = apilar(cols);
+  const ticks = ticksY(Math.max(...(pilas[3] as number[])));
+  const max = ticks[ticks.length - 1] as number;
+  const interior = f.w - f.l - f.r;
+  const x = (i: number): number => f.l + (i * interior) / (cols.length - 1);
+  const y = (v: number): number => f.t + (1 - v / max) * (f.h - f.t - f.b);
+  const pts = (arriba: number[]): string => arriba.map((v, i) => `${n1(x(i))},${n1(y(v))}`).join(' L');
+  const area = (k: number): string => {
+    const abajo = k === 0 ? cols.map(() => 0) : (pilas[k - 1] as number[]);
+    const vuelta = abajo.map((v, i) => `${n1(x(i))},${n1(y(v))}`).reverse().join(' L');
+    return `<path class="oc-area oc-area-${ids()[k]}" data-testid="relaciones-area" data-sector="${nombres[k]}" d="M${pts(pilas[k] as number[])} L${vuelta} Z"></path>`;
+  };
+  const rejilla = ticks
+    .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${milesTexto(t)}</text>`)
+    .join('');
+  const ejeX = etiquetasX(cols.length, interior)
+    .map((i) => `<text class="oc-axis oc-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 20}">${trimestre((cols[i] as Fila).periodo)}</text>`)
+    .join('');
+  const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
+  const nombresSvg = f.r < 50 ? '' : nombres.map((n, k) => `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`).join('');
+  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" aria-label="Ocupados por sector en España por trimestre, en miles de personas, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}${nombresSvg}</svg>`;
+}
+
+/** Leyenda: una entrada por sector con el nombre visible. */
+export function leyendaHtml(nombres: string[]): string {
+  return nombres.map((n, k) => `<li data-testid="relaciones-leyenda-item"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</li>`).join('');
+}
+
+/** Tabla de datos: una fila por trimestre y una columna por sector. */
+export function tablaAreas(filas: Fila[], nombres: string[]): string {
+  const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map((n) => `<th scope="col">${n}</th>`).join('')}</tr>`;
+  const cuerpo = filas.map((r) => `<tr data-periodo="${r.periodo}"><th scope="row">${trimestre(r.periodo)}</th>${ids().map((id) => `<td>${cifra(r[id])}</td>`).join('')}</tr>`).join('');
+  return `<table data-testid="relaciones-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
+}
+
+/** Dirección de la fuente: la que trae la respuesta si es del INE; si no, la web del INE. */
+export function enlaceFuente(data: unknown): string {
+  const url = (data as { fuente_url?: unknown } | null)?.fuente_url;
+  return typeof url === 'string' && url.startsWith('https://www.ine.es/') ? url : 'https://www.ine.es/';
+}
+
+/** Fuente: cita la EPA del INE con el enlace a su tabla. */
+export function fuenteHtml(data: unknown): string {
+  return `<p class="oc-fuente" data-testid="relaciones-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>`;
+}
+
+/** Aviso de la capa de datos (sin datos, o último dato bueno si la última actualización falló). */
+export function avisoHtml(texto: string, id: string): string {
+  return `<p class="notice oc-aviso" role="status" data-testid="${id}">${texto}</p>`;
+}
+
+/** Cuerpo de la sección con datos: frase, gráfico, leyenda, fuente y tabla. */
+export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
+  return (
+    `<p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">${conclusionAreas(filas)}</p>${avisoUltimo(estado)}` +
+    `<div class="oc-grafico" id="oc-grafico" data-testid="relaciones-grafico"></div>` +
+    `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul>` +
+    `${fuenteHtml(data)}<div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0">${tablaAreas(filas, nombres)}</div>`
+  );
+}
+
+/** Lo que la portada añade: la hoja (cabecera) y el marco de la sección (se rellena al llegar la respuesta). */
+export interface PiezasAreas {
+  readonly estilo: string;
+  readonly marco: string;
+  readonly nombres: string[];
+}
+
+/** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector». */
+export interface WinAreas extends Win {
+  ocupadosEstado?: string | null;
+}
+
+/** Lo que se usa del documento: buscar por id, la cabecera y <main>. */
+export interface DocAreas extends Doc {
+  head: { insertAdjacentHTML(position: 'beforeend', html: string): void };
+  querySelector(selector: 'main'): { insertAdjacentHTML(position: 'beforeend', html: string): void } | null;
+}
+
+/** Dibuja el gráfico al ancho de su caja y lo redibuja si cambia la ventana. */
+export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): void {
+  const caja = doc.getElementById('oc-grafico') as Nodo;
+  const pintar = (): void => {
+    caja.innerHTML = graficoAreas(filas, caja.clientWidth, nombres);
+  };
+  pintar();
+  win.addEventListener('resize', pintar);
+}
+
+/**
+ * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
+ * la respuesta (buena o mala), añade la hoja a la cabecera y la sección al final de <main>: con los datos, o con el
+ * aviso de la capa de datos y sin gráfico. Sin <main> no hace nada.
+ */
+export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
+  const main = doc.querySelector('main');
+  if (main === null) return;
+  let data: unknown;
+  let filas: Fila[] = [];
+  try {
+    data = await load(url);
+    filas = filasDe(data);
+  } catch {
+    filas = [];
+  }
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
+  main.insertAdjacentHTML('beforeend', piezas.marco.replace('<!--cuerpo-->', () => cuerpo));
+  if (filas.length > 0) dibujar(doc, filas, piezas.nombres, win);
+}
+
+/** Funciones del script de la sección, en orden. */
+export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, leyendaHtml, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, montarAreas];

@@ -1,0 +1,319 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  apilar,
+  avisoHtml,
+  avisoUltimo,
+  n1,
+  ticksY,
+  cifra,
+  conclusionAreas,
+  cuerpoHtml,
+  dibujar,
+  enlaceFuente,
+  esFila,
+  etiquetasX,
+  filasDe,
+  fuenteHtml,
+  graficoAreas,
+  ids,
+  leyendaHtml,
+  marco,
+  milesTexto,
+  montarAreas,
+  pesoServicios,
+  tablaAreas,
+  total,
+  trimestre,
+  type DocAreas,
+  type Fila,
+  type WinAreas,
+} from './ocupados-view.js';
+import type { Nodo } from './relaciones-view.js';
+
+const NOMBRES = ['Agricultura', 'Industria', 'Construcción', 'Servicios'];
+const fila = (periodo: string, a = 800, i = 3000, c = 1500, s = 17000): Fila => ({ periodo, agricultura: a, industria: i, construccion: c, servicios: s });
+const FILAS = [fila('2026-T1'), fila('2026-T2', 810, 3010.5, 1510, 17100), fila('2026-T3', 820, 3020, 1520, 17200.4)];
+
+describe('datos', () => {
+  it('ids lista los sectores de abajo arriba', () => {
+    expect(ids()).toEqual(['agricultura', 'industria', 'construccion', 'servicios']);
+  });
+  it('esFila exige un trimestre AAAA-Tn y los 4 valores numéricos', () => {
+    expect(esFila(fila('2026-T4'))).toBe(true);
+    for (const mala of [null, 'x', 5, { ...fila('2026-T5') }, { ...fila('2026-T0') }, { ...fila('2026-01') }, { ...fila('x2026-T1') }, { ...fila('2026-T1x') }, { ...fila('2026-T1'), servicios: '1' }, { ...fila('2026-T1'), industria: Number.NaN }, { periodo: 1 }]) {
+      expect(esFila(mala)).toBe(false);
+    }
+    expect(esFila({ ...fila('2026-T1'), agricultura: undefined })).toBe(false);
+    expect(esFila({ ...fila('2026-T1'), construccion: undefined })).toBe(false);
+  });
+  it('filasDe ordena del trimestre más antiguo al más reciente y descarta lo mal formado', () => {
+    expect(filasDe({ datos: [fila('2026-T3'), { periodo: 'mal' }, fila('2025-T4')] }).map((f) => f.periodo)).toEqual(['2025-T4', '2026-T3']);
+  });
+  it('filasDe lanza si no hay lista o está vacía', () => {
+    expect(() => filasDe(null)).toThrow('no es una lista');
+    expect(() => filasDe({})).toThrow('no es una lista');
+    expect(() => filasDe({ datos: 'x' })).toThrow('no es una lista');
+    expect(() => filasDe({ datos: [{ periodo: 'x' }] })).toThrow('no trae trimestres');
+  });
+});
+
+describe('cifras y frase', () => {
+  it('formatea trimestre, cifras y total', () => {
+    expect(trimestre('2026-T3')).toBe('T3 2026');
+    expect(cifra(17200.4)).toBe('17200,4');
+    expect(cifra(790)).toBe('790');
+    expect(total(fila('2026-T1'))).toBe(22300);
+    expect(milesTexto(5000)).toBe('5.000');
+    expect(milesTexto(20000)).toBe('20.000');
+    expect(milesTexto(500)).toBe('500');
+    expect(milesTexto(0)).toBe('0');
+  });
+  it('el peso de servicios es servicios/total con un decimal', () => {
+    expect(pesoServicios(fila('2026-T1'))).toBe('76,2 %');
+    expect(pesoServicios(fila('2026-T1', 0, 0, 0, 5))).toBe('100,0 %');
+    expect(pesoServicios(fila('2026-T1', 100, 100, 100, 100))).toBe('25,0 %');
+  });
+  it('la frase da el peso del último trimestre disponible', () => {
+    expect(conclusionAreas(FILAS)).toBe(`En el T3 2026, los servicios concentran el ${pesoServicios(FILAS[2] as Fila)} de los ocupados en España.`);
+    expect(conclusionAreas(FILAS)).toContain('76,');
+  });
+});
+
+describe('apilar', () => {
+  it('acumula de abajo arriba por trimestre', () => {
+    expect(apilar([fila('2026-T1', 1, 2, 3, 4), fila('2026-T2', 10, 20, 30, 40)])).toEqual([
+      [1, 10],
+      [3, 30],
+      [6, 60],
+      [10, 100],
+    ]);
+  });
+});
+
+describe('auxiliares', () => {
+  it('n1 deja un decimal como mucho', () => {
+    expect([n1(1.25), n1(3), n1(2.04), n1(10.0)]).toEqual(['1.3', '3', '2', '10']);
+  });
+  it('ticksY va de 0 a un múltiplo redondo que cubre el máximo', () => {
+    expect(ticksY(22300)).toEqual([0, 5000, 10000, 15000, 20000, 25000]);
+    expect(ticksY(20000)).toEqual([0, 5000, 10000, 15000, 20000]);
+    expect(ticksY(7)).toEqual([0, 2, 4, 6, 8]);
+    expect(ticksY(100)).toEqual([0, 20, 40, 60, 80, 100]);
+    expect(ticksY(3)).toEqual([0, 1, 2, 3]);
+  });
+  it('avisoUltimo solo avisa si la última actualización falló y trae el día', () => {
+    const f = (o: unknown): string => avisoUltimo(JSON.stringify(o));
+    expect(f({ ultima_descarga: '2026-12-18', fallo: true })).toBe(avisoHtml('Mostrando el último dato disponible del 18/12/2026: no se pudo actualizar desde el INE', 'relaciones-aviso-ultimo-dato'));
+    expect(f({ ultima_descarga: '2026-12-18', fallo: false })).toBe('');
+    expect(f({ ultima_descarga: '18-12-2026', fallo: true })).toBe('');
+    expect(f({ fallo: true })).toBe('');
+    expect(f(null)).toBe('');
+    expect(avisoUltimo('no es json')).toBe('');
+    expect(avisoUltimo(null)).toBe('');
+    expect(avisoUltimo(undefined)).toBe('');
+  });
+});
+
+describe('marco y ejes', () => {
+  it('el marco crece con el ancho y solo deja sitio a los nombres si cabe', () => {
+    expect(marco(300)).toEqual({ w: 300, h: 240, l: 56, r: 8, t: 16, b: 32 });
+    expect(marco(519).r).toBe(8);
+    expect(marco(520).r).toBe(104);
+    expect(marco(1000)).toMatchObject({ h: 360 });
+    expect(marco(600).h).toBe(330);
+  });
+  it('rotula un trimestre de cada tantos como hagan falta para no pisarse', () => {
+    expect(etiquetasX(5, 400)).toEqual([0, 1, 2, 3, 4]);
+    expect(etiquetasX(40, 200)).toEqual([0, 13, 26, 39]);
+    expect(etiquetasX(1, 200)).toEqual([0]);
+    expect(etiquetasX(3, 120)).toEqual([0, 2]);
+  });
+});
+
+describe('graficoAreas', () => {
+  const svg = graficoAreas(FILAS, 700, NOMBRES);
+  it('dibuja exactamente 4 áreas marcadas, una por sector, dentro de un SVG a escala 1', () => {
+    expect(svg.match(/data-testid="relaciones-area"/g)).toHaveLength(4);
+    expect(NOMBRES.every((n) => svg.includes(`data-sector="${n}"`))).toBe(true);
+    expect(svg).toContain('viewBox="0 0 700 360"');
+    expect(svg).toContain('role="img"');
+    expect(svg).toContain('width="700"');
+    expect(svg).toContain('height="360"');
+    expect(svg.startsWith('<svg class="oc-svg"')).toBe(true);
+    expect(svg).not.toContain('<title>');
+    expect(svg).not.toMatch(/tabindex|onclick|pointer/);
+  });
+  it('cada área es un polígono cerrado entre el acumulado de su sector y el de abajo', () => {
+    const d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => String(m[1]));
+    expect(d).toHaveLength(4);
+    for (const x of d) {
+      expect(x.startsWith('M')).toBe(true);
+      expect(x.endsWith(' Z')).toBe(true);
+      expect(x.match(/ L/g)).toHaveLength(FILAS.length * 2 - 1);
+    }
+  });
+  it('el primer área apoya su base en el eje y el último llega al tope del eje Y', () => {
+    const d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => String(m[1]));
+    expect(String(d[0]).split(' L').slice(-1)[0]).toBe('56,328 Z');
+  });
+  it('pone las marcas del eje Y con puntos de millar y las del X con el trimestre, y los nombres a la derecha', () => {
+    expect(svg).toContain('>20.000<');
+    expect(svg).toContain('>0<');
+    expect(svg).toContain('>T1 2026<');
+    expect(NOMBRES.every((n) => svg.includes(`class="oc-nombre"`) && svg.includes(`>${n}</text>`))).toBe(true);
+    expect(svg.match(/class="oc-nombre"/g)).toHaveLength(4);
+  });
+});
+
+describe('graficoAreas: nombres y casos límite', () => {
+  const svg = graficoAreas(FILAS, 700, NOMBRES);
+  it('los nombres van en el centro de cada banda, a la derecha del último trimestre', () => {
+    const ys = [...svg.matchAll(/class="oc-nombre" x="(\S+)" y="(\S+)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+    expect(ys.map((p) => p[0])).toEqual([604, 604, 604, 604]);
+    expect(ys.map((p) => p[1])).toEqual([...ys.map((p) => p[1])].sort((a, b) => b - a));
+  });
+  it('en pantalla estrecha no pone nombres junto al área (están en la leyenda)', () => {
+    const estrecho = graficoAreas(FILAS, 300, NOMBRES);
+    expect(estrecho).not.toContain('oc-nombre');
+    expect(estrecho.match(/data-testid="relaciones-area"/g)).toHaveLength(4);
+    expect(estrecho).toContain('viewBox="0 0 300 240"');
+  });
+  it('sin ancho usa 640 y con un solo trimestre dibuja áreas con anchura', () => {
+    expect(graficoAreas(FILAS, 0, NOMBRES)).toContain('viewBox="0 0 640 352"');
+    const uno = graficoAreas([fila('2026-T1')], 700, NOMBRES);
+    expect(uno.match(/data-testid="relaciones-area"/g)).toHaveLength(4);
+    expect(uno).toContain('M56,');
+    expect(uno).toContain(' L596,');
+  });
+});
+
+describe('leyenda, tabla y fuente', () => {
+  it('la leyenda tiene una entrada por sector con su nombre visible', () => {
+    const html = leyendaHtml(NOMBRES);
+    expect(html.match(/<li data-testid="relaciones-leyenda-item">/g)).toHaveLength(4);
+    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</li>');
+    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</li>');
+    expect(html).toContain('oc-muestra-construccion');
+    expect(html).toContain('oc-muestra-industria');
+  });
+  it('la tabla tiene una fila por trimestre y una columna por sector, con los valores de los datos', () => {
+    const html = tablaAreas(FILAS, NOMBRES);
+    expect(html.startsWith('<table data-testid="relaciones-tabla"><caption>')).toBe(true);
+    expect(html.match(/<tr data-periodo=/g)).toHaveLength(3);
+    expect(html).toContain('<th scope="col">Trimestre</th><th scope="col">Agricultura</th><th scope="col">Industria</th><th scope="col">Construcción</th><th scope="col">Servicios</th>');
+    expect(html).toContain('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>810</td><td>3010,5</td><td>1510</td><td>17100</td></tr>');
+    expect(html).toContain('<td>17200,4</td>');
+  });
+  it('la fuente cita la EPA del INE y enlaza a la tabla que dice la respuesta, solo si es del INE', () => {
+    const url = 'https://www.ine.es/jaxiT3/Tabla.htm?t=4128';
+    expect(enlaceFuente({ fuente_url: url })).toBe(url);
+    for (const mala of [{ fuente_url: 'https://otro.es/' }, { fuente_url: 5 }, {}, null]) expect(enlaceFuente(mala)).toBe('https://www.ine.es/');
+    const html = fuenteHtml({ fuente_url: url });
+    expect(html).toContain('data-testid="relaciones-fuente"');
+    expect(html).toContain(`<a href="${url}">INE – Encuesta de Población Activa (EPA)</a>`);
+  });
+  it('el aviso lleva su marca', () => {
+    expect(avisoHtml('texto', 'relaciones-aviso')).toBe('<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">texto</p>');
+  });
+});
+
+describe('cuerpoHtml', () => {
+  it('junta frase, gráfico, leyenda, fuente y tabla, sin controles', () => {
+    const html = cuerpoHtml(FILAS, { fuente_url: 'https://www.ine.es/x' }, NOMBRES, null);
+    for (const hook of ['relaciones-conclusion', 'relaciones-grafico', 'relaciones-fuente', 'relaciones-tabla']) expect(html).toContain(`data-testid="${hook}"`);
+    expect(html).toContain('id="oc-frase"');
+    expect(html).toContain('id="oc-grafico"');
+    expect(html).toContain('aria-label="Leyenda: sectores"');
+    expect(html).toContain('role="region" aria-label="Tabla de ocupados por sector" tabindex="0"');
+    expect(html).not.toMatch(/<button|<select|<input|relaciones-aviso/);
+  });
+  it('si la última actualización falló, avisa del último dato bueno junto a los datos', () => {
+    const estado = JSON.stringify({ ultima_descarga: '2026-12-18', fallo: true, cambios: [] });
+    const html = cuerpoHtml(FILAS, {}, NOMBRES, estado);
+    expect(html).toContain('data-testid="relaciones-aviso-ultimo-dato">Mostrando el último dato disponible del 18/12/2026: no se pudo actualizar desde el INE</p>');
+    expect(cuerpoHtml(FILAS, {}, NOMBRES, JSON.stringify({ ultima_descarga: '2026-12-18', fallo: false }))).not.toContain('aviso');
+    expect(cuerpoHtml(FILAS, {}, NOMBRES, 'no es json')).not.toContain('aviso');
+  });
+});
+
+interface Nodos {
+  caja: Nodo & { ancho: number };
+  doc: DocAreas;
+  head: string[];
+  main: string[];
+}
+
+function entorno(mainExiste = true): Nodos {
+  const head: string[] = [];
+  const main: string[] = [];
+  const caja = { innerHTML: '', textContent: '', hidden: false, clientWidth: 700, ancho: 700, setAttribute: () => undefined, addEventListener: () => undefined };
+  const doc = {
+    head: { insertAdjacentHTML: (_: string, h: string) => head.push(h) },
+    querySelector: () => (mainExiste ? { insertAdjacentHTML: (_: string, h: string) => main.push(h) } : null),
+    getElementById: (id: string) => (id === 'oc-grafico' ? caja : null),
+  } as unknown as DocAreas;
+  return { caja, doc, head, main };
+}
+
+const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: NOMBRES };
+
+describe('dibujar', () => {
+  it('pinta el gráfico al ancho de su caja y lo repinta al cambiar la ventana', () => {
+    const { caja, doc } = entorno();
+    const oyentes: Record<string, () => void> = {};
+    dibujar(doc, FILAS, NOMBRES, { addEventListener: (t, l) => (oyentes[t] = l) });
+    expect(caja.innerHTML).toContain('viewBox="0 0 700 360"');
+    caja.clientWidth = 300;
+    oyentes.resize?.();
+    expect(caja.innerHTML).toContain('viewBox="0 0 300 240"');
+  });
+});
+
+describe('montarAreas', () => {
+  it('con datos añade la hoja y la sección, y dibuja el gráfico', async () => {
+    const { doc, head, main, caja } = entorno();
+    const win: WinAreas = { addEventListener: vi.fn() };
+    const load = vi.fn().mockResolvedValue({ datos: FILAS, fuente_url: 'https://www.ine.es/t' });
+    await montarAreas(doc, PIEZAS, 'data/ocupados-sector/espana.json', load, win);
+    expect(load).toHaveBeenCalledWith('data/ocupados-sector/espana.json');
+    expect(head).toEqual(['<style>x</style>']);
+    expect(main).toHaveLength(1);
+    expect(main[0]).toContain('data-testid="relaciones-tabla"');
+    expect(main[0]?.startsWith('<section>(')).toBe(true);
+    expect(caja.innerHTML).toContain('relaciones-area');
+    expect(win.addEventListener).toHaveBeenCalledWith('resize', expect.any(Function));
+  });
+  it('con el estado de la respuesta, avisa del último dato bueno', async () => {
+    const { doc, main } = entorno();
+    const win: WinAreas = { addEventListener: vi.fn(), ocupadosEstado: JSON.stringify({ ultima_descarga: '2026-12-18', fallo: true }) };
+    await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), win);
+    expect(main[0]).toContain('relaciones-aviso-ultimo-dato');
+  });
+  it('si la consulta falla muestra el aviso de la capa de datos y ningún gráfico', async () => {
+    const { doc, head, main, caja } = entorno();
+    const win: WinAreas = { addEventListener: vi.fn() };
+    await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('HTTP 503')), win);
+    expect(head).toEqual(['<style>x</style>']);
+    expect(main[0]).toBe('<section>(<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p>)</section>');
+    expect(caja.innerHTML).toBe('');
+    expect(win.addEventListener).not.toHaveBeenCalled();
+  });
+  it('si no trae trimestres también muestra el aviso', async () => {
+    const { doc, main } = entorno();
+    await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: [] }), { addEventListener: vi.fn() });
+    expect(main[0]).toContain('relaciones-aviso');
+    expect(main[0]).not.toContain('relaciones-area');
+  });
+  it('el texto del cuerpo se inserta tal cual, aunque lleve «$&»', async () => {
+    const { doc, main } = entorno();
+    await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS, fuente_url: 'https://www.ine.es/$&' }), { addEventListener: vi.fn() });
+    expect(main[0]).toContain('https://www.ine.es/$&');
+  });
+  it('sin <main> no hace nada, ni pide los datos', async () => {
+    const { doc, head } = entorno(false);
+    const load = vi.fn();
+    await montarAreas(doc, PIEZAS, 'u', load, { addEventListener: vi.fn() });
+    expect(load).not.toHaveBeenCalled();
+    expect(head).toEqual([]);
+  });
+});

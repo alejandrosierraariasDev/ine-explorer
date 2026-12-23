@@ -1,0 +1,62 @@
+/**
+ * Sección «Relaciones» de la portada (FACT-71): ocupados por sector (EPA, España, miles de personas) en un gráfico de
+ * áreas apiladas, con su leyenda, la frase de conclusión, la fuente y la tabla. El documento de la portada no cambia:
+ * el script del gráfico del IPC (/ipc-portada.js) carga este, que añade la sección al final de <main> y su hoja a la
+ * cabecera con los datos de la consulta «ocupados-sector». El navegador solo pide esa consulta al propio sitio.
+ */
+import { AREAS_FUNCTIONS } from './ocupados-view.js';
+import { OCUPADOS_PATH, SECTORES } from './ocupados.js';
+import { EXPLORE_TAG } from './render.js';
+import { scriptOf } from './relaciones-view.js';
+
+/** Ruta del script (la pide /ipc-portada.js con la misma ruta, relativa a la portada). */
+export const AREAS_PATH = '/relaciones-areas.js';
+
+/**
+ * Hoja de la sección: solo tokens de la portada y los propios que declara en su :root. Todo el texto va a 16 px, salvo
+ * el del SVG (12,8 px: el gráfico se dibuja a escala 1). Los colores de los sectores se distinguen también por el orden
+ * de apilado y por el nombre junto al área o en la leyenda.
+ */
+export const AREAS_STYLE =
+  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem}' +
+  '.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}' +
+  '.oc-section h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
+  '.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}' +
+  '.oc-conclusion{font-weight:700;max-width:var(--oc-measure)}.oc-sub,.oc-fuente{color:var(--color-text-muted);max-width:var(--oc-measure)}' +
+  '.oc-grafico{min-width:0;max-width:100%}.oc-svg{display:block;width:100%;max-width:100%;height:auto;font-size:var(--oc-font-size-chart)}' +
+  '.oc-grid{stroke:var(--color-grid);stroke-width:var(--border-width)}.oc-axis{fill:var(--color-text-muted);font-size:inherit}.oc-axis-y{text-anchor:end;dominant-baseline:central}.oc-axis-x{text-anchor:middle}' +
+  '.oc-nombre{fill:var(--color-text);font-size:inherit;dominant-baseline:central}' +
+  '.oc-area{stroke:var(--color-bg);stroke-width:var(--border-width);stroke-linejoin:round}' +
+  '.oc-area-agricultura{fill:var(--oc-agricultura)}.oc-area-industria{fill:var(--oc-industria)}.oc-area-construccion{fill:var(--oc-construccion)}.oc-area-servicios{fill:var(--oc-servicios)}' +
+  '.oc-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin:var(--space-0);padding:var(--space-0)}.oc-leyenda li{display:flex;align-items:center;gap:var(--space-2)}' +
+  '.oc-muestra{width:var(--space-4);height:var(--space-4);border-radius:var(--space-1);flex:none}' +
+  '.oc-muestra-agricultura{background:var(--oc-agricultura)}.oc-muestra-industria{background:var(--oc-industria)}.oc-muestra-construccion{background:var(--oc-construccion)}.oc-muestra-servicios{background:var(--oc-servicios)}' +
+  '.oc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;width:100%;max-width:var(--oc-table-max)}' +
+  '.oc-tabla table{min-width:var(--space-0)}.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2)}.oc-tabla tbody th{text-align:left;font-weight:400;white-space:nowrap}' +
+  '.oc-aviso{max-width:var(--oc-measure)}</style>';
+
+/** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
+export const AREAS_MARCO =
+  '<section class="oc-section" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="seccion-relaciones"><div class="oc-card">' +
+  '<h2 id="relaciones-titulo">Relaciones</h2>' +
+  '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
+  '<!--cuerpo--></div></section>';
+
+const NOMBRES = SECTORES.map((s) => s.nombre);
+
+/** Lee la consulta (ruta relativa a la portada), guarda su estado en `window.ocupadosEstado` y falla si no es 2xx. */
+export const AREAS_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ocupadosEstado=r.headers.get('x-ipc-estado');return r.json()})}";
+
+/** Arranque: los textos van como literales JSON; con su propio cargador. */
+export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window);`;
+
+/** Script de la sección (/relaciones-areas.js). */
+export const AREAS_SCRIPT = scriptOf(AREAS_FUNCTIONS, AREAS_BOOT);
+
+/** Etiqueta que carga la sección cuando la portada no lleva el script de exploración (que ya la carga). */
+export const AREAS_TAG = `<script src="${AREAS_PATH.slice(1)}" defer></script>`;
+
+/** Portada servida → portada con la sección «Relaciones»: sin el script de exploración (sin datos de salarios) se añade su script antes de </body>. */
+export function conAreas(html: string): string {
+  return html.includes(EXPLORE_TAG) ? html : html.replace('</body>', () => `${AREAS_TAG}</body>`);
+}

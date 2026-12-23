@@ -20,6 +20,9 @@ import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUp
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
+import { OCUPADOS_PATH } from './ocupados.js';
+import { createOcupadosCache, serveOcupados, type OcupadosCache } from './ocupados-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
@@ -139,7 +142,7 @@ const RENDERED = new WeakMap<Page, Buffer>();
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure)), 'utf8');
+    body = Buffer.from(conAreas(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure))), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
@@ -167,6 +170,8 @@ ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
 // Gráfico del IPC de la portada: lo carga public/explore.js y lee la consulta «serie».
 ASSETS.set(PORTADA_IPC_PATH, { type: 'text/javascript; charset=utf-8', body: PORTADA_IPC_SCRIPT });
+// Sección «Relaciones» de la portada (ocupados por sector): la carga el script del IPC y lee la consulta «ocupados-sector».
+ASSETS.set(AREAS_PATH, { type: 'text/javascript; charset=utf-8', body: AREAS_SCRIPT });
 const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContratoDoc(COMPARAR, CRUCE_EJEMPLO) };
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
@@ -219,9 +224,13 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}, ocupados: OcupadosCache = createOcupadosCache()): http.Server {
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
+    if (req.method === 'GET' && String(req.url).split('?')[0] === OCUPADOS_PATH) {
+      void serveOcupados(opts, ocupados, res, ipc.deadlineMs);
+      return;
+    }
     if (routeData(opts, data, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
@@ -295,7 +304,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config, createOcupadosCache(serieTtlOf(env))).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
