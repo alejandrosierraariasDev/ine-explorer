@@ -16,7 +16,7 @@ import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, cruceOf } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
@@ -320,11 +320,15 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro: createDataCache(serieTtlOf(env)) }).listen(portOf(env));
+  const paro = createDataCache(serieTtlOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
-  void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
-    health.ready = true;
-  });
+  // Después de la portada, la tasa de paro de la cuadrícula: quien espere a /health la encuentra ya descargada.
+  void warmUntilReady(opts, cache, giveUp, pauseMs)
+    .then(() => warmParo(opts, paro, () => !server.listening, config.deadlineMs))
+    .then(() => {
+      health.ready = true;
+    });
   return server;
 }

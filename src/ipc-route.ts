@@ -93,6 +93,27 @@ export async function serveParo(opts: McpOptions, cache: DataCache, res: http.Se
   }
 }
 
+/** Intentos del calentamiento de la tasa de paro antes de dejarlo para la primera visita. */
+export const PARO_WARM_ATTEMPTS = 3;
+
+/**
+ * Calienta la consulta «comparar territorios» de la tasa de paro antes de dar la app por lista: la primera descarga de
+ * la EPA contra un MCP recién arrancado recorre el catálogo de tablas del INE y puede agotar el plazo de una llamada,
+ * así que se repite (hasta `attempts` veces, mientras `giveUp()` no diga lo contrario) hasta que queda en la caché.
+ * Devuelve si lo consiguió; si no, lo vuelve a intentar la primera visita.
+ */
+export async function warmParo(opts: McpOptions, cache: DataCache, giveUp: () => boolean, deadlineMs = DOWNLOAD_DEADLINE_MS, attempts = PARO_WARM_ATTEMPTS): Promise<boolean> {
+  for (let i = 0; i < attempts && !giveUp(); i++) {
+    try {
+      await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs, downloadParo));
+      return true;
+    } catch (e) {
+      console.error('paro-ccaa', e);
+    }
+  }
+  return false;
+}
+
 /** Qué se pide de «serie»: su documento (`doc`) o la respuesta, con el rango opcional en `query`. */
 export interface SerieRequest {
   doc: boolean;
