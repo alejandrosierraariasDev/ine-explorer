@@ -38,6 +38,19 @@ export const HEADER_RULES = '.brand{text-decoration:none}.site-header nav a[aria
  */
 export const PORTADA_TABLE = `<div class="ipc-tabla" id="rel-tabla" data-testid="chart-table" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`;
 
+/** Selección de tramo: «Desde» y «Hasta» (los meses los pone el script) y «Ver todo». */
+export const ZOOM_CONTROLS =
+  '<div class="rel-zoom" role="group" aria-label="Tramo de fechas">' +
+  '<label for="rel-desde">Desde</label><select id="rel-desde"></select>' +
+  '<label for="rel-hasta">Hasta</label><select id="rel-hasta"></select>' +
+  '<button type="button" class="rel-toggle" id="rel-todo">Ver todo</button></div>';
+
+const ZOOM_STYLE =
+  '<style>.rel-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4)}' +
+  '.rel-zoom label{font-size:var(--font-size-small);font-weight:700;color:var(--color-text)}' +
+  '.rel-zoom select{font:inherit;font-size:var(--font-size-small);color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2);max-width:100%;min-width:0}' +
+  '.rel-zoom select:focus-visible{outline:var(--space-1) solid var(--color-accent);outline-offset:var(--border-width)}</style>';
+
 /**
  * Caja de la tabla: muestra todos los meses a su altura natural, sin desplazamiento vertical interno, para que ninguna
  * fila oculta quede debajo del pie (VISUAL-1); solo se desplaza en horizontal si no cabe. El mes no se parte.
@@ -48,13 +61,14 @@ const TABLE_STYLE =
   '.ipc-tabla td:first-child{white-space:nowrap}</style>';
 
 /** Hojas que se añaden a la cabecera de la portada: la de «Relaciones» sin sus reglas de cabecera y los ajustes. */
-export const PORTADA_IPC_STYLE = RELACIONES_STYLE.replace(HEADER_RULES, '') + TABLE_STYLE + PORTADA_STYLE;
+export const PORTADA_IPC_STYLE = RELACIONES_STYLE.replace(HEADER_RULES, '') + TABLE_STYLE + ZOOM_STYLE + PORTADA_STYLE;
 
 /** La sección que se añade al final de <main>: título, el gráfico de «Relaciones» (con sus avisos) y su tabla. */
 export const PORTADA_IPC_HTML =
   '<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc">' +
   '<h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2>' +
   '<div class="rel-card" data-testid="ipc-chart">' +
+  ZOOM_CONTROLS +
   FIGURE +
   PORTADA_TABLE +
   '</div></section>';

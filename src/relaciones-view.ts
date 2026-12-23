@@ -136,7 +136,7 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      const circle = `<circle data-testid="chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      const circle = `<circle data-testid="chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-month="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
       return `<g data-testid="grafico-ipc-dato">${circle}${datoTexto(r, x(i), y(r.valor), i < p.length / 2)}</g>`;
     })
     .join('');
@@ -326,7 +326,7 @@ export function marcasHtml(p: Punto[]): string {
 
 /** Filas de la tabla de datos: una por punto, en el mismo orden, con el mismo mes y el mismo valor. */
 export function tableRows(p: Punto[]): string {
-  return p.map((r) => `<tr data-periodo="${r.periodo}"><td>${monthLabel(r.periodo)}</td><td>${decimal(r.valor)}</td></tr>`).join('');
+  return p.map((r) => `<tr data-testid="chart-table-row" data-periodo="${r.periodo}" data-month="${r.periodo}"><td>${monthLabel(r.periodo)}</td><td>${decimal(r.valor)}</td></tr>`).join('');
 }
 
 /** Muestra u oculta la tabla y lo anuncia en el botón. */
@@ -357,6 +357,44 @@ export interface Win {
   addEventListener(type: string, listener: () => void): void;
 }
 
+/** Los meses del tramo [desde, hasta] (ambos incluidos); si falta alguno, si desde es posterior a hasta o si no queda ninguno, la serie completa. */
+export function tramo(p: Punto[], desde: string, hasta: string): Punto[] {
+  if (desde === '' || hasta === '' || desde > hasta) return p;
+  const out = p.filter((r) => r.periodo >= desde && r.periodo <= hasta);
+  return out.length === 0 ? p : out;
+}
+
+/** Opciones de un selector de mes: un mes por punto, con el elegido marcado. */
+export function opcionesHtml(p: Punto[], elegido: string): string {
+  return p.map((r) => `<option value="${r.periodo}"${r.periodo === elegido ? ' selected' : ''}>${monthLabel(r.periodo)}</option>`).join('');
+}
+
+/** Lo que la página usa de un selector. */
+export interface Mando {
+  value: string;
+  innerHTML: string;
+  addEventListener(type: string, listener: () => void): void;
+}
+
+/** Conecta los selectores «Desde» y «Hasta» y el botón «Ver todo» (si la página los trae): cada cambio pinta el tramo elegido. */
+export function conectarTramo(el: (id: string) => unknown, p: Punto[], pintar: (v: Punto[]) => void): void {
+  const [desde, hasta, todo] = ['rel-desde', 'rel-hasta', 'rel-todo'].map(el) as [Mando | null, Mando | null, Mando | null];
+  if (desde === null || hasta === null || todo === null) return;
+  const [first, last] = [(p[0] as Punto).periodo, (p[p.length - 1] as Punto).periodo];
+  desde.innerHTML = opcionesHtml(p, first);
+  hasta.innerHTML = opcionesHtml(p, last);
+  desde.value = first;
+  hasta.value = last;
+  const aplicar = (): void => pintar(tramo(p, desde.value, hasta.value));
+  desde.addEventListener('change', aplicar);
+  hasta.addEventListener('change', aplicar);
+  todo.addEventListener('click', () => {
+    desde.value = first;
+    hasta.value = last;
+    pintar(p);
+  });
+}
+
 /** Conecta la etiqueta del mes señalado si la página trae la figura, la etiqueta y oyentes en el documento. */
 function conectarEtiqueta(doc: Doc, el: (id: string) => Nodo, grafico: Nodo): void {
   const [figura, tip] = [el('rel-figura'), el('rel-tip')] as unknown as [{ getBoundingClientRect(): Caja } | null, Etiqueta | null];
@@ -379,13 +417,19 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
     if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
     grafico.setAttribute('data-testid', 'ipc-grafico');
     frase.textContent = conclusion(p);
-    filas.innerHTML = tableRows(p);
-    if (datos !== null) datos.innerHTML = datosHtml(p);
-    if (marcas !== null) marcas.innerHTML = marcasHtml(p);
+    let visibles = p;
     const draw = (): void => {
-      grafico.innerHTML = chart(p, grafico.clientWidth, fin);
+      grafico.innerHTML = chart(visibles, grafico.clientWidth, fin);
     };
-    draw();
+    const pintar = (v: Punto[]): void => {
+      visibles = v;
+      filas.innerHTML = tableRows(v);
+      if (datos !== null) datos.innerHTML = datosHtml(v);
+      if (marcas !== null) marcas.innerHTML = marcasHtml(v);
+      draw();
+    };
+    pintar(p);
+    conectarTramo(el, p, pintar);
     win.addEventListener('resize', draw);
   } catch {
     frase.textContent = 'No se han podido cargar los datos del IPC. Vuelve a intentarlo más tarde.';
@@ -435,7 +479,7 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, interactuar, conectarEtiqueta, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
