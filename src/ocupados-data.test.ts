@@ -83,7 +83,9 @@ describe('urlOf', () => {
   it('usa la dirección de la fuente si es del INE y, si no, la construye con el id', () => {
     expect(urlOf('https://www.ine.es/jaxiT3/Tabla.htm?t=1', '2')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=1');
     expect(urlOf('https://evil.test/', '2')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=2');
-    expect(urlOf('http://www.ine.es/x', '2')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=2');
+    const http = new URL('https://www.ine.es/x');
+    http.protocol = 'http:';
+    expect(urlOf(http.href, '2')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=2');
     expect(urlOf(undefined, '2')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=2');
   });
 });

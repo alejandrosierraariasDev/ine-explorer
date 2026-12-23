@@ -46,7 +46,7 @@ describe('estadoHeader', () => {
   it('dice el día de la última descarga y si falló, sin cambios', async () => {
     const { value } = await refreshOcupados(bueno(), createOcupadosCache().store, NOW);
     expect(JSON.parse(estadoHeader(value))).toEqual({ ultima_descarga: '2026-12-18', fallo: false, cambios: [] });
-    expect(JSON.parse(estadoHeader({ ...value, fallo: true })).fallo).toBe(true);
+    expect((JSON.parse(estadoHeader({ ...value, fallo: true })) as { fallo: boolean }).fallo).toBe(true);
   });
 });
 
@@ -70,9 +70,10 @@ describe('serveOcupados', () => {
     const { res, out } = fakeRes();
     await serveOcupados(bueno(), createOcupadosCache(), res);
     expect(out.status).toBe(200);
-    expect(out.headers).toMatchObject({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-ipc-estado': expect.stringContaining('"fallo":false') });
+    expect(out.headers).toMatchObject({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    expect(String(out.headers?.['x-ipc-estado'])).toContain('"fallo":false');
     expect(out.headers?.['content-length']).toBe(Buffer.byteLength(String(out.body)));
-    expect(JSON.parse(String(out.body)).datos).toHaveLength(11);
+    expect((JSON.parse(String(out.body)) as { datos: unknown[] }).datos).toHaveLength(11);
   });
   it('responde 503 si el INE falla y no hay datos anteriores', async () => {
     const { res, out } = fakeRes();
@@ -88,6 +89,6 @@ describe('serveOcupados', () => {
     await serveOcupados(caido, cache, res);
     expect(out.status).toBe(200);
     expect(String(out.headers?.['x-ipc-estado'])).toContain('"fallo":true');
-    expect(JSON.parse(String(out.body)).datos).toHaveLength(11);
+    expect((JSON.parse(String(out.body)) as { datos: unknown[] }).datos).toHaveLength(11);
   });
 });

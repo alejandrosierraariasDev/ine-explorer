@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 const start = (fetcher: ReturnType<typeof fakeMcp>['fetcher'], cache = createOcupadosCache(0)): void => {
-  app = createApp({ url: 'u', fetcher }, undefined, undefined, undefined, undefined, cache).listen(0);
+  app = createApp({ url: 'u', fetcher }, undefined, undefined, undefined, { ocupados: cache }).listen(0);
 };
 
 describe('consulta ocupados-sector', () => {
@@ -57,7 +57,7 @@ describe('consulta ocupados-sector', () => {
     bueno = false;
     const res = await fetch(base() + OCUPADOS_PATH);
     expect(res.status).toBe(200);
-    expect(JSON.parse(String(res.headers.get('x-ipc-estado'))).fallo).toBe(true);
+    expect((JSON.parse(String(res.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(true);
     expect(((await res.json()) as { datos: unknown[] }).datos).toHaveLength(11);
   });
   it('solo atiende GET', async () => {

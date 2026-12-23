@@ -180,6 +180,11 @@ for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body })
 
 export type DataConfig = Partial<IpcConfig>;
 
+/** Configuración de la app: la de los datos del IPC y, si se da, la caché de la consulta «ocupados-sector». */
+export interface AppConfig extends DataConfig {
+  ocupados?: OcupadosCache;
+}
+
 /** Consulta «cruce»: dos indicadores y un periodo, con los datos publicados junto a la web. */
 function serveCruce(query: string | undefined, res: http.ServerResponse): void {
   const r = cruceOf(CRUCE_SOURCE, query);
@@ -224,7 +229,8 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: DataConfig = {}, ocupados: OcupadosCache = createOcupadosCache()): http.Server {
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+  const ocupados = config.ocupados ?? createOcupadosCache();
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
   return http.createServer((req, res) => {
     if (req.method === 'GET' && String(req.url).split('?')[0] === OCUPADOS_PATH) {
@@ -304,7 +310,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), config, createOcupadosCache(serieTtlOf(env))).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, ocupados: createOcupadosCache(serieTtlOf(env)) }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {

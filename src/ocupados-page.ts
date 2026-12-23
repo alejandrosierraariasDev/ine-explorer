@@ -44,8 +44,8 @@ export const AREAS_MARCO =
 
 const NOMBRES = SECTORES.map((s) => s.nombre);
 
-/** Lee la consulta (ruta relativa a la portada), guarda su estado en `window.ocupadosEstado` y falla si no es 2xx. */
-export const AREAS_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.ocupadosEstado=r.headers.get('x-ipc-estado');return r.json()})}";
+/** Cargador de la consulta: la función `cargarOcupados` del propio script. */
+export const AREAS_LOADER = 'cargarOcupados';
 
 /** Arranque: los textos van como literales JSON; con su propio cargador. */
 export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window);`;

@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   apilar,
   avisoHtml,
   avisoUltimo,
+  cargarOcupados,
+  celda,
+  celdaCabecera,
+  filaTabla,
   n1,
   ticksY,
   cifra,
@@ -67,6 +71,7 @@ describe('cifras y frase', () => {
     expect(milesTexto(20000)).toBe('20.000');
     expect(milesTexto(500)).toBe('500');
     expect(milesTexto(0)).toBe('0');
+    expect(milesTexto(1234567)).toBe('1.234.567');
   });
   it('el peso de servicios es servicios/total con un decimal', () => {
     expect(pesoServicios(fila('2026-T1'))).toBe('76,2 %');
@@ -272,7 +277,8 @@ describe('dibujar', () => {
 describe('montarAreas', () => {
   it('con datos añade la hoja y la sección, y dibuja el gráfico', async () => {
     const { doc, head, main, caja } = entorno();
-    const win: WinAreas = { addEventListener: vi.fn() };
+    const addEventListener = vi.fn();
+    const win: WinAreas = { addEventListener };
     const load = vi.fn().mockResolvedValue({ datos: FILAS, fuente_url: 'https://www.ine.es/t' });
     await montarAreas(doc, PIEZAS, 'data/ocupados-sector/espana.json', load, win);
     expect(load).toHaveBeenCalledWith('data/ocupados-sector/espana.json');
@@ -280,8 +286,8 @@ describe('montarAreas', () => {
     expect(main).toHaveLength(1);
     expect(main[0]).toContain('data-testid="relaciones-tabla"');
     expect(main[0]?.startsWith('<section>(')).toBe(true);
-    expect(caja.innerHTML).toContain('relaciones-area');
-    expect(win.addEventListener).toHaveBeenCalledWith('resize', expect.any(Function));
+    expect(caja.innerHTML.split('data-testid="relaciones-area"')).toHaveLength(5);
+    expect(addEventListener).toHaveBeenCalledWith('resize', expect.any(Function));
   });
   it('con el estado de la respuesta, avisa del último dato bueno', async () => {
     const { doc, main } = entorno();
@@ -291,12 +297,13 @@ describe('montarAreas', () => {
   });
   it('si la consulta falla muestra el aviso de la capa de datos y ningún gráfico', async () => {
     const { doc, head, main, caja } = entorno();
-    const win: WinAreas = { addEventListener: vi.fn() };
+    const addEventListener = vi.fn();
+    const win: WinAreas = { addEventListener };
     await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('HTTP 503')), win);
     expect(head).toEqual(['<style>x</style>']);
     expect(main[0]).toBe('<section>(<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p>)</section>');
     expect(caja.innerHTML).toBe('');
-    expect(win.addEventListener).not.toHaveBeenCalled();
+    expect(addEventListener).not.toHaveBeenCalled();
   });
   it('si no trae trimestres también muestra el aviso', async () => {
     const { doc, main } = entorno();
@@ -315,5 +322,46 @@ describe('montarAreas', () => {
     await montarAreas(doc, PIEZAS, 'u', load, { addEventListener: vi.fn() });
     expect(load).not.toHaveBeenCalled();
     expect(head).toEqual([]);
+  });
+});
+
+describe('cargarOcupados', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('con 2xx pide la URL exacta, guarda el estado en la ventana y devuelve el JSON', async () => {
+    const pedidos: string[] = [];
+    const body = { datos: FILAS };
+    const win: WinAreas = { addEventListener: vi.fn() };
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('fetch', (u: string) => {
+      pedidos.push(u);
+      return Promise.resolve({ ok: true, status: 200, headers: { get: (h: string) => (h === 'x-ipc-estado' ? '{"fallo":false}' : null) }, json: () => Promise.resolve(body) });
+    });
+    await expect(cargarOcupados('data/ocupados-sector/espana.json')).resolves.toBe(body);
+    expect(pedidos).toEqual(['data/ocupados-sector/espana.json']);
+    expect(win.ocupadosEstado).toBe('{"fallo":false}');
+  });
+  it('si no es 2xx rechaza con el estado y no toca la ventana', async () => {
+    const win: WinAreas = { addEventListener: vi.fn() };
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 503, headers: { get: () => 'x' }, json: () => Promise.resolve({}) }));
+    await expect(cargarOcupados('u')).rejects.toThrow('HTTP 503');
+    expect(win.ocupadosEstado).toBeUndefined();
+  });
+  it('montarAreas con cargarOcupados: si la consulta falla, pinta el aviso', async () => {
+    const { doc, main } = entorno();
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 500 }));
+    await montarAreas(doc, PIEZAS, 'data/ocupados-sector/espana.json', cargarOcupados, { addEventListener: vi.fn() });
+    expect(main[0]).toContain('data-testid="relaciones-aviso"');
+  });
+});
+
+describe('celdas de la tabla', () => {
+  it('cabecera, celda y fila', () => {
+    expect(celdaCabecera('Servicios')).toBe('<th scope="col">Servicios</th>');
+    expect(celda(3010.5)).toBe('<td>3010,5</td>');
+    expect(filaTabla(fila('2026-T2', 1, 2, 3, 4))).toBe('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>');
   });
 });

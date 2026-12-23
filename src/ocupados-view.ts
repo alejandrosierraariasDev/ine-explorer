@@ -94,7 +94,7 @@ export function conclusionAreas(filas: Fila[]): string {
 export function apilar(filas: Fila[]): number[][] {
   const pilas: number[][] = [];
   ids().forEach((id, k) => {
-    pilas.push(filas.map((r, i) => ((pilas[k - 1] as number[] | undefined)?.[i] ?? 0) + r[id]));
+    pilas.push(filas.map((r, i) => (pilas[k - 1]?.[i] ?? 0) + r[id]));
   });
   return pilas;
 }
@@ -106,7 +106,13 @@ export function marco(w: number): { w: number; h: number; l: number; r: number; 
 
 /** Texto del eje Y: «5.000». */
 export function milesTexto(v: number): string {
-  return String(v).replace(/\B(?=(\d{3})+$)/g, '.');
+  const s = String(v);
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 === 0) out += '.';
+    out += s.charAt(i);
+  }
+  return out;
 }
 
 /** Índices con etiqueta en el eje X: uno de cada `salto` trimestres, para que no se pisen (≥ 64 px). */
@@ -147,10 +153,28 @@ export function leyendaHtml(nombres: string[]): string {
   return nombres.map((n, k) => `<li data-testid="relaciones-leyenda-entrada"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</li>`).join('');
 }
 
+/** Celda de cabecera de un sector. */
+export function celdaCabecera(n: string): string {
+  return `<th scope="col">${n}</th>`;
+}
+
+/** Celda con la cifra de un sector. */
+export function celda(v: number): string {
+  return `<td>${cifra(v)}</td>`;
+}
+
+/** Fila de la tabla: el trimestre y la cifra de cada sector. */
+export function filaTabla(r: Fila): string {
+  const celdas = ids()
+    .map((id) => celda(r[id]))
+    .join('');
+  return `<tr data-periodo="${r.periodo}"><th scope="row">${trimestre(r.periodo)}</th>${celdas}</tr>`;
+}
+
 /** Tabla de datos: una fila por trimestre y una columna por sector. */
 export function tablaAreas(filas: Fila[], nombres: string[]): string {
-  const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map((n) => `<th scope="col">${n}</th>`).join('')}</tr>`;
-  const cuerpo = filas.map((r) => `<tr data-periodo="${r.periodo}"><th scope="row">${trimestre(r.periodo)}</th>${ids().map((id) => `<td>${cifra(r[id])}</td>`).join('')}</tr>`).join('');
+  const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map(celdaCabecera).join('')}</tr>`;
+  const cuerpo = filas.map(filaTabla).join('');
   return `<table data-testid="relaciones-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
 }
 
@@ -208,6 +232,16 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): v
   win.addEventListener('resize', pintar);
 }
 
+declare const window: WinAreas;
+
+/** Lee la consulta (ruta relativa a la portada), guarda su estado en `window.ocupadosEstado` y falla si no es 2xx. */
+export async function cargarOcupados(u: string): Promise<unknown> {
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(`HTTP ${String(r.status)}`);
+  window.ocupadosEstado = r.headers.get('x-ipc-estado');
+  return r.json();
+}
+
 /**
  * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
  * la respuesta (buena o mala), añade la hoja a la cabecera y la sección al final de <main>: con los datos, o con el
@@ -222,7 +256,7 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
     data = await load(url);
     filas = filasDe(data);
   } catch {
-    filas = [];
+    /* sin datos: se muestra el aviso */
   }
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
@@ -231,4 +265,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, leyendaHtml, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, montarAreas];
+export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, montarAreas];
