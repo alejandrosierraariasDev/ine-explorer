@@ -44,7 +44,7 @@ const HEADER =
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
 
 export const FIGURE =
-  '<figure class="rel-figure" id="rel-figura">' +
+  '<figure class="rel-figure" id="rel-figura" data-testid="chart-figure" tabindex="0" aria-labelledby="rel-frase">' +
   '<figcaption class="conclusion" data-testid="frase-conclusion"><span id="rel-frase" data-testid="chart-conclusion" aria-live="polite">Cargando los datos del IPC…</span></figcaption>' +
   '<div class="rel-chart" id="rel-grafico"></div>' +
   '<div class="rel-tip" id="rel-tip" data-testid="ipc-chart-tooltip" role="status" hidden></div>' +
@@ -56,8 +56,8 @@ export const FIGURE =
 
 /** La tabla de datos del gráfico (sus filas las pone el script), sin caja ni botón. */
 export const DATA_TABLE =
-  '<table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +
-  '<thead><tr><th scope="col">Mes</th><th scope="col">Variación anual %</th></tr></thead><tbody id="rel-filas"></tbody></table>';
+  '<div class="rel-tabla-datos" data-testid="chart-data-table"><table data-testid="tabla-ipc"><caption>Variación anual del IPC general de España, por mes</caption>' +
+  '<thead><tr><th scope="col">Mes</th><th scope="col">Variación anual %</th></tr></thead><tbody id="rel-filas"></tbody></table></div>';
 
 export const TABLE =
   '<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>' +
@@ -73,6 +73,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><section class="rel-card" aria-label="IPC general de España">${FIGURE}${TABLE}</section></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;

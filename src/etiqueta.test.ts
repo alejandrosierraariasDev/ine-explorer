@@ -4,7 +4,7 @@ import { highlightHtml, interactuar, mount, tipLeft, tipText, type Caja, type Et
 type Oyente = (e: Suceso) => void;
 
 function attrs(values: Record<string, string>, caja: Caja): Punta {
-  const self: Punta = { getAttribute: (n) => values[n] ?? null, getBoundingClientRect: () => caja, closest: () => self };
+  const self: Punta = { getAttribute: (n) => values[n] ?? null, getBoundingClientRect: () => caja, closest: (sel) => (sel === '[data-periodo]' ? self : null) };
   return self;
 }
 
@@ -22,9 +22,12 @@ function setup(): {
     insertAdjacentHTML: (_p: 'beforeend', h: string): void => {
       svg.html.push(h);
     },
-    querySelector: () => ({ remove: (): void => {
-        svg.removed++;
-      } }),
+    querySelector: (sel: string) =>
+      sel === '[data-testid="ipc-chart-point-active"]'
+        ? { remove: (): void => {
+            svg.removed++;
+          } }
+        : null,
   };
   const zona = { querySelector: () => lienzo, querySelectorAll: () => [] as Punta[], addEventListener: (t: string, f: Oyente): void => {
       oyentes.set(t, f);
@@ -53,6 +56,15 @@ describe('etiqueta de un mes', () => {
   });
   it('el resalte se centra en el punto y no recibe el puntero', () => {
     expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="ipc-chart-point-active" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
+  });
+});
+
+describe('posición de la etiqueta en el borde', () => {
+  it('si cabe justo encima (sin margen de sobra), la pone encima, pegada arriba', () => {
+    const { oyentes, tip, run } = setup();
+    run();
+    oyentes.get('pointerover')?.({ target: attrs({ 'data-periodo': '2024-05', 'data-valor': '1', cx: '1', cy: '2' }, { left: 60, top: 128, width: 7, height: 7 }) });
+    expect(tip.style.top).toBe('0px');
   });
 });
 

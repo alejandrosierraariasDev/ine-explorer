@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
@@ -47,6 +48,7 @@ describe('página «Relaciones»', () => {
     expect(figure).toContain('<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">INE – Índice de Precios de Consumo</a>');
     expect(figure).toContain('<figcaption class="conclusion" data-testid="frase-conclusion"><span id="rel-frase" data-testid="chart-conclusion" aria-live="polite">Cargando los datos del IPC…</span></figcaption><div class="rel-chart" id="rel-grafico"></div>');
     expect(RELACIONES_HTML).toContain('Variación anual en %, un punto por mes.</span></p></figure>');
+    expect(RELACIONES_HTML).toContain('<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart"><figure');
   });
   it('lleva la lista oculta de periodos y valores marcados, fuera de la figura', () => {
     expect(RELACIONES_HTML).toContain('</figure><ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul><button');
@@ -75,7 +77,7 @@ describe('hoja de la página «Relaciones»', () => {
     for (const v of sizes) expect(v).toMatch(/^(var\(--[a-z0-9-]+\) ?)+$/);
     expect(RELACIONES_STYLE).toContain('.rel-card table{min-width:var(--space-0)}');
     expect(RELACIONES_STYLE).toContain('.rel-svg:focus-visible{outline:3px solid var(--color-accent);outline-offset:var(--space-1)}');
-    expect(TABLE.endsWith('</table></div>')).toBe(true);
+    expect(TABLE.endsWith('</table></div></div>')).toBe(true);
     expect(RELACIONES_STYLE).toContain('.rel-toggle{justify-self:start;font:inherit;font-weight:700;color:var(--color-bg);background:var(--color-accent);');
     expect(RELACIONES_STYLE).toContain('var(--color-accent);border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}');
     expect(RELACIONES_STYLE).toContain('@media (prefers-reduced-motion:no-preference)');
@@ -115,5 +117,20 @@ describe('rutas de la página en la app', () => {
     expect(r.status).toBe(200);
     expect(r.type).toBe('text/javascript; charset=utf-8');
     expect(r.text).toBe(CLIENT_SCRIPT);
+  });
+  it('sirve el script del gráfico de la portada en /ipc-portada.js', async () => {
+    const r = await get('/ipc-portada.js');
+    expect(r.status).toBe(200);
+    expect(r.type).toBe('text/javascript; charset=utf-8');
+    expect(r.text).toBe(PORTADA_IPC_SCRIPT);
+  });
+});
+
+describe('etiqueta y tabla de la página «Relaciones»', () => {
+  it('la etiqueta usa tokens y la tabla cierra sus cajas', () => {
+    expect(RELACIONES_STYLE).toContain(
+      '.rel-tip{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;max-width:100%;background:var(--color-text);color:var(--color-bg);font-size:var(--font-size-small);font-weight:700;font-variant-numeric:tabular-nums;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.rel-tip[hidden]{display:none}.rel-svg:focus-visible{outline:3px solid var(--color-accent);outline-offset:var(--space-1)}.punto-resalte{stroke:var(--color-accent);stroke-width:var(--rel-line-width)}',
+    );
+    expect(RELACIONES_HTML).toContain('<tbody id="rel-filas"></tbody></table></div></div></section>');
   });
 });

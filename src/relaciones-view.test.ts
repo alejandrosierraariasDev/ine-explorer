@@ -29,6 +29,9 @@ import {
   LOADER,
   signed,
   tableRows,
+  tramo,
+  opcionesHtml,
+  conectarTramo,
   tickText,
   toggle,
   xLabels,
@@ -160,15 +163,15 @@ describe('gráfico', () => {
   const svg = chart(THREE, 640);
   it('dibuja una marca por punto, con su periodo, su valor y su texto', () => {
     expect(svg.match(/<circle /g)).toHaveLength(3);
-    expect(svg).toContain('<circle data-testid="ipc-chart-point" class="punto" cx="48" cy="98.6" r="3.5" data-periodo="2026-08" data-valor="2.7" role="graphics-symbol" aria-label="agosto 2026: +2,7 %"><title>agosto 2026: +2,7 %</title></circle>');
-    expect(svg).toContain('<circle data-testid="ipc-chart-point" class="punto" cx="300" cy="257.3" r="3.5" data-periodo="2026-09" data-valor="-0.4" role="graphics-symbol" aria-label="septiembre 2026: -0,4 %"><title>septiembre 2026: -0,4 %</title></circle>');
-    expect(svg).toContain('<circle data-testid="ipc-chart-point" class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-valor="3.1" role="graphics-symbol" aria-label="octubre 2026: +3,1 %"><title>octubre 2026: +3,1 %</title></circle>');
+    expect(svg).toContain('<circle data-testid="chart-point" class="punto" cx="48" cy="98.6" r="3.5" data-periodo="2026-08" data-month="2026-08" data-valor="2.7" role="graphics-symbol" aria-label="agosto 2026: +2,7 %"><title>agosto 2026: +2,7 %</title></circle>');
+    expect(svg).toContain('<circle data-testid="chart-point" class="punto" cx="300" cy="257.3" r="3.5" data-periodo="2026-09" data-month="2026-09" data-valor="-0.4" role="graphics-symbol" aria-label="septiembre 2026: -0,4 %"><title>septiembre 2026: -0,4 %</title></circle>');
+    expect(svg).toContain('<circle data-testid="chart-point" class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-month="2026-10" data-valor="3.1" role="graphics-symbol" aria-label="octubre 2026: +3,1 %"><title>octubre 2026: +3,1 %</title></circle>');
   });
   it('une los puntos con una sola línea', () => {
     expect(svg).toContain('<polyline class="rel-line" points="48,98.6 300,257.3 552,78.1"/>');
   });
   it('es un SVG a escala 1:1 con el ancho, con nombre accesible en la frase', () => {
-    expect(svg.startsWith('<svg class="rel-svg" viewBox="0 0 640 320" width="640" height="320" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="ipc-chart">')).toBe(true);
+    expect(svg.startsWith('<svg class="rel-svg" viewBox="0 0 640 320" width="640" height="320" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="grafico-ipc">')).toBe(true);
     expect(svg.endsWith('</svg>')).toBe(true);
   });
   it('lleva la rejilla con la línea del cero destacada y sus etiquetas', () => {
@@ -226,7 +229,7 @@ describe('nota del máximo', () => {
 describe('tabla', () => {
   it('una fila por punto, en el mismo orden, con el mismo mes y valor', () => {
     expect(tableRows(THREE)).toBe(
-      '<tr data-periodo="2026-08"><td>agosto 2026</td><td>2,7</td></tr><tr data-periodo="2026-09"><td>septiembre 2026</td><td>-0,4</td></tr><tr data-periodo="2026-10"><td>octubre 2026</td><td>3,1</td></tr>',
+      '<tr data-testid="chart-table-row" data-periodo="2026-08" data-month="2026-08"><td>agosto 2026</td><td>2,7</td></tr><tr data-testid="chart-table-row" data-periodo="2026-09" data-month="2026-09"><td>septiembre 2026</td><td>-0,4</td></tr><tr data-testid="chart-table-row" data-periodo="2026-10" data-month="2026-10"><td>octubre 2026</td><td>3,1</td></tr>',
     );
   });
   it('el botón la muestra y la oculta, y lo anuncia', () => {
@@ -295,7 +298,7 @@ describe('mount', () => {
 
 describe('script de la página', () => {
   it('declara cada función de la lista y arranca la página leyendo el fichero propio del mismo sitio', () => {
-    expect(CLIENT_FUNCTIONS).toHaveLength(37);
+    expect(CLIENT_FUNCTIONS).toHaveLength(40);
     for (const f of CLIENT_FUNCTIONS) expect(CLIENT_SCRIPT).toContain(`function ${f.name}(`);
     expect(CLIENT_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(CLIENT_SCRIPT).toContain(`${String(n1)}\n${String(monthLabel)}\n`);
@@ -411,10 +414,12 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
     );
     expect(marcasHtml([])).toBe('');
   });
-  it('leerEstado devuelve el objeto o undefined', () => {
+  it('leerEstado devuelve el objeto o null', () => {
     expect(leerEstado('{"a":1}')).toEqual({ a: 1 });
-    expect(leerEstado('{no')).toBeUndefined();
-    expect(leerEstado(5)).toBeUndefined();
+    expect(leerEstado('{no')).toBeNull();
+    expect(leerEstado(5)).toBeNull();
+    expect(avisos('null')).toEqual([]);
+    expect(avisos('{no')).toEqual([]);
   });
   it('avisosMarcados distingue último dato bueno y cambios, con el texto de siempre', () => {
     const estado = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }] });
@@ -453,5 +458,94 @@ describe('consulta «serie»: montaje y script (FACT-55)', () => {
   it('scriptOf envuelve las funciones y el arranque en una función autoejecutada, una función por línea', () => {
     expect(scriptOf([n1, decimal], 'n1(1);')).toBe(`(function(){\n${String(n1)}\n${String(decimal)}\nn1(1);})();\n`);
     expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`));
+  });
+});
+
+describe('tramo de fechas', () => {
+  const YEAR = months(36, 2022);
+  it('devuelve los meses del tramo, ambos extremos incluidos', () => {
+    const t = tramo(YEAR, '2023-01', '2023-12');
+    expect(t).toHaveLength(12);
+    expect(t[0]?.periodo).toBe('2023-01');
+    expect(t[11]?.periodo).toBe('2023-12');
+  });
+  it('un solo mes es un tramo válido', () => {
+    expect(tramo(YEAR, '2023-05', '2023-05').map((r) => r.periodo)).toEqual(['2023-05']);
+  });
+  it('si desde es posterior a hasta, falta alguno o no queda ningún mes, devuelve la serie completa', () => {
+    expect(tramo(YEAR, '2023-12', '2023-01')).toBe(YEAR);
+    expect(tramo(YEAR, '', '2023-01')).toBe(YEAR);
+    expect(tramo(YEAR, '2023-01', '')).toBe(YEAR);
+    expect(tramo(YEAR, '2030-01', '2030-12')).toBe(YEAR);
+  });
+  it('escribe una opción por mes con el elegido marcado', () => {
+    expect(opcionesHtml(THREE, '2026-09')).toBe(
+      '<option value="2026-08">agosto 2026</option><option value="2026-09" selected>septiembre 2026</option><option value="2026-10">octubre 2026</option>',
+    );
+  });
+});
+
+const mando = (): { value: string; innerHTML: string; listeners: Map<string, () => void>; addEventListener: (t: string, f: () => void) => void } => {
+  const listeners = new Map<string, () => void>();
+  return { value: '', innerHTML: '', listeners, addEventListener: (t, f) => listeners.set(t, f) };
+};
+
+describe('mount con selección de tramo', () => {
+  it('conecta «Desde», «Hasta» y «Ver todo» a la tabla', async () => {
+    const { nodes, doc, win } = page();
+    const [desde, hasta, todo] = [mando(), mando(), mando()];
+    const ids: Record<string, unknown> = { 'rel-desde': desde, 'rel-hasta': hasta, 'rel-todo': todo };
+    const conTramo = { getElementById: (id: string) => (ids[id] ?? doc.getElementById(id)) as FakeNode | null };
+    await mount(conTramo, () => Promise.resolve(months(36, 2022) as unknown), win);
+    expect(desde.innerHTML).toContain('<option value="2022-01" selected>');
+    desde.value = '2023-01';
+    hasta.value = '2023-12';
+    desde.listeners.get('change')?.();
+    expect(nodes['rel-filas']?.innerHTML.match(/<tr /g)).toHaveLength(12);
+    todo.listeners.get('click')?.();
+    expect(nodes['rel-filas']?.innerHTML.match(/<tr /g)).toHaveLength(36);
+  });
+});
+
+describe('conectarTramo', () => {
+  const setup = (): { desde: ReturnType<typeof mando>; hasta: ReturnType<typeof mando>; todo: ReturnType<typeof mando>; pintar: ReturnType<typeof vi.fn<(v: Punto[]) => void>> } => {
+    const [desde, hasta, todo] = [mando(), mando(), mando()];
+    const pintar = vi.fn<(v: Punto[]) => void>();
+    const ids: Record<string, unknown> = { 'rel-desde': desde, 'rel-hasta': hasta, 'rel-todo': todo };
+    conectarTramo((id) => ids[id] ?? null, months(36, 2022), pintar);
+    return { desde, hasta, todo, pintar };
+  };
+  it('rellena los selectores con la serie entera', () => {
+    const { desde, hasta } = setup();
+    expect(desde.value).toBe('2022-01');
+    expect(hasta.value).toBe('2024-12');
+    expect(desde.innerHTML).toContain('<option value="2022-01" selected>enero 2022</option>');
+    expect(hasta.innerHTML).toContain('<option value="2024-12" selected>diciembre 2024</option>');
+  });
+  it('pinta el tramo al cambiar un selector y la serie completa con «Ver todo»', () => {
+    const { desde, hasta, todo, pintar } = setup();
+    desde.value = '2023-01';
+    hasta.value = '2023-12';
+    desde.listeners.get('change')?.();
+    expect(pintar.mock.lastCall?.[0]).toHaveLength(12);
+    hasta.listeners.get('change')?.();
+    expect(pintar).toHaveBeenCalledTimes(2);
+    todo.listeners.get('click')?.();
+    expect(pintar.mock.lastCall?.[0]).toHaveLength(36);
+    expect(desde.value).toBe('2022-01');
+    expect(hasta.value).toBe('2024-12');
+  });
+  it('un tramo invertido deja la serie completa', () => {
+    const { desde, hasta, pintar } = setup();
+    desde.value = '2023-12';
+    hasta.value = '2023-01';
+    desde.listeners.get('change')?.();
+    expect(pintar.mock.lastCall?.[0]).toHaveLength(36);
+  });
+  it('sin los tres controles no hace nada', () => {
+    const pintar = vi.fn();
+    expect(() => conectarTramo(() => null, THREE, pintar)).not.toThrow();
+    expect(() => conectarTramo((id) => (id === 'rel-todo' ? null : mando()), THREE, pintar)).not.toThrow();
+    expect(pintar).not.toHaveBeenCalled();
   });
 });

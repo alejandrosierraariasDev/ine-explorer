@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { conGraficoIpc, HEADER_RULES, PORTADA_FUNCTIONS, PORTADA_IPC_TAG, PORTADA_IPC_HTML, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT, PORTADA_IPC_STYLE, PORTADA_STYLE, PORTADA_TABLE } from './ipc-portada-page.js';
+import { conGraficoIpc, HEADER_RULES, PORTADA_FUNCTIONS, PORTADA_IPC_TAG, PORTADA_IPC_HTML, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT, PORTADA_IPC_STYLE, PORTADA_STYLE, PORTADA_TABLE, ZOOM_CONTROLS } from './ipc-portada-page.js';
 import { DATA_TABLE, FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { EXPLORE_TAG, renderPage } from './render.js';
 import { CLIENT_FUNCTIONS, LOADER, chart, finAnual, montarPortada, scriptOf, type DocPortada, type Nodo } from './relaciones-view.js';
@@ -69,7 +69,7 @@ describe('montarPortada', () => {
     resolve(SERIE);
     await pending;
     expect(main).toEqual(['beforeend|HTML']);
-    expect(nodes['rel-filas']?.innerHTML).toContain('<tr data-periodo="2019-06">');
+    expect(nodes['rel-filas']?.innerHTML).toContain('<tr data-testid="chart-table-row" data-periodo="2019-06" data-month="2019-06">');
   });
   it('si «serie» falla, añade la sección con el mensaje de error y sin gráfico', async () => {
     const { doc, head, main, nodes } = portada();
@@ -93,12 +93,13 @@ describe('montarPortada', () => {
 describe('sección, hoja y script de la portada', () => {
   it('la sección lleva título, la figura de «Relaciones» y su tabla a la vista, sin botón, con caja propia', () => {
     expect(PORTADA_IPC_HTML).toBe(
-      `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2><div class="rel-card">${FIGURE}${PORTADA_TABLE}</div></section>`,
+      `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2><div class="rel-card" data-testid="ipc-chart">${ZOOM_CONTROLS}${FIGURE}${PORTADA_TABLE}</div></section>`,
     );
     expect(TABLE).toContain('class="table-card"');
     expect(PORTADA_TABLE).toBe(`<div class="ipc-tabla" id="rel-tabla" data-testid="chart-table" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`);
     expect(PORTADA_TABLE).not.toContain('hidden');
-    expect(PORTADA_IPC_HTML).not.toContain('<button');
+    expect(PORTADA_IPC_HTML).not.toContain('rel-boton');
+    expect(PORTADA_IPC_HTML.match(/<button/g)).toHaveLength(1);
   });
   it('la hoja es la de «Relaciones» sin sus reglas de cabecera, la caja de la tabla y los ajustes de tamaño', () => {
     expect(RELACIONES_STYLE).toContain(HEADER_RULES);
@@ -149,5 +150,16 @@ describe('gráfico del IPC en cualquier portada servida', () => {
     }
     const withChart = renderPage('frase', '<figure><script>1</script></figure>');
     expect(conGraficoIpc(withChart)).toBe(withChart);
+  });
+});
+
+describe('selección de tramo de la portada', () => {
+  it('trae «Desde», «Hasta» y «Ver todo» con nombre y sus estilos con tokens', () => {
+    expect(ZOOM_CONTROLS).toBe(
+      '<div class="rel-zoom" role="group" aria-label="Tramo de fechas"><label for="rel-desde">Desde</label><select id="rel-desde"></select><label for="rel-hasta">Hasta</label><select id="rel-hasta"></select><button type="button" class="rel-toggle" id="rel-todo">Ver todo</button></div>',
+    );
+    expect(PORTADA_IPC_STYLE).toContain(
+      '<style>.rel-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4)}.rel-zoom label{font-size:var(--font-size-base);font-weight:700;color:var(--color-text)}.rel-zoom select{font:inherit;font-size:var(--font-size-base);color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2);max-width:100%;min-width:0}',
+    );
   });
 });

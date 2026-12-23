@@ -23,7 +23,7 @@ async function open(page: Page): Promise<string[]> {
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
   await page.goto('relaciones.html');
-  await expect(page.getByTestId('ipc-chart')).toBeVisible();
+  await expect(page.getByTestId('grafico-ipc')).toBeVisible();
   return requests;
 }
 
