@@ -41,8 +41,8 @@ export const PORTADA_TABLE = `<div class="ipc-tabla" id="rel-tabla" data-testid=
 /** Selección de tramo: «Desde» y «Hasta» (los meses los pone el script) y «Ver todo». */
 export const ZOOM_CONTROLS =
   '<div class="rel-zoom" role="group" aria-label="Tramo de fechas">' +
-  '<label for="rel-desde">Desde</label><select id="rel-desde"></select>' +
-  '<label for="rel-hasta">Hasta</label><select id="rel-hasta"></select>' +
+  '<label for="rel-desde">Desde</label><select id="rel-desde" data-testid="ipc-chart-tramo"></select>' +
+  '<label for="rel-hasta">Hasta</label><select id="rel-hasta" data-testid="ipc-chart-tramo"></select>' +
   '<button type="button" class="rel-toggle" id="rel-todo">Ver todo</button></div>';
 
 const ZOOM_STYLE =

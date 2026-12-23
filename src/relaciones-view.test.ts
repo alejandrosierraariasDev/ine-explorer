@@ -168,7 +168,7 @@ describe('gráfico', () => {
     expect(svg).toContain('<circle data-testid="chart-point" class="punto punto-ultimo" cx="552" cy="78.1" r="5" data-periodo="2026-10" data-month="2026-10" data-valor="3.1" role="graphics-symbol" aria-label="octubre 2026: +3,1 %"><title>octubre 2026: +3,1 %</title></circle>');
   });
   it('une los puntos con una sola línea', () => {
-    expect(svg).toContain('<polyline class="rel-line" points="48,98.6 300,257.3 552,78.1"/>');
+    expect(svg).toContain('<polyline class="rel-line" data-testid="ipc-chart-series" points="48,98.6 300,257.3 552,78.1"/>');
   });
   it('es un SVG a escala 1:1 con el ancho, con nombre accesible en la frase', () => {
     expect(svg.startsWith('<svg class="rel-svg" viewBox="0 0 640 320" width="640" height="320" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="grafico-ipc">')).toBe(true);
@@ -183,7 +183,7 @@ describe('gráfico', () => {
   });
   it('etiqueta el eje X y el último valor directamente junto a la línea', () => {
     expect(svg).toContain('<text class="rel-axis rel-axis-x" x="48" y="306">ago 2026</text><text class="rel-axis rel-axis-x" x="552" y="306">oct 2026</text>');
-    expect(svg).toContain('<text class="rel-end" x="562" y="78.1">+3,1 %</text><text class="rel-end-name" x="562" y="94.1">IPC general</text>');
+    expect(svg).toContain('<text class="rel-end" data-testid="ipc-chart-label" x="562" y="78.1">+3,1 %</text><text class="rel-end-name" x="562" y="94.1">IPC general</text>');
   });
   it('sin ancho medido usa 640 px; un solo punto va en el centro', () => {
     expect(chart(THREE, 0)).toBe(svg);
@@ -200,7 +200,7 @@ describe('gráfico', () => {
     const p = [P('2026-01', 1), P('2026-02', 5), P('2026-03', 2)];
     expect(chart(p, 536)).toContain('rel-peak');
     expect(chart(p, 535)).not.toContain('rel-peak');
-    expect(chart(p, 535)).toContain('</text></g><polyline');
+    expect(chart(p, 535)).toContain('</text></g></g><polyline');
   });
   it('encadena rejilla y marcas sin nada entre ellas', () => {
     expect(svg).toContain('</text><line class="rel-zero"');
@@ -452,7 +452,7 @@ describe('consulta «serie»: montaje y script (FACT-55)', () => {
     expect(nodes['rel-grafico']?.innerHTML).toContain('>fin 3.1</text>');
   });
   it('chart escribe la etiqueta final con la función que se le pasa; por defecto, el valor con signo', () => {
-    expect(chart(THREE, 640, (v) => `[${v}]`)).toContain('<text class="rel-end" x="562" y="78.1">[3.1]</text>');
+    expect(chart(THREE, 640, (v) => `[${v}]`)).toContain('<text class="rel-end" data-testid="ipc-chart-label" x="562" y="78.1">[3.1]</text>');
     expect(chart(THREE, 640)).toBe(chart(THREE, 640, signed));
   });
   it('scriptOf envuelve las funciones y el arranque en una función autoejecutada, una función por línea', () => {

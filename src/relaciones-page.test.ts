@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
-import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
 
@@ -132,5 +132,22 @@ describe('etiqueta y tabla de la página «Relaciones»', () => {
       '.rel-tip{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;max-width:100%;background:var(--color-text);color:var(--color-bg);font-size:var(--font-size-small);font-weight:700;font-variant-numeric:tabular-nums;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.rel-tip[hidden]{display:none}.rel-svg:focus-visible{outline:3px solid var(--color-accent);outline-offset:var(--space-1)}.punto-resalte{stroke:var(--color-accent);stroke-width:var(--rel-line-width)}',
     );
     expect(RELACIONES_HTML).toContain('<tbody id="rel-filas"></tbody></table></div></div></section>');
+  });
+});
+
+describe('animación del gráfico (FACT-61)', () => {
+  const anim = RELACIONES_STYLE.slice(RELACIONES_STYLE.indexOf('@media (prefers-reduced-motion:no-preference){@keyframes'));
+
+  it('anima la línea solo sin prefers-reduced-motion: reduce, en 400 ms o menos y sin pasar del valor final', () => {
+    expect(anim).toContain('.rel-line{animation:rel-in .3s ease-out}');
+    expect(anim).toContain('@keyframes rel-in{from{opacity:.35}to{opacity:1}}');
+    expect(RELACIONES_STYLE.match(/animation:/g)).toHaveLength(1);
+  });
+
+  it('marca el gráfico con las marcas de prueba de la animación', () => {
+    const svg = chart([{ periodo: '2026-01', valor: 1 }, { periodo: '2026-02', valor: 2 }], 640);
+    for (const id of ['ipc-chart-series', 'ipc-chart-axis-x', 'ipc-chart-axis-y', 'ipc-chart-legend', 'ipc-chart-label']) {
+      expect(svg.split(`data-testid="${id}"`)).toHaveLength(2);
+    }
   });
 });

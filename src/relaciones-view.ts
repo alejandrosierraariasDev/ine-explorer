@@ -126,12 +126,12 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const gridRows = ticks
     .map((t) => `<line class="${t === 0 ? 'rel-zero' : 'rel-grid'}" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="rel-axis rel-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${tickText(t)}</text>`)
     .join('');
-  const grid = `<g data-testid="chart-axis-y">${gridRows}</g>`;
+  const grid = `<g data-testid="ipc-chart-axis-y"><g data-testid="chart-axis-y">${gridRows}</g></g>`;
   const labelRows = xLabels(p, innerW)
     .map((i) => `<text class="rel-axis rel-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 18}">${xText((p[i] as Punto).periodo)}</text>`)
     .join('');
-  const labels = `<g data-testid="chart-axis-x">${labelRows}</g>`;
-  const line = `<polyline class="rel-line" points="${p.map((r, i) => n1(x(i)) + ',' + n1(y(r.valor))).join(' ')}"/>`;
+  const labels = `<g data-testid="ipc-chart-axis-x"><g data-testid="chart-axis-x">${labelRows}</g></g>`;
+  const line = `<polyline class="rel-line" data-testid="ipc-chart-series" points="${p.map((r, i) => n1(x(i)) + ',' + n1(y(r.valor))).join(' ')}"/>`;
   const radius = p.length > 60 ? 2 : 3.5;
   const dots = p
     .map((r, i) => {
@@ -143,7 +143,7 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
-  const end = `<g data-testid="chart-legend"><text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text></g>`;
+  const end = `<g data-testid="ipc-chart-legend"><g data-testid="chart-legend"><text class="rel-end" data-testid="ipc-chart-label" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text></g></g>`;
   return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" tabindex="0" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
 }
 
