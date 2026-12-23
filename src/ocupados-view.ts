@@ -144,7 +144,7 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[]): s
 
 /** Leyenda: una entrada por sector con el nombre visible. */
 export function leyendaHtml(nombres: string[]): string {
-  return nombres.map((n, k) => `<li data-testid="relaciones-leyenda-item"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</li>`).join('');
+  return nombres.map((n, k) => `<li data-testid="relaciones-leyenda-entrada"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</li>`).join('');
 }
 
 /** Tabla de datos: una fila por trimestre y una columna por sector. */

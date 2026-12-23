@@ -15,7 +15,7 @@ test('muestra 4 áreas, una leyenda con los 4 sectores, la frase, la fuente con 
   await open(page);
   const seccion = page.getByTestId('seccion-relaciones');
   await expect(seccion.getByTestId('relaciones-grafico').getByTestId('relaciones-area')).toHaveCount(4);
-  await expect(seccion.getByTestId('relaciones-leyenda-item')).toHaveText(SECTORES);
+  await expect(seccion.getByTestId('relaciones-leyenda-entrada')).toHaveText(SECTORES);
   await expect(seccion.getByTestId('relaciones-conclusion')).toContainText(/servicios concentran el \d+,\d %/);
   await expect(seccion.getByTestId('relaciones-fuente')).toContainText('Encuesta de Población Activa');
   await expect(seccion.getByTestId('relaciones-fuente').locator('a')).toHaveAttribute('href', /^https:\/\/www\.ine\.es\//);
@@ -44,7 +44,7 @@ for (const width of [360, 768, 1280]) {
     await open(page, width);
     const caja = await page.getByTestId('relaciones-grafico').boundingBox();
     expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(width);
-    for (const item of await page.getByTestId('relaciones-leyenda-item').all()) {
+    for (const item of await page.getByTestId('relaciones-leyenda-entrada').all()) {
       const b = await item.boundingBox();
       expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(width);
     }

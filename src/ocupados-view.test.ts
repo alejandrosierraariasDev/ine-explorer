@@ -190,7 +190,7 @@ describe('graficoAreas: nombres y casos límite', () => {
 describe('leyenda, tabla y fuente', () => {
   it('la leyenda tiene una entrada por sector con su nombre visible', () => {
     const html = leyendaHtml(NOMBRES);
-    expect(html.match(/<li data-testid="relaciones-leyenda-item">/g)).toHaveLength(4);
+    expect(html.match(/<li data-testid="relaciones-leyenda-entrada">/g)).toHaveLength(4);
     expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</li>');
     expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</li>');
     expect(html).toContain('oc-muestra-construccion');
