@@ -414,10 +414,12 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
     );
     expect(marcasHtml([])).toBe('');
   });
-  it('leerEstado devuelve el objeto o undefined', () => {
+  it('leerEstado devuelve el objeto o null', () => {
     expect(leerEstado('{"a":1}')).toEqual({ a: 1 });
-    expect(leerEstado('{no')).toBeUndefined();
-    expect(leerEstado(5)).toBeUndefined();
+    expect(leerEstado('{no')).toBeNull();
+    expect(leerEstado(5)).toBeNull();
+    expect(avisos('null')).toEqual([]);
+    expect(avisos('{no')).toEqual([]);
   });
   it('avisosMarcados distingue último dato bueno y cambios, con el texto de siempre', () => {
     const estado = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }] });
@@ -474,11 +476,29 @@ describe('tramo de fechas', () => {
   });
 });
 
+const mando = (): { value: string; innerHTML: string; listeners: Map<string, () => void>; addEventListener: (t: string, f: () => void) => void } => {
+  const listeners = new Map<string, () => void>();
+  return { value: '', innerHTML: '', listeners, addEventListener: (t, f) => listeners.set(t, f) };
+};
+
+describe('mount con selección de tramo', () => {
+  it('conecta «Desde», «Hasta» y «Ver todo» a la tabla', async () => {
+    const { nodes, doc, win } = page();
+    const [desde, hasta, todo] = [mando(), mando(), mando()];
+    const ids: Record<string, unknown> = { 'rel-desde': desde, 'rel-hasta': hasta, 'rel-todo': todo };
+    const conTramo = { getElementById: (id: string) => (ids[id] ?? doc.getElementById(id)) as FakeNode | null };
+    await mount(conTramo, () => Promise.resolve(months(36, 2022) as unknown), win);
+    expect(desde.innerHTML).toContain('<option value="2022-01" selected>');
+    desde.value = '2023-01';
+    hasta.value = '2023-12';
+    desde.listeners.get('change')?.();
+    expect(nodes['rel-filas']?.innerHTML.match(/<tr /g)).toHaveLength(12);
+    todo.listeners.get('click')?.();
+    expect(nodes['rel-filas']?.innerHTML.match(/<tr /g)).toHaveLength(36);
+  });
+});
+
 describe('conectarTramo', () => {
-  const mando = (): { value: string; innerHTML: string; listeners: Map<string, () => void>; addEventListener: (t: string, f: () => void) => void } => {
-    const listeners = new Map<string, () => void>();
-    return { value: '', innerHTML: '', listeners, addEventListener: (t, f) => listeners.set(t, f) };
-  };
   const setup = (): { desde: ReturnType<typeof mando>; hasta: ReturnType<typeof mando>; todo: ReturnType<typeof mando>; pintar: ReturnType<typeof vi.fn<(v: Punto[]) => void>> } => {
     const [desde, hasta, todo] = [mando(), mando(), mando()];
     const pintar = vi.fn<(v: Punto[]) => void>();

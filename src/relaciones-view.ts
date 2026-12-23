@@ -279,13 +279,13 @@ export function cambioText(c: unknown): string | undefined {
   return `Dato revisado: ${monthDe(periodo)}, antes ${decimal(antes as number)} %, ahora ${decimal(ahora as number)} %`;
 }
 
-/** Estado de la descarga (cabecera JSON) como objeto; undefined si no hay o no es JSON. */
-export function leerEstado(estado: unknown): Record<string, unknown> | undefined {
-  if (typeof estado !== 'string') return undefined;
+/** Estado de la descarga (cabecera JSON) como objeto; null si no hay o no es JSON. */
+export function leerEstado(estado: unknown): Record<string, unknown> | null {
+  if (typeof estado !== 'string') return null;
   try {
-    return JSON.parse(estado) as Record<string, unknown>;
+    return JSON.parse(estado) as Record<string, unknown> | null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -303,7 +303,7 @@ export function avisoCambios(s: Record<string, unknown>): string[] {
 /** Avisos que se ven junto al gráfico según el estado que acompaña a los datos (cabecera JSON); sin estado, ninguno. */
 export function avisos(estado: unknown): string[] {
   const s = leerEstado(estado);
-  return s === undefined ? [] : [...avisoFallo(s), ...avisoCambios(s)];
+  return s === null ? [] : [...avisoFallo(s), ...avisoCambios(s)];
 }
 
 /** Los avisos como párrafos marcados para las pruebas. */
@@ -314,9 +314,9 @@ export function avisosHtml(lista: string[]): string {
 /** Los avisos con su marca de tipo dentro de cada párrafo: último dato bueno o cambios (el texto es el mismo de `avisos`). */
 export function avisosMarcados(estado: unknown): string {
   const s = leerEstado(estado);
-  if (s === undefined) return '';
+  if (s === null) return '';
   const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
-  return avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')).join('') + avisoCambios(s).map(marca('aviso-cambios')).join('');
+  return [...avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')), ...avisoCambios(s).map(marca('aviso-cambios'))].join('');
 }
 
 /** Lista oculta con el periodo (AAAA-MM) y el valor de cada punto, en el mismo orden, marcados para las pruebas. */
@@ -357,9 +357,9 @@ export interface Win {
   addEventListener(type: string, listener: () => void): void;
 }
 
-/** Los meses del tramo [desde, hasta] (ambos incluidos); si falta alguno, si desde es posterior a hasta o si no queda ninguno, la serie completa. */
+/** Los meses del tramo [desde, hasta] (ambos incluidos); sin «Desde», o si no queda ningún mes (falta «Hasta» o desde es posterior a hasta), la serie completa. */
 export function tramo(p: Punto[], desde: string, hasta: string): Punto[] {
-  if (desde === '' || hasta === '' || desde > hasta) return p;
+  if (desde === '') return p;
   const out = p.filter((r) => r.periodo >= desde && r.periodo <= hasta);
   return out.length === 0 ? p : out;
 }

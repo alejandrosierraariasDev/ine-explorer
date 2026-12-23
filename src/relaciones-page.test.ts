@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE } from './relaciones-page.js';
+import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
@@ -113,5 +114,20 @@ describe('rutas de la página en la app', () => {
     expect(r.status).toBe(200);
     expect(r.type).toBe('text/javascript; charset=utf-8');
     expect(r.text).toBe(CLIENT_SCRIPT);
+  });
+  it('sirve el script del gráfico de la portada en /ipc-portada.js', async () => {
+    const r = await get('/ipc-portada.js');
+    expect(r.status).toBe(200);
+    expect(r.type).toBe('text/javascript; charset=utf-8');
+    expect(r.text).toBe(PORTADA_IPC_SCRIPT);
+  });
+});
+
+describe('etiqueta y tabla de la página «Relaciones»', () => {
+  it('la etiqueta usa tokens y la tabla cierra sus cajas', () => {
+    expect(RELACIONES_STYLE).toContain(
+      '.rel-tip{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;max-width:100%;background:var(--color-text);color:var(--color-bg);font-size:var(--font-size-small);font-weight:700;font-variant-numeric:tabular-nums;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.rel-tip[hidden]{display:none}.punto-resalte{stroke:var(--color-accent);stroke-width:var(--rel-line-width)}',
+    );
+    expect(RELACIONES_HTML).toContain('<tbody id="rel-filas"></tbody></table></div></div></section>');
   });
 });

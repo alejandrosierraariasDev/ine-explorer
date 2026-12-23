@@ -30,7 +30,8 @@ describe('variación anual a partir del índice', () => {
 describe('MCP grabado', () => {
   it('abre la sesión como el MCP real', async () => {
     const init = await llamar({ jsonrpc: '2.0', id: 7, method: 'initialize', params: {} });
-    expect(init.headers.get('mcp-session-id')).toBe(SESION);
+    expect(SESION).toBe('grabado');
+    expect(init.headers.get('mcp-session-id')).toBe('grabado');
     expect(init.headers.get('content-type')).toBe('application/json');
     expect(await init.json()).toEqual({ jsonrpc: '2.0', id: 7, result: {} });
     const nota = await llamar({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
