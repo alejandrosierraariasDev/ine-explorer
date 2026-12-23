@@ -36,7 +36,7 @@ export const HEADER_RULES = '.brand{text-decoration:none}.site-header nav a[aria
  * propia clase de caja. En la portada `.table-card` es solo la tabla de IPC frente a salarios (#datos); esta caja
  * repite su aspecto con los mismos tokens.
  */
-export const PORTADA_TABLE = `<div class="ipc-tabla" id="rel-tabla" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`;
+export const PORTADA_TABLE = `<div class="ipc-tabla" id="rel-tabla" data-testid="chart-table" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`;
 
 /** Caja de la tabla: con muchos meses se desplaza dentro (cabecera fija) en vez de alargar la portada; el mes no se parte. */
 const TABLE_STYLE =
@@ -52,9 +52,10 @@ export const PORTADA_IPC_STYLE = RELACIONES_STYLE.replace(HEADER_RULES, '') + TA
 export const PORTADA_IPC_HTML =
   '<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc">' +
   '<h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2>' +
+  '<div class="rel-card" data-testid="ipc-chart">' +
   FIGURE +
   PORTADA_TABLE +
-  '</section>';
+  '</div></section>';
 
 /** Funciones del script de la portada: las de «Relaciones» y las propias, en orden. */
 export const PORTADA_FUNCTIONS = [...CLIENT_FUNCTIONS, finAnual, montarPortada];

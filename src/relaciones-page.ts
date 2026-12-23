@@ -14,7 +14,7 @@ export const RELACIONES_STYLE =
   '.brand{text-decoration:none}.site-header nav a[aria-current]{color:var(--color-text);text-decoration-thickness:2px}' +
   '.lede{color:var(--color-text-muted);font-size:var(--font-size-lede);max-width:var(--rel-measure);margin-block:var(--space-2) var(--space-0)}' +
   '.rel-card{display:grid;gap:var(--space-4);min-width:0}' +
-  '.rel-figure{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
+  '.rel-figure{position:relative;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
   '.conclusion{font-size:var(--font-size-figure);font-weight:700;line-height:1.3;max-width:var(--rel-measure);margin-bottom:var(--space-4)}' +
   '.rel-chart{min-width:0;min-height:var(--space-6)}.rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.rel-grid{stroke:var(--color-grid);stroke-width:var(--border-width)}.rel-zero{stroke:var(--color-axis);stroke-width:var(--border-width)}' +
@@ -22,6 +22,7 @@ export const RELACIONES_STYLE =
   '.rel-line{fill:none;stroke:var(--color-series-ipc);stroke-width:var(--rel-line-width);stroke-linejoin:round}' +
   '.punto{fill:var(--color-series-ipc)}.punto-ultimo{stroke:var(--color-bg);stroke-width:var(--rel-line-width)}' +
   '.rel-end{fill:var(--color-text);font-weight:700;dominant-baseline:central}.rel-end-name,.rel-peak{fill:var(--color-text-muted);font-size:var(--font-size-axis);dominant-baseline:central}' +
+  '.rel-tip{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;max-width:100%;background:var(--color-text);color:var(--color-bg);font-size:var(--font-size-small);font-weight:700;font-variant-numeric:tabular-nums;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.rel-tip[hidden]{display:none}.punto-resalte{stroke:var(--color-accent);stroke-width:var(--rel-line-width)}' +
   '.rel-datos{position:absolute;width:var(--border-width);height:var(--border-width);overflow:hidden;clip-path:inset(50%);margin:var(--space-0);padding:var(--space-0)}' +
   '.rel-avisos{min-width:0}.rel-aviso{max-width:var(--rel-measure);margin-block:var(--space-4) var(--space-0)}' +
   '.rel-source{margin-block:var(--space-4) var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}' +
@@ -43,12 +44,13 @@ const HEADER =
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
 
 export const FIGURE =
-  '<figure class="rel-figure">' +
-  '<figcaption class="conclusion" id="rel-frase" data-testid="frase-conclusion" aria-live="polite">Cargando los datos del IPC…</figcaption>' +
+  '<figure class="rel-figure" id="rel-figura">' +
+  '<figcaption class="conclusion" data-testid="frase-conclusion"><span id="rel-frase" data-testid="chart-conclusion" aria-live="polite">Cargando los datos del IPC…</span></figcaption>' +
   '<div class="rel-chart" id="rel-grafico"></div>' +
+  '<div class="rel-tip" id="rel-tip" data-testid="chart-tooltip" role="status" hidden></div>' +
   '<ul class="rel-datos" id="rel-datos" aria-hidden="true"></ul>' +
   '<div class="rel-avisos" id="rel-avisos" role="status" aria-live="polite"></div>' +
-  `<p class="rel-source" data-testid="fuente-grafico">Fuente: <a href="${TABLE_URL}">${FUENTE_NOMBRE}</a>. Variación anual en %, un punto por mes.</p>` +
+  `<p class="rel-source" data-testid="fuente-grafico"><span data-testid="chart-source">Fuente: <a href="${TABLE_URL}">${FUENTE_NOMBRE}</a>. Variación anual en %, un punto por mes.</span></p>` +
   '</figure>' +
   '<ul class="rel-datos" id="rel-marcas" aria-hidden="true"></ul>';
 

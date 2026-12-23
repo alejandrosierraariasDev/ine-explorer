@@ -123,25 +123,27 @@ export function chart(p: Punto[], width: number, fin: (v: number) => string = si
   const innerW = f.w - f.l - f.r;
   const x = (i: number): number => f.l + (p.length === 1 ? innerW / 2 : (i * innerW) / (p.length - 1));
   const y = (v: number): number => f.t + ((max - v) / (max - min)) * (f.h - f.t - f.b);
-  const grid = ticks
+  const gridRows = ticks
     .map((t) => `<line class="${t === 0 ? 'rel-zero' : 'rel-grid'}" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="rel-axis rel-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${tickText(t)}</text>`)
     .join('');
-  const labels = xLabels(p, innerW)
+  const grid = `<g data-testid="chart-axis-y">${gridRows}</g>`;
+  const labelRows = xLabels(p, innerW)
     .map((i) => `<text class="rel-axis rel-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 18}">${xText((p[i] as Punto).periodo)}</text>`)
     .join('');
+  const labels = `<g data-testid="chart-axis-x">${labelRows}</g>`;
   const line = `<polyline class="rel-line" points="${p.map((r, i) => n1(x(i)) + ',' + n1(y(r.valor))).join(' ')}"/>`;
   const radius = p.length > 60 ? 2 : 3.5;
   const dots = p
     .map((r, i) => {
       const last = i === p.length - 1;
-      const circle = `<circle class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
+      const circle = `<circle data-testid="chart-point" class="punto${last ? ' punto-ultimo' : ''}" cx="${n1(x(i))}" cy="${n1(y(r.valor))}" r="${last ? 5 : radius}" data-periodo="${r.periodo}" data-valor="${r.valor}" role="graphics-symbol" aria-label="${pointLabel(r)}"><title>${pointLabel(r)}</title></circle>`;
       return `<g data-testid="grafico-ipc-dato">${circle}${datoTexto(r, x(i), y(r.valor), i < p.length / 2)}</g>`;
     })
     .join('');
   const last = p[p.length - 1] as Punto;
   const lx = n1(x(p.length - 1) + 10);
   const ly = y(last.valor);
-  const end = `<text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text>`;
+  const end = `<g data-testid="chart-legend"><text class="rel-end" x="${lx}" y="${n1(ly)}">${fin(last.valor)}</text><text class="rel-end-name" x="${lx}" y="${n1(ly + 16)}">IPC general</text></g>`;
   return `<svg class="rel-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="graphics-document" aria-roledescription="gráfico de líneas" aria-label="Variación anual del IPC general de España, mes a mes" aria-describedby="rel-frase" data-testid="grafico-ipc">${grid}${labels}${innerW >= 400 ? peak(p, x, y) : ''}${line}${dots}${end}</svg>`;
 }
 
@@ -161,6 +163,105 @@ export function peak(p: Punto[], x: (i: number) => number, y: (v: number) => num
   const r = p[top] as Punto;
   const anchor = top < p.length / 2 ? 'start' : 'end';
   return `<text class="rel-peak" text-anchor="${anchor}" x="${n1(x(top))}" y="${n1(y(r.valor) - 12)}">Máximo: ${signed(r.valor)} (${monthLabel(r.periodo)})</text>`;
+}
+
+/** Texto de la etiqueta de un mes: «marzo 2024: 3,2 %» (el mismo valor que la tabla). */
+export function tipText(r: Punto): string {
+  return `${monthLabel(r.periodo)}: ${decimal(r.valor)} %`;
+}
+
+/** Posición izquierda de la etiqueta: centrada en `centro`, sin salirse de [0, caja]. */
+export function tipLeft(centro: number, ancho: number, caja: number): number {
+  return Math.min(Math.max(centro - ancho / 2, 0), Math.max(0, caja - ancho));
+}
+
+/** Marca del resalte: un anillo centrado en el punto, que no recibe el puntero. */
+export function highlightHtml(cx: string, cy: string): string {
+  return `<circle class="punto-resalte" data-testid="chart-point-highlight" cx="${cx}" cy="${cy}" r="8" fill="none" pointer-events="none"/>`;
+}
+
+/** Lo que la etiqueta usa de un elemento. */
+export interface Caja {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface Punta {
+  getAttribute(name: string): string | null;
+  getBoundingClientRect(): Caja;
+  closest(selector: string): Punta | null;
+}
+
+export interface Etiqueta {
+  textContent: string | null;
+  hidden: boolean;
+  offsetWidth: number;
+  offsetHeight: number;
+  style: { left: string; top: string };
+  getBoundingClientRect(): Caja;
+}
+
+export interface Lienzo {
+  querySelector(selector: string): { remove(): void; } | null;
+  insertAdjacentHTML(position: 'beforeend', html: string): void;
+}
+
+export interface Suceso {
+  target: unknown;
+  pointerType?: string;
+}
+
+export interface Zona {
+  querySelector(selector: string): unknown;
+  addEventListener(type: string, listener: (e: Suceso) => void): void;
+}
+
+export interface Raiz {
+  addEventListener(type: string, listener: (e: Suceso) => void): void;
+}
+
+/**
+ * Etiqueta y resalte de un mes: con el ratón al pasar por su punto y, en pantalla táctil, al tocarlo; permanece hasta
+ * tocar otro mes o fuera del gráfico. `figura` es la caja que contiene la etiqueta (posición relativa).
+ */
+export function interactuar(zona: Zona, figura: { getBoundingClientRect(): Caja }, tip: Etiqueta, raiz: Raiz): void {
+  const punto = (t: unknown): Punta | null => {
+    const el = t as Punta | null;
+    return el !== null && typeof el.closest === 'function' ? el.closest('[data-periodo]') : null;
+  };
+  const quitar = (): void => {
+    const svg = zona.querySelector('svg') as Lienzo | null;
+    svg?.querySelector('[data-testid="chart-point-highlight"]')?.remove();
+    tip.hidden = true;
+  };
+  const mostrar = (p: Punta): void => {
+    quitar();
+    const svg = zona.querySelector('svg') as Lienzo | null;
+    svg?.insertAdjacentHTML('beforeend', highlightHtml(String(p.getAttribute('cx')), String(p.getAttribute('cy'))));
+    tip.textContent = tipText({ periodo: String(p.getAttribute('data-periodo')), valor: Number(p.getAttribute('data-valor')) });
+    tip.hidden = false;
+    const caja = figura.getBoundingClientRect();
+    const r = p.getBoundingClientRect();
+    const left = tipLeft(r.left + r.width / 2 - caja.left, tip.offsetWidth, caja.width);
+    const arriba = r.top - caja.top - tip.offsetHeight - 8;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${arriba >= 0 ? arriba : r.top - caja.top + r.height + 8}px`;
+  };
+  const sobre = (e: Suceso): void => {
+    const p = punto(e.target);
+    if (p !== null) mostrar(p);
+  };
+  zona.addEventListener('pointerover', sobre);
+  zona.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') quitar();
+  });
+  raiz.addEventListener('pointerdown', (e) => {
+    const p = punto(e.target);
+    if (p !== null) mostrar(p);
+    else quitar();
+  });
 }
 
 /** «2026-11-15» → «15/11/2026»; cualquier otra cosa → undefined. */
@@ -247,6 +348,7 @@ export interface Nodo {
 
 export interface Doc {
   getElementById(id: string): Nodo | null;
+  addEventListener?(type: string, listener: (e: Suceso) => void): void;
 }
 
 export interface Win {
@@ -265,6 +367,8 @@ export async function mount(doc: Doc, load: (url: string) => Promise<unknown>, w
   const el = (id: string): Nodo => doc.getElementById(id) as Nodo;
   const [frase, grafico, filas, boton, tabla, aviso, datos, marcas] = ['rel-frase', 'rel-grafico', 'rel-filas', 'rel-boton', 'rel-tabla', 'rel-avisos', 'rel-datos', 'rel-marcas'].map(el) as [Nodo, Nodo, Nodo, Nodo | null, Nodo, Nodo | null, Nodo | null, Nodo | null];
   boton?.addEventListener('click', () => toggle(boton, tabla));
+  const [figura, tip] = [el('rel-figura'), el('rel-tip')] as unknown as [{ getBoundingClientRect(): Caja } | null, Etiqueta | null];
+  if (figura !== null && tip !== null && doc.addEventListener !== undefined) interactuar(grafico as unknown as Zona, figura, tip, doc as Raiz);
   try {
     const p = puntos(await load(url));
     if (aviso !== null) aviso.innerHTML = avisosMarcados(win.ipcEstado);
@@ -326,7 +430,7 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, interactuar, niceStep, yTicks, xLabels, xText, frame, tickText, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
