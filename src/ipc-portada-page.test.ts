@@ -93,7 +93,7 @@ describe('montarPortada', () => {
 describe('sección, hoja y script de la portada', () => {
   it('la sección lleva título, la figura de «Relaciones» y su tabla a la vista, sin botón, con caja propia', () => {
     expect(PORTADA_IPC_HTML).toBe(
-      `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2><div class="rel-card" data-testid="ipc-chart">${FIGURE}${PORTADA_TABLE}</div></section>`,
+      `<section class="rel-card ipc-portada" id="ipc" aria-labelledby="ipc-titulo" data-testid="seccion-ipc"><h2 id="ipc-titulo">Variación anual del IPC general, mes a mes</h2><div class="rel-card">${FIGURE}${PORTADA_TABLE}</div></section>`,
     );
     expect(TABLE).toContain('class="table-card"');
     expect(PORTADA_TABLE).toBe(`<div class="ipc-tabla" id="rel-tabla" data-testid="chart-table" role="region" aria-label="Tabla de datos del gráfico" tabindex="0">${DATA_TABLE}</div>`);

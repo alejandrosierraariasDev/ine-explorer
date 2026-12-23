@@ -26,7 +26,7 @@ function setup(): {
         svg.removed++;
       } }),
   };
-  const zona = { querySelector: () => lienzo, addEventListener: (t: string, f: Oyente): void => {
+  const zona = { querySelector: () => lienzo, querySelectorAll: () => [] as Punta[], addEventListener: (t: string, f: Oyente): void => {
       oyentes.set(t, f);
     } };
   const tip: Etiqueta = { textContent: '', hidden: true, offsetWidth: 100, offsetHeight: 20, style: { left: '', top: '' }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) };
@@ -52,7 +52,7 @@ describe('etiqueta de un mes', () => {
     expect(tipLeft(50, 400, 300)).toBe(0);
   });
   it('el resalte se centra en el punto y no recibe el puntero', () => {
-    expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="chart-point-highlight" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
+    expect(highlightHtml('5', '6')).toBe('<circle class="punto-resalte" data-testid="ipc-chart-active-point" cx="5" cy="6" r="8" fill="none" pointer-events="none"/>');
   });
 });
 

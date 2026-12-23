@@ -81,7 +81,7 @@ describe('hoja de la página «Relaciones»', () => {
   it('oculta la lista de datos a la vista y anuncia los avisos junto al gráfico', () => {
     expect(RELACIONES_STYLE).toContain('.rel-datos{position:absolute;width:var(--border-width);height:var(--border-width);overflow:hidden;clip-path:inset(50%);margin:var(--space-0);padding:var(--space-0)}');
     expect(RELACIONES_STYLE).toContain('.rel-avisos{min-width:0}.rel-aviso{max-width:var(--rel-measure);margin-block:var(--space-4) var(--space-0)}');
-    expect(RELACIONES_HTML).toContain('<div class="rel-chart" id="rel-grafico"></div><div class="rel-tip" id="rel-tip" data-testid="chart-tooltip" role="status" hidden></div><ul class="rel-datos" id="rel-datos" aria-hidden="true"></ul><div class="rel-avisos" id="rel-avisos" role="status" aria-live="polite"></div><p class="rel-source"');
+    expect(RELACIONES_HTML).toContain('<div class="rel-chart" id="rel-grafico"></div><div class="rel-tip" id="rel-tip" data-testid="ipc-chart-tooltip" role="status" hidden></div><ul class="rel-datos" id="rel-datos" aria-hidden="true"></ul><div class="rel-avisos" id="rel-avisos" role="status" aria-live="polite"></div><p class="rel-source"');
   });
   it('su hoja da estilo a cada pieza de la página', () => {
     const selectors = [':root{--rel-measure:65ch;', '.rel-chart{', '.rel-grid{', '.rel-axis{', '.punto{', '.rel-toggle:hover{', '.brand{', '.site-header nav a[aria-current]{', '.lede{', '.rel-card{', '.rel-figure{', '.conclusion{', '.rel-svg{', '.rel-zero{', '.rel-axis-y{', '.rel-line{', '.punto-ultimo{', '.rel-end{', '.rel-source{', '.rel-toggle{', '.rel-toggle:focus-visible{', '.rel-card .table-card{', '.rel-card tbody tr:nth-child(even){'];
