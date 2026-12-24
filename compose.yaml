@@ -35,4 +35,5 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-      start_period: 60s
+      # /health espera a la portada (hasta 60 s) y a la tasa de paro de la cuadrícula (hasta 3 intentos de la EPA).
+      start_period: 180s

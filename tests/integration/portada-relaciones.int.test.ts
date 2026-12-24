@@ -8,7 +8,7 @@ import { paroDe, rentaDe, rentaParoMcp } from '../renta-paro-mcp.js';
 // FACT-62: la sección «Relaciones» de la portada lleva el gráfico de dispersión de renta y paro (consulta «cruce»),
 // junto a los ocupados por sector de FACT-71. Se ejecutan los dos scripts servidos por la app sobre un DOM mínimo: el
 // de la sección la monta y, ya en la página, carga el de la dispersión, que dibuja los 19 puntos en su caja. El doble
-// del MCP solo sabe de renta y paro: los ocupados fallan, y aun así la dispersión se dibuja.
+// del MCP solo sabe de renta y paro: los ocupados fallan (tras sus reintentos), y aun así la dispersión se dibuja.
 
 let app: Server | undefined;
 afterEach(() => {
@@ -68,7 +68,7 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(p.main.html).toContain('data-testid="seccion-relaciones"');
     expect(p.main.html.match(/data-testid="relaciones-grafico"/g)).toHaveLength(1);
     expect(p.scripts).toEqual(['relaciones-dispersion.js']);
-    await vi.waitFor(() => expect(p.nodo('rel-dispersion-aviso')?.textContent).not.toBe('Cargando los datos de renta y paro…'));
+    await vi.waitFor(() => expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022'), { timeout: 3000 });
     const html = String(p.nodo('rel-dispersion')?.innerHTML);
     expect(html.match(/data-testid="relaciones-punto"/g)).toHaveLength(19);
     expect(html).toContain(`data-codigo="andalucia" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
@@ -79,6 +79,8 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022');
     // Los ocupados (que este doble del MCP no sirve) muestran su aviso; la dispersión no depende de ellos.
     expect(p.main.html).toContain('data-testid="relaciones-aviso"');
-    expect(pedidos).toEqual(['data/ocupados-sector/espana.json', 'data/cruce/renta-neta-media-persona/tasa-paro.json']);
+    // La sección reintenta los ocupados (3 intentos) antes de mostrar su aviso y cargar la dispersión.
+    const ocupados = 'data/ocupados-sector/espana.json';
+    expect(pedidos).toEqual([ocupados, ocupados, ocupados, 'data/cruce/renta-neta-media-persona/tasa-paro.json']);
   });
 });

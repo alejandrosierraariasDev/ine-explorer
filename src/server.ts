@@ -10,22 +10,26 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-import { COMPARAR_PATH } from './comparar.js';
+import { COMPARAR_PATH, PARO_PATHS } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
 import { createCruceCache, refreshCruce, serveCruce, serveRentaParo, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
+import { paroGrabadoEstado } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { HEAT_SCRIPT } from './heatmap-page.js';
+import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
 import { OCUPADOS_PATH } from './ocupados.js';
-import { createOcupadosCache, serveOcupados, type OcupadosCache } from './ocupados-route.js';
+import { createOcupadosCache, refreshOcupados, serveOcupados, type OcupadosCache } from './ocupados-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
+import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -159,13 +163,30 @@ export async function warmCruce(opts: McpOptions, cruce: CruceCache, giveUp: () 
   }
 }
 
+/**
+ * Calienta los ocupados por sector (consulta «ocupados-sector») hasta tener datos buenos guardados o hasta que
+ * `giveUp()` diga que ya no hay que seguir. Sin esto, la primera visita lanzaría la descarga en frío de la EPA y la
+ * sección «Relaciones» se quedaría con el aviso de error.
+ */
+export async function warmOcupados(opts: McpOptions, ocupados: OcupadosCache, giveUp: () => boolean, pauseMs = WARMUP_PAUSE_MS, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  while (!giveUp()) {
+    try {
+      await ocupados.get(() => refreshOcupados(opts, ocupados.store, new Date(), deadlineMs));
+      return;
+    } catch (e) {
+      console.error('ocupados-data', e);
+    }
+    await pause(pauseMs);
+  }
+}
+
 const RENDERED = new WeakMap<Page, Buffer>();
 
-/** HTML de la portada (siempre con el gráfico del IPC), generado una sola vez por cada página cacheada. */
+/** HTML de la portada (siempre con el gráfico del IPC y la cuadrícula de calor), generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(conAreas(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure))), 'utf8');
+    body = Buffer.from(conGraficoIpc(conCalor(conAreas(renderPage(page.phrase, page.chart, page.notice, page.figure)))), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
@@ -200,10 +221,20 @@ const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContrato
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
+ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
+// Cuadrícula de calor de la portada (sección «Relaciones»): la carga public/explore.js y lee «comparar territorios».
+ASSETS.set(HEAT_PORTADA_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_PORTADA_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-/** Ajustes de los datos: los del IPC y la caché de renta y paro (por defecto una propia, de 1 hora). */
-export type DataConfig = Partial<IpcConfig> & { cruce?: CruceCache };
+/**
+ * Ajustes de la capa de datos: `paro` es la caché de la tasa de paro y `paroSeed` su último dato bueno de partida (sin
+ * caché propia, la app parte de la tasa de paro grabada, la que publica la web); `cruce`, la caché de renta y paro (por
+ * defecto una propia, de 1 hora).
+ */
+export type DataConfig = Partial<IpcConfig> & { paro?: DataCache; paroSeed?: Seed; cruce?: CruceCache };
+
+/** Ajustes de las rutas de datos: los del IPC y la caché de renta y paro. */
+type RouteConfig = IpcConfig & { cruce: CruceCache };
 
 /** Configuración de la app: la de los datos del IPC y, si se da, la caché de la consulta «ocupados-sector». */
 export interface AppConfig extends DataConfig {
@@ -220,20 +251,39 @@ function routeCruce(opts: McpOptions, cruce: CruceCache, deadlineMs: number, req
   return true;
 }
 
-/** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
-function routeData(opts: McpOptions, data: DataCache, config: IpcConfig & { cruce: CruceCache }, req: http.IncomingMessage, res: http.ServerResponse): boolean {
-  if (routeCruce(opts, config.cruce, config.deadlineMs, req, res)) return true;
-  const [path, query] = String(req.url).split('?');
-  if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
+/** Las cachés de la capa de datos: la del IPC (fichero propio y «serie») y la de la tasa de paro («comparar territorios»). */
+export interface DataCaches {
+  data: DataCache;
+  paro: DataCache;
+  paroSeed?: Seed;
+}
+
+const SERIE_PATHS = new Set([SERIE_PATH, SERIE_DOC_PATH, SERIE_DOC_PATH.replace('.html', '')]);
+
+/** Consultas de datos (GET); false si la ruta no es de ninguna. */
+function routeGet(opts: McpOptions, { data, paro, paroSeed }: DataCaches, config: IpcConfig, { path, query }: { path: string; query: string | undefined }, res: http.ServerResponse): boolean {
+  if (PARO_PATHS.includes(path)) {
+    void serveParo(opts, paro, res, config.deadlineMs, paroSeed);
+    return true;
+  }
+  if (SERIE_PATHS.has(path)) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
     return true;
   }
-  if (req.method === 'GET' && path === DATA_PATH) {
+  if (path === DATA_PATH) {
     void serveData(opts, data, res, config.deadlineMs);
     return true;
   }
+  return false;
+}
+
+/** Consultas de datos (GET) y descarga a demanda (POST); false si la petición no es de ninguna. */
+function routeData(opts: McpOptions, caches: DataCaches, config: RouteConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (routeCruce(opts, config.cruce, config.deadlineMs, req, res)) return true;
+  const [path, query] = String(req.url).split('?');
+  if (req.method === 'GET') return routeGet(opts, caches, config, { path: String(path), query }, res);
   if (req.method === 'POST' && path === UPDATE_PATH) {
-    void serveUpdate(opts, data, req, res, config);
+    void serveUpdate(opts, caches.data, req, res, config);
     return true;
   }
   return false;
@@ -249,15 +299,23 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+/** Ajustes de `createApp` con sus valores por defecto. */
+function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig['paroSeed']; ocupados: OcupadosCache; ipc: RouteConfig } {
+  const paro = config.paro ?? createDataCache();
+  const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
   const ocupados = config.ocupados ?? createOcupadosCache();
-  const ipc = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
+  const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
+  return { paro, paroSeed, ocupados, ipc };
+}
+
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+  const { paro, paroSeed, ocupados, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
     if (req.method === 'GET' && String(req.url).split('?')[0] === OCUPADOS_PATH) {
       void serveOcupados(opts, ocupados, res, ipc.deadlineMs);
       return;
     }
-    if (routeData(opts, data, ipc, req, res)) return;
+    if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
@@ -319,9 +377,10 @@ export function logCall(tool: string, series: string): void {
 }
 
 /**
- * Arranca el servidor y calienta la portada y la renta y el paro. `/health` responde 503 hasta que hay una portada con datos y la renta y el paro guardados (o se
- * agota el plazo de calentamiento o se cierra el servidor): quien espere a la salud encuentra el gráfico en su
- * primera visita.
+ * Arranca el servidor y calienta la portada y, después, la tasa de paro, la renta y el paro y los ocupados por sector.
+ * `/health` responde 503 hasta que hay una portada con datos, la renta y el paro y los ocupados guardados (o se agota el
+ * plazo de calentamiento o se cierra el servidor): quien espere a la salud encuentra el gráfico del IPC, la dispersión y
+ * la sección «Relaciones» en su primera visita.
  */
 export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.Server {
   const url = env.INE_MCP_URL;
@@ -331,12 +390,17 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const health: Health = { ready: false };
   const cruce = createCruceCache(serieTtlOf(env));
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, ocupados: createOcupadosCache(serieTtlOf(env)) }).listen(portOf(env));
+  const paro = createDataCache(serieTtlOf(env));
+  const ocupados = createOcupadosCache(serieTtlOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
-  // La portada y, con el INE ya respondiendo, la renta y el paro de «cruce»: /health espera a las dos.
+  // Uno detrás de otro, para no competir por el MCP recién arrancado: la portada, la tasa de paro de la cuadrícula, la
+  // renta y el paro de «cruce» y los ocupados por sector. Quien espere a /health los encuentra ya descargados.
   void warmUntilReady(opts, cache, giveUp, pauseMs)
+    .then(() => warmParo(opts, paro, () => !server.listening, config.deadlineMs))
     .then(() => warmCruce(opts, cruce, giveUp, pauseMs, config.deadlineMs))
+    .then(() => warmOcupados(opts, ocupados, giveUp, pauseMs, config.deadlineMs))
     .then(() => {
       health.ready = true;
     });

@@ -2,7 +2,11 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { start, WARMUP_CRUCE_INTENTOS } from '../../src/server.js';
-import { fakeMcp } from '../fake.js';
+import { PARO_WARM_ATTEMPTS } from '../../src/ipc-route.js';
+import { conEpa, fakeMcp, isEpaCall } from '../fake.js';
+
+/** ¿Es una llamada de la renta y el paro de «cruce»? Su paso 1 busca, entre otras, la ECV. */
+const isCruceCall = (a: Record<string, unknown>): boolean => (a.queries as string[] | undefined)?.includes('ECV') === true;
 
 // Arranque real por HTTP contra un MCP que tarda en estar disponible: quien espera a /health debe encontrar
 // el gráfico en su primera visita a la portada (REQ-CHART-6).
@@ -22,6 +26,7 @@ const wait = (ms: number): Promise<void> =>
 async function coldMcpServer() {
   const fake = fakeMcp();
   const state = { cold: true, refused: 0 };
+  const ine = conEpa(fake.fetcher);
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
@@ -31,7 +36,7 @@ async function coldMcpServer() {
         res.writeHead(503).end();
         return;
       }
-      void fake.fetcher('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
+      void ine('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
         res.writeHead(answer.status, Object.fromEntries(answer.headers));
         res.end(await answer.text());
       });
@@ -76,14 +81,16 @@ describe('first visit after the app reports healthy', () => {
     expect(first).toContain('<caption>IPC y salarios por año');
     expect(first).not.toContain('Datos no disponibles');
     expect(await (await fetch(`${base}/`)).text()).toBe(first);
-    // La portada y la renta y el paro se calientan antes de /health: las visitas no piden nada más al MCP.
+    // La portada, la tasa de paro y la renta y el paro se calientan antes de /health: las visitas no piden nada más al MCP.
     expect(mcp.fake.methods).toHaveLength(warm);
-    // Una sesión para la portada y una por intento de la renta y el paro (este doble del MCP no los tiene).
-    expect(mcp.fake.methods.filter((m) => m === 'initialize')).toHaveLength(1 + WARMUP_CRUCE_INTENTOS);
+    // Una sesión para la portada y una por intento de la tasa de paro y de la renta y el paro (este doble no los tiene).
+    expect(mcp.fake.methods.filter((m) => m === 'initialize')).toHaveLength(1 + PARO_WARM_ATTEMPTS + WARMUP_CRUCE_INTENTOS);
+    expect(mcp.fake.args.filter((a) => !isEpaCall(a))).toHaveLength(5);
   });
 
   it('is healthy at once when the MCP answers from the start', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const mcp = await coldMcpServer();
     mcp.state.cold = false;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -94,7 +101,10 @@ describe('first visit after the app reports healthy', () => {
     const warm = mcp.fake.methods.filter((m) => m === 'tools/call').length;
     expect(await (await fetch(`${base}/`)).text()).toContain('<svg');
     expect(mcp.fake.methods.filter((m) => m === 'tools/call')).toHaveLength(warm);
-    // Los 5 pasos de la portada y, por intento de la renta y el paro, el primero (este doble no los tiene).
-    expect(warm).toBe(5 + WARMUP_CRUCE_INTENTOS);
+    // Los 5 pasos de la portada y, por intento de la tasa de paro y de la renta y el paro, el primero (este doble no los tiene).
+    expect(mcp.fake.args.filter((a) => !isEpaCall(a))).toHaveLength(5);
+    expect(mcp.fake.args.filter((a) => isEpaCall(a) && !isCruceCall(a))).toHaveLength(PARO_WARM_ATTEMPTS);
+    expect(mcp.fake.args.filter(isCruceCall)).toHaveLength(WARMUP_CRUCE_INTENTOS);
+    expect(warm).toBe(5 + PARO_WARM_ATTEMPTS + WARMUP_CRUCE_INTENTOS);
   });
 });

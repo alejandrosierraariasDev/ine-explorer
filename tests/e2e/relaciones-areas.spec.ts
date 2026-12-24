@@ -52,17 +52,89 @@ for (const width of [360, 768, 1280]) {
   });
 }
 
-test('no hay interacción: ni controles junto al gráfico ni tooltip al pasar el ratón', async ({ page }) => {
+test('sin controles junto al gráfico: la interacción es por ratón, toque y teclado', async ({ page }) => {
   await open(page);
   await expect(page.getByTestId('seccion-relaciones').locator('button, select, input')).toHaveCount(0);
-  // FACT-62: la sección lleva también la dispersión de renta y paro; lo de ocupados es su bloque propio.
-  const seccion = page.getByTestId('relaciones-ocupados');
-  const area = seccion.getByTestId('relaciones-area').nth(3);
-  const antes = await seccion.getByTestId('relaciones-areas-grafico').innerHTML();
-  await area.hover({ force: true });
-  await area.click({ force: true });
-  expect(await seccion.getByTestId('relaciones-areas-grafico').innerHTML()).toBe(antes);
-  await expect(seccion.locator('[role="tooltip"], title')).toHaveCount(0);
+  await expect(page.getByTestId('grafico-ocupados-detalle')).toBeHidden();
+});
+
+async function cifras(page: Page, n: number): Promise<string[]> {
+  return page.getByTestId('grafico-ocupados-tabla').locator('tbody tr').nth(n).locator('th,td').allTextContents();
+}
+
+test('al pasar el ratón sobre un trimestre el detalle trae 4 sectores y el total, como la tabla', async ({ page }) => {
+  await open(page);
+  const etiqueta = page.getByTestId('grafico-ocupados-eje-trimestre').nth(2);
+  const texto = (await etiqueta.textContent()) ?? '';
+  await etiqueta.hover();
+  const detalle = page.getByTestId('grafico-ocupados-detalle');
+  await expect(detalle).toBeVisible();
+  await expect(detalle.getByTestId('grafico-ocupados-detalle-fila-sector')).toHaveCount(4);
+  await expect(detalle.getByTestId('grafico-ocupados-detalle-fila-total')).toHaveCount(1);
+  const nombre = (await detalle.getByTestId('grafico-ocupados-detalle-trimestre').textContent()) ?? '';
+  const filas = page.getByTestId('grafico-ocupados-tabla').locator('tbody tr');
+  const i = (await filas.allTextContents()).findIndex((t) => t.startsWith(nombre));
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect(nombre).toBe(texto);
+  const [, a, ind, c, s] = await cifras(page, i);
+  await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-agricultura')).toHaveText(a as string);
+  await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-industria')).toHaveText(ind as string);
+  await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-construccion')).toHaveText(c as string);
+  await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-servicios')).toHaveText(s as string);
+  const suma = [a, ind, c, s].reduce((t, v) => t + Number((v as string).replace(',', '.')), 0);
+  const total = Number(((await detalle.getByTestId('grafico-ocupados-detalle-valor-total').textContent()) ?? '').replace(',', '.'));
+  expect(Math.abs(total - suma)).toBeLessThan(0.001);
+  await page.mouse.move(2, 2);
+  await expect(detalle).toBeHidden();
+});
+
+test('con el teclado: Tab entra, las flechas recorren los trimestres y no se salen del rango', async ({ page }) => {
+  await open(page);
+  const grafico = page.getByTestId('grafico-ocupados');
+  await grafico.locator('svg').focus();
+  const detalle = page.getByTestId('grafico-ocupados-detalle');
+  const trim = detalle.getByTestId('grafico-ocupados-detalle-trimestre');
+  const nombres = (await page.getByTestId('grafico-ocupados-tabla').locator('tbody th').allTextContents()).map((t) => t.trim());
+  await expect(trim).toHaveText(nombres[0] as string);
+  await page.keyboard.press('ArrowRight');
+  await expect(trim).toHaveText(nombres[1] as string);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(trim).toHaveText(nombres[0] as string);
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowRight');
+  await expect(trim).toHaveText(nombres[nombres.length - 1] as string);
+});
+
+test('al pasar el ratón por un área o por la leyenda el sector se resalta y los otros 3 se atenúan', async ({ page }) => {
+  await open(page);
+  const opacidad = async (id: string): Promise<number> => Number(await page.getByTestId(`grafico-ocupados-area-${id}`).evaluate((e) => getComputedStyle(e).opacity));
+  const ids = ['agricultura', 'industria', 'construccion', 'servicios'];
+  await page.getByTestId('grafico-ocupados-leyenda-industria').hover();
+  await expect.poll(() => opacidad('industria')).toBe(1);
+  for (const id of ids.filter((x) => x !== 'industria')) {
+    const o = await opacidad(id);
+    expect(o).toBeGreaterThan(0);
+    expect(o).toBeLessThan(1);
+  }
+  await page.mouse.move(2, 2);
+  for (const id of ids) await expect.poll(() => opacidad(id)).toBe(1);
+});
+
+test('a 360 px el toque muestra el detalle entero dentro de la ventana, sin scroll horizontal', async ({ browser }) => {
+  const contexto = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true });
+  const page = await contexto.newPage();
+  await page.goto('./');
+  await expect(page.getByTestId('seccion-relaciones')).toBeVisible();
+  const etiquetas = page.getByTestId('grafico-ocupados-eje-trimestre');
+  for (const etiqueta of [etiquetas.first(), etiquetas.last()]) {
+    await etiqueta.tap();
+    const caja = await page.getByTestId('grafico-ocupados-detalle').boundingBox();
+    expect(caja?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(360);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+  await contexto.close();
 });
 
 test('si la consulta falla, la sección muestra el aviso de la capa de datos y ningún gráfico; el resto sigue', async ({ page }) => {

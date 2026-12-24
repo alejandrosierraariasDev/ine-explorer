@@ -146,7 +146,7 @@ describe('graficoAreas', () => {
     expect(svg).toContain('height="360"');
     expect(svg.startsWith('<svg class="oc-svg"')).toBe(true);
     expect(svg).not.toContain('<title>');
-    expect(svg).not.toMatch(/tabindex|onclick|pointer/);
+    expect(svg).not.toMatch(/onclick|pointer/);
   });
   it('cada área es un polígono cerrado entre el acumulado de su sector y el de abajo', () => {
     const d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => String(m[1]));
@@ -195,9 +195,9 @@ describe('graficoAreas: nombres y casos límite', () => {
 describe('leyenda, tabla y fuente', () => {
   it('la leyenda tiene una entrada por sector con su nombre visible', () => {
     const html = leyendaHtml(NOMBRES);
-    expect(html.match(/<li data-testid="relaciones-leyenda-entrada">/g)).toHaveLength(4);
-    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</li>');
-    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</li>');
+    expect(html.match(/<span class="oc-ley" data-testid="relaciones-leyenda-entrada">/g)).toHaveLength(4);
+    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</span></li>');
+    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</span></li>');
     expect(html).toContain('oc-muestra-construccion');
     expect(html).toContain('oc-muestra-industria');
   });
@@ -298,7 +298,7 @@ describe('montarAreas', () => {
     await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), { addEventListener: vi.fn() });
     expect(main).toEqual([]);
     expect(antesIpc).toHaveLength(1);
-    expect(antesIpc[0]?.startsWith('<section>(<p class="oc-conclusion"')).toBe(true);
+    expect(antesIpc[0]?.startsWith('<section>(<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion"')).toBe(true);
     expect(caja.innerHTML).toContain('data-testid="relaciones-area"');
   });
   it('sin la sección del IPC, la sección va al final de <main>', async () => {

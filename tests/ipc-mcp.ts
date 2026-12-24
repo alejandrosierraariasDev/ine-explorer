@@ -2,7 +2,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Fetcher } from '../src/mcp.js';
 import type { Obs } from '../src/points.js';
-import { fakeMcp, fixtures, type Fixtures } from './fake.js';
+import { conEpa, fakeMcp, fixtures, type Fixtures } from './fake.js';
 
 // FACT-43: doble del MCP del INE para la serie del IPC (24 periodos mensuales hasta septiembre de 2026, datos de
 // prueba, no cifras vivas) con un modo que se cambia entre descargas: los tres fallos y los dos cambios.
@@ -38,7 +38,7 @@ function fixturesOf(rows: Row[]): () => Fixtures {
   };
 }
 
-/** Doble en proceso: `set` cambia la respuesta de las próximas descargas. */
+/** Doble en proceso: `set` cambia la respuesta de las próximas descargas del IPC (los ocupados de la EPA, siempre bien). */
 export function ipcMcp(): { fetcher: Fetcher; set: (m: IpcMode) => void } {
   let mode: IpcMode = 'ok';
   const fakes = new Map<IpcMode, Fetcher>();
@@ -52,7 +52,7 @@ export function ipcMcp(): { fetcher: Fetcher; set: (m: IpcMode) => void } {
     }
     return fake(url, init);
   };
-  return { fetcher, set: (m) => (mode = m) };
+  return { fetcher: conEpa(fetcher), set: (m) => (mode = m) };
 }
 
 /** El mismo doble servido por HTTP (para `start(env)` y la app de verdad); en `timeout` no contesta nunca. */

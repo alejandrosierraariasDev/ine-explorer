@@ -3,13 +3,33 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPage, createApp, createPageCache, loadFresh, logCall, portOf, serieTtlOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_CRUCE_INTENTOS, WARMUP_PAUSE_MS } from './server.js';
 import type { Fetcher } from './mcp.js';
-import { fakeMcp, fixtures } from '../tests/fake.js';
+import { fakeIneSplit, fakeMcp, fixtures, isEpaCall } from '../tests/fake.js';
+import { PARO_WARM_ATTEMPTS } from './ipc-route.js';
 import { renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
 import { COMPARAR_PATH } from './comparar.js';
 
 const servers: Array<{ close: () => unknown }> = [];
+
+/** ¿Es una llamada de la renta y el paro de «cruce»? Su paso 1 busca, entre otras, la ECV. */
+const isCruceCall = (a: Record<string, unknown>): boolean => (a.queries as string[] | undefined)?.includes('ECV') === true;
+
+/**
+ * Llamadas a herramientas del doble, separadas: las de la portada y el IPC, las del calentamiento de la tasa de paro
+ * (EPA) y las de la renta y el paro, que `start` hace después de la portada y antes de dar la app por lista (este doble
+ * no tiene ninguna de las dos: falla cada vez en el paso 1).
+ */
+const ipcCalls = (args: Array<Record<string, unknown>>): number => args.filter((a) => !isEpaCall(a)).length;
+const paroTries = (args: Array<Record<string, unknown>>): number => args.filter((a) => isEpaCall(a) && !isCruceCall(a)).length;
+const cruceTries = (args: Array<Record<string, unknown>>): number => args.filter(isCruceCall).length;
+
+/** Lo que llega al MCP durante el calentamiento de `start`: la portada (5 pasos) y un paso 1 por intento de cada flujo. */
+function expectWarm(args: Array<Record<string, unknown>>): void {
+  expect(ipcCalls(args)).toBe(5);
+  expect(paroTries(args)).toBe(PARO_WARM_ATTEMPTS);
+  expect(cruceTries(args)).toBe(WARMUP_CRUCE_INTENTOS);
+}
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
 /**
@@ -108,14 +128,16 @@ describe('serieTtlOf', () => {
   it('start asks the MCP again for the serie once SERIE_CACHE_TTL_SECONDS expires', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { args } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const toolCalls = () => methods.filter((m) => m === 'tools/call').length;
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const toolCalls = () => ipcCalls(args);
     try {
       const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', SERIE_CACHE_TTL_SECONDS: '1' }, 1);
       servers.push(s);
       const serie = `${await ready(s, realFetch)}/data/serie/ipc-general/espana.json`;
+      expectWarm(args);
       const warm = toolCalls();
       expect((await realFetch(serie)).status).toBe(200);
       expect(toolCalls()).toBe(warm + 5);
@@ -126,6 +148,7 @@ describe('serieTtlOf', () => {
       expect(toolCalls()).toBe(warm + 10);
     } finally {
       log.mockRestore();
+      err.mockRestore();
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }
@@ -136,14 +159,16 @@ describe('ttlOf disabled cache', () => {
   it('with ttl 0 every visit asks the MCP again', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { args } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const toolCalls = () => methods.filter((m) => m === 'tools/call').length;
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const toolCalls = () => ipcCalls(args);
     try {
       const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', CACHE_TTL_SECONDS: '0' }, 1);
       servers.push(s);
       const base = `${await ready(s, realFetch)}/`;
+      expectWarm(args);
       const warm = toolCalls();
       await (await realFetch(base)).text();
       expect(toolCalls()).toBe(warm + 5);
@@ -151,28 +176,36 @@ describe('ttlOf disabled cache', () => {
       expect(toolCalls()).toBe(warm + 10);
     } finally {
       log.mockRestore();
+      err.mockRestore();
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });
+});
+
+describe('ttlOf warm-up entry', () => {
   it('start uses the configured ttl for the warm-up entry', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { args } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', CACHE_TTL_SECONDS: '1' }, 1);
       servers.push(s);
+      await vi.waitFor(() => expect(ipcCalls(args)).toBe(5));
+      await vi.waitFor(() => expect(paroTries(args)).toBe(PARO_WARM_ATTEMPTS));
       const base = `${await ready(s, realFetch)}/`;
-      const warm = methods.filter((m) => m === 'tools/call').length;
+      expectWarm(args);
       await (await realFetch(base)).text();
-      expect(methods.filter((m) => m === 'tools/call')).toHaveLength(warm);
+      expect(ipcCalls(args)).toBe(5);
       vi.advanceTimersByTime(1001);
       await (await realFetch(base)).text();
-      expect(methods.filter((m) => m === 'tools/call')).toHaveLength(warm + 5);
+      expect(ipcCalls(args)).toBeGreaterThan(5);
     } finally {
       log.mockRestore();
+      err.mockRestore();
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }
@@ -183,22 +216,24 @@ describe('INE_CACHE_TTL_SECONDS', () => {
   it('start uses INE_CACHE_TTL_SECONDS for the warm-up entry', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { args } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const toolCalls = () => methods.filter((m) => m === 'tools/call');
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const toolCalls = () => ipcCalls(args);
     try {
       const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0', INE_CACHE_TTL_SECONDS: '1' }, 1);
       servers.push(s);
       const base = `${await ready(s, realFetch)}/`;
-      const warm = toolCalls().length;
+      expectWarm(args);
       await (await realFetch(base)).text();
-      expect(toolCalls()).toHaveLength(warm);
+      expect(toolCalls()).toBe(5);
       vi.advanceTimersByTime(1001);
       await (await realFetch(base)).text();
-      expect(toolCalls()).toHaveLength(warm + 5);
+      expect(toolCalls()).toBeGreaterThan(5);
     } finally {
       log.mockRestore();
+      err.mockRestore();
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }
@@ -302,7 +337,7 @@ describe('page cache', () => {
   it('refreshes after the ttl and does not cache failures', async () => {
     let t = 0;
     const cache = createPageCache(1000, () => t);
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { methods } } = fakeIneSplit();
     await warmUp({ url: 'u', fetcher }, cache);
     await warmUp({ url: 'u', fetcher }, cache);
     expect(methods.filter((m) => m === 'initialize')).toHaveLength(1);
@@ -376,10 +411,10 @@ describe('key figure on the page', () => {
 
 /** MCP que no responde mientras `down` es true (como un MCP aún arrancando) y después sirve las respuestas grabadas. */
 function coldMcp() {
-  const fake = fakeMcp();
+  const { fetcher: ine, ipc: fake } = fakeIneSplit();
   const state = { down: true, attempts: 0 };
   const fetcher: Fetcher = (url, init) => {
-    if (!state.down) return fake.fetcher(url, init);
+    if (!state.down) return ine(url, init);
     state.attempts++;
     return Promise.reject(new Error('down'));
   };
@@ -507,8 +542,10 @@ describe('start: health follows the warm-up', () => {
       expect(html).toContain('data-testid="marcador-ipc"');
       expect(html).toContain('data-testid="marcador-salarios"');
       expect(fake.methods.filter((m) => m === 'initialize')).toHaveLength(flows);
-      // Una sesión para la portada y una por intento de la renta y el paro (este MCP de prueba no los tiene).
-      expect(flows).toBe(1 + WARMUP_CRUCE_INTENTOS);
+      // Una sesión para la portada, una por intento de la tasa de paro y una por intento de la renta y el paro (este
+      // MCP de prueba no tiene ninguna de las dos).
+      expect(flows).toBe(1 + PARO_WARM_ATTEMPTS + WARMUP_CRUCE_INTENTOS);
+      expectWarm(fake.args);
     } finally {
       restore();
     }

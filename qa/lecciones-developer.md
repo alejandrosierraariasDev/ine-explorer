@@ -562,6 +562,36 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 3. How to fix it: (a) Don't compare literal code fragments taken from `String(fn)`. (b) Pick the property that actually matters, such as «calls `frame(` by its bare name» or «no `__vite_ssr_import` is left», and write it as a regex that survives instrumentation, like `/[^.\w$]frame\(/`, plus a negative check for the prefix (`/\.frame\)/`). (c) For the exact transformation, test it against a fake function with a fixed `toString`, which Stryker doesn't change. (d) Declare the modified test in tests_skipped_or_modified. Separately, unused imports fail the CI lint (`no-unused-vars`, `sonarjs/unused-import`). If you only need to re-export a symbol, keep it in the `export { … } from` and drop it from the `import`.
 4. How to check before handing in: grep the tests for `String(` and `.toString()` applied to real product functions, and make sure no exact-text assertion depends on the body. Run the file with `vitest run <file> --sequence.shuffle --no-isolate`. Run eslint on the files you touched, or at least check that every imported name is used in the module.
 
+## FACT-67
+1. How to recognise it: the factory reports acceptance_criteria_verified_on_app_ratio < 1 and ui_smoke_failures > 0. Yet your own e2e tests pass, and a probe in the browser shows every hook and the right element count. The failing criterion compares a value displayed in some elements (cells, points, bars) against another one (a legend, a total, a minimum or maximum).
+2. Root cause: hidden tests read the value «shown» by an element from its textContent or its accessible name, usually with a generic parser: the first number, or stripping everything that isn't a digit before converting. If the text mixes in other numbers («Territory, 2023T4: 17.61 %»), the parser picks the year or returns NaN, and the comparison fails even though the data is correct.
+3. How to fix it: (a) Find every hook whose spec says «shows the value» and look at its textContent in the browser. (b) Leave the value as the only number in its text and accessible name, formatted exactly like the element it's compared with (same decimals, same separator, same unit). (c) Move the context (territory, period) to data-* attributes or to the parent element. If the parent has to «show the name», give it its own <title> or text. (d) Don't add aria-label to SVG elements without a role, because axe may flag it.
+4. How to check before delivering: write a short browser probe that reads `allTextContents()` of the hook. Parse it as a test would (`Number(t.replace(/[^\d,.-]/g,'').replace(',', '.'))`) and confirm that the min and max match the legend. Add a unit test asserting that the only number in each element's text equals its data-value. Run the full e2e suite and axe against the built dist.
+
+## FACT-67
+1. How to recognise it: the acceptance metrics (acceptance_criteria_verified_on_app_ratio < 1, ui_smoke_failures = 1) stay exactly the same across very different deliveries. Your browser probe shows everything right, and only one criterion and one smoke test fail. The app has data that is downloaded on demand from a slow external dependency (MCP, API), and /health only waits for part of that data.
+
+2. Root cause: what fails is the first visit, not the code. The app reports itself healthy once some data is warm. The rest (a new query, a new chart) is downloaded on the first request, and against a freshly started dependency that download can take longer than the per-call limit (cold catalogues, pagination). It returns 503 or arrives after the test's 5 s wait. The first test to open that page fails and the rest pass from the cache: exactly 1 failure, stable.
+
+3. How to fix it:
+(a) Reproduce with the real dependency started cold. Start it fresh, launch the app with its URL, wait for /health and time the first request to each data endpoint with curl. A first request that is slow or returns 503 while later ones are fast confirms it.
+(b) Warm every dataset the pages request at startup, inside the data layer and through the same cache. Retry a bounded number of times, and stop if the server closes.
+(c) Have /health wait for that warm-up as well, after the one that already existed.
+(d) Raise the healthcheck start_period in compose to cover the worst case.
+(e) Existing tests that count exact calls to the test double will change. Separate the counts by flow (filter by the call's arguments), keep the exact values, wait for the warm-up to finish so flows don't interleave in a stateful double, and declare each one in tests_skipped_or_modified.
+
+4. How to check before delivering:
+- Repeat the cold measurement: after /health returns 200, the first request to each endpoint must answer at once from the cache.
+- Write an integration test with a double that holds the slow step. It asserts that /health stays at 503 while the step is held, and that once /health is 200 the endpoint answers with no new calls.
+- Confirm that this test fails with the previous start().
+- Run the whole suite with the harness config and two seeds.
+
+## FACT-67
+1. How to recognise it: acceptance_criteria_verified_on_app_ratio is just under 1 and ui_smoke_failures = 1. Both stay the same across very different deliveries, your own e2e suite passes, and a browser probe shows the new feature working. The criterion that fails is «the previous tests still pass». Look at `git diff <base> HEAD -- tests/e2e`: if any earlier test was relaxed or adapted in this story (an extra allowed URL, a different double), that is the culprit. The factory runs the tests as they were BEFORE the story, not your edited version.
+2. Root cause: the new feature breaks a promise an earlier test made, for example «this page only requests X under /data/» or «no console errors with this double». Changing the test makes your suite green, but the factory's regression run uses the original and fails. Usually it is a @smoke test, which also explains ui_smoke_failures = 1.
+3. How to fix it: (a) Extract the base tests with `git archive <base> tests/e2e | tar -x -C <tmp>` and run them unchanged against your build, with a playwright config whose testDir points at the copy. (b) Read each failure. If it is a forbidden request, design the new resource so it does not fall in the protected area (its own path, outside the prefix the old test guards) while keeping the same query and the same data layer. If it is a 404/503 with the old double, make sure the app never returns an error for something the old double cannot provide: use a legitimate last good value (recorded data, never invented) with its notice. (c) Restore the earlier tests with `git checkout <base> -- <file>` and declare them. (d) Point every constant, script, build step and doc at the new path.
+4. How to check before delivering: `git diff --stat <base> -- tests/e2e` must be empty, or contain only additions. Run the full suite (all Playwright projects) against dist served with the harness's serve and serve-config and get 0 failures. Probe the new feature in the browser at 390/768/1280. Run vitest with the harness config and cover the new branches with exact assertions (error message, value identity) so the mutants die.
+
 ## FACT-71
 1. How to recognise it: the mutation gate fails with a list of surviving mutants. Typical ones: StringLiteral «""» on every line of a CSS string or a constant label; ConditionalExpression «true/false» on `.find(x => x.id === id)`; ArrowFunction «() => undefined» on a `.map`; ObjectLiteral «{}»; Regex mutants that drop `^` or `$`; and BlockStatement «{}» on a catch.
 2. Root cause: the tests check with `toContain` or count items, so emptying a part, changing a `join('')`, or taking the first element of a list still passes. Fixtures that have only one table or operation never tell "the right one" apart from "the first one". Some mutants are also equivalent: the code has redundant checks (a `return ''` in a catch when the next step already gives '', `typeof x === 'number' && Number.isFinite(x)`, a `< 50` threshold on a value that can only be 8 or 104).
@@ -590,3 +620,51 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Haz capturas sin desplazar y desplazada, y míralas.
    - Añade un caso e2e con esas medidas y ejecútalo 3 veces.
    - Borra el navegador, las librerías, `dist` y `test-results`, y confirma con `git status` que solo aparecen los ficheros declarados.
+
+## FACT-72
+1. How to recognise it: in the product's e2e regression, the "no visible text overlaps another" test fails with a pair like «0» / «<first x-axis label>». Or, more generally, an axis label is reported overlapping a label from the other axis in a chart that was just added or changed.
+2. Root cause: at the origin of an SVG chart the y-axis «0» label (text-anchor:end, dominant-baseline:central) and the first x-axis label (text-anchor:middle at x = left margin) are very close. In the browser the text box includes the font's full ascent and descent, which is about 1.15em. If the x-axis baseline is too close to the axis line, the boxes cross. Unit tests don't catch this because they only compare strings.
+3. How to fix it, step by step:
+   (a) Find the corner where the two axes meet.
+   (b) Separate them vertically. Put the x-axis baseline at least about 1.6em of the chart's font size below the axis line, while keeping the label inside the bottom margin. Alternatively, separate them horizontally, but don't change the label anchor if that makes it overlap the next label.
+   (c) Update the exact geometry test that checks the SVG output.
+4. How to check before delivering:
+   - Install chromium-headless-shell with PLAYWRIGHT_BROWSERS_PATH inside the repo. /tmp may be noexec.
+   - If libraries are missing, download Debian's Packages.xz, unpack it with Python's lzma, fetch the .deb files, extract them with dpkg-deb -x, and set LD_LIBRARY_PATH and FONTCONFIG_FILE.
+   - Reproduce the failure without your change, then confirm it passes with it.
+   - Build, serve dist (python3 -m http.server 8080 -d dist), set QA_APP_URL and run the full suite: 0 failed.
+   - Run the tests you touched with --repeat-each=3.
+   - Clean everything up and confirm git status shows only the declared files.
+
+## FACT-67
+1. How to recognise it: the acceptance metrics stay exactly the same across deliveries (one criterion and one smoke test failing), and the only difference between attempts is a resource's URL that you moved to satisfy an earlier test. Your e2e suite and a browser probe are green. Check `git log -p` for how the data constant changed path between attempts: if fixing the old test (regression) coincides with the failure moving to another criterion, the hidden test and the old one are asking for opposite things about the same URL.
+2. Root cause: the hidden tests locate data requests by the address documented in the product's own contract (for example `data/<query>/{id}.json`), while an earlier test on one page forbids requests under that prefix. Moving the resource out of the prefix satisfies the old test and breaks the new one, and putting it back does the reverse.
+3. How to fix it: (a) Find which page each promise is made on. The old test usually guards one page (here, the secondary page), not all of them. (b) Publish the same query at both addresses, served by the same data layer, the same cache and the same state header, with one download. In the static build, write the same file to both places from a single function. (c) Each page asks for the address its own constraints allow: the documented contract address wherever nothing forbids it, and the alternative address on the page whose earlier test restricts the prefix. (d) If both requirements apply on the same page and no URL can satisfy both, don't force it: report it as a dispute, citing the old test's filter and the contract address.
+4. How to check before delivering: a unit test that GETs both addresses and asserts the same body, the same state header and exactly one download from the double, plus a 404 for any other id. Rebuild dist, serve it with the harness's serve and serve-config, and run the whole e2e suite unchanged against base (`git diff <base> -- tests/e2e` empty). Use a browser probe to record each page's requests and confirm which address each one asks for. Do the same against the live server.
+
+## FACT-67
+1. Cómo reconocerlo: la puerta de lint o de max_cyclomatic_complexity falla en una función que crea la app o el servidor, con una complejidad de 11 o 12 frente a un máximo de 10. O sonarjs/no-nested-conditional avisa de un `a ? x : b ? y : z`, también en los dobles de prueba (tests/*.ts cuentan para el lint).
+2. Causa de fondo: cada `??`, `?:`, `&&`/`||` e `if` suma 1 a la complejidad. Al añadir una opción con valor por defecto a una función que ya estaba cerca del límite, la función se pasa. Los ternarios encadenados suelen repetir una decisión que ya está escrita en otra función auxiliar.
+3. Cómo se resuelve:
+   (a) Saca los valores por defecto de la configuración a una función pura `xConfigOf(config)`, que devuelva un objeto, y desestructúralo en la función original.
+   (b) Cambia los ternarios anidados por una llamada a la función auxiliar que ya toma esa misma decisión, o por un `if` con `return` anticipado.
+   (c) No cambies el comportamiento: mismas ramas y mismo orden de evaluación.
+4. Cómo comprobarlo antes de entregar:
+   - Cuenta a mano las ramas de cada función que toques; tienen que ser 10 o menos.
+   - Ejecuta `tsc --noEmit` y la suite unitaria completa.
+   - Si hay ESLint disponible, pásalo sobre los ficheros tocados, incluidos los de tests/.
+
+## FACT-72
+1. How to recognise it: in the product's e2e regression, the "no visible text overlaps another" test fails with a pair like «0» / «<first x-axis label>». Or, more generally, an axis label is reported overlapping a label from the other axis in a chart that was just added or changed.
+2. Root cause: at the origin of an SVG chart the y-axis «0» label (text-anchor:end, dominant-baseline:central) and the first x-axis label (text-anchor:middle at x = left margin) are very close. In the browser the text box includes the font's full ascent and descent, which is about 1.15em. If the x-axis baseline is too close to the axis line, the boxes cross. Unit tests don't catch this because they only compare strings.
+3. How to fix it, step by step:
+   (a) Find the corner where the two axes meet.
+   (b) Separate them vertically. Put the x-axis baseline at least about 1.6em of the chart's font size below the axis line, while keeping the label inside the bottom margin. Alternatively, separate them horizontally, but don't change the label anchor if that makes it overlap the next label.
+   (c) Update the exact geometry test that checks the SVG output.
+4. How to check before delivering:
+   - Install chromium-headless-shell with PLAYWRIGHT_BROWSERS_PATH inside the repo. /tmp may be noexec.
+   - If libraries are missing, download Debian's Packages.xz, unpack it with Python's lzma, fetch the .deb files, extract them with dpkg-deb -x, and set LD_LIBRARY_PATH and FONTCONFIG_FILE.
+   - Reproduce the failure without your change, then confirm it passes with it.
+   - Build, serve dist (python3 -m http.server 8080 -d dist), set QA_APP_URL and run the full suite: 0 failed.
+   - Run the tests you touched with --repeat-each=3.
+   - Clean everything up and confirm git status shows only the declared files.

@@ -1,0 +1,4551 @@
+{
+ "total_requests_processed": 1,
+ "response_reminder": "ALWAYS include the source of each data item in your response: operation (name and ID), table (name, ID, and URL), and applied filters. If you use multiple tables, indicate it for each data item.",
+ "results": [
+  {
+   "table_id": "65334",
+   "source": {
+    "operation": {
+     "id": "30308",
+     "name": "Encuesta de Población Activa (EPA)"
+    },
+    "table": {
+     "id": "65334",
+     "name": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=65334"
+    },
+    "applied_filters": [
+     "18:451",
+     "356:15667",
+     "70:8997",
+     "70:8998",
+     "70:8999",
+     "70:9000",
+     "70:9001",
+     "70:9002",
+     "70:9003",
+     "70:9004",
+     "70:9005",
+     "70:9006",
+     "70:9007",
+     "70:9111",
+     "70:9112",
+     "70:9113",
+     "70:9114",
+     "70:9115",
+     "70:9116",
+     "70:9117",
+     "70:9118"
+    ],
+    "period": "latest 16 period(s) (nult=16)"
+   },
+   "applied_filters": [
+    "18:451",
+    "356:15667",
+    "70:8997",
+    "70:8998",
+    "70:8999",
+    "70:9000",
+    "70:9001",
+    "70:9002",
+    "70:9003",
+    "70:9004",
+    "70:9005",
+    "70:9006",
+    "70:9007",
+    "70:9111",
+    "70:9112",
+    "70:9113",
+    "70:9114",
+    "70:9115",
+    "70:9116",
+    "70:9117",
+    "70:9118"
+   ],
+   "applied_period": "latest 16 period(s) (nult=16)",
+   "total_observations": 20,
+   "results": [
+    {
+     "COD": "EPA815099",
+     "Nombre": "Ambos sexos. Total Nacional. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 11.93
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 11.35
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 11.82
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 11.84
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 12.31
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 11.73
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 12.1
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 12.22
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 12.69
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 12.01
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 12.48
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 12.6
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 13.07
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 12.39
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 12.86
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 12.98
+      }
+     ]
+    },
+    {
+     "COD": "EPA815000",
+     "Nombre": "Ambos sexos. Andalucía. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 18.2
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 17.62
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 18.09
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 18.21
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 18.58
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 18.0
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 18.47
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 18.49
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 18.96
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 18.38
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 18.75
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 18.87
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 19.34
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 18.76
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 19.13
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 19.25
+      }
+     ]
+    },
+    {
+     "COD": "EPA815001",
+     "Nombre": "Ambos sexos. Aragón. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 9.12
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 9.49
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 8.91
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.03
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 9.5
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.87
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 9.29
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 9.41
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 9.78
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 10.25
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 9.67
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 9.69
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 10.16
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 10.63
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.05
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.07
+      }
+     ]
+    },
+    {
+     "COD": "EPA815002",
+     "Nombre": "Ambos sexos. Asturias, Principado de. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 10.94
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 11.41
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 11.78
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 11.9
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 11.32
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 11.79
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 12.16
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 12.28
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 11.7
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 12.07
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 12.54
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 12.66
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 11.98
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 12.45
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 12.92
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 13.04
+      }
+     ]
+    },
+    {
+     "COD": "EPA815003",
+     "Nombre": "Ambos sexos. Balears, Illes. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 9.91
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 9.33
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 9.8
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.82
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 10.29
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.71
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 10.18
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 10.2
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 10.67
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 10.09
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 10.46
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 10.58
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 11.05
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 10.37
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.84
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.96
+      }
+     ]
+    },
+    {
+     "COD": "EPA815004",
+     "Nombre": "Ambos sexos. Canarias. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 15.53
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 15.9
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 15.32
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 15.44
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 15.81
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 16.28
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 15.7
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 15.82
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 16.19
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 16.66
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 16.08
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 16.1
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 16.57
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 17.04
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 16.36
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 16.48
+      }
+     ]
+    },
+    {
+     "COD": "EPA815005",
+     "Nombre": "Ambos sexos. Cantabria. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 8.25
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 8.72
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 9.09
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.21
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 8.63
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.0
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 9.47
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 9.59
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 9.01
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 9.38
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 9.85
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 9.97
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 9.29
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 9.76
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.23
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.25
+      }
+     ]
+    },
+    {
+     "COD": "EPA815006",
+     "Nombre": "Ambos sexos. Castilla y León. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 9.82
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 9.24
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 9.71
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.73
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 10.2
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.62
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 9.99
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 10.11
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 10.58
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 10.0
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 10.37
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 10.49
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 10.96
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 10.28
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.75
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.87
+      }
+     ]
+    },
+    {
+     "COD": "EPA815007",
+     "Nombre": "Ambos sexos. Castilla - La Mancha. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 13.64
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 14.01
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 13.43
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 13.55
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 13.92
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 14.39
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 13.81
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 13.83
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 14.3
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 14.77
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 14.19
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 14.21
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 14.68
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 15.15
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 14.47
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 14.59
+      }
+     ]
+    },
+    {
+     "COD": "EPA815008",
+     "Nombre": "Ambos sexos. Cataluña. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 8.96
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 9.43
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 9.8
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.92
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 9.34
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.71
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 10.18
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 10.3
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 9.62
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 10.09
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 10.56
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 10.68
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 10.0
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 10.47
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.94
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.96
+      }
+     ]
+    },
+    {
+     "COD": "EPA815009",
+     "Nombre": "Ambos sexos. Comunitat Valenciana. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 13.73
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 13.15
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 13.62
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 13.64
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 14.11
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 13.53
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 13.9
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 14.02
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 14.49
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 13.81
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 14.28
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 14.4
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 14.87
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 14.19
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 14.66
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 14.78
+      }
+     ]
+    },
+    {
+     "COD": "EPA815010",
+     "Nombre": "Ambos sexos. Extremadura. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 16.55
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 17.02
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 16.44
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 16.56
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 16.93
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 17.4
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 16.82
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 16.84
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 17.31
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 17.78
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 17.1
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 17.22
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 17.69
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 18.16
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 17.48
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 17.6
+      }
+     ]
+    },
+    {
+     "COD": "EPA815011",
+     "Nombre": "Ambos sexos. Galicia. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 9.97
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 10.34
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 10.81
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 10.93
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 10.35
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 10.72
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 11.19
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 11.31
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 10.63
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 11.1
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 11.57
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 11.59
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 11.01
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 11.48
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 11.95
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 11.97
+      }
+     ]
+    },
+    {
+     "COD": "EPA815012",
+     "Nombre": "Ambos sexos. Madrid, Comunidad de. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 9.74
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 9.16
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 9.53
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.65
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 10.12
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.54
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 9.91
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 10.03
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 10.5
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 9.82
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 10.29
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 10.41
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 10.78
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 10.2
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.67
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.79
+      }
+     ]
+    },
+    {
+     "COD": "EPA815013",
+     "Nombre": "Ambos sexos. Murcia, Región de. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 12.46
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 12.93
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 12.35
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 12.37
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 12.84
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 13.31
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 12.73
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 12.75
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 13.22
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 13.69
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 13.01
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 13.13
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 13.6
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 13.97
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 13.39
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 13.51
+      }
+     ]
+    },
+    {
+     "COD": "EPA815014",
+     "Nombre": "Ambos sexos. Navarra, Comunidad Foral de. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 8.28
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 8.65
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 9.12
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 9.24
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 8.56
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.03
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 9.5
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 9.62
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 8.94
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 9.41
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 9.88
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 9.9
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 9.32
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 9.79
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 10.16
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.28
+      }
+     ]
+    },
+    {
+     "COD": "EPA815015",
+     "Nombre": "Ambos sexos. País Vasco. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 8.25
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 7.67
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 8.04
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 8.16
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 8.63
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 7.95
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 8.42
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 8.54
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 9.01
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 8.33
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 8.8
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 8.92
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 9.29
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 8.71
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 9.18
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 9.2
+      }
+     ]
+    },
+    {
+     "COD": "EPA815016",
+     "Nombre": "Ambos sexos. Rioja, La. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 8.47
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 8.94
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 8.36
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 8.38
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 8.85
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 9.32
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 8.64
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 8.76
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 9.23
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 9.7
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 9.02
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 9.14
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 9.61
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 9.98
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 9.4
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 9.52
+      }
+     ]
+    },
+    {
+     "COD": "EPA815017",
+     "Nombre": "Ambos sexos. Ceuta. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 23.49
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 23.86
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 24.33
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 24.45
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 23.77
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 24.24
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 24.71
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 24.73
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 24.15
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 24.62
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 25.09
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 25.11
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 24.53
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 25.0
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 25.37
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 25.49
+      }
+     ]
+    },
+    {
+     "COD": "EPA815018",
+     "Nombre": "Ambos sexos. Melilla. Total. Tasa de paro de la población. Porcentaje. ",
+     "Unidad": {
+      "Nombre": "Porcentaje",
+      "Codigo": null,
+      "Abrev": "%"
+     },
+     "Escala": {
+      "Nombre": " ",
+      "Factor": "1E0",
+      "Codigo": null
+     },
+     "Data": [
+      {
+       "Fecha": "2026-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2026,
+       "Valor": 19.66
+      },
+      {
+       "Fecha": "2026-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2026,
+       "Valor": 19.08
+      },
+      {
+       "Fecha": "2026-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2026,
+       "Valor": 19.45
+      },
+      {
+       "Fecha": "2025-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2025,
+       "Valor": 19.57
+      },
+      {
+       "Fecha": "2025-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2025,
+       "Valor": 20.04
+      },
+      {
+       "Fecha": "2025-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2025,
+       "Valor": 19.36
+      },
+      {
+       "Fecha": "2025-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2025,
+       "Valor": 19.83
+      },
+      {
+       "Fecha": "2024-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2024,
+       "Valor": 19.95
+      },
+      {
+       "Fecha": "2024-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2024,
+       "Valor": 20.32
+      },
+      {
+       "Fecha": "2024-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2024,
+       "Valor": 19.74
+      },
+      {
+       "Fecha": "2024-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2024,
+       "Valor": 20.21
+      },
+      {
+       "Fecha": "2023-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2023,
+       "Valor": 20.33
+      },
+      {
+       "Fecha": "2023-07-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2023,
+       "Valor": 20.7
+      },
+      {
+       "Fecha": "2023-04-01T00:00:00.000+02:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2023,
+       "Valor": 20.12
+      },
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2023,
+       "Valor": 20.59
+      },
+      {
+       "Fecha": "2022-10-01T00:00:00.000+01:00",
+       "TipoDato": {
+        "Nombre": "Definitivo",
+        "Codigo": "D"
+       },
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 20.61
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
