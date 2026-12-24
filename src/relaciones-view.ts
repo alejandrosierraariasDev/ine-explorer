@@ -554,6 +554,13 @@ export interface HeatLayout {
   cw: number;
   ch: number;
   gridH: number;
+  /**
+   * Cómo van las etiquetas del eje X: 0 en horizontal (columnas de 52 px o más), 1 giradas −90° (de 18 px o más) y 2
+   * giradas y alternadas en dos alturas (más estrechas: la caja de una etiqueta girada pasa del ancho de su columna).
+   */
+  modo: number;
+  /** Alto del eje X: 22, 62 o 118 según el modo. */
+  ax: number;
   h: number;
 }
 
@@ -630,7 +637,9 @@ export function heatLayout(width: number, rows: number, n: number): HeatLayout {
   const cw = Math.max(1, (w - l - 4) / Math.max(1, n));
   const ch = Math.min(28, Math.max(16, Math.round(cw * 0.6)));
   const gridH = rows * ch;
-  return { w, l, t, cw, ch, gridH, h: t + gridH + 58 };
+  const modo = Number(cw < 52) + Number(cw < 18);
+  const ax = [22, 62, 118][modo] as number;
+  return { w, l, t, cw, ch, gridH, modo, ax, h: t + gridH + ax + 36 };
 }
 
 /**
@@ -652,19 +661,14 @@ export function heatRow(f: HeatRow, i: number, g: HeatGrid, L: HeatLayout): stri
   return `<g data-testid="heatmap-row" data-territory="${name}"><title>${name}</title>${cells}</g>`;
 }
 
-/** Marcas del eje X: con sitio, cada trimestre («T1 2024»); si no, el año en cada primer trimestre. */
-export function heatXMarks(periodos: string[], L: HeatLayout): MarcaX[] {
-  const y = L.t + L.gridH + 14;
-  const wide = L.cw >= 52;
-  return periodos.flatMap((p, j) => {
-    if (!wide && !p.endsWith('T1')) return [];
-    return [{ x: L.l + j * L.cw + L.cw / 2, y, texto: wide ? p.slice(4) + ' ' + p.slice(0, 4) : p.slice(0, 4) }];
-  });
+/** Marcas del eje X a la altura `y`: una por trimestre («T1 2024»), en el centro de su columna. */
+export function heatXMarks(periodos: string[], y: number, L: HeatLayout): MarcaX[] {
+  return periodos.map((p, j) => ({ x: L.l + j * L.cw + L.cw / 2, y, texto: p.slice(4) + ' ' + p.slice(0, 4) }));
 }
 
 /** Leyenda: el mínimo y el máximo de lo mostrado, con una rampa de 6 tonos entre ambos. */
 export function heatLegend(g: HeatGrid, L: HeatLayout): string {
-  const y = L.t + L.gridH + 40;
+  const y = L.t + L.gridH + L.ax + 18;
   const rampW = Math.max(48, Math.min(240, L.w - 104));
   const step = rampW / 6;
   const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${n1(52 + k * step)}" y="${n1(y - 6)}" width="${n1(step)}" height="12" style="fill:${heatColor(g.min + ((g.max - g.min) * k) / 5, g.min, g.max)}"/>`).join('');
@@ -691,16 +695,20 @@ export function heatMark(texto: string, id: string): string {
 }
 
 /**
- * Eje X con una etiqueta por trimestre, todas marcadas: con sitio son las visibles («T1 2024»); si no, se ven los años y
- * los trimestres completos van en un grupo transparente que no recibe el puntero.
+ * Eje X con una etiqueta por trimestre («T1 2024»), todas marcadas: con sitio, horizontales bajo su columna; si no,
+ * giradas −90° y unidas a su columna por una guía fina; en el modo más estrecho, las impares 56 px más abajo, para
+ * que ninguna pise a la de al lado.
  */
 export function heatColLabels(periodos: string[], L: HeatLayout): string {
-  const marcas = heatXMarks(periodos, L);
-  if (marcas.length === periodos.length) return heatMark(ejeX(marcas, 'heatmap-axis-x'), 'heatmap-col-label');
-  const y = L.t + L.gridH + 14;
-  const todos = periodos.map((p, j) => ({ x: L.l + j * L.cw + L.cw / 2, y, texto: p.slice(4) + ' ' + p.slice(0, 4) }));
-  const ocultos = heatMark(ejeX(todos, 'heatmap-axis-x-full'), 'heatmap-col-label').replace('<g ', '<g opacity="0" pointer-events="none" ');
-  return ejeX(marcas, 'heatmap-axis-x') + ocultos;
+  const base = L.t + L.gridH;
+  if (L.modo === 0) return heatMark(ejeX(heatXMarks(periodos, base + 14, L), 'heatmap-axis-x'), 'heatmap-col-label');
+  const textos = heatXMarks(periodos, base + 6, L).map((m, j) => {
+    const x = n1(m.x);
+    const y = n1(m.y + (L.modo - 1) * (j % 2) * 56);
+    const guia = '<line class="heat-tick" x1="' + x + '" x2="' + x + '" y1="' + n1(base + 1) + '" y2="' + n1(Number(y) - 2) + '"/>';
+    return guia + '<text data-testid="heatmap-col-label" class="rel-axis heat-axis-rot" x="' + x + '" y="' + y + '" transform="rotate(-90 ' + x + ' ' + y + ')">' + m.texto + '</text>';
+  });
+  return '<g data-testid="heatmap-axis-x">' + textos.join('') + '</g>';
 }
 
 /** Nombres unidos en una lista de lectura: «A», «A y B», «A, B y C». */

@@ -18,7 +18,7 @@ export const HEAT_STYLE =
   '.heat-tabla thead th{background:var(--color-surface)}' +
   '.heat-tabla tbody th{text-align:left;position:sticky;left:0;background:var(--color-surface)}' +
   '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
-  '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}</style>';
+  '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}.heat-svg .heat-axis-rot{text-anchor:end;dominant-baseline:central}.heat-tick{stroke:var(--color-border);stroke-width:1}</style>';
 
 /** Página del INE de la Encuesta de Población Activa, la operación de la que salen los datos. */
 export const EPA_URL = 'https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595';

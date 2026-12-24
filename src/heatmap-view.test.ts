@@ -121,21 +121,24 @@ describe('piezas de la cuadrícula', () => {
 
 describe('geometría', () => {
   it('reparte el ancho del sistema de gráficos entre las columnas, con celdas de 16 a 28 px de alto', () => {
-    expect(heatLayout(390, 19, 12)).toEqual({ w: frame(390).w, l: 136, t: 4, cw: 250 / 12, ch: 16, gridH: 304, h: 366 });
-    expect(heatLayout(0, 19, 12)).toEqual({ w: 640, l: 136, t: 4, cw: 500 / 12, ch: 25, gridH: 475, h: 537 });
+    expect(heatLayout(390, 19, 12)).toEqual({ w: frame(390).w, l: 136, t: 4, cw: 250 / 12, ch: 16, gridH: 304, modo: 1, ax: 62, h: 406 });
+    expect(heatLayout(0, 19, 12)).toEqual({ w: 640, l: 136, t: 4, cw: 500 / 12, ch: 25, gridH: 475, modo: 1, ax: 62, h: 577 });
     expect(heatLayout(-5, 19, 12).w).toBe(640);
-    expect(heatLayout(1280, 19, 12)).toMatchObject({ cw: 95, ch: 28, gridH: 532 });
+    expect(heatLayout(1280, 19, 12)).toEqual({ w: 1280, l: 136, t: 4, cw: 95, ch: 28, gridH: 532, modo: 0, ax: 22, h: 594 });
     expect(heatLayout(640, 2, 0)).toMatchObject({ cw: 500, ch: 28 });
     expect(heatLayout(100, 1, 12)).toMatchObject({ cw: 1, ch: 16 });
   });
-  it('con sitio, el eje X lleva cada trimestre; si no, el año en cada primer trimestre', () => {
+  it('las etiquetas van en horizontal desde columnas de 52 px, giradas desde 18 y alternadas con menos, con su eje', () => {
+    expect(heatLayout(192, 1, 1)).toMatchObject({ cw: 52, modo: 0, ax: 22, h: 90 });
+    expect(heatLayout(191, 1, 1)).toMatchObject({ cw: 51, modo: 1, ax: 62, h: 130 });
+    expect(heatLayout(158, 1, 1)).toMatchObject({ cw: 18, modo: 1, ax: 62, h: 118 });
+    expect(heatLayout(157, 1, 1)).toMatchObject({ cw: 17, modo: 2, ax: 118, h: 174 });
+  });
+  it('el eje X lleva cada trimestre en el centro de su columna, a la altura pedida', () => {
     const periodos = ['2025T3', '2025T4', '2026T1', '2026T2'];
     const wide = heatLayout(1280, 1, 4);
-    expect(heatXMarks(periodos, wide)).toEqual(periodos.map((p, j) => ({ x: 136 + j * wide.cw + wide.cw / 2, y: 4 + 28 + 14, texto: `${p.slice(4)} ${p.slice(0, 4)}` })));
-    const narrow = heatLayout(390, 1, 12);
-    expect(heatXMarks(periodos, narrow)).toEqual([{ x: 136 + 2 * narrow.cw + narrow.cw / 2, y: 4 + 16 + 14, texto: '2026' }]);
-    expect(heatXMarks(periodos, { ...narrow, cw: 52 })).toHaveLength(4);
-    expect(heatXMarks(periodos, { ...narrow, cw: 51.9 })).toHaveLength(1);
+    expect(heatXMarks(periodos, 7, wide)).toEqual(periodos.map((p, j) => ({ x: 136 + j * wide.cw + wide.cw / 2, y: 7, texto: `${p.slice(4)} ${p.slice(0, 4)}` })));
+    expect(heatXMarks(['2026T1', '2026T2'], 9, heatLayout(160, 1, 2))).toEqual([{ x: 141, y: 9, texto: 'T1 2026' }, { x: 151, y: 9, texto: 'T2 2026' }]);
   });
 });
 
@@ -145,9 +148,9 @@ describe('leyenda', () => {
   it('es la leyenda del sistema con el mínimo, una rampa de 6 tonos y el máximo', () => {
     const L = heatLayout(390, 19, 12);
     const l = heatLegend(g, L);
-    const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${52 + k * 40}" y="342" width="40" height="12" style="fill:${heatColor(4 + k, 4, 9)}"/>`).join('');
-    const min = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-min" x="0" y="348">4 %</text>';
-    const max = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-max" x="344" y="348" text-anchor="end">9 %</text>';
+    const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${52 + k * 40}" y="382" width="40" height="12" style="fill:${heatColor(4 + k, 4, 9)}"/>`).join('');
+    const min = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-min" x="0" y="388">4 %</text>';
+    const max = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-max" x="344" y="388" text-anchor="end">9 %</text>';
     expect(l).toBe(leyenda(`${min}<g aria-hidden="true">${ramp}</g>${max}`, 'heatmap-legend'));
   });
   it('la rampa se estrecha con la caja, entre 48 y 240 px', () => {
@@ -308,19 +311,26 @@ describe('tabla y conclusión', () => {
 });
 
 describe('etiquetas y montaje', () => {
-  it('etiquetas de columna: visibles con sitio; completas y transparentes sin él', () => {
+  it('etiquetas de columna: horizontales con sitio; giradas −90° sin él, sin capas ocultas', () => {
     const wide = heatLayout(1280, 19, 12);
     const ps = Array.from({ length: 12 }, (_, i) => `${2024 + Math.floor(i / 4)}T${(i % 4) + 1}`);
     const w = heatColLabels(ps, wide);
+    expect(w).toBe(heatMark(ejeX(heatXMarks(ps, 4 + 532 + 14, wide), 'heatmap-axis-x'), 'heatmap-col-label'));
     expect(w.match(/data-testid="heatmap-col-label"/g)).toHaveLength(12);
-    expect(w).not.toContain('opacity');
-    const narrow = heatLayout(375, 19, 12);
-    const n = heatColLabels(ps, narrow);
-    expect(n.match(/data-testid="heatmap-col-label"/g)).toHaveLength(12);
-    expect(n).toContain('<g opacity="0" pointer-events="none" data-testid="heatmap-axis-x-full">');
-    expect(n).toContain('>T1 2024</text>');
-    expect(n).toContain('>T4 2026</text>');
-    expect(n.startsWith(ejeX(heatXMarks(ps, narrow), 'heatmap-axis-x'))).toBe(true);
+    expect(w).toContain('<text data-testid="heatmap-col-label" class="rel-axis rel-axis-x" x="183.5" y="550">T1 2024</text>');
+    const n = heatColLabels(['2026T1', '2026T2', '2026T3'], heatLayout(170, 1, 3));
+    expect(n).toBe(
+      '<g data-testid="heatmap-axis-x">' +
+        '<line class="heat-tick" x1="141" x2="141" y1="21" y2="24"/>' +
+        '<text data-testid="heatmap-col-label" class="rel-axis heat-axis-rot" x="141" y="26" transform="rotate(-90 141 26)">T1 2026</text>' +
+        '<line class="heat-tick" x1="151" x2="151" y1="21" y2="80"/>' +
+        '<text data-testid="heatmap-col-label" class="rel-axis heat-axis-rot" x="151" y="82" transform="rotate(-90 151 82)">T2 2026</text>' +
+        '<line class="heat-tick" x1="161" x2="161" y1="21" y2="24"/>' +
+        '<text data-testid="heatmap-col-label" class="rel-axis heat-axis-rot" x="161" y="26" transform="rotate(-90 161 26)">T3 2026</text></g>',
+    );
+    const r = heatColLabels(ps, heatLayout(375, 19, 12));
+    expect(r.match(/data-testid="heatmap-col-label"/g)).toHaveLength(12);
+    expect(r).not.toContain('opacity');
   });
   it('mountHeatmap rellena la tabla y la conclusión si la página las trae', async () => {
     const tabla = node();
@@ -355,16 +365,18 @@ describe('montaje exacto de filas, SVG y etiquetas', () => {
     const ps = ['2026T1', '2026T2'];
     const wide = heatLayout(1280, 2, 2);
     const w = heatColLabels(ps, wide);
-    expect(w).toBe(heatMark(ejeX(heatXMarks(ps, wide), 'heatmap-axis-x'), 'heatmap-col-label'));
+    expect(w).toBe(heatMark(ejeX(heatXMarks(ps, 4 + 56 + 14, wide), 'heatmap-axis-x'), 'heatmap-col-label'));
     expect(w).toContain('<g data-testid="heatmap-axis-x">');
+    expect(w).toContain('y="74">T1 2026</text>');
   });
-  it('sin sitio, el año visible y los trimestres completos ocultos, en su sitio', () => {
-    const L2 = { w: 300, l: 100, t: 4, cw: 20, ch: 16, gridH: 32, h: 94 };
+  it('sin sitio, cada trimestre completo y girado bajo su columna, sin capas ocultas', () => {
+    const L2 = { w: 300, l: 100, t: 4, cw: 20, ch: 16, gridH: 32, modo: 1, ax: 62, h: 134 };
     expect(heatColLabels(['2026T1', '2026T2'], L2)).toBe(
-      '<g data-testid="heatmap-axis-x"><text class="rel-axis rel-axis-x" x="110" y="50">2026</text></g>' +
-        '<g opacity="0" pointer-events="none" data-testid="heatmap-axis-x-full">' +
-        '<text data-testid="heatmap-col-label" class="rel-axis rel-axis-x" x="110" y="50">T1 2026</text>' +
-        '<text data-testid="heatmap-col-label" class="rel-axis rel-axis-x" x="130" y="50">T2 2026</text></g>',
+      '<g data-testid="heatmap-axis-x">' +
+        '<line class="heat-tick" x1="110" x2="110" y1="37" y2="40"/>' +
+        '<text data-testid="heatmap-col-label" class="rel-axis heat-axis-rot" x="110" y="42" transform="rotate(-90 110 42)">T1 2026</text>' +
+        '<line class="heat-tick" x1="130" x2="130" y1="37" y2="40"/>' +
+        '<text data-testid="heatmap-col-label" class="rel-axis heat-axis-rot" x="130" y="42" transform="rotate(-90 130 42)">T2 2026</text></g>',
     );
   });
   it('la tabla completa, con su caja, título, encabezados y valores', () => {

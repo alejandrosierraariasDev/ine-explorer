@@ -48,9 +48,9 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
         '.heat-tabla thead th{background:var(--color-surface)}' +
         '.heat-tabla tbody th{text-align:left;position:sticky;left:0;background:var(--color-surface)}' +
         '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
-        '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}</style>',
+        '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}.heat-svg .heat-axis-rot{text-anchor:end;dominant-baseline:central}.heat-tick{stroke:var(--color-border);stroke-width:1}</style>',
     );
-    for (const c of ['heat-conclusion', 'heat-tabla-caja', 'heat-tabla']) expect(HEAT_STYLE).toMatch(new RegExp('\\.' + c + '[{ ,]'));
+    for (const c of ['heat-conclusion', 'heat-tabla-caja', 'heat-tabla', 'heat-axis-rot', 'heat-tick']) expect(HEAT_STYLE).toMatch(new RegExp('\\.' + c + '[{ ,]'));
     expect(HEAT_STYLE).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(HEAT_STYLE).not.toMatch(/\dpx/);
     expect(HEAT_STYLE).toContain('.heat-empty{fill:var(--color-grid)}');
