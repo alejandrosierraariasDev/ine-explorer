@@ -647,3 +647,18 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Cuenta a mano las ramas de cada función que toques; tienen que ser 10 o menos.
    - Ejecuta `tsc --noEmit` y la suite unitaria completa.
    - Si hay ESLint disponible, pásalo sobre los ficheros tocados, incluidos los de tests/.
+
+## FACT-72
+1. How to recognise it: in the product's e2e regression, the "no visible text overlaps another" test fails with a pair like «0» / «<first x-axis label>». Or, more generally, an axis label is reported overlapping a label from the other axis in a chart that was just added or changed.
+2. Root cause: at the origin of an SVG chart the y-axis «0» label (text-anchor:end, dominant-baseline:central) and the first x-axis label (text-anchor:middle at x = left margin) are very close. In the browser the text box includes the font's full ascent and descent, which is about 1.15em. If the x-axis baseline is too close to the axis line, the boxes cross. Unit tests don't catch this because they only compare strings.
+3. How to fix it, step by step:
+   (a) Find the corner where the two axes meet.
+   (b) Separate them vertically. Put the x-axis baseline at least about 1.6em of the chart's font size below the axis line, while keeping the label inside the bottom margin. Alternatively, separate them horizontally, but don't change the label anchor if that makes it overlap the next label.
+   (c) Update the exact geometry test that checks the SVG output.
+4. How to check before delivering:
+   - Install chromium-headless-shell with PLAYWRIGHT_BROWSERS_PATH inside the repo. /tmp may be noexec.
+   - If libraries are missing, download Debian's Packages.xz, unpack it with Python's lzma, fetch the .deb files, extract them with dpkg-deb -x, and set LD_LIBRARY_PATH and FONTCONFIG_FILE.
+   - Reproduce the failure without your change, then confirm it passes with it.
+   - Build, serve dist (python3 -m http.server 8080 -d dist), set QA_APP_URL and run the full suite: 0 failed.
+   - Run the tests you touched with --repeat-each=3.
+   - Clean everything up and confirm git status shows only the declared files.
