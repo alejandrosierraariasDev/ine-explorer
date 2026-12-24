@@ -14,7 +14,7 @@ async function open(page: Page, width = 1280): Promise<void> {
 test('muestra 4 áreas, una leyenda con los 4 sectores, la frase, la fuente con enlace y la tabla', async ({ page }) => {
   await open(page);
   const seccion = page.getByTestId('seccion-relaciones');
-  await expect(seccion.getByTestId('relaciones-grafico').getByTestId('relaciones-area')).toHaveCount(4);
+  await expect(seccion.getByTestId('relaciones-areas-grafico').getByTestId('relaciones-area')).toHaveCount(4);
   await expect(seccion.getByTestId('relaciones-leyenda-entrada')).toHaveText(SECTORES);
   await expect(seccion.getByTestId('relaciones-conclusion')).toContainText(/servicios concentran el \d+,\d %/);
   await expect(seccion.getByTestId('relaciones-fuente')).toContainText('Encuesta de Población Activa');
@@ -42,7 +42,7 @@ test('la tabla tiene una fila por trimestre y una columna por sector', async ({ 
 for (const width of [360, 768, 1280]) {
   test(`a ${width} px el gráfico y la leyenda caben y la página no tiene scroll horizontal`, async ({ page }) => {
     await open(page, width);
-    const caja = await page.getByTestId('relaciones-grafico').boundingBox();
+    const caja = await page.getByTestId('relaciones-areas-grafico').boundingBox();
     expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(width);
     for (const item of await page.getByTestId('relaciones-leyenda-entrada').all()) {
       const b = await item.boundingBox();
@@ -54,13 +54,14 @@ for (const width of [360, 768, 1280]) {
 
 test('no hay interacción: ni controles junto al gráfico ni tooltip al pasar el ratón', async ({ page }) => {
   await open(page);
-  const seccion = page.getByTestId('seccion-relaciones');
-  await expect(seccion.locator('button, select, input')).toHaveCount(0);
+  await expect(page.getByTestId('seccion-relaciones').locator('button, select, input')).toHaveCount(0);
+  // FACT-62: la sección lleva también la dispersión de renta y paro; lo de ocupados es su bloque propio.
+  const seccion = page.getByTestId('relaciones-ocupados');
   const area = seccion.getByTestId('relaciones-area').nth(3);
-  const antes = await seccion.getByTestId('relaciones-grafico').innerHTML();
+  const antes = await seccion.getByTestId('relaciones-areas-grafico').innerHTML();
   await area.hover({ force: true });
   await area.click({ force: true });
-  expect(await seccion.getByTestId('relaciones-grafico').innerHTML()).toBe(antes);
+  expect(await seccion.getByTestId('relaciones-areas-grafico').innerHTML()).toBe(antes);
   await expect(seccion.locator('[role="tooltip"], title')).toHaveCount(0);
 });
 
@@ -69,7 +70,7 @@ test('si la consulta falla, la sección muestra el aviso de la capa de datos y n
   await open(page);
   const seccion = page.getByTestId('seccion-relaciones');
   await expect(seccion.getByTestId('relaciones-aviso')).toBeVisible();
-  await expect(seccion.getByTestId('relaciones-grafico')).toHaveCount(0);
+  await expect(seccion.getByTestId('relaciones-areas-grafico')).toHaveCount(0);
   await expect(seccion.getByTestId('relaciones-tabla')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('seccion-ipc')).toBeVisible();

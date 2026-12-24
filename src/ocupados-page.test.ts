@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AREAS_BOOT, AREAS_LOADER, AREAS_MARCO, AREAS_PATH, AREAS_SCRIPT, AREAS_STYLE, AREAS_TAG, conAreas } from './ocupados-page.js';
+import { SCATTER_STYLE, scatterBox } from './chart.js';
+import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
+import { AREAS_BOOT, AREAS_LOADER, AREAS_MARCO, AREAS_PATH, AREAS_SCRIPT, AREAS_STYLE, AREAS_TAG, CARGA_DISPERSION, conAreas, DISPERSION_BLOQUE, DISPERSION_STYLE } from './ocupados-page.js';
 import { AREAS_FUNCTIONS, avisoHtml, cuerpoHtml, graficoAreas } from './ocupados-view.js';
 import { OCUPADOS_PATH } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
@@ -18,7 +20,19 @@ describe('hoja y marco', () => {
   });
   it('el texto del SVG va a 12,8 px y no hay tamaños de letra propios', () => {
     expect(AREAS_STYLE).toContain('--oc-font-size-chart:.8rem');
-    expect([...AREAS_STYLE.matchAll(/font-size:[^;}]+/g)].map((m) => m[0])).toEqual(['font-size:var(--font-size-base)', 'font-size:var(--oc-font-size-chart)', 'font-size:inherit', 'font-size:inherit']);
+    // FACT-62: la dispersión de renta y paro lleva la hoja del componente (su tamaño de eje queda anulado por «inherit»).
+    expect([...AREAS_STYLE.matchAll(/font-size:[^;}]+/g)].map((m) => m[0])).toEqual([
+      'font-size:var(--font-size-base)',
+      'font-size:var(--oc-font-size-chart)',
+      'font-size:inherit',
+      'font-size:inherit',
+      'font-size:var(--font-size-base)',
+      'font-size:var(--oc-font-size-chart)',
+      'font-size:var(--font-size-axis)',
+      'font-size:inherit',
+      'font-size:inherit',
+    ]);
+    expect(AREAS_STYLE.indexOf('.oc-section .rel-axis,.oc-section .rel-axis-title{font-size:inherit}')).toBeGreaterThan(AREAS_STYLE.indexOf(SCATTER_STYLE));
   });
   it('el marco lleva el título «Relaciones», la marca de la sección y el sitio del cuerpo, sin controles', () => {
     expect(AREAS_MARCO).toContain('data-testid="seccion-relaciones"');
@@ -29,13 +43,45 @@ describe('hoja y marco', () => {
   });
 });
 
+describe('dispersión de renta y paro en la sección (FACT-62)', () => {
+  it('el bloque es la caja del componente de dispersión del sistema de gráficos y su nota, antes de los ocupados', () => {
+    expect(DISPERSION_BLOQUE).toBe(
+      '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
+        '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
+        scatterBox('rel-dispersion') +
+        '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>',
+    );
+    expect(AREAS_MARCO).toBe(
+      '<section class="oc-section" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="seccion-relaciones"><div class="oc-card">' +
+        '<h2 id="relaciones-titulo">Relaciones</h2>' +
+        DISPERSION_BLOQUE +
+        '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
+        '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
+        '<!--cuerpo--></div></div></section>',
+    );
+    expect(AREAS_MARCO.match(/data-testid="relaciones-grafico"/g)).toHaveLength(1);
+  });
+  it('la hoja de la dispersión es la del componente, con el texto del SVG al tamaño pequeño de la portada', () => {
+    expect(DISPERSION_STYLE).toContain(SCATTER_STYLE);
+    expect(AREAS_STYLE).toContain(DISPERSION_STYLE);
+    expect(AREAS_STYLE.endsWith(`${DISPERSION_STYLE}</style>`)).toBe(true);
+    for (const regla of ['.oc-bloque{display:grid;', '.oc-bloque>*{margin:var(--space-0);', '.oc-section h3{font-size:var(--font-size-base);font-weight:700;', '.oc-section .rel-chart{min-width:0;max-width:100%}', '.oc-section .rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-size:var(--oc-font-size-chart)}', '.oc-section .rel-grid{stroke:var(--color-grid);', '.oc-section .rel-zero{stroke:var(--color-axis);', '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}', '.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}', '.oc-section .rel-axis-x{text-anchor:middle}', '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}'])
+      expect(DISPERSION_STYLE).toContain(regla);
+  });
+  it('con la sección ya montada, el arranque carga el script de la dispersión con su ruta relativa', () => {
+    expect(DISPERSION_SCRIPT_PATH).toBe('/relaciones-dispersion.js');
+    expect(CARGA_DISPERSION).toBe("function(){var s=document.createElement('script');s.src=\"relaciones-dispersion.js\";document.head.appendChild(s)}");
+    expect(AREAS_BOOT.endsWith(`,cargarOcupados,window).then(${CARGA_DISPERSION});`)).toBe(true);
+  });
+});
+
 describe('script', () => {
   it('lleva todas las funciones y arranca con la consulta, relativa a la portada', () => {
     for (const f of AREAS_FUNCTIONS) expect(AREAS_SCRIPT).toContain(String(f));
     expect(AREAS_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(AREAS_SCRIPT.endsWith(`${AREAS_BOOT}})();\n`)).toBe(true);
     expect(AREAS_BOOT).toContain(`"${OCUPADOS_PATH.slice(1)}"`);
-    expect(AREAS_BOOT).toContain(',cargarOcupados,window);');
+    expect(AREAS_BOOT).toContain(',cargarOcupados,window).then(');
     expect(AREAS_LOADER).toBe('cargarOcupados');
     expect(AREAS_PATH).toBe('/relaciones-areas.js');
   });

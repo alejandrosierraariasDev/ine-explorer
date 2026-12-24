@@ -1,13 +1,10 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CRUCE_RENTA_PARO_PATH, PARO, RENTA } from '../../src/cruce.js';
 import { createCruceCache, CRUCE_STATE_HEADER, type CruceCache } from '../../src/cruce-route.js';
 import { createApp } from '../../src/server.js';
+import { runServed } from '../run-served.js';
 import { paroDe, rentaDe, rentaParoMcp, VALORES, type RentaParoMcp } from '../renta-paro-mcp.js';
 
 // FACT-62: la app sirve la página «Relaciones» con su gráfico de dispersión, y la renta y el paro de la capa de datos
@@ -25,16 +22,6 @@ async function start(mcp: RentaParoMcp, cruce: CruceCache = createCruceCache()):
   app = createApp({ url: 'http://mcp.test/mcp', fetcher: mcp.fetcher }, undefined, undefined, undefined, { deadlineMs: 2000, cruce });
   await new Promise<void>((resolve) => app?.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
-}
-
-type Runner = { default: (document: unknown, fetch: unknown, window: unknown) => void };
-
-/** Ejecuta el texto del script servido como cuerpo de una función cuyos parámetros hacen de globales del navegador. */
-async function runServed(script: string, document: unknown, fetch: unknown, window: unknown): Promise<void> {
-  const file = join(await mkdtemp(join(tmpdir(), 'dispersion-')), 'script.mjs');
-  await writeFile(file, `export default function (document, fetch, window) {\n${script}\n}\n`);
-  const runner = (await import(pathToFileURL(file).href)) as Runner;
-  runner.default(document, fetch, window);
 }
 
 /** Ejecuta /relaciones-dispersion.js contra la app y devuelve lo que dibuja y la nota. */

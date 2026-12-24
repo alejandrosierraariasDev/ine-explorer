@@ -4,6 +4,8 @@
  * el script del gráfico del IPC (/ipc-portada.js) carga este, que añade la sección al final de <main> y su hoja a la
  * cabecera con los datos de la consulta «ocupados-sector». El navegador solo pide esa consulta al propio sitio.
  */
+import { SCATTER_STYLE, scatterBox } from './chart.js';
+import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { AREAS_FUNCTIONS } from './ocupados-view.js';
 import { OCUPADOS_PATH, SECTORES } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
@@ -11,6 +13,21 @@ import { scriptOf } from './relaciones-view.js';
 
 /** Ruta del script (la pide /ipc-portada.js con la misma ruta, relativa a la portada). */
 export const AREAS_PATH = '/relaciones-areas.js';
+
+/**
+ * Hoja del gráfico de dispersión de renta y paro dentro de la sección: la del componente del sistema de gráficos
+ * (SCATTER_STYLE) con el texto del SVG al tamaño pequeño de la portada (12,8 px) y la nota al tamaño base.
+ */
+export const DISPERSION_STYLE =
+  '.oc-bloque{display:grid;gap:var(--space-4);min-width:0}.oc-bloque>*{margin:var(--space-0);min-width:0}' +
+  '.oc-section h3{font-size:var(--font-size-base);font-weight:700;color:var(--color-text)}' +
+  '.oc-section .rel-chart{min-width:0;max-width:100%}' +
+  '.oc-section .rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-size:var(--oc-font-size-chart)}' +
+  '.oc-section .rel-grid{stroke:var(--color-grid);stroke-width:var(--border-width)}.oc-section .rel-zero{stroke:var(--color-axis);stroke-width:var(--border-width)}' +
+  '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}.oc-section .rel-axis-x{text-anchor:middle}' +
+  SCATTER_STYLE +
+  '.oc-section .rel-axis,.oc-section .rel-axis-title{font-size:inherit}' +
+  '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}';
 
 /**
  * Hoja de la sección: solo tokens de la portada y los propios que declara en su :root. Todo el texto va a 16 px, salvo
@@ -35,22 +52,39 @@ export const AREAS_STYLE =
   '.oc-tabla{container-type:inline-size;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;width:100%;max-width:var(--oc-table-max)}.oc-tabla caption{box-sizing:border-box;max-width:100cqi;position:sticky;left:var(--space-0)}' +
   '.oc-tabla table{min-width:var(--space-0)}.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2);white-space:nowrap;overflow-wrap:normal}' +
   '.oc-tabla tbody th{text-align:left;font-weight:400;position:sticky;left:var(--space-0);background:var(--color-surface)}.oc-tabla thead th:first-child{position:sticky;left:var(--space-0)}' +
-  '.oc-aviso{max-width:var(--oc-measure)}</style>';
+  '.oc-aviso{max-width:var(--oc-measure)}' +
+  DISPERSION_STYLE +
+  '</style>';
+
+/**
+ * Gráfico de dispersión de renta y paro por territorio (FACT-62): la caja del componente de dispersión del sistema de
+ * gráficos (src/chart.ts) y su nota; lo dibuja el script de la dispersión con la respuesta de la consulta «cruce».
+ */
+export const DISPERSION_BLOQUE =
+  '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
+  '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
+  scatterBox('rel-dispersion') +
+  '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>';
 
 /** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
 export const AREAS_MARCO =
   '<section class="oc-section" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="seccion-relaciones"><div class="oc-card">' +
   '<h2 id="relaciones-titulo">Relaciones</h2>' +
+  DISPERSION_BLOQUE +
+  '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
   '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
-  '<!--cuerpo--></div></section>';
+  '<!--cuerpo--></div></div></section>';
 
 const NOMBRES = SECTORES.map((s) => s.nombre);
 
 /** Cargador de la consulta: la función `cargarOcupados` del propio script. */
 export const AREAS_LOADER = 'cargarOcupados';
 
+/** Con la sección ya en la página, carga el script de la dispersión (el mismo de la página «Relaciones»), que dibuja en su caja. */
+export const CARGA_DISPERSION = `function(){var s=document.createElement('script');s.src=${JSON.stringify(DISPERSION_SCRIPT_PATH.slice(1))};document.head.appendChild(s)}`;
+
 /** Arranque: los textos van como literales JSON; con su propio cargador. */
-export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window);`;
+export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window).then(${CARGA_DISPERSION});`;
 
 /** Script de la sección (/relaciones-areas.js). */
 export const AREAS_SCRIPT = scriptOf(AREAS_FUNCTIONS, AREAS_BOOT);

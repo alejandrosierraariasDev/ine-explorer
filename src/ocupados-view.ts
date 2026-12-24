@@ -199,7 +199,7 @@ export function avisoHtml(texto: string, id: string): string {
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
     `<p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">${conclusionAreas(filas)}</p>${avisoUltimo(estado)}` +
-    `<div class="oc-grafico" id="oc-grafico" data-testid="relaciones-grafico"></div>` +
+    `<div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
     `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul>` +
     `${fuenteHtml(data)}<div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0">${tablaAreas(filas, nombres)}</div>`
   );

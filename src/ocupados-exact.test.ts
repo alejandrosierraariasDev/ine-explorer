@@ -59,7 +59,7 @@ describe('leyenda, tabla y cuerpo: salida exacta', () => {
   it('cuerpo en orden: frase, gráfico, leyenda, fuente y tabla', () => {
     expect(cuerpoHtml(DOS, {}, NOMBRES, null)).toBe(
       '<p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">En el T2 2026, los servicios concentran el 40,0 % de los ocupados en España.</p>' +
-        '<div class="oc-grafico" id="oc-grafico" data-testid="relaciones-grafico"></div>' +
+        '<div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>' +
         `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${LEYENDA}</ul>` +
         '<p class="oc-fuente" data-testid="relaciones-fuente">Fuente: <a href="https://www.ine.es/">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>' +
         `<div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0">${TABLA}</div>`,

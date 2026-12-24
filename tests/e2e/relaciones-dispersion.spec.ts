@@ -56,3 +56,39 @@ test('a 360 px el gráfico de dispersión cabe en la ventana', async ({ page }) 
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(ancho).toBeLessThanOrEqual(360);
 });
+
+// La sección «Relaciones» de la portada lleva la misma dispersión, junto a los ocupados por sector (FACT-71).
+async function openPortada(page: Page, width = 1280): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route(RENTA_PARO, (route) => route.fulfill({ json: CRUCE }));
+  await page.goto('./');
+  await expect(page.getByTestId('seccion-relaciones').getByTestId('relaciones-punto')).toHaveCount(19);
+}
+
+test('la sección «Relaciones» de la portada dibuja los 19 puntos de «cruce» con sus ejes rotulados', async ({ page }) => {
+  await openPortada(page);
+  const grafico = page.getByTestId('seccion-relaciones').getByTestId('relaciones-grafico');
+  await expect(page.getByTestId('relaciones-grafico')).toHaveCount(1);
+  const leidos = await grafico.getByTestId('relaciones-punto').evaluateAll((cs) => cs.map((c) => [c.getAttribute('aria-label'), Number(c.getAttribute('data-renta')), Number(c.getAttribute('data-paro'))]));
+  expect(leidos).toEqual(TERRITORIOS.map((t) => [t.nombre, t.valor_a, t.valor_b]));
+  await expect(grafico.getByTestId('relaciones-eje-x')).toHaveText('Renta neta media por persona (€)');
+  await expect(grafico.getByTestId('relaciones-eje-y')).toHaveText('Tasa de paro (%)');
+  await expect(grafico.locator('svg')).toHaveAttribute('data-periodo', '2022');
+  await expect(page.locator('#rel-dispersion-aviso')).toHaveText('19 territorios, año 2022');
+  for (const c of await grafico.getByTestId('relaciones-punto').all()) await expect(c).toBeVisible();
+});
+
+test('en la portada, si fallan los ocupados por sector, la dispersión de renta y paro sigue', async ({ page }) => {
+  await page.route('**/data/ocupados-sector/espana.json', (route) => route.fulfill({ status: 503, contentType: 'text/plain', body: 'Datos no disponibles' }));
+  await openPortada(page);
+  await expect(page.getByTestId('relaciones-aviso')).toBeVisible();
+});
+
+for (const width of [360, 768]) {
+  test(`a ${width} px la dispersión de la portada cabe en la ventana`, async ({ page }) => {
+    await openPortada(page, width);
+    const caja = await page.getByTestId('relaciones-grafico').boundingBox();
+    expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
