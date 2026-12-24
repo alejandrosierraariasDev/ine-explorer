@@ -116,3 +116,10 @@
   s.src = 'heatmap-portada.js';
   document.head.appendChild(s);
 })();
+
+// Sección «Relaciones» de la portada (FACT-71): su script la añade al final de <main> con la consulta «ocupados-sector».
+(function () {
+  var s = document.createElement('script');
+  s.src = 'relaciones-areas.js';
+  document.head.appendChild(s);
+})();

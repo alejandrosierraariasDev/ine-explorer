@@ -8,6 +8,7 @@ import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
+import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
@@ -38,6 +39,8 @@ await paroGrabado().then(
 );
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
+// Sección «Relaciones» de la portada (la carga ipc-portada.js): lee data/ocupados-sector/espana.json.
+writeFileSync('dist/relaciones-areas.js', AREAS_SCRIPT);
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).
 writeFileSync('dist/serie.html', renderSerieDoc([]));
 // Contrato de las tres consultas, con el ejemplo precalculado de public/data/comparar (ya copiado a dist).
