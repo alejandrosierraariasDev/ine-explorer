@@ -5,3 +5,4 @@ import type { Comparar } from './comparar.js';
 export const COMPARAR_JSON: string = readFileSync(new URL('../public/data/comparar/ipc-general.json', import.meta.url), 'utf8');
 
 export const COMPARAR: Comparar = JSON.parse(COMPARAR_JSON) as Comparar;
+

@@ -57,3 +57,20 @@ gráfico del IPC de la portada tiene datos aunque la construcción no pueda desc
 (índice del mes / índice del mismo mes del año anterior − 1) × 100. Se regenera con `node scripts/serie-grabada.mjs`
 tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa salida. Con `INE_MCP_URL`,
 `npm run build` la sustituye por la descarga recién hecha.
+
+## Consulta «comparar territorios»: tasa de paro por comunidad autónoma
+
+Se publica en dos direcciones con la misma respuesta, servida por la misma capa de datos: `/data/comparar/paro-ccaa.json`
+(la del contrato, `data/comparar/{indicador}.json`, como `ipc-general`; la pide la cuadrícula de la portada) y
+`/comparar/paro-ccaa.json` (fuera de `/data/`, que la página «Relaciones» reserva a la consulta «serie»; la pide la
+cuadrícula de esa página). Tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
+`indicador: "paro-ccaa"`, 19 territorios (17 comunidades autónomas, Ceuta y Melilla; sin total nacional ni provincias)
+y, por territorio, la tasa de paro (%) de cada trimestre con `periodo` en formato `AAAATn` (p. ej. `2026T3`). La
+cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12 trimestres más recientes.
+
+No hay fichero versionado: la app la descarga del INE (MCP, Encuesta de Población Activa, tabla de tasas de paro por
+comunidad autónoma, ambos sexos y total de edades) a través de su capa de datos, con la misma caché
+(`CACHE_TTL_SECONDS`), el mismo último dato bueno y los mismos avisos (cabecera `X-Ipc-Estado`) que la serie del IPC.
+Si el INE no da la EPA y la app aún no tiene un dato bueno, sirve el de partida: el calculado con las respuestas grabadas
+del MCP real (`tests/fixtures/epa-grabada`), con su día de grabación y el aviso de que no se pudo actualizar. La web
+estática lleva ese mismo dato grabado o, si se construye con `INE_MCP_URL`, la descarga recién hecha.

@@ -10,20 +10,24 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-import { COMPARAR_PATH } from './comparar.js';
+import { COMPARAR_PATH, PARO_PATHS } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, cruceOf } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
-import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
+import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
+import { paroGrabadoEstado } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
+import { HEAT_SCRIPT } from './heatmap-page.js';
+import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
 import { OCUPADOS_PATH } from './ocupados.js';
 import { createOcupadosCache, serveOcupados, type OcupadosCache } from './ocupados-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
+import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -138,11 +142,11 @@ export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp:
 
 const RENDERED = new WeakMap<Page, Buffer>();
 
-/** HTML de la portada (siempre con el gráfico del IPC), generado una sola vez por cada página cacheada. */
+/** HTML de la portada (siempre con el gráfico del IPC y la cuadrícula de calor), generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(conAreas(conGraficoIpc(renderPage(page.phrase, page.chart, page.notice, page.figure))), 'utf8');
+    body = Buffer.from(conGraficoIpc(conCalor(conAreas(renderPage(page.phrase, page.chart, page.notice, page.figure)))), 'utf8');
     RENDERED.set(page, body);
   }
   return body;
@@ -176,9 +180,16 @@ const CONTRATO: Asset = { type: 'text/html; charset=utf-8', body: renderContrato
 ASSETS.set(CONTRATO_PATH, CONTRATO);
 ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
+ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
+// Cuadrícula de calor de la portada (sección «Relaciones»): la carga public/explore.js y lee «comparar territorios».
+ASSETS.set(HEAT_PORTADA_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_PORTADA_SCRIPT });
 for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body });
 
-export type DataConfig = Partial<IpcConfig>;
+/**
+ * Ajustes de la capa de datos: `paro` es la caché de la tasa de paro y `paroSeed` su último dato bueno de partida. Sin
+ * caché propia, la app parte de la tasa de paro grabada (la que publica la web).
+ */
+export type DataConfig = Partial<IpcConfig> & { paro?: DataCache; paroSeed?: Seed };
 
 /** Configuración de la app: la de los datos del IPC y, si se da, la caché de la consulta «ocupados-sector». */
 export interface AppConfig extends DataConfig {
@@ -200,20 +211,39 @@ function routeCruce(req: http.IncomingMessage, res: http.ServerResponse): boolea
   return true;
 }
 
-/** Fichero de datos del IPC (GET) y descarga a demanda (POST); false si la petición no es de ninguno de los dos. */
-function routeData(opts: McpOptions, data: DataCache, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
-  if (routeCruce(req, res)) return true;
-  const [path, query] = String(req.url).split('?');
-  if (req.method === 'GET' && (path === SERIE_PATH || path === SERIE_DOC_PATH || path === SERIE_DOC_PATH.replace('.html', ''))) {
+/** Las cachés de la capa de datos: la del IPC (fichero propio y «serie») y la de la tasa de paro («comparar territorios»). */
+export interface DataCaches {
+  data: DataCache;
+  paro: DataCache;
+  paroSeed?: Seed;
+}
+
+const SERIE_PATHS = new Set([SERIE_PATH, SERIE_DOC_PATH, SERIE_DOC_PATH.replace('.html', '')]);
+
+/** Consultas de datos (GET); false si la ruta no es de ninguna. */
+function routeGet(opts: McpOptions, { data, paro, paroSeed }: DataCaches, config: IpcConfig, { path, query }: { path: string; query: string | undefined }, res: http.ServerResponse): boolean {
+  if (PARO_PATHS.includes(path)) {
+    void serveParo(opts, paro, res, config.deadlineMs, paroSeed);
+    return true;
+  }
+  if (SERIE_PATHS.has(path)) {
     void serveSerie(opts, data, res, { doc: path !== SERIE_PATH, query }, config.deadlineMs);
     return true;
   }
-  if (req.method === 'GET' && path === DATA_PATH) {
+  if (path === DATA_PATH) {
     void serveData(opts, data, res, config.deadlineMs);
     return true;
   }
+  return false;
+}
+
+/** Consultas de datos (GET) y descarga a demanda (POST); false si la petición no es de ninguna. */
+function routeData(opts: McpOptions, caches: DataCaches, config: IpcConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (routeCruce(req, res)) return true;
+  const [path, query] = String(req.url).split('?');
+  if (req.method === 'GET') return routeGet(opts, caches, config, { path: String(path), query }, res);
   if (req.method === 'POST' && path === UPDATE_PATH) {
-    void serveUpdate(opts, data, req, res, config);
+    void serveUpdate(opts, caches.data, req, res, config);
     return true;
   }
   return false;
@@ -229,15 +259,23 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+/** Ajustes de `createApp` con sus valores por defecto. */
+function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig['paroSeed']; ocupados: OcupadosCache; ipc: IpcConfig } {
+  const paro = config.paro ?? createDataCache();
+  const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
   const ocupados = config.ocupados ?? createOcupadosCache();
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
+  return { paro, paroSeed, ocupados, ipc };
+}
+
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+  const { paro, paroSeed, ocupados, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
     if (req.method === 'GET' && String(req.url).split('?')[0] === OCUPADOS_PATH) {
       void serveOcupados(opts, ocupados, res, ipc.deadlineMs);
       return;
     }
-    if (routeData(opts, data, ipc, req, res)) return;
+    if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
@@ -310,11 +348,15 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, ocupados: createOcupadosCache(serieTtlOf(env)) }).listen(portOf(env));
+  const paro = createDataCache(serieTtlOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados: createOcupadosCache(serieTtlOf(env)) }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
-  void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
-    health.ready = true;
-  });
+  // Después de la portada, la tasa de paro de la cuadrícula: quien espere a /health la encuentra ya descargada.
+  void warmUntilReady(opts, cache, giveUp, pauseMs)
+    .then(() => warmParo(opts, paro, () => !server.listening, config.deadlineMs))
+    .then(() => {
+      health.ready = true;
+    });
   return server;
 }

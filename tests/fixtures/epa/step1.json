@@ -1,0 +1,30 @@
+{
+ "total_operations": 166,
+ "queries": [
+  "EPA",
+  "encuesta de población activa",
+  "tasa de paro",
+  "paro"
+ ],
+ "matches": 3,
+ "filter_mode": "union_of_phrases+description",
+ "truncated": false,
+ "operations": [
+  {
+   "Id": 454,
+   "Nombre": "Estadística de Flujos de la Población Activa (EFPA)",
+   "Codigo": "EFPA"
+  },
+  {
+   "Id": 30308,
+   "Nombre": "Encuesta de Población Activa (EPA)",
+   "Codigo": "EPA"
+  },
+  {
+   "Id": 334,
+   "Nombre": "Paro registrado",
+   "Codigo": "PR"
+  }
+ ],
+ "next_step": "Step 2: Call ine_select_multiple_tables"
+}

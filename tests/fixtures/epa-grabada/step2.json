@@ -1,0 +1,1592 @@
+{
+ "total_operations_queried": 1,
+ "results_by_operation": [
+  {
+   "operation_id": "293",
+   "queries": [
+    "tasas de paro",
+    "comunidad autónoma",
+    "sexo",
+    "edad"
+   ],
+   "total_tables": 1093,
+   "matches": 973,
+   "filter_mode": "union_of_phrases",
+   "truncated": true,
+   "tables": [
+    {
+     "Id": 14506,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 74999,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65334,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 72988,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 75803,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66055,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65285,
+     "Nombre": "Población por grupo de edad, sexo y comunidad autónoma. Valores absolutos.",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65293,
+     "Nombre": "Activos por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65302,
+     "Nombre": "Ocupados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65341,
+     "Nombre": "Inactivos por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66014,
+     "Nombre": "Población por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 67550,
+     "Nombre": "Tasa de paro de las personas entre 16 y 74 años por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 67574,
+     "Nombre": "Tasa de paro de las personas entre 16 y 74 años por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 14508,
+     "Nombre": "Tasas de empleo por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65219,
+     "Nombre": "Tasas de paro por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65286,
+     "Nombre": "Población por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65294,
+     "Nombre": "Activos por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65303,
+     "Nombre": "Ocupados por grupo de edad, sexo y comunidad autónoma Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65342,
+     "Nombre": "Inactivos por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65995,
+     "Nombre": "Tasas de paro por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66015,
+     "Nombre": "Población por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 14509,
+     "Nombre": "Tasas de actividad por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65295,
+     "Nombre": "Tasas de actividad por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65304,
+     "Nombre": "Ocupados por grupo de edad, sexo y sector económico, por comunidad autónoma",
+     "Codigo": "CNAE2009_NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2008",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65332,
+     "Nombre": "Parados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65333,
+     "Nombre": "Parados por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 67565,
+     "Nombre": "Tasa de paro de las personas entre 16 y 74 años por sexo y Comunidad Autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 67577,
+     "Nombre": "Tasa de paro de larga duración de las personas entre 16 y 74 años por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 79325,
+     "Nombre": "Ocupados por grupo de edad, sexo y sector económico, por comunidad autónoma",
+     "Codigo": "CNAE2025_NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2026",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65305,
+     "Nombre": "Tasas de empleo por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 67566,
+     "Nombre": "Tasa de paro de las personas entre 16 y 74 años por grupo de edad y Comunidad Autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65223,
+     "Nombre": "Tasas de paro por estado civil, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65335,
+     "Nombre": "Tasas de paro de la población de 16 y más años y de la población de 16 a 64 años por sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66100,
+     "Nombre": "Tasas de paro por nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FK_Periodo_fin": 28,
+     "Anyo_Periodo_fin": "2013",
+     "Ultima_Modificacion": "Tue Jul 29 11:00:00 CEST 2014",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65336,
+     "Nombre": "Tasas de paro por nacionalidad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66000,
+     "Nombre": "Tasas de paro por nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2014",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 67553,
+     "Nombre": "Tasa de paro de larga duración de las personas entre 16 y 74 años por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65292,
+     "Nombre": "Población de 16 y más años por relación con la actividad económica, sexo y grupo de edad, por comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66021,
+     "Nombre": "Activos por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66022,
+     "Nombre": "Activos por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65227,
+     "Nombre": "Tasas de paro por nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2014",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66023,
+     "Nombre": "Tasas de actividad por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 72986,
+     "Nombre": "Tasas de paro por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 77189,
+     "Nombre": "Población por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66029,
+     "Nombre": "Ocupados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66030,
+     "Nombre": "Ocupados por grupo de edad, sexo y comunidad autónoma Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66031,
+     "Nombre": "Tasas de empleo por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65323,
+     "Nombre": "Asalariados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65324,
+     "Nombre": "Asalariados por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65642,
+     "Nombre": "Tasas de paro por sector del nivel de formación alcanzado, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65740,
+     "Nombre": "Tasas de paro por sector del nivel de formación alcanzado, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1420066800000",
+     "Ultima_Modificacion": "Fri May 20 11:00:00 CEST 2016",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65618,
+     "Nombre": "Tasas de paro por sector del nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65704,
+     "Nombre": "Tasas de paro por sector del nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1420066800000",
+     "Ultima_Modificacion": "Fri May 20 11:00:00 CEST 2016",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66047,
+     "Nombre": "Asalariados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66048,
+     "Nombre": "Asalariados por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66053,
+     "Nombre": "Parados por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66054,
+     "Nombre": "Parados por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66056,
+     "Nombre": "Tasas de paro de la población de 16 y más años y de la población de 16 a 64 años por sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66057,
+     "Nombre": "Tasas de paro por nacionalidad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66062,
+     "Nombre": "Inactivos por grupo de edad, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66063,
+     "Nombre": "Inactivos por grupo de edad, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65061,
+     "Nombre": "Población por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65080,
+     "Nombre": "Activos por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65109,
+     "Nombre": "Ocupados por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65218,
+     "Nombre": "Parados por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65253,
+     "Nombre": "Inactivos por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65589,
+     "Nombre": "Parados que han trabajado anteriormente por causa de dejar el último empleo, sexo y grupo de edad. Valores absolutos",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 20,
+     "Anyo_Periodo_ini": "2020",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65595,
+     "Nombre": "Parados que han trabajado anteriormente por causa de dejar el último empleo, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 20,
+     "Anyo_Periodo_ini": "2020",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65599,
+     "Nombre": "Población de 16 y más años por sector del nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65623,
+     "Nombre": "Población de 16 y más años por sector del nivel de formación alcanzado, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65673,
+     "Nombre": "Población de 16 y más años por sector del nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1420066800000",
+     "Ultima_Modificacion": "Fri May 20 11:00:00 CEST 2016",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65747,
+     "Nombre": "Ocupados por frecuencia con la que trabajan en su domicilio particular, sexo y grupo de edad. Valores absolutos y porcentajes  respecto al total de cada grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65775,
+     "Nombre": "Ocupados por frecuencia con la que trabajan en su domicilio particular, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65893,
+     "Nombre": "Parados que han trabajado anteriormente por ocupación en el último empleo, sexo y grupo de edad. Valores absolutos",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Fri May 23 11:00:00 CEST 2014",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65905,
+     "Nombre": "Inactivos que han trabajado anteriormente por ocupación en el último empleo, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Fri May 23 11:00:00 CEST 2014",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65907,
+     "Nombre": "Parados que han trabajado anteriormente por sector económico del último empleo, sexo y grupo de edad. Valores absolutos",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Fri May 23 11:00:00 CEST 2014",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65919,
+     "Nombre": "Parados que han trabajado anteriormente por sector económico del último empleo, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Fri May 23 11:00:00 CEST 2014",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65925,
+     "Nombre": "Parados por situación anterior a la búsqueda de empleo, sexo y grupo de edad. Valores absolutos",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1577833200000",
+     "Ultima_Modificacion": "Wed Mar 24 11:00:00 CET 2021",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65937,
+     "Nombre": "Parados por situación anterior a la búsqueda de empleo, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1577833200000",
+     "Ultima_Modificacion": "Wed Mar 24 11:00:00 CET 2021",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65943,
+     "Nombre": "Población por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65949,
+     "Nombre": "Activos por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65962,
+     "Nombre": "Ocupados por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65994,
+     "Nombre": "Parados por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66009,
+     "Nombre": "Inactivos por sexo y grupo de edad. Valores absolutos y porcentajes respecto del total de cada sexo",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66075,
+     "Nombre": "Ocupados por ocupación, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FK_Periodo_fin": 28,
+     "Anyo_Periodo_fin": "2010",
+     "Ultima_Modificacion": "Tue Jul 29 11:00:00 CEST 2014",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66088,
+     "Nombre": "Ocupados por sector económico, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FK_Periodo_fin": 28,
+     "Anyo_Periodo_fin": "2008",
+     "Ultima_Modificacion": "Tue Jul 29 11:00:00 CEST 2014",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66104,
+     "Nombre": "Población de 16 y más años por nivel de formación alcanzado, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FK_Periodo_fin": 28,
+     "Anyo_Periodo_fin": "2013",
+     "Ultima_Modificacion": "Tue Jul 29 11:00:00 CEST 2014",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 66117,
+     "Nombre": "Ocupados por frecuencia con la que trabajan en su domicilio particular, sexo y grupo de edad. Valores absolutos y porcentajes  respecto al total de cada grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 66153,
+     "Nombre": "Ocupados por frecuencia con la que trabajan en su domicilio particular, sexo y comunidad autónoma. Valores absolutos",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 67571,
+     "Nombre": "Porcentaje de personas de entre 16 y 74 años que buscan trabajo pero no están disponibles por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 82365,
+     "Nombre": "Salarios medios por tipo de jornada, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 348,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Nov 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65062,
+     "Nombre": "Población por relación de parentesco con la persona de referencia, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65081,
+     "Nombre": "Tasas de actividad por sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65110,
+     "Nombre": "Ocupados por estado civil, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65254,
+     "Nombre": "Inactivos por relación de parentesco con la persona de referencia, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65590,
+     "Nombre": "Parados que han trabajado anteriormente por causa de dejar el último empleo, sexo y grupo de edad. Porcentajes respecto del total de cada causa",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 20,
+     "Anyo_Periodo_ini": "2020",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65596,
+     "Nombre": "Parados que han trabajado anteriormente por causa de dejar el último empleo, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 20,
+     "Anyo_Periodo_ini": "2020",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65600,
+     "Nombre": "Población de 16 y más años que ha finalizado la enseñanza secundaria superior por sector del nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    },
+    {
+     "Id": 65624,
+     "Nombre": "Población de 16 y más años por sector del nivel de formación alcanzado, sexo y comunidad autónoma. Porcentajes respecto del total de cada comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65674,
+     "Nombre": "Población de 16 y más años que ha finalizado la enseñanza secundaria superior por sector del nivel de formación alcanzado, sexo y grupo de edad",
+     "Codigo": "NAC",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1420066800000",
+     "Ultima_Modificacion": "Fri May 20 11:00:00 CEST 2016",
+     "matched_terms": [
+      "sexo",
+      "edad"
+     ]
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 3: Call ine_select_multiple_table_groups with the selected table ID to identify variables/groups to filter by."
+}
