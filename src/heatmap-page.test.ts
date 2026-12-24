@@ -19,7 +19,7 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
   it('va en la tarjeta del sistema de gráficos, con sitio para el dibujo, sus avisos y su fuente, sin otra figura', () => {
     expect(HEAT_SECTION).toContain('<div class="rel-figure">');
     expect(HEAT_SECTION).not.toContain('<figure');
-    expect(HEAT_SECTION).toContain('<div class="rel-chart" id="heat-grid">');
+    expect(HEAT_SECTION).toContain('<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid">');
     expect(HEAT_SECTION).toContain('<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>');
     expect(HEAT_SECTION).toContain('<p class="rel-source" data-testid="source">Fuente: <a href="https://www.ine.es/');
     expect(HEAT_SECTION).toContain('Encuesta de Población Activa');
@@ -30,7 +30,7 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
       HEAT_STYLE +
         '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div class="rel-figure">' +
         '<div class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></div>' +
-        '<div class="rel-chart" id="heat-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
         '<p class="heat-conclusion" id="heat-conclusion" aria-live="polite"></p><div id="heat-tabla"></div>' +
         '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
         '<p class="rel-source" data-testid="source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>' +
