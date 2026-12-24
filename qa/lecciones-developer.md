@@ -567,3 +567,20 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    (e) For regexes with anchors, add inputs with extra text before and after.
    (f) Rewrite equivalent mutants out of the code: remove the redundant check, leave an empty catch with a comment (Stryker does not mutate empty blocks), or compute a boolean once and test both sides of the threshold.
 4. How to check before delivering: for each mutant on the list, write down which assertion fails when the mutant is applied. Run the full unit suite with the harness config, normally and with `--no-isolate --maxWorkers=1`. Run harness ESLint and tsc on the files you touched. Then make sure `git status` shows only the files you declare.
+
+## FACT-71
+1. Cómo reconocerlo: el PO o el QE dicen que en móvil una tabla «parte los encabezados en sílabas» o «corta las cifras en dos líneas», o que sus filas miden el doble que las de otra tabla de la misma página. En escritorio todo pasa.
+2. Causa de fondo: casi siempre es una regla global pensada para que el texto largo no desborde, como `td,th{overflow-wrap:anywhere}` o `word-break`. Se junta con un `min-width:0` (o un ancho fijo) en la tabla y entonces la tabla se encoge hasta el ancho de su caja. El navegador corta las palabras y los números por cualquier carácter. Las pruebas unitarias no lo detectan porque solo comparan cadenas.
+3. Cómo se resuelve:
+   (a) En la hoja del componente, pon `white-space:nowrap;overflow-wrap:normal` en las celdas (`th`, `td`). Una cifra o el nombre de una columna nunca se parten.
+   (b) Mete la tabla en una caja con `overflow-x:auto`, `width:100%` y, si es una región enfocable, `tabindex="0"`. Si no cabe, se desplaza dentro de la caja y la página no.
+   (c) Fija la primera columna con `position:sticky;left:0` y el fondo de la superficie, para que cada valor se lea junto a su fila.
+   (d) El `caption` mide lo mismo que la tabla y se recortaría al desplazar. Pon `container-type:inline-size` en la caja y en el caption `max-width:100cqi;position:sticky;left:0`.
+   (e) No bajes el tamaño de letra para que quepa: otras pruebas exigen el tamaño base.
+4. Cómo comprobarlo antes de entregar:
+   - Compila, sirve la app y abre la página en Chromium headless a 375 px. Si el entorno no da datos, simúlalos con `page.route`.
+   - Mide el alto de cada `th` y `td`: tiene que ser igual al de una fila de otra tabla de la página.
+   - Mide `document.documentElement.scrollWidth`: no puede pasar de 375.
+   - Haz capturas sin desplazar y desplazada, y míralas.
+   - Añade un caso e2e con esas medidas y ejecútalo 3 veces.
+   - Borra el navegador, las librerías, `dist` y `test-results`, y confirma con `git status` que solo aparecen los ficheros declarados.
