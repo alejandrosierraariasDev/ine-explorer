@@ -60,8 +60,10 @@ tras `npm run build`, y una prueba comprueba que el fichero es exactamente esa s
 
 ## Consulta «comparar territorios»: tasa de paro por comunidad autónoma
 
-`/comparar/paro-ccaa.json` (fuera de `/data/`, que es de los datos del IPC: «Relaciones» solo pide ahí la consulta
-«serie») tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
+Se publica en dos direcciones con la misma respuesta, servida por la misma capa de datos: `/data/comparar/paro-ccaa.json`
+(la del contrato, `data/comparar/{indicador}.json`, como `ipc-general`; la pide la cuadrícula de la portada) y
+`/comparar/paro-ccaa.json` (fuera de `/data/`, que la página «Relaciones» reserva a la consulta «serie»; la pide la
+cuadrícula de esa página). Tiene la misma forma que la respuesta de `ipc-general` (ver `/contrato.html`), con
 `indicador: "paro-ccaa"`, 19 territorios (17 comunidades autónomas, Ceuta y Melilla; sin total nacional ni provincias)
 y, por territorio, la tasa de paro (%) de cada trimestre con `periodo` en formato `AAAATn` (p. ej. `2026T3`). La
 cuadrícula de calor de «Relaciones» la pide por esa consulta y muestra los 12 trimestres más recientes.

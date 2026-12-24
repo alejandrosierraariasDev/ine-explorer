@@ -6,7 +6,7 @@
  * y, si la portada no lleva ese script, se añade su etiqueta antes de </body> (`conCalor`). El script añade la hoja a la
  * cabecera y la sección al final de <main> (antes de la del IPC, que sigue siendo la última) y dibuja la cuadrícula.
  */
-import { PARO_URL } from './comparar.js';
+import { PARO_CONTRATO_URL } from './comparar.js';
 import { HEAT_STYLE, heatFigure } from './heatmap-page.js';
 import { HEAT_FUNCTIONS, HEAT_LOADER } from './heatmap-view.js';
 import { HEADER_RULES } from './ipc-portada-page.js';
@@ -17,8 +17,12 @@ import { EXPLORE_TAG } from './render.js';
 /** Ruta del script (la pide public/explore.js con la misma ruta, relativa a la portada). */
 export const HEAT_PORTADA_PATH = '/heatmap-portada.js';
 
-/** Datos de la cuadrícula: la consulta «comparar territorios» de la tasa de paro, relativa a la portada. */
-export const HEAT_DATA_PATH = PARO_URL;
+/**
+ * Datos de la cuadrícula: la consulta «comparar territorios» de la tasa de paro en la dirección del contrato
+ * (`data/comparar/{indicador}.json`), relativa a la portada. La página «Relaciones» pide la misma respuesta en
+ * `comparar/`, porque allí solo se pide a `data/` la consulta «serie».
+ */
+export const HEAT_DATA_PATH = PARO_CONTRATO_URL;
 
 /**
  * Ajustes en la portada (con el id de la sección, por encima de las hojas que llegan después): solo los tamaños de letra

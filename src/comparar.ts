@@ -68,3 +68,12 @@ export const PARO_ID = 'paro-ccaa';
 export const PARO_PATH = `/comparar/${PARO_ID}.json`;
 /** Ruta relativa (a la página) de la respuesta de «comparar territorios» con la tasa de paro por comunidad autónoma. */
 export const PARO_URL = `comparar/${PARO_ID}.json`;
+/**
+ * La misma respuesta en la dirección que documenta el contrato para «comparar territorios» (`data/comparar/{indicador}.json`,
+ * como `ipc-general`): la pide la cuadrícula de la portada. Es la misma consulta, servida por la misma capa de datos.
+ */
+export const PARO_CONTRATO_PATH = `/data/comparar/${PARO_ID}.json`;
+/** Ruta relativa (a la página) de la respuesta en la dirección del contrato. */
+export const PARO_CONTRATO_URL = PARO_CONTRATO_PATH.slice(1);
+/** Las dos direcciones publicadas de la tasa de paro por comunidad autónoma (ficheros de la web estática y rutas de la app). */
+export const PARO_PATHS: readonly string[] = [PARO_PATH, PARO_CONTRATO_PATH];

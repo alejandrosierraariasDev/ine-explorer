@@ -10,7 +10,7 @@ import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
 
-import { COMPARAR_PATH, PARO_PATH } from './comparar.js';
+import { COMPARAR_PATH, PARO_PATHS } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, cruceOf } from './cruce.js';
@@ -212,7 +212,7 @@ const SERIE_PATHS = new Set([SERIE_PATH, SERIE_DOC_PATH, SERIE_DOC_PATH.replace(
 
 /** Consultas de datos (GET); false si la ruta no es de ninguna. */
 function routeGet(opts: McpOptions, { data, paro, paroSeed }: DataCaches, config: IpcConfig, { path, query }: { path: string; query: string | undefined }, res: http.ServerResponse): boolean {
-  if (path === PARO_PATH) {
+  if (PARO_PATHS.includes(path)) {
     void serveParo(opts, paro, res, config.deadlineMs, paroSeed);
     return true;
   }

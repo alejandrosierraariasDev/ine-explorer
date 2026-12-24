@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { epaFixtures, fakeEpaMcp, fakeMcp, fixtures, type EpaFixtures } from '../tests/fake.js';
-import { PARO_PATH, type Comparar } from './comparar.js';
+import { PARO_CONTRATO_PATH, PARO_PATH, PARO_PATHS, type Comparar } from './comparar.js';
 import { heatGrid } from './heatmap-view.js';
 import { createDataCache, refresh, STATE_HEADER, type DataCache } from './ipc-route.js';
 import { downloadParo } from './paro-data.js';
@@ -91,6 +91,31 @@ describe('GET /comparar/paro-ccaa.json (capa de datos)', () => {
     }
     expect(paro.store.last?.records).toHaveLength(19 * 16);
     expect(data.store.last).toBeUndefined();
+  });
+});
+
+describe('GET /data/comparar/paro-ccaa.json (dirección del contrato)', () => {
+  it('es la misma consulta: misma respuesta y mismo estado que /comparar/, con una sola descarga en la misma caché', async () => {
+    const fake = fakeEpaMcp();
+    const paro = createDataCache();
+    const app = createApp({ url: 'u', fetcher: fake.fetcher }, createPageCache(), { ready: true }, undefined, { paro }).listen(0);
+    try {
+      const origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+      const a = await fetch(`${origin}${PARO_CONTRATO_PATH}`);
+      const b = await fetch(`${origin}${PARO_PATH}`);
+      expect(PARO_PATHS).toEqual(['/comparar/paro-ccaa.json', '/data/comparar/paro-ccaa.json']);
+      expect(a.status).toBe(200);
+      expect(a.headers.get('content-type')).toBe('application/json; charset=utf-8');
+      expect(a.headers.get('cache-control')).toBe('no-store');
+      expect(a.headers.get(STATE_HEADER)).toBe(b.headers.get(STATE_HEADER));
+      const text = await a.text();
+      expect(text).toBe(await b.text());
+      expect((JSON.parse(text) as Comparar).total_territorios).toBe(19);
+      expect(fake.calls).toHaveLength(5);
+      expect((await fetch(`${origin}/data/comparar/otro.json`)).status).toBe(404);
+    } finally {
+      app.close();
+    }
   });
 });
 

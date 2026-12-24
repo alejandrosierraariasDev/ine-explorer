@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeEpaMcp } from '../tests/fake.js';
-import { COMPARAR_FIELDS, PARO_ID, PARO_PATH, PARO_URL, type Comparar } from './comparar.js';
+import { COMPARAR_FIELDS, PARO_CONTRATO_PATH, PARO_CONTRATO_URL, PARO_ID, PARO_PATH, PARO_URL, type Comparar } from './comparar.js';
 import { createDataCache } from './ipc-route.js';
 import { createApp, createPageCache } from './server.js';
 import { contractErrors } from './serie.js';
@@ -61,6 +61,8 @@ describe('contrato de «comparar territorios»: tasa de paro por comunidad autó
     expect(JSON.parse(String(state))).toMatchObject({ fallo: false, cambios: [] });
     expect(PARO_PATH).toBe('/comparar/paro-ccaa.json');
     expect(PARO_URL).toBe('comparar/paro-ccaa.json');
+    expect(PARO_CONTRATO_PATH).toBe(`/data/comparar/${PARO_ID}.json`);
+    expect(PARO_CONTRATO_URL).toBe('data/comparar/paro-ccaa.json');
   });
   it('falla si la tasa llega como texto', () => {
     const bad = { ...paro, territorios: [{ ...paro.territorios[0], datos: [{ periodo: '2026T1', valor: '5' }] }] };
