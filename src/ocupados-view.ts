@@ -136,22 +136,22 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[]): s
   const area = (k: number): string => {
     const abajo = k === 0 ? cols.map(() => 0) : (pilas[k - 1] as number[]);
     const vuelta = abajo.map((v, i) => `${n1(x(i))},${n1(y(v))}`).reverse().join(' L');
-    return `<path class="oc-area oc-area-${ids()[k]}" data-testid="relaciones-area" data-sector="${nombres[k]}" d="M${pts(pilas[k] as number[])} L${vuelta} Z"></path>`;
+    return `<g class="oc-g oc-g-${ids()[k]}" data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-area-${ids()[k]}"><path class="oc-area oc-area-${ids()[k]}" data-testid="relaciones-area" data-sector="${nombres[k]}" d="M${pts(pilas[k] as number[])} L${vuelta} Z"></path></g>`;
   };
   const rejilla = ticks
     .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${milesTexto(t)}</text>`)
     .join('');
   const ejeX = etiquetasX(cols.length, interior)
-    .map((i) => `<text class="oc-axis oc-axis-x" x="${n1(x(i))}" y="${f.h - f.b + 20}">${trimestre((cols[i] as Fila).periodo)}</text>`)
+    .map((i) => `<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="${n1(x(i))}" y="${f.h - f.b + 24}">${trimestre((cols[i] as Fila).periodo)}</text>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
   const nombresSvg = f.nombres ? nombres.map((n, k) => `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`).join('') : '';
-  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" aria-label="Ocupados por sector en España por trimestre, en miles de personas, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}${nombresSvg}</svg>`;
+  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en miles de personas, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
 }
 
 /** Leyenda: una entrada por sector con el nombre visible. */
 export function leyendaHtml(nombres: string[]): string {
-  return nombres.map((n, k) => `<li data-testid="relaciones-leyenda-entrada"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</li>`).join('');
+  return nombres.map((n, k) => `<li data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-leyenda-${ids()[k]}"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</span></li>`).join('');
 }
 
 /** Celda de cabecera de un sector. */
@@ -195,13 +195,14 @@ export function avisoHtml(texto: string, id: string): string {
   return `<p class="notice oc-aviso" role="status" data-testid="${id}">${texto}</p>`;
 }
 
-/** Cuerpo de la sección con datos: frase, gráfico, leyenda, fuente y tabla. */
+/** Cuerpo de la sección con datos: frase, gráfico (con su leyenda y el sitio del detalle), fuente y tabla. */
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
-    `<p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">${conclusionAreas(filas)}</p>${avisoUltimo(estado)}` +
-    `<div class="oc-grafico" id="oc-grafico" data-testid="relaciones-grafico"></div>` +
-    `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul>` +
-    `${fuenteHtml(data)}<div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0">${tablaAreas(filas, nombres)}</div>`
+    `<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">${conclusionAreas(filas)}</p></div>${avisoUltimo(estado)}` +
+    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-grafico"></div>` +
+    `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div>` +
+    `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul></div>` +
+    `<div data-testid="grafico-ocupados-fuente">${fuenteHtml(data)}</div><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla">${tablaAreas(filas, nombres)}</div>`
   );
 }
 
@@ -212,9 +213,10 @@ export interface PiezasAreas {
   readonly nombres: string[];
 }
 
-/** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector». */
+/** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector» y da el reloj. */
 export interface WinAreas extends Win {
   ocupadosEstado?: string | null;
+  setTimeout?(handler: () => void, ms: number): unknown;
 }
 
 /** Un elemento donde se puede insertar HTML: al final de su contenido o justo antes de él. */
@@ -228,6 +230,126 @@ export interface DocAreas extends Doc {
   querySelector(selector: string): Hueco | null;
 }
 
+/** Total de una fila tal como se presenta: la suma de sus 4 sectores, sin restos de coma flotante. */
+export function totalCifra(r: Fila): string {
+  return cifra(Number(total(r).toFixed(3)));
+}
+
+/** Detalle de un trimestre: su nombre, una fila por sector (con la misma cifra que la tabla) y la del total. */
+export function detalleHtml(r: Fila, nombres: string[]): string {
+  const filas = ids()
+    .map((id, k) => `<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-${id}" aria-hidden="true"></span>${nombres[k]}</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-${id}">${cifra(r[id])}</span></div>`)
+    .join('');
+  const suma = `<div class="oc-det-fila oc-det-total" data-testid="grafico-ocupados-detalle-fila-total"><span>Total</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-total">${totalCifra(r)}</span></div>`;
+  return `<div class="oc-det-tit" data-testid="grafico-ocupados-detalle-trimestre">${trimestre(r.periodo)}</div>${filas}${suma}`;
+}
+
+/** Posición x (unidades del SVG) del trimestre `i` de `n` en un gráfico de ancho `w`. */
+export function xDe(i: number, n: number, w: number): number {
+  const f = marco(w);
+  return f.l + (i * (f.w - f.l - f.r)) / (Math.max(2, n) - 1);
+}
+
+/** Trimestre (0..n-1) más cercano a la posición x (unidades del SVG) en un gráfico de ancho `w`. */
+export function indiceDe(x: number, n: number, w: number): number {
+  const f = marco(w);
+  const i = Math.round(((x - f.l) / (f.w - f.l - f.r)) * (Math.max(2, n) - 1));
+  return Math.min(n - 1, Math.max(0, i));
+}
+
+/** Trimestre al que lleva una tecla desde `actual` entre `n`; sin salirse del rango; undefined si no es una tecla de navegación. */
+export function destinoTecla(tecla: string | undefined, actual: number, n: number): number | undefined {
+  const desde = Math.max(0, actual);
+  const destinos: Record<string, number> = { ArrowRight: Math.min(n - 1, desde + 1), ArrowLeft: Math.max(0, desde - 1), Home: 0, End: n - 1 };
+  return Object.hasOwn(destinos, String(tecla)) ? destinos[String(tecla)] : undefined;
+}
+
+/** Evento del ratón, del teclado o del foco, en lo que usa el gráfico. */
+export interface Evento {
+  target: unknown;
+  clientX?: number;
+  key?: string;
+  preventDefault?(): void;
+}
+
+/** Elemento sobre el que se conecta la interacción (lo cumple cualquier elemento del navegador). */
+export interface Elem {
+  hidden: boolean;
+  innerHTML: string;
+  offsetWidth: number;
+  clientWidth: number;
+  style: { left: string };
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  getAttribute(name: string): string | null;
+  querySelector(selector: string): Elem | null;
+  closest(selector: string): Elem | null;
+  getBoundingClientRect(): { left: number; width: number };
+  addEventListener(type: string, listener: (e: Evento) => void): void;
+}
+
+/** Coloca la guía vertical del trimestre activo en la abscisa `x` y la hace visible. */
+function moverGuia(wrap: Elem, x: number): void {
+  const guia = wrap.querySelector('.oc-guia') as Elem;
+  guia.setAttribute('x1', String(x));
+  guia.setAttribute('x2', String(x));
+  guia.setAttribute('visibility', 'visible');
+}
+
+/**
+ * Interacción del gráfico sobre su contenedor (que no cambia al redibujar): detalle del trimestre con el ratón, el toque
+ * o las flechas (Inicio y Fin también), y resalte del sector bajo el ratón (área o leyenda). Devuelve la función que
+ * oculta el detalle (hay que llamarla al redibujar el gráfico).
+ */
+export function conectar(wrap: Elem, filas: Fila[], nombres: string[]): () => void {
+  const det = wrap.querySelector('#oc-detalle') as Elem;
+  let actual = -1;
+  const ocultar = (): void => {
+    actual = -1;
+    det.hidden = true;
+    wrap.querySelector('.oc-guia')?.setAttribute('visibility', 'hidden');
+  };
+  const mostrar = (i: number): void => {
+    const svg = wrap.querySelector('svg') as Elem;
+    const x = xDe(i, filas.length, Number(svg.getAttribute('width')));
+    actual = i;
+    det.innerHTML = detalleHtml(filas[i] as Fila, nombres);
+    det.hidden = false;
+    det.style.left = `${Math.max(0, Math.min(x - det.offsetWidth / 2, wrap.clientWidth - det.offsetWidth))}px`;
+    moverGuia(wrap, x);
+  };
+  const sobre = (e: Evento): void => {
+    const svg = (e.target as Elem).closest('svg');
+    if (svg === null || e.clientX === undefined) return;
+    const r = svg.getBoundingClientRect();
+    const w = Number(svg.getAttribute('width'));
+    mostrar(indiceDe(((e.clientX - r.left) * w) / r.width, filas.length, w));
+  };
+  const resaltar = (e: Evento): void => {
+    const id = (e.target as Elem).closest('[data-sector-id]')?.getAttribute('data-sector-id');
+    if (id === undefined || id === null) wrap.removeAttribute('data-resalta');
+    else wrap.setAttribute('data-resalta', id);
+  };
+  wrap.addEventListener('mousemove', sobre);
+  wrap.addEventListener('click', sobre);
+  wrap.addEventListener('mouseover', resaltar);
+  wrap.addEventListener('mouseleave', () => {
+    ocultar();
+    wrap.removeAttribute('data-resalta');
+  });
+  wrap.addEventListener('focusin', () => {
+    if (actual < 0) mostrar(0);
+  });
+  wrap.addEventListener('focusout', ocultar);
+  wrap.addEventListener('keydown', (e) => {
+    const destino = destinoTecla(e.key, actual, filas.length);
+    if (destino === undefined) return;
+    e.preventDefault?.();
+    mostrar(destino);
+  });
+  return ocultar;
+}
+
 /** Dibuja el gráfico al ancho de su caja y lo redibuja si cambia la ventana. */
 export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): void {
   const caja = doc.getElementById('oc-grafico') as Nodo;
@@ -235,7 +357,12 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): v
     caja.innerHTML = graficoAreas(filas, caja.clientWidth, nombres);
   };
   pintar();
-  win.addEventListener('resize', pintar);
+  const wrap = doc.getElementById('oc-wrap') as unknown as Elem | null;
+  const ocultar = wrap === null ? undefined : conectar(wrap, filas, nombres);
+  win.addEventListener('resize', () => {
+    pintar();
+    ocultar?.();
+  });
 }
 
 declare const window: WinAreas;
@@ -248,23 +375,40 @@ export async function cargarOcupados(u: string): Promise<unknown> {
   return r.json();
 }
 
+/** Pausa de `ms` con el reloj de la ventana; sin reloj, ninguna. */
+export function esperarEn(win: WinAreas, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (win.setTimeout === undefined) resolve();
+    else win.setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Pide `url` hasta `intentos` veces, con `esperar()` entre dos intentos, hasta tener trimestres: la primera consulta
+ * tras arrancar la app puede fallar. Si ningún intento los trae, lanza el último error.
+ */
+export async function cargarConReintento(load: (url: string) => Promise<unknown>, url: string, intentos: number, esperar: () => Promise<void>): Promise<{ data: unknown; filas: Fila[] }> {
+  try {
+    const data = await load(url);
+    return { data, filas: filasDe(data) };
+  } catch (e) {
+    if (intentos <= 1) throw e;
+  }
+  await esperar();
+  return cargarConReintento(load, url, intentos - 1, esperar);
+}
+
 /**
  * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
- * la respuesta (buena o mala), añade la hoja a la cabecera y la sección a <main>: con los datos, o con el aviso de la
+ * la respuesta (buena o mala; hasta 3 intentos, a 1,5 s uno de otro), añade la hoja a la cabecera y la sección a <main>: con los datos, o con el aviso de la
  * capa de datos y sin gráfico. Va al final de <main>, salvo que ya esté la sección del IPC (#ipc), que sigue siendo la
  * última: entonces va justo antes de ella. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
-  let data: unknown;
-  let filas: Fila[] = [];
-  try {
-    data = await load(url);
-    filas = filasDe(data);
-  } catch {
-    /* sin datos: se muestra el aviso */
-  }
+  // Sin datos tras los reintentos: se muestra el aviso.
+  const { data, filas } = await cargarConReintento(load, url, 3, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
   const html = piezas.marco.replace('<!--cuerpo-->', () => cuerpo);
@@ -275,4 +419,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, montarAreas];
+export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, montarAreas];
