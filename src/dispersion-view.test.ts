@@ -143,7 +143,7 @@ describe('montaje', () => {
 describe('montaje del valor exacto', () => {
   const docTip = (ids: Record<string, unknown>, oyentes?: string[]) => ({
     getElementById: (id: string) => (ids[id] ?? null) as NodoDisp | null,
-    ...(oyentes === undefined ? {} : { addEventListener: (t: string) => void oyentes.push(t) }),
+    ...(oyentes === undefined ? {} : { addEventListener: (t: string) => { oyentes.push(t); } }),
   });
   const figura = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300 }) };
   it('con figura, texto y documento con eventos conecta los puntos y oculta el texto al dibujar', async () => {
