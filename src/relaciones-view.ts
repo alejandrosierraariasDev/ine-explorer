@@ -7,6 +7,7 @@
  * con su mismo nombre): CLIENT_SCRIPT las publica tal cual, con su propio texto, como el script de la página. Así el
  * código que se prueba aquí es el que ejecuta el navegador.
  */
+import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
 import { cruceDatos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos } from './chart.js';
 
 /** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
@@ -851,30 +852,30 @@ export interface HeatNodoPortada extends HeatNodo {
   insertAdjacentHTML(position: 'beforebegin', html: string): void;
 }
 
-/** Lo que el mapa de calor de la portada usa del documento: buscar por id, la cabecera y el <main>. */
-export interface HeatDocPortada extends HeatDoc {
+/** Lo que el mapa de calor de la portada usa del documento: buscar por id y selector, la cabecera y <main>. */
+export interface HeatDocPortada extends HeatDoc, DocRelaciones {
   getElementById(id: string): HeatNodoPortada | null;
-  head: Insertable;
-  querySelector(selector: 'main'): Insertable | null;
-}
-
-/** Lo que añade el mapa de calor a la portada (hoja y sección) y de dónde lee sus datos (`url`, relativa a la portada). */
-export interface PiezasCalor extends PiezasPortada {
-  readonly url: string;
+  head: Insertable & DocRelaciones['head'];
 }
 
 /**
- * Mapa de calor de la portada: añade su hoja a la cabecera y su sección al final de <main>, justo antes de la sección
- * del IPC si ya está (así esa sigue siendo la última), y la rellena con la consulta «comparar territorios». Sin <main>
- * no hace nada.
+ * Lo que añade el mapa de calor a la portada (hoja y bloque), de dónde lee sus datos (`url`, relativa a la portada) y la
+ * sección «Relaciones» común donde va el bloque (src/relaciones-portada.ts).
+ */
+export interface PiezasCalor extends PiezasPortada {
+  readonly url: string;
+  readonly seccion: MarcoRelaciones;
+}
+
+/**
+ * Mapa de calor de la portada: añade su hoja a la cabecera y su bloque a la sección «Relaciones» común (`enRelaciones`,
+ * que la crea si aún no está, justo antes de la sección del IPC), y lo rellena con la consulta «comparar territorios».
+ * Sin <main> no hace nada.
  */
 export async function montarCalor(doc: HeatDocPortada, piezas: PiezasCalor, load: (url: string) => Promise<unknown>, win: HeatWin, estado: () => unknown): Promise<void> {
-  const main = doc.querySelector('main');
-  if (main === null) return;
+  if (doc.querySelector('main') === null) return;
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
-  const ipc = doc.getElementById('ipc');
-  if (ipc === null) main.insertAdjacentHTML('beforeend', piezas.html);
-  else ipc.insertAdjacentHTML('beforebegin', piezas.html);
+  enRelaciones(doc, piezas.seccion, 'relaciones-calor', piezas.html);
   await mountHeatmap(doc, load, win, estado, piezas.url);
 }
 

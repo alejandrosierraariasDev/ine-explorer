@@ -96,7 +96,7 @@ describe('script y hoja de la sección', () => {
   it('el script publica todas las funciones de la sección, en orden', () => {
     expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual([
       'ids', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml',
-      'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'montarAreas',
+      'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'montarAreas',
     ]);
   });
   it('la tarjeta de la sección tiene fondo de superficie, borde fino y relleno', () => {

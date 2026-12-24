@@ -8,14 +8,15 @@ const FILAS: Fila[] = [
   { periodo: '2026-T2', agricultura: 5, industria: 6, construccion: 7, servicios: 8 },
 ];
 const BUENO = { datos: FILAS };
-const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: ['A', 'I', 'C', 'S'] };
+const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: ['A', 'I', 'C', 'S'], seccion: { marco: '<!--relaciones-ocupados-->', script: 'd.js' } };
 
 function entorno(): { doc: DocAreas; main: string[]; caja: { innerHTML: string } } {
   const main: string[] = [];
   const caja = { innerHTML: '', clientWidth: 700 };
   const nodos: Record<string, unknown> = { main: { insertAdjacentHTML: (_: string, h: string) => main.push(h) } };
   const doc = {
-    head: { insertAdjacentHTML: () => undefined },
+    head: { insertAdjacentHTML: () => undefined, appendChild: () => undefined },
+    createElement: () => ({ src: '' }),
     querySelector: (selector: string) => nodos[selector] ?? null,
     getElementById: (id: string) => (id === 'oc-grafico' ? caja : null),
   } as unknown as DocAreas;

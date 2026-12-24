@@ -257,14 +257,15 @@ function entorno(mainExiste = true, ipcExiste = false): Nodos {
   const nodos: Record<string, unknown> = { main: mainExiste ? hueco(main, 'beforeend') : null, '#ipc': ipcExiste ? hueco(antesIpc, 'beforebegin') : null };
   const caja = { innerHTML: '', textContent: '', hidden: false, clientWidth: 700, ancho: 700, setAttribute: () => undefined, addEventListener: () => undefined };
   const doc = {
-    head: { insertAdjacentHTML: (_: string, h: string) => head.push(h) },
+    head: { insertAdjacentHTML: (_: string, h: string) => head.push(h), appendChild: () => undefined },
+    createElement: () => ({ src: '' }),
     querySelector: (selector: string) => nodos[selector] ?? null,
     getElementById: (id: string) => (id === 'oc-grafico' ? caja : null),
   } as unknown as DocAreas;
   return { caja, doc, head, main, antesIpc };
 }
 
-const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: NOMBRES };
+const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: NOMBRES, seccion: { marco: '<!--relaciones-ocupados-->', script: 'd.js' } };
 
 describe('dibujar', () => {
   it('pinta el gráfico al ancho de su caja y lo repinta al cambiar la ventana', () => {
@@ -408,6 +409,6 @@ describe('graficoAreas: escala y posiciones exactas', () => {
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'montarAreas']);
   });
 });
