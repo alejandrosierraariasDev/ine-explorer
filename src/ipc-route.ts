@@ -1,9 +1,10 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache } from './cache.js';
-import { dayOf, downloadIpc } from './ipc-data.js';
+import { dayOf, downloadIpc, type IpcRecord } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, estadoOf, fail, succeed, withDeadline, type IpcState } from './ipc-state.js';
 import type { McpOptions } from './mcp.js';
 import { DATA_README_PATH } from './fonts.js';
+import { downloadParo, paroCompararOf } from './paro-data.js';
 import { renderSerieDoc } from './serie-page.js';
 import { rangeOf, serieOf } from './serie.js';
 
@@ -25,13 +26,16 @@ export function createDataCache(ttlMs: number = DEFAULT_TTL_MS, clock?: () => nu
   return { ...createCache<IpcState>(ttlMs, clock), store: {} };
 }
 
+/** Descarga de unos datos del INE (por defecto, el IPC). */
+export type Download = (opts: McpOptions, now: Date) => Promise<IpcRecord[]>;
+
 /**
- * Descarga el IPC: si sale bien (y con el formato esperado) sustituye lo publicado; si falla (error, plazo o
+ * Descarga los datos (`download`, por defecto el IPC): si sale bien (y con el formato esperado) sustituye lo publicado; si falla (error, plazo o
  * formato) conserva lo anterior y lo marca. Sin datos anteriores, el fallo se propaga.
  */
-export async function refresh(opts: McpOptions, store: DataCache['store'], now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<{ value: IpcState; cacheable: boolean }> {
+export async function refresh(opts: McpOptions, store: DataCache['store'], now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS, download: Download = downloadIpc): Promise<{ value: IpcState; cacheable: boolean }> {
   try {
-    const records = await withDeadline(downloadIpc(opts, now), deadlineMs);
+    const records = await withDeadline(download(opts, now), deadlineMs);
     store.last = succeed(store.last, records, dayOf(now));
     return { value: store.last, cacheable: true };
   } catch (e) {
@@ -53,23 +57,78 @@ function unavailable(res: http.ServerResponse, e: unknown): void {
   res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');
 }
 
+/** Respuesta JSON 200, sin caché del navegador, con el estado de la descarga (último dato bueno y avisos) en su cabecera. */
+function sendState(res: http.ServerResponse, state: IpcState, body: string, extra: Record<string, string> = {}): void {
+  res
+    .writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...extra,
+      [STATE_HEADER]: JSON.stringify(estadoOf(state)),
+      'content-length': Buffer.byteLength(body),
+    })
+    .end(body);
+}
+
 /** Fichero propio de datos del IPC; si el INE falla se sirven los últimos datos buenos con su estado (nunca datos inventados). */
 export async function serveData(opts: McpOptions, cache: DataCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   try {
     const state = await currentState(opts, cache, deadlineMs);
-    const body = JSON.stringify(state.records, null, 2);
-    res
-      .writeHead(200, {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-        link: `<${DATA_README_PATH}>; rel="describedby"`,
-        [STATE_HEADER]: JSON.stringify(estadoOf(state)),
-        'content-length': Buffer.byteLength(body),
-      })
-      .end(body);
+    sendState(res, state, JSON.stringify(state.records, null, 2), { link: `<${DATA_README_PATH}>; rel="describedby"` });
   } catch (e) {
     unavailable(res, e);
   }
+}
+
+/**
+ * Consulta «comparar territorios» de la tasa de paro por comunidad autónoma: la descarga del INE (EPA) pasa por la capa
+ * de datos (caché propia, último dato bueno y avisos en la cabecera de estado); sin datos, 503.
+ */
+export async function serveParo(opts: McpOptions, cache: DataCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS, seed?: Seed): Promise<void> {
+  try {
+    const state = await paroState(opts, cache, deadlineMs, seed);
+    sendState(res, state, JSON.stringify(paroCompararOf(state.records), null, 2));
+  } catch (e) {
+    unavailable(res, e);
+  }
+}
+
+/** Último dato bueno de partida: el que se sirve (con su aviso de fallo) si el INE falla y no hay otro. */
+export type Seed = () => Promise<IpcState>;
+
+/**
+ * Estado de la tasa de paro: el de la caché (descargando si hace falta); si la descarga falla sin datos anteriores y hay
+ * un dato de partida (`seed`), ese, marcado como fallido. No se guarda: la siguiente visita vuelve a intentar el INE.
+ */
+export async function paroState(opts: McpOptions, cache: DataCache, deadlineMs: number, seed?: Seed): Promise<IpcState> {
+  try {
+    return await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs, downloadParo));
+  } catch (e) {
+    if (seed === undefined) throw e;
+    console.error('paro-ccaa', e);
+    return fail(await seed());
+  }
+}
+
+/** Intentos del calentamiento de la tasa de paro antes de dejarlo para la primera visita. */
+export const PARO_WARM_ATTEMPTS = 3;
+
+/**
+ * Calienta la consulta «comparar territorios» de la tasa de paro antes de dar la app por lista: la primera descarga de
+ * la EPA contra un MCP recién arrancado recorre el catálogo de tablas del INE y puede agotar el plazo de una llamada,
+ * así que se repite (hasta `attempts` veces, mientras `giveUp()` no diga lo contrario) hasta que queda en la caché.
+ * Devuelve si lo consiguió; si no, lo vuelve a intentar la primera visita.
+ */
+export async function warmParo(opts: McpOptions, cache: DataCache, giveUp: () => boolean, deadlineMs = DOWNLOAD_DEADLINE_MS, attempts = PARO_WARM_ATTEMPTS): Promise<boolean> {
+  for (let i = 0; i < attempts && !giveUp(); i++) {
+    try {
+      await cache.get(() => refresh(opts, cache.store, new Date(), deadlineMs, downloadParo));
+      return true;
+    } catch (e) {
+      console.error('paro-ccaa', e);
+    }
+  }
+  return false;
 }
 
 /** Qué se pide de «serie»: su documento (`doc`) o la respuesta, con el rango opcional en `query`. */

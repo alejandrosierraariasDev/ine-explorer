@@ -4,7 +4,7 @@ import type { Fetcher } from './mcp.js';
 import { createOcupadosCache } from './ocupados-route.js';
 import { OCUPADOS_PATH } from './ocupados.js';
 import { start, warmOcupados, WARMUP_PAUSE_MS } from './server.js';
-import { conEpa, fakeMcp } from '../tests/fake.js';
+import { conEpa, fakeMcp, isEpaCall } from '../tests/fake.js';
 import { epaFixtures } from '../tests/fake-epa.js';
 
 // FACT-72: el arranque calienta también los ocupados por sector; si no, la primera visita tras arrancar se quedaba
@@ -109,7 +109,8 @@ describe('start: la salud espera a los ocupados', () => {
     const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
     const status = async (): Promise<number> => (await realFetch(`${base}/health`)).status;
     for (let i = 0; i < 300 && epa.state.attempts < 2; i++) await tick(2);
-    expect(ipc.calls).toHaveLength(5);
+    // Las llamadas de la portada, sin las del calentamiento de la tasa de paro (este doble no la tiene).
+    expect(ipc.args.filter((a) => !isEpaCall(a))).toHaveLength(5);
     expect(await status()).toBe(503);
     epa.state.down = false;
     for (let i = 0; i < 300 && (await status()) !== 200; i++) await tick(2);

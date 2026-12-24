@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { Fetcher } from '../src/mcp.js';
-import { epaFixtures } from './fake-epa.js';
+import type { Obs } from '../src/points.js';
+import type { GroupsResp, OperationsResp, TablesResp, ValuesResp } from '../src/steps.js';
+import { epaFixtures as ocupadosFixtures } from './fake-epa.js';
 import type { Fixtures } from './fixtures-type.js';
 
 export type { Fixtures } from './fixtures-type.js';
@@ -36,6 +38,15 @@ export function upToSecondQuarter(): Fixtures {
   if (wages?.Data[0]?.Fecha !== THIRD_QUARTER_2026) throw new Error('la serie larga ya no empieza en el tercer trimestre de 2026');
   wages.Data = wages.Data.slice(1);
   return fx;
+}
+
+/** Respuestas del MCP para la tasa de paro (EPA) con las formas grabadas: 19 comunidades, el total nacional y 16 trimestres. */
+export type EpaFixtures = [OperationsResp, TablesResp, GroupsResp, ValuesResp, { results: Array<{ table_id: string; results: Array<{ Nombre: string; Data: Obs[] }> }> }];
+
+const loadEpa = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/epa/step${n}.json`, import.meta.url), 'utf8'));
+
+export function epaFixtures(): EpaFixtures {
+  return [1, 2, 3, 4, 5].map(loadEpa) as EpaFixtures;
 }
 
 export const TOOLS = [
@@ -85,12 +96,72 @@ export function fakeMcp(getFixtures: () => Fixtures = fixtures): Fake {
   return { fetcher, calls, args, methods };
 }
 
+/** Doble del MCP para la tasa de paro (EPA): exige sesión y los 5 pasos en orden, como el servidor real. */
+export function fakeEpaMcp(getFixtures: () => EpaFixtures = epaFixtures): Fake {
+  return fakeMcp(getFixtures as unknown as () => Fixtures);
+}
+
+/** Operación y tabla de la tasa de paro en las respuestas grabadas del MCP real (tests/fixtures/epa-grabada). */
+export const EPA_GRABADA = { operation: '293', table: '14506' };
+
+const loadEpaGrabada = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/epa-grabada/step${n}.json`, import.meta.url), 'utf8'));
+
+interface EpaParams {
+  queries?: string[];
+  operations?: Array<{ operation_id?: string }>;
+  requests?: Array<{ table_id?: string }>;
+}
+
+/** Operación y tabla de los ocupados por sector en el doble de `fake-epa.ts`. */
+const OCUPADOS = { operation: '30', table: '4128' };
+
+/** ¿Pide la llamada los ocupados por sector (EPA)? Por «ocupados» en el paso 1 o por su operación o su tabla en los demás. */
+export function isOcupadosCall(params: EpaParams = {}): boolean {
+  if (params.queries?.includes('ocupados') === true) return true;
+  const ids = [...(params.operations ?? []).map((o) => o.operation_id), ...(params.requests ?? []).map((r) => r.table_id)];
+  return ids.includes(OCUPADOS.operation) || ids.includes(OCUPADOS.table);
+}
+
+/** ¿Pide la llamada la tasa de paro (EPA)? Por «EPA» en el paso 1 o por su operación o su tabla en los demás. */
+export function isEpaCall(params: EpaParams = {}): boolean {
+  if (params.queries?.includes('EPA') === true) return !isOcupadosCall(params);
+  const ids = [...(params.operations ?? []).map((o) => o.operation_id), ...(params.requests ?? []).map((r) => r.table_id)];
+  return ids.includes(EPA_GRABADA.operation) || ids.includes(EPA_GRABADA.table);
+}
+
 /**
- * Envuelve un doble del MCP para que también sirva la EPA: cada `initialize` abre una sesión propia y el paso 1 de cada
- * sesión decide a dónde va: si busca la EPA, a `epa`; si no, a `inner`. Cada uno ve sus sesiones completas (también su
+ * Doble del MCP para las pruebas que abren la portada en el navegador (su cuadrícula de calor pide «comparar
+ * territorios» a la vez que el IPC se descarga): responde a cada herramienta con su respuesta, la de la tasa de paro
+ * (EPA) con las grabadas del MCP real, la de los ocupados por sector con las de `fake-epa.ts` y las demás con `getFixtures`. No guarda estado entre llamadas, así que dos
+ * descargas a la vez no se pisan.
+ */
+export function fakeMcpConParo(getFixtures: () => Fixtures = fixtures): Fetcher {
+  return (_url, init) => {
+    const body = JSON.parse(init?.body as string) as { id?: number; method: string; params?: { name?: string; arguments?: { params?: EpaParams } } };
+    if (body.method === 'initialize') return Promise.resolve(json({ jsonrpc: '2.0', id: body.id, result: {} }, { 'mcp-session-id': SID }));
+    if (body.method === 'notifications/initialized') return Promise.resolve(new Response(null, { status: 202 }));
+    const step = TOOLS.indexOf(String(body.params?.name));
+    if (step < 0) return Promise.resolve(new Response('bad', { status: 400 }));
+    const params = body.params?.arguments?.params;
+    const out = sessionFixtures(params, getFixtures)()[step];
+    return Promise.resolve(json(envelope(Number(body.id), out)));
+  };
+}
+
+const epaGrabada = (): Fixtures => [1, 2, 3, 4, 5].map(loadEpaGrabada) as Fixtures;
+
+/** Respuestas de una sesión de `fakeIne` según lo que pide su paso 1. */
+function sessionFixtures(params: EpaParams | undefined, getFixtures: () => Fixtures): () => Fixtures {
+  if (isOcupadosCall(params)) return () => ocupadosFixtures();
+  return isEpaCall(params) ? epaGrabada : getFixtures;
+}
+
+/**
+ * Envuelve un doble del MCP para que también sirva los ocupados por sector (EPA): cada `initialize` abre una sesión
+ * propia y el paso 1 de cada sesión decide a dónde va: si busca los ocupados, a `epa`; si no (también la tasa de paro), a `inner`. Cada uno ve sus sesiones completas (también su
  * `initialize`), como si fuera el único cliente: así se cuentan las llamadas de la portada sin las de los ocupados.
  */
-export function conEpa(inner: Fetcher, epa: Fake = fakeMcp(() => epaFixtures())): Fetcher {
+export function conEpa(inner: Fetcher, epa: Fake = fakeMcp(() => ocupadosFixtures())): Fetcher {
   let next = 0;
   const pending = new Map<string, string[]>();
   const routes = new Map<string, Fetcher>();
@@ -98,7 +169,7 @@ export function conEpa(inner: Fetcher, epa: Fake = fakeMcp(() => epaFixtures()))
   const route = (sid: string, args: unknown, url: Parameters<Fetcher>[0], headers: Record<string, string>): Fetcher => {
     const known = routes.get(sid);
     if (known !== undefined) return known;
-    const target = String(JSON.stringify(args)).includes('EPA') ? epa.fetcher : inner;
+    const target = isOcupadosCall((args as { params?: EpaParams } | undefined)?.params) ? epa.fetcher : inner;
     routes.set(sid, target);
     for (const earlier of pending.get(sid) ?? []) void target(url, { method: 'POST', headers, body: earlier }).catch(() => undefined);
     return target;
@@ -125,14 +196,14 @@ export function conEpa(inner: Fetcher, epa: Fake = fakeMcp(() => epaFixtures()))
 /** `conEpa` sobre un `fakeMcp(getFixtures)`, con los registros de las dos partes. */
 export function fakeIneSplit(getFixtures: () => Fixtures = fixtures): { fetcher: Fetcher; ipc: Fake; epa: Fake } {
   const ipc = fakeMcp(getFixtures);
-  const epa = fakeMcp(() => epaFixtures());
+  const epa = fakeMcp(() => ocupadosFixtures());
   return { fetcher: conEpa(ipc.fetcher, epa), ipc, epa };
 }
 
 /**
  * Doble del INE completo, como el servidor real: cada `initialize` abre una sesión propia (las descargas pueden ir a la
- * vez) y el paso 1 de cada sesión decide sus respuestas: si busca la EPA, las de ocupados por sector; si no, las de
- * `getFixtures`. Cada sesión exige los 5 pasos en orden, como `fakeMcp`.
+ * vez) y el paso 1 de cada sesión decide sus respuestas: si busca los ocupados por sector, las de `fake-epa.ts`; si busca
+ * la tasa de paro (EPA), las grabadas del MCP real; si no, las de `getFixtures`. Cada sesión exige los 5 pasos en orden, como `fakeMcp`.
  */
 export function fakeIne(getFixtures: () => Fixtures = fixtures): Fetcher {
   let next = 0;
@@ -145,7 +216,7 @@ export function fakeIne(getFixtures: () => Fixtures = fixtures): Fetcher {
     const sid = String(headers['mcp-session-id']);
     let fake = sessions.get(sid);
     if (fake === undefined) {
-      fake = fakeMcp(String(JSON.stringify(body.params?.arguments)).includes('EPA') ? () => epaFixtures() : getFixtures);
+      fake = fakeMcp(sessionFixtures((body.params?.arguments as { params?: EpaParams } | undefined)?.params, getFixtures));
       sessions.set(sid, fake);
     }
     return fake.fetcher(url, { ...init, headers: { ...headers, 'mcp-session-id': SID } });

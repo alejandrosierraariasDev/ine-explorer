@@ -22,11 +22,14 @@ export function deadlineOf(env: NodeJS.ProcessEnv): number {
   return Number.isFinite(s) && s > 0 ? s * 1000 : DOWNLOAD_DEADLINE_MS;
 }
 
-/** Periodos nuevos y valores revisados de `next` respecto de `prev`, en orden cronológico. */
+/** Clave de un registro: su territorio y su periodo (el IPC solo tiene un territorio). */
+const keyOf = (r: IpcRecord): string => `${r.territorio}|${r.periodo}`;
+
+/** Periodos nuevos y valores revisados de `next` respecto de `prev`, en el orden de `next`. */
 export function diff(prev: IpcRecord[], next: IpcRecord[]): Cambio[] {
-  const before = new Map(prev.map((r) => [r.periodo, r.valor]));
+  const before = new Map(prev.map((r) => [keyOf(r), r.valor]));
   return next.flatMap((r): Cambio[] => {
-    const antes = before.get(r.periodo);
+    const antes = before.get(keyOf(r));
     if (antes === undefined) return [{ tipo: 'nuevo', periodo: r.periodo }];
     return antes === r.valor ? [] : [{ tipo: 'revisado', periodo: r.periodo, antes, ahora: r.valor }];
   });

@@ -109,6 +109,14 @@
   document.head.appendChild(s);
 })();
 
+// Cuadrícula de calor de la tasa de paro de la portada (FACT-67): su script añade la sección «Relaciones» a <main> con
+// los datos de la consulta «comparar territorios».
+(function () {
+  var s = document.createElement('script');
+  s.src = 'heatmap-portada.js';
+  document.head.appendChild(s);
+})();
+
 // Sección «Relaciones» de la portada (FACT-71): su script la añade al final de <main> con la consulta «ocupados-sector».
 (function () {
   var s = document.createElement('script');

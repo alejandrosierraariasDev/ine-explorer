@@ -1,0 +1,84 @@
+{
+ "total_operations_queried": 1,
+ "results_by_operation": [
+  {
+   "operation_id": "30308",
+   "queries": [
+    "tasas de paro",
+    "comunidad autónoma",
+    "sexo",
+    "edad"
+   ],
+   "total_tables": 120,
+   "matches": 4,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 65080,
+     "Nombre": "Tasas de paro por sexo y provincia",
+     "Codigo": "EPA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 9,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Oct 22 09:00:00 CEST 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65219,
+     "Nombre": "Activos por sexo y comunidad autónoma",
+     "Codigo": "EPA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 9,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Oct 22 09:00:00 CEST 2026",
+     "matched_terms": [
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65999,
+     "Nombre": "Tasas de paro por sexo y comunidad autónoma. Medias anuales",
+     "Codigo": "EPA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 9,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Jan 29 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo"
+     ]
+    },
+    {
+     "Id": 65334,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "EPA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 9,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Oct 22 09:00:00 CEST 2026",
+     "matched_terms": [
+      "tasas de paro",
+      "comunidad autónoma",
+      "sexo",
+      "edad"
+     ]
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 3: Call ine_select_multiple_table_groups"
+}

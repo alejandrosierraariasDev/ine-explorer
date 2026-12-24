@@ -1,0 +1,190 @@
+{
+ "total_requests_processed": 3,
+ "results": [
+  {
+   "table_id": "65334",
+   "group_id": "18",
+   "queries": [
+    "ambos sexos"
+   ],
+   "total_values": 3,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 452,
+     "FK_Variable": 18,
+     "Nombre": "Hombres",
+     "Codigo": "1"
+    },
+    {
+     "Id": 451,
+     "FK_Variable": 18,
+     "Nombre": "Ambos sexos",
+     "Codigo": "0",
+     "matched_terms": [
+      "ambos sexos"
+     ]
+    }
+   ]
+  },
+  {
+   "table_id": "65334",
+   "group_id": "70",
+   "queries": null,
+   "total_values": 20,
+   "filter_mode": "no_filter",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 9008,
+     "FK_Variable": 70,
+     "Nombre": "Total Nacional",
+     "Codigo": "00"
+    },
+    {
+     "Id": 8997,
+     "FK_Variable": 70,
+     "Nombre": "Andalucía",
+     "Codigo": "01"
+    },
+    {
+     "Id": 8998,
+     "FK_Variable": 70,
+     "Nombre": "Aragón",
+     "Codigo": "02"
+    },
+    {
+     "Id": 8999,
+     "FK_Variable": 70,
+     "Nombre": "Asturias, Principado de",
+     "Codigo": "03"
+    },
+    {
+     "Id": 9000,
+     "FK_Variable": 70,
+     "Nombre": "Balears, Illes",
+     "Codigo": "04"
+    },
+    {
+     "Id": 9001,
+     "FK_Variable": 70,
+     "Nombre": "Canarias",
+     "Codigo": "05"
+    },
+    {
+     "Id": 9002,
+     "FK_Variable": 70,
+     "Nombre": "Cantabria",
+     "Codigo": "06"
+    },
+    {
+     "Id": 9003,
+     "FK_Variable": 70,
+     "Nombre": "Castilla y León",
+     "Codigo": "07"
+    },
+    {
+     "Id": 9004,
+     "FK_Variable": 70,
+     "Nombre": "Castilla - La Mancha",
+     "Codigo": "08"
+    },
+    {
+     "Id": 9005,
+     "FK_Variable": 70,
+     "Nombre": "Cataluña",
+     "Codigo": "09"
+    },
+    {
+     "Id": 9006,
+     "FK_Variable": 70,
+     "Nombre": "Comunitat Valenciana",
+     "Codigo": "10"
+    },
+    {
+     "Id": 9007,
+     "FK_Variable": 70,
+     "Nombre": "Extremadura",
+     "Codigo": "11"
+    },
+    {
+     "Id": 9111,
+     "FK_Variable": 70,
+     "Nombre": "Galicia",
+     "Codigo": "12"
+    },
+    {
+     "Id": 9112,
+     "FK_Variable": 70,
+     "Nombre": "Madrid, Comunidad de",
+     "Codigo": "13"
+    },
+    {
+     "Id": 9113,
+     "FK_Variable": 70,
+     "Nombre": "Murcia, Región de",
+     "Codigo": "14"
+    },
+    {
+     "Id": 9114,
+     "FK_Variable": 70,
+     "Nombre": "Navarra, Comunidad Foral de",
+     "Codigo": "15"
+    },
+    {
+     "Id": 9115,
+     "FK_Variable": 70,
+     "Nombre": "País Vasco",
+     "Codigo": "16"
+    },
+    {
+     "Id": 9116,
+     "FK_Variable": 70,
+     "Nombre": "Rioja, La",
+     "Codigo": "17"
+    },
+    {
+     "Id": 9117,
+     "FK_Variable": 70,
+     "Nombre": "Ceuta",
+     "Codigo": "18"
+    },
+    {
+     "Id": 9118,
+     "FK_Variable": 70,
+     "Nombre": "Melilla",
+     "Codigo": "19"
+    }
+   ]
+  },
+  {
+   "table_id": "65334",
+   "group_id": "356",
+   "queries": [
+    "total"
+   ],
+   "total_values": 6,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 15668,
+     "FK_Variable": 356,
+     "Nombre": "De 16 a 19 años",
+     "Codigo": "16"
+    },
+    {
+     "Id": 15667,
+     "FK_Variable": 356,
+     "Nombre": "Total",
+     "Codigo": "T",
+     "matched_terms": [
+      "total"
+     ]
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 5: Call ine_select_multiple_table_data with 'tv' filters in 'FK_Variable:Id' format taken from returned values. If user specifies no period, latest data (nult=1) will be used."
+}

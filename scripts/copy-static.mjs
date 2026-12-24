@@ -6,10 +6,14 @@ import { renderContratoDoc } from '../dist/contrato-page.js';
 import { COMPARAR } from '../dist/comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
+import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
 import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
-import { mcpGrabado } from '../dist/grabado.js';
+import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
+import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
+import { PARO_PATHS } from '../dist/comparar.js';
+import { writeParo } from './paro-files.mjs';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
 // fonts/) y el icono que sirve la app: así la portada publicada bajo un subdirectorio encuentra sus recursos
@@ -22,6 +26,17 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
+// Cuadrícula de calor de la tasa de paro: lee comparar/paro-ccaa.json en «Relaciones» y data/comparar/paro-ccaa.json en la
+// portada (la misma consulta «comparar territorios», en sus dos direcciones publicadas), generada
+// con las respuestas grabadas del MCP real del INE (tests/fixtures/epa-grabada); fetch-ipc-data.mjs la rehace con
+// INE_MCP_URL. Si las respuestas no dan los 19 territorios, no se publica (nunca se inventa).
+writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
+// La misma cuadrícula en la portada (sección «Relaciones»; la carga explore.js).
+writeFileSync('dist/heatmap-portada.js', HEAT_PORTADA_SCRIPT);
+await paroGrabado().then(
+  (comparar) => writeParo(PARO_PATHS, comparar),
+  (e) => console.warn(`${PARO_PATHS.join(' y ')} no generados: ${e.message}`),
+);
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
 // Sección «Relaciones» de la portada (la carga ipc-portada.js): lee data/ocupados-sector/espana.json.
