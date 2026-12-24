@@ -160,7 +160,7 @@ export function ejesDispersion(e: Escalas): string {
 /** Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. */
 export function puntosDispersion(d: CruceDatos, e: Escalas): string {
   return d.territorios
-    .map((q) => `<circle data-testid="relaciones-punto" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"><title>${puntoTitulo(q)}</title></circle>`)
+    .map((q) => `<g data-testid="dispersion-point" data-territorio="${q.nombre}" data-renta="${q.valor_a}" data-paro="${q.valor_b}"><circle data-testid="relaciones-punto" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"><title>${puntoTitulo(q)}</title></circle></g>`)
     .join('');
 }
 
