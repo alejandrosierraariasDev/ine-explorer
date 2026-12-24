@@ -46,3 +46,29 @@ describe('scripts con piezas importadas del sistema de gráficos', () => {
     for (const f of [view.chart, view.montarDispersion]) expect(view.fuenteDe(f)).not.toMatch(/\.(frame|cruceDatos)\)/);
   });
 });
+
+describe('dispersión con un paro negativo: salida exacta del componente', () => {
+  const d: chart.CruceDatos = {
+    periodo: '2022',
+    territorios: [
+      { codigo: 'a', nombre: 'A', valor_a: 10000, valor_b: -2 },
+      { codigo: 'b', nombre: 'B', valor_a: 15000, valor_b: 8.25 },
+      { codigo: 'c', nombre: 'C', valor_a: 21000, valor_b: 12 },
+    ],
+  };
+  it('el eje Y va del menor al mayor valor de sus marcas y cada pieza va seguida, sin separadores', () => {
+    expect(chart.dispersion(d, 700)).toBe(
+      '<svg class="rel-svg" viewBox="0 0 700 350" width="700" height="350" data-periodo="2022" role="graphics-document" aria-roledescription="gráfico de dispersión" aria-label="Renta neta media por persona y tasa de paro por comunidad autónoma, 2022"><line class="rel-grid" x1="72" x2="676" y1="290" y2="290"/><text class="rel-axis rel-axis-y" x="64" y="290">-5 %</text><line class="rel-zero" x1="72" x2="676" y1="221.5" y2="221.5"/><text class="rel-axis rel-axis-y" x="64" y="221.5">0 %</text><line class="rel-grid" x1="72" x2="676" y1="153" y2="153"/><text class="rel-axis rel-axis-y" x="64" y="153">5 %</text><line class="rel-grid" x1="72" x2="676" y1="84.5" y2="84.5"/><text class="rel-axis rel-axis-y" x="64" y="84.5">10 %</text><line class="rel-grid" x1="72" x2="676" y1="16" y2="16"/><text class="rel-axis rel-axis-y" x="64" y="16">15 %</text><text class="rel-axis rel-axis-x" x="72" y="308">10\xa0000 €</text><text class="rel-axis rel-axis-x" x="273.3" y="308">15\xa0000 €</text><text class="rel-axis rel-axis-x" x="474.7" y="308">20\xa0000 €</text><text class="rel-axis rel-axis-x" x="676" y="308">25\xa0000 €</text><text class="rel-axis-title" data-testid="relaciones-eje-x" x="374" y="344" text-anchor="middle">Renta neta media por persona (€)</text><text class="rel-axis-title" data-testid="relaciones-eje-y" x="-153" y="14" text-anchor="middle" transform="rotate(-90)">Tasa de paro (%)</text><circle data-testid="relaciones-punto" class="punto punto-disp" cx="72" cy="248.9" r="6" data-codigo="a" data-renta="10000" data-paro="-2" data-territorio="A" data-anio="2022" role="graphics-symbol" aria-label="A"><title>A: 10\xa0000 €, -2,0 %</title></circle><circle data-testid="relaciones-punto" class="punto punto-disp" cx="273.3" cy="108.5" r="6" data-codigo="b" data-renta="15000" data-paro="8.25" data-territorio="B" data-anio="2022" role="graphics-symbol" aria-label="B"><title>B: 15\xa0000 €, 8,3 %</title></circle><circle data-testid="relaciones-punto" class="punto punto-disp" cx="514.9" cy="57.1" r="6" data-codigo="c" data-renta="21000" data-paro="12" data-territorio="C" data-anio="2022" role="graphics-symbol" aria-label="C"><title>C: 21\xa0000 €, 12,0 %</title></circle></svg>',
+    );
+  });
+  it('las escalas llevan los extremos de las marcas a los bordes del área de dibujo', () => {
+    const e = chart.escalas(d, 700);
+    expect([e.x(10000), e.x(25000), e.y(15), e.y(-5)]).toEqual([72, 676, 16, 290]);
+  });
+  it('isTerritorio no acepta lo que no es un objeto aunque tenga los campos', () => {
+    const f = Object.assign(() => 0, { codigo: 'a', nombre: 'A', valor_a: 1, valor_b: 2 });
+    expect(chart.isTerritorio(f)).toBe(false);
+    expect(chart.isTerritorio(null)).toBe(false);
+    expect(chart.isTerritorio({ codigo: 'a', nombre: 'A', valor_a: 1, valor_b: 2 })).toBe(true);
+  });
+});

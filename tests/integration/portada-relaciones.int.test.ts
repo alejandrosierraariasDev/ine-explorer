@@ -29,7 +29,12 @@ interface Nodo {
 
 /** Portada mínima: <main> guarda lo que se le añade; los ids existen cuando su marcado está en <main>. */
 function portada(base: string, pedidos: string[]): { main: { html: string }; nodo: (id: string) => Nodo | null; scripts: string[]; run: () => Promise<void> } {
-  const main = { html: '', insertAdjacentHTML: (_: string, h: string) => void (main.html += h) };
+  const main = {
+    html: '',
+    insertAdjacentHTML(_: string, h: string): void {
+      main.html += h;
+    },
+  };
   const nodos = new Map<string, Nodo>();
   const nodo = (id: string): Nodo | null => {
     if (!main.html.includes(`id="${id}"`)) return null;

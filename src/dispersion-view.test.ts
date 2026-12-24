@@ -91,14 +91,15 @@ describe('nota bajo el gráfico', () => {
   });
 });
 
-describe('montaje y script', () => {
-  const nodo = (): NodoDisp => ({ innerHTML: '', textContent: '', clientWidth: 500 });
-  /** Ventana que apunta cada pausa pedida y la da por cumplida al momento. */
-  const win0 = (pausas: number[] = []): WinDisp => ({
-    addEventListener: () => undefined,
-    setTimeout: (f: () => void, ms: number) => (pausas.push(ms), f()),
-  });
-  const doc = (caja: NodoDisp | null, nota: NodoDisp | null) => ({ getElementById: (id: string) => new Map([['rel-dispersion', caja], ['rel-dispersion-aviso', nota]]).get(id) ?? null });
+const nodo = (): NodoDisp => ({ innerHTML: '', textContent: '', clientWidth: 500 });
+/** Ventana que apunta cada pausa pedida y la da por cumplida al momento. */
+const win0 = (pausas: number[] = []): WinDisp => ({
+  addEventListener: () => undefined,
+  setTimeout: (f: () => void, ms: number) => (pausas.push(ms), f()),
+});
+const doc = (caja: NodoDisp | null, nota: NodoDisp | null) => ({ getElementById: (id: string) => new Map([['rel-dispersion', caja], ['rel-dispersion-aviso', nota]]).get(id) ?? null });
+
+describe('montaje', () => {
   it('pide la url dada, dibuja con la respuesta y redibuja al cambiar el ancho', async () => {
     const [caja, nota, oyentes, pedidos] = [nodo(), nodo(), new Map<string, () => void>(), [] as string[]];
     const win = { cruceEstado: '{"ultima_descarga":"2026-11-15","fallo":true}', addEventListener: (t: string, f: () => void) => oyentes.set(t, f), setTimeout: () => undefined };
@@ -137,6 +138,9 @@ describe('montaje y script', () => {
     expect(caja.innerHTML).toBe(dispersion(DATOS, 500));
     expect(pausas).toEqual([5000]);
   });
+});
+
+describe('reintentos y script', () => {
   it('cargarConReintentos: devuelve la primera respuesta buena y no pide más; el último fallo se propaga', async () => {
     const pausas: number[] = [];
     const pedidos: string[] = [];
@@ -153,6 +157,6 @@ describe('montaje y script', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
     expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
-    expect(LOADER_CRUCE).toContain("window.cruceEstado=r.headers.get('x-cruce-estado')");
+    expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}");
   });
 });

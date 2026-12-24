@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPARAR_FIELDS, compararOf } from './comparar.js';
+import { COMPARAR_FIELDS, compararOf, PARO_CONTRATO_PATH, PARO_CONTRATO_URL, PARO_PATH, PARO_URL } from './comparar.js';
 import type { IpcRecord } from './ipc-data.js';
 import { contractErrors } from './serie.js';
 
@@ -54,5 +54,11 @@ describe('comparar territorios', () => {
   });
   it('falla si el total de territorios pasa a texto', () => {
     expect(contractErrors({ ...compararOf(RECORDS), total_territorios: '1' }, COMPARAR_FIELDS)).toEqual(['total_territorios: se esperaba number y llegó string']);
+  });
+});
+
+describe('direcciones publicadas de la tasa de paro por comunidad', () => {
+  it('la propia de «Relaciones» y la del contrato, absolutas y relativas a la página', () => {
+    expect([PARO_PATH, PARO_URL, PARO_CONTRATO_PATH, PARO_CONTRATO_URL]).toEqual(['/comparar/paro-ccaa.json', 'comparar/paro-ccaa.json', '/data/comparar/paro-ccaa.json', 'data/comparar/paro-ccaa.json']);
   });
 });

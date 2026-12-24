@@ -29,6 +29,9 @@ describe('último periodo común de renta y paro (AC-REL-1-3)', () => {
     expect(ultimoPeriodoComun(src({ x: { '2019': 1, '2024': 1, '2020': 1 } }, { x: { '2019': 1, '2024': 1, '2020': 1 } }), RENTA, PARO)).toBe('2024');
     expect(ultimoPeriodoComun(src({ x: { '2022': 1 } }, { z: { '2022': 1 } }), RENTA, PARO)).toBeUndefined();
   });
+  it('en un empate, el más reciente aunque aparezca antes en los datos', () => {
+    expect(ultimoPeriodoComun(src({ x: { '2024': 1 }, y: { '2020': 1 } }, { x: { '2024': 1 }, y: { '2020': 1 } }), RENTA, PARO)).toBe('2024');
+  });
   it('sin año común o sin indicador → undefined, y el fichero propio da 404', () => {
     const none = src({ x: { '2023': 1 } }, { x: { '2022': 1 } });
     expect(ultimoPeriodoComun(none, RENTA, PARO)).toBeUndefined();

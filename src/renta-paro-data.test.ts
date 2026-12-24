@@ -35,7 +35,7 @@ describe('renta y paro: elección de tablas, grupos y valores', () => {
     expect(rpGroupRequest('9947', { Id: 2, Nombre: 'Renta anual neta media por persona y por unidad de consumo' })).toEqual({ table_id: '9947', group_id: '2', queries: ['renta neta media por persona'] });
     expect(rpGroupRequest('1', { Id: 3, Nombre: 'Sexo' })).toEqual({ table_id: '1', group_id: '3', queries: ['ambos sexos'] });
     expect(rpGroupRequest('1', { Id: 4, Nombre: 'Edad' })).toEqual({ table_id: '1', group_id: '4', queries: ['total'] });
-    expect(rpGroupRequest('1', { Id: 5, Nombre: 'Nacionalidad' })).toEqual({ table_id: '1', group_id: '5' });
+    expect(rpGroupRequest('1', { Id: 5, Nombre: 'Nacionalidad' })).toStrictEqual({ table_id: '1', group_id: '5' });
   });
   it('se queda con el valor de cada grupo por su nombre, o el total, o el primero', () => {
     expect(pickValue('Sexo', [V(1, 'Hombres'), V(2, 'Ambos sexos')]).Id).toBe(2);
@@ -72,6 +72,10 @@ describe('renta y paro: series y valores anuales', () => {
     expect(serieOf(s, V(1, 'Aragón'), [V(2, 'Mujeres')])).toBe(s[0]);
     expect(serieOf(s, V(1, 'Ceuta'), [])).toBeUndefined();
     expect(serieOf([{}], V(1, 'Ceuta'), [])).toBeUndefined();
+  });
+  it('con varios valores fijos, la serie que los nombra todos, no la que solo nombra alguno', () => {
+    const s = [{ Nombre: 'Tasa. Ambos sexos. Aragón. De 16 a 19 años. ' }, { Nombre: 'Tasa. Ambos sexos. Aragón. Total. ' }];
+    expect(serieOf(s, V(1, 'Aragón'), [V(2, 'Ambos sexos'), V(3, 'Total')])).toBe(s[1]);
   });
   it('serie anual: un valor por año; trimestral: media (2 decimales) solo de los años con 4 trimestres', () => {
     expect(anuales([{ Anyo: 2023, Valor: 3, Periodo: { Codigo: '01' } }, { Anyo: 2022, Valor: 2 }])).toEqual({ '2022': 2, '2023': 3 });

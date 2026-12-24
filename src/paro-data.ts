@@ -156,9 +156,8 @@ export function codigoOf(nombre: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w !== '')
-    .join('-');
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 /** Registros → respuesta de «comparar territorios» de la tasa de paro: los territorios en el orden del INE. */

@@ -150,8 +150,23 @@ export function fakeMcpConParo(getFixtures: () => Fixtures = fixtures): Fetcher 
 
 const epaGrabada = (): Fixtures => [1, 2, 3, 4, 5].map(loadEpaGrabada) as Fixtures;
 
+/** Operación y tablas de la renta y el paro por comunidad autónoma (doble de `renta-paro-mcp.ts`). */
+const RENTA_PARO = { operation: '155', tables: ['9947', '65334'] };
+
+/** ¿Pide la llamada la renta y el paro por comunidad? Por «ECV» en el paso 1 o por su operación o sus tablas en los demás. */
+export function isRentaParoCall(params: EpaParams = {}): boolean {
+  if (params.queries?.includes('ECV') === true) return true;
+  const ids = [...(params.operations ?? []).map((o) => o.operation_id), ...(params.requests ?? []).map((r) => r.table_id)];
+  return ids.some((id) => id === RENTA_PARO.operation || RENTA_PARO.tables.includes(String(id)));
+}
+
+const loadRentaParo = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/rp-step${n}.json`, import.meta.url), 'utf8'));
+/** Respuestas de prueba de la renta y el paro (las del doble `renta-paro-mcp.ts`, las mismas que sirve scripts/mock-mcp.mjs). */
+export const rentaParoFixtures = (): Fixtures => [1, 2, 3, 4, 5].map(loadRentaParo) as Fixtures;
+
 /** Respuestas de una sesión de `fakeIne` según lo que pide su paso 1. */
 function sessionFixtures(params: EpaParams | undefined, getFixtures: () => Fixtures): () => Fixtures {
+  if (isRentaParoCall(params)) return rentaParoFixtures;
   if (isOcupadosCall(params)) return () => ocupadosFixtures();
   return isEpaCall(params) ? epaGrabada : getFixtures;
 }

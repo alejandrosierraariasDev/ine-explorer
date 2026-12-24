@@ -117,3 +117,19 @@ describe('cruce-route: método y periodos sin datos', () => {
     expect(JSON.parse(String(f?.estado))).toEqual({ ultima_descarga: '2026-01-01', fallo: true });
   });
 });
+
+describe('createCruceCache: vigencia con el reloj dado', () => {
+  it('usa el reloj que se le pasa para saber si lo guardado sigue vigente, y empieza sin datos', async () => {
+    let ahora = 0;
+    const cruce = createCruceCache(1000, () => ahora);
+    expect(cruce.store).toEqual({});
+    const load = vi.fn(() => Promise.resolve({ value: { source: CRUCE_SOURCE, fecha: '2026-01-01', fallo: false }, cacheable: true }));
+    await cruce.get(load);
+    ahora = 999;
+    await cruce.get(load);
+    expect(load).toHaveBeenCalledTimes(1);
+    ahora = 1001;
+    await cruce.get(load);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});

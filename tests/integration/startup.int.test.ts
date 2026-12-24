@@ -88,6 +88,9 @@ describe('first visit after the app reports healthy', () => {
     expect(mcp.fake.args.filter((a) => !isEpaCall(a))).toHaveLength(5);
   });
 
+});
+
+describe('health when the MCP is ready from the start', () => {
   it('is healthy at once when the MCP answers from the start', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

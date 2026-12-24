@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { avisoUltimo, cuerpoHtml, esFila, graficoAreas, leyendaHtml, marco, tablaAreas, type Fila } from './ocupados-view.js';
+import { AREAS_STYLE } from './ocupados-page.js';
+import { AREAS_FUNCTIONS, avisoUltimo, cuerpoHtml, esFila, graficoAreas, leyendaHtml, marco, tablaAreas, type Fila } from './ocupados-view.js';
 
 const NOMBRES = ['Agricultura', 'Industria', 'Construcción', 'Servicios'];
 const fila = (periodo: string, a: number, i: number, c: number, s: number): Fila => ({ periodo, agricultura: a, industria: i, construccion: c, servicios: s });
@@ -79,5 +80,26 @@ describe('entradas límite', () => {
     expect(f('x2026-12-18')).toBe('');
     expect(f('2026-12-18x')).toBe('');
     expect(f('2026-12-18')).toContain('del 18/12/2026:');
+  });
+});
+
+describe('graficoAreas: tres trimestres de tamaños muy distintos, salida exacta', () => {
+  it('la escala Y llega al mayor total, las columnas se reparten el ancho y sin sitio no hay nombres', () => {
+    const filas = [fila('2026-T1', 1, 1, 1, 1), fila('2026-T2', 800, 3000, 1500, 17000), fila('2026-T3', 800, 3000, 1500, 17000)];
+    expect(graficoAreas(filas, 300, ['A', 'B', 'C', 'D'])).toBe(
+      '<svg class="oc-svg" viewBox="0 0 300 240" width="300" height="240" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en miles de personas, áreas apiladas" aria-describedby="oc-frase"><line class="oc-grid" x1="56" x2="292" y1="208" y2="208"/><text class="oc-axis oc-axis-y" x="48" y="208">0</text><line class="oc-grid" x1="56" x2="292" y1="169.6" y2="169.6"/><text class="oc-axis oc-axis-y" x="48" y="169.6">5.000</text><line class="oc-grid" x1="56" x2="292" y1="131.2" y2="131.2"/><text class="oc-axis oc-axis-y" x="48" y="131.2">10.000</text><line class="oc-grid" x1="56" x2="292" y1="92.8" y2="92.8"/><text class="oc-axis oc-axis-y" x="48" y="92.8">15.000</text><line class="oc-grid" x1="56" x2="292" y1="54.4" y2="54.4"/><text class="oc-axis oc-axis-y" x="48" y="54.4">20.000</text><line class="oc-grid" x1="56" x2="292" y1="16" y2="16"/><text class="oc-axis oc-axis-y" x="48" y="16">25.000</text><text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="56" y="232">T1 2026</text><text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="174" y="232">T2 2026</text><text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="292" y="232">T3 2026</text><g class="oc-g oc-g-agricultura" data-sector-id="agricultura" data-testid="grafico-ocupados-area-agricultura"><path class="oc-area oc-area-agricultura" data-testid="relaciones-area" data-sector="A" d="M56,208 L174,201.9 L292,201.9 L292,208 L174,208 L56,208 Z"></path></g><g class="oc-g oc-g-industria" data-sector-id="industria" data-testid="grafico-ocupados-area-industria"><path class="oc-area oc-area-industria" data-testid="relaciones-area" data-sector="B" d="M56,208 L174,178.8 L292,178.8 L292,201.9 L174,201.9 L56,208 Z"></path></g><g class="oc-g oc-g-construccion" data-sector-id="construccion" data-testid="grafico-ocupados-area-construccion"><path class="oc-area oc-area-construccion" data-testid="relaciones-area" data-sector="C" d="M56,208 L174,167.3 L292,167.3 L292,178.8 L174,178.8 L56,208 Z"></path></g><g class="oc-g oc-g-servicios" data-sector-id="servicios" data-testid="grafico-ocupados-area-servicios"><path class="oc-area oc-area-servicios" data-testid="relaciones-area" data-sector="D" d="M56,208 L174,36.7 L292,36.7 L292,167.3 L174,167.3 L56,208 Z"></path></g><line class="oc-guia" x1="0" x2="0" y1="16" y2="208" visibility="hidden"/></svg>',
+    );
+  });
+});
+
+describe('script y hoja de la sección', () => {
+  it('el script publica todas las funciones de la sección, en orden', () => {
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual([
+      'ids', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml',
+      'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'montarAreas',
+    ]);
+  });
+  it('la tarjeta de la sección tiene fondo de superficie, borde fino y relleno', () => {
+    expect(AREAS_STYLE).toContain('.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}.oc-section h2{');
   });
 });

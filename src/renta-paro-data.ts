@@ -2,6 +2,7 @@ import { PARO, RENTA, type CruceSource } from './cruce.js';
 import { dayOf } from './ipc-data.js';
 import { callTool, notNull, type McpOptions } from './mcp.js';
 import type { Obs } from './points.js';
+import { codigoOf } from './paro-data.js';
 import { connect } from './session.js';
 import { findOperation, type GroupsResp, type Named, type OperationsResp, type Table, type TablesResp, type Value, type ValuesResp } from './steps.js';
 
@@ -149,15 +150,8 @@ export function tvOf(c: RpChoice): string[] {
   return [...c.fijos, ...c.territorios].map((v) => `${v.FK_Variable}:${v.Id}`);
 }
 
-/** «Castilla - La Mancha» → «castilla-la-mancha». */
-export function slug(nombre: string): string {
-  return nombre
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
+/** Código de un territorio, el mismo que en la tasa de paro: «Castilla - La Mancha» → «castilla-la-mancha». */
+export const slug = codigoOf;
 
 const segments = (nombre: unknown): string[] => String(nombre).split('.').map((s) => s.trim());
 

@@ -1,7 +1,8 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
-import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DISPERSION, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
@@ -118,6 +119,10 @@ describe('rutas de la página en la app', () => {
     expect(r.type).toBe('text/javascript; charset=utf-8');
     expect(r.text).toBe(CLIENT_SCRIPT);
   });
+  it('sirve el script de la dispersión de renta y paro en /relaciones-dispersion.js', async () => {
+    const r = await get(DISPERSION_SCRIPT_PATH);
+    expect([r.status, r.type, r.text]).toEqual([200, 'text/javascript; charset=utf-8', DISPERSION_SCRIPT]);
+  });
   it('sirve el script del gráfico de la portada en /ipc-portada.js', async () => {
     const r = await get('/ipc-portada.js');
     expect(r.status).toBe(200);
@@ -149,5 +154,20 @@ describe('animación del gráfico (FACT-61)', () => {
     for (const id of ['ipc-chart-series', 'ipc-chart-axis-x', 'ipc-chart-axis-y', 'ipc-chart-legend', 'ipc-chart-label']) {
       expect(svg.split(`data-testid="${id}"`)).toHaveLength(2);
     }
+  });
+});
+
+describe('hoja y bloque de la dispersión de renta y paro (FACT-62)', () => {
+  it('la línea del IPC y la nota de la dispersión tienen su regla', () => {
+    expect(RELACIONES_STYLE).toContain('.rel-axis-x{text-anchor:middle}.rel-line{fill:none;stroke:var(--color-series-ipc);stroke-width:var(--rel-line-width);stroke-linejoin:round}.punto{');
+    expect(RELACIONES_STYLE).toContain('font-weight:700}.rel-disp-note{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}.rel-card tbody');
+  });
+  it('el bloque es una tarjeta con título, la figura del sistema de gráficos y su script relativo a la página', () => {
+    expect(DISPERSION).toBe(
+      '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
+        '<div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>' +
+        '</section><script src="relaciones-dispersion.js" defer></script>',
+    );
+    expect(RELACIONES_HTML).toContain(DISPERSION);
   });
 });

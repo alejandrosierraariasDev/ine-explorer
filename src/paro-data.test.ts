@@ -117,6 +117,10 @@ describe('trimestres de las observaciones', () => {
     expect(periodOf({ Anyo: 2026, Periodo: { Nombre: 'M05' } })).toBeUndefined();
     expect(periodOf({ Periodo: { Nombre: 'T1' } })).toBeUndefined();
   });
+  it('el año ha de ser de 4 cifras exactas', () => {
+    expect(periodOf({ Anyo: 12026, Periodo: { Nombre: 'T1' } })).toBeUndefined();
+    expect(periodOf({ Anyo: 2026.5, Periodo: { Nombre: 'T1' } })).toBeUndefined();
+  });
 });
 
 describe('registros de la tasa de paro', () => {
@@ -184,6 +188,18 @@ describe('descarga de la tasa de paro por el MCP', () => {
     const log: string[] = [];
     await downloadParo({ url: 'u', fetcher: fakeEpaMcp().fetcher, log: (tool, series) => log.push(`${series} ${tool}`) }, NOW);
     expect(log).toEqual(TOOLS.map((t) => `paro-ccaa ${t}`));
+  });
+});
+
+describe('descarga de la tasa de paro: tablas y sesión', () => {
+  it('toma las tablas de la operación elegida aunque el paso 2 traiga antes las de otra', async () => {
+    const otraAntes = (): EpaFixtures => {
+      const fx = epaFixtures();
+      fx[1].results_by_operation = [{ operation_id: '999', tables: [] }, ...fx[1].results_by_operation];
+      return fx;
+    };
+    const records = await downloadParo({ url: 'u', fetcher: fakeEpaMcp(otraAntes).fetcher }, NOW);
+    expect(records.length).toBeGreaterThan(0);
   });
   it('en una sesión ya abierta no vuelve a conectar', async () => {
     const fake = fakeEpaMcp();

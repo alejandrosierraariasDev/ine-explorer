@@ -151,15 +151,20 @@ export const WARMUP_CRUCE_INTENTOS = 3;
  * Sin esto, la primera visita pediría la descarga completa al INE y podría quedarse sin el gráfico de dispersión.
  */
 export async function warmCruce(opts: McpOptions, cruce: CruceCache, giveUp: () => boolean, pauseMs = WARMUP_PAUSE_MS, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
-  for (let intento = 1; !giveUp(); intento++) {
-    try {
-      await cruce.get(() => refreshCruce(opts, cruce.store, new Date(), deadlineMs));
-      return;
-    } catch (e) {
-      console.error('warm renta-paro', e);
-    }
-    if (intento >= WARMUP_CRUCE_INTENTOS) return;
-    await pause(pauseMs);
+  for (let intento = 1; intento <= WARMUP_CRUCE_INTENTOS; intento++) {
+    if (giveUp() || (await warmCruceOnce(opts, cruce, deadlineMs))) return;
+    if (intento < WARMUP_CRUCE_INTENTOS) await pause(pauseMs);
+  }
+}
+
+/** Un intento del calentamiento de la renta y el paro: true si los dejó en la caché. */
+async function warmCruceOnce(opts: McpOptions, cruce: CruceCache, deadlineMs: number): Promise<boolean> {
+  try {
+    await cruce.get(() => refreshCruce(opts, cruce.store, new Date(), deadlineMs));
+    return true;
+  } catch (e) {
+    console.error('warm renta-paro', e);
+    return false;
   }
 }
 
