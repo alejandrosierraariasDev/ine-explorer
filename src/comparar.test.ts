@@ -61,4 +61,9 @@ describe('direcciones publicadas de la tasa de paro por comunidad', () => {
   it('la propia de «Relaciones» y la del contrato, absolutas y relativas a la página', () => {
     expect([PARO_PATH, PARO_URL, PARO_CONTRATO_PATH, PARO_CONTRATO_URL]).toEqual(['/comparar/paro-ccaa.json', 'comparar/paro-ccaa.json', '/data/comparar/paro-ccaa.json', 'data/comparar/paro-ccaa.json']);
   });
+  it('la ruta relativa es la de «comparar territorios»', () => {
+    expect(PARO_URL).toBe('comparar/paro-ccaa.json');
+    expect(PARO_PATH).toBe('/comparar/paro-ccaa.json');
+    expect(PARO_CONTRATO_URL).toBe('data/comparar/paro-ccaa.json');
+  });
 });

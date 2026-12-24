@@ -684,3 +684,9 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Prueba unitaria del reintento del navegador: con una carga que falla y luego acierta, comprueba las pausas exactas.
    - Haz grep de cada hook de la spec en src: debe aparecer sobre el elemento descrito y con todos sus atributos.
    - Ejecuta la suite completa en orden aleatorio y también con `--no-isolate --maxWorkers=1`.
+
+## FACT-68
+1. Cómo reconocerlo: tras fusionar la rama base, fallan tests de un componente que tu historia no ha cambiado: comparaciones exactas de SVG o HTML, o listas de funciones publicadas. Con `git log -- <fichero>` verás que el código lo cambió otra historia ya fusionada y que el test lo añadió tu rama antes de la fusión. Para confirmarlo, vuelve al commit de la base (`git checkout <merge-base>`) y ejecuta el test.
+2. Causa de fondo: tu rama escribió aserciones exactas sobre la salida antigua del componente. Otra historia cambió esa salida a propósito y la fusión juntó el test viejo con el código nuevo.
+3. Cómo se resuelve: (a) No toques el código de producción, porque el cambio de la otra historia es intencionado y tiene sus propias pruebas. (b) Saca la salida real escribiéndola a un fichero desde un test temporal: console.log puede no verse en vitest. (c) Actualiza la aserción a esa salida con la misma precisión que tenía. (d) Decláralo en `tests_skipped_or_modified` y borra el test temporal y los ficheros que deje.
+4. Cómo comprobarlo antes de entregar: ejecuta la suite completa varias veces con `--sequence.shuffle` y pasa `tsc --noEmit`. Con `git status`, confirma que solo cambia el fichero de test declarado.

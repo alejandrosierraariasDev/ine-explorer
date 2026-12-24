@@ -85,6 +85,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section>${DISPERSION}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section>${DISPERSION}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section><div data-testid="relaciones-section">${HEAT_SECTION}</div></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;

@@ -387,3 +387,27 @@ describe('celdas de la tabla', () => {
     expect(filaTabla(fila('2026-T2', 1, 2, 3, 4))).toBe('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>');
   });
 });
+
+describe('graficoAreas: escala y posiciones exactas', () => {
+  const filas = [fila('2026-T1'), fila('2026-T2', 10, 10, 10, 10), fila('2026-T3', 10, 10, 10, 10)];
+  const svg = graficoAreas(filas, 300, NOMBRES);
+  it('el tope del eje Y sale del trimestre con la pila más alta', () => {
+    expect(svg).toContain('>25.000</text>');
+    expect(svg).not.toContain('>40</text>');
+  });
+  it('los trimestres se reparten por el ancho interior', () => {
+    expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="56" y="232">T1 2026</text>');
+    expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="174" y="232">T2 2026</text>');
+    expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="292" y="232">T3 2026</text>');
+  });
+  it('en estrecho el SVG acaba con la última área y la guía oculta', () => {
+    expect(svg.endsWith('</path></g><line class="oc-guia" x1="0" x2="0" y1="16" y2="208" visibility="hidden"/></svg>')).toBe(true);
+  });
+});
+
+describe('script de la sección', () => {
+  it('publica todas sus funciones, en orden', async () => {
+    const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'montarAreas']);
+  });
+});

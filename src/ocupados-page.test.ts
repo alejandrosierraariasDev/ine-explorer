@@ -111,6 +111,9 @@ describe('reglas de la hoja y arranque', () => {
     for (const c of clases) expect(AREAS_STYLE).toMatch(new RegExp(`\\.${c}[{,: >]`));
     for (const regla of ['<style>:root{', '.oc-section h2{', '.oc-card>*{', '.oc-tabla table{', '.oc-tabla tbody th{', '.oc-leyenda li{', '}</style>']) expect(AREAS_STYLE).toContain(regla);
   });
+  it('la sección y los hijos de la tarjeta pueden encogerse sin márgenes', () => {
+    expect(AREAS_STYLE).toContain('.oc-section h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}.oc-conclusion{');
+  });
   it('el arranque lleva la hoja, el marco y los nombres de los 4 sectores', () => {
     expect(AREAS_BOOT.startsWith(`montarAreas(document,{"estilo":${JSON.stringify(AREAS_STYLE)},"marco":${JSON.stringify(AREAS_MARCO)},"nombres":["Agricultura","Industria","Construcción","Servicios"]},`)).toBe(true);
   });
