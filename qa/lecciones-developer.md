@@ -690,3 +690,23 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Causa de fondo: tu rama escribió aserciones exactas sobre la salida antigua del componente. Otra historia cambió esa salida a propósito y la fusión juntó el test viejo con el código nuevo.
 3. Cómo se resuelve: (a) No toques el código de producción, porque el cambio de la otra historia es intencionado y tiene sus propias pruebas. (b) Saca la salida real escribiéndola a un fichero desde un test temporal: console.log puede no verse en vitest. (c) Actualiza la aserción a esa salida con la misma precisión que tenía. (d) Decláralo en `tests_skipped_or_modified` y borra el test temporal y los ficheros que deje.
 4. Cómo comprobarlo antes de entregar: ejecuta la suite completa varias veces con `--sequence.shuffle` y pasa `tsc --noEmit`. Con `git status`, confirma que solo cambia el fichero de test declarado.
+
+## FACT-62
+1. Cómo reconocerlo:
+   - Fallan pruebas de interfaz que antes pasaban y que comprueban «sin errores de consola» o «ninguna respuesta ≥ 400». El fallo trae «Failed to load resource: 503» o «503 …/data/<consulta-nueva>.json».
+   - Esas pruebas arrancan la app ellas mismas (createApp) contra un doble del servicio externo.
+   - Por otro lado, la puerta de mutación por trinquete marca mutantes vivos en ficheros que la historia ni ha tocado.
+2. Causa de fondo:
+   - La página pide ahora una consulta nueva al cargar. El doble compartido que usan esas pruebas no sabe responderla, así que la app devuelve 503 y el navegador apunta un error de consola. La app no está mal: el doble se ha quedado atrás.
+   - En la mutación, Stryker solo ejecuta la suite unitaria. Lo que solo comprueban las pruebas de contrato o de integración (constantes de rutas, ramas del flujo del MCP) queda vivo. Por la misma razón, un `toEqual` deja vivo un `{...base, queries: undefined}`.
+3. Cómo se resuelve:
+   (a) Cuando una página empieza a pedir una consulta nueva, busca qué dobles usan las pruebas que la abren (grep de `createApp(` en tests/e2e). Enséñales esa consulta: enruta por los argumentos del paso 1 o por la operación o tabla, y responde con las mismas respuestas de prueba que el simulador de compose. No cambies las specs.
+   (b) Para cada mutante vivo, escribe una prueba unitaria que mire el resultado exacto:
+       - salida SVG o HTML completa con datos que separen las ramas: más de 2 columnas, valores negativos, empates en distinto orden de inserción;
+       - `toStrictEqual` cuando importa que un campo no exista;
+       - el valor exacto de las constantes de ruta y del texto de los scripts.
+   (c) Si un mutante es equivalente (por ejemplo `split(/x+/)` frente a `split(/x/)` seguido de `filter`), reescribe el código para que no lo sea (`replace(/x+/g,'-')`) y reutiliza la función en vez de duplicarla.
+4. Cómo comprobarlo antes de entregar:
+   - Ejecuta las specs que fallaban con Playwright contra la app (si faltan librerías, extrae los .deb de Debian y ajusta LD_LIBRARY_PATH). Confirma que fallan sin el cambio y pasan con él. Después ejecuta la suite e2e entera contra dist servida.
+   - Para los mutantes, usa un script que aplique cada mutación por texto, ejecute solo la prueba unitaria de ese módulo con la config del arnés (QA_VITEST_SUITE=unit) y la deshaga. Todas deben salir KILLED.
+   - Pasa el ESLint del arnés (qa/phases/typescript/eslint.qa.config.mjs) sobre src y tests: max-lines-per-function 50 también cuenta para los describe.
