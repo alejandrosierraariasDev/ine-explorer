@@ -1,0 +1,89 @@
+{
+  "indicador": "Ocupados por sector económico. Valores absolutos",
+  "territorio": "España",
+  "unidad": "miles de personas",
+  "fuente": "INE – Encuesta de Población Activa (EPA) (https://www.ine.es/jaxiT3/Tabla.htm?t=4128)",
+  "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=4128",
+  "fecha_descarga": "2026-12-18",
+  "desde": "2024-T1",
+  "hasta": "2026-T3",
+  "datos": [
+    {
+      "periodo": "2024-T1",
+      "agricultura": 790,
+      "industria": 2960,
+      "construccion": 1490,
+      "servicios": 17300
+    },
+    {
+      "periodo": "2024-T2",
+      "agricultura": 794.1,
+      "industria": 2964.1,
+      "construccion": 1494.1,
+      "servicios": 17355.3
+    },
+    {
+      "periodo": "2024-T3",
+      "agricultura": 798.2,
+      "industria": 2968.2,
+      "construccion": 1498.2,
+      "servicios": 17410.6
+    },
+    {
+      "periodo": "2024-T4",
+      "agricultura": 802.3,
+      "industria": 2972.3,
+      "construccion": 1502.3,
+      "servicios": 17465.9
+    },
+    {
+      "periodo": "2025-T1",
+      "agricultura": 806.4,
+      "industria": 2976.4,
+      "construccion": 1506.4,
+      "servicios": 17521.2
+    },
+    {
+      "periodo": "2025-T2",
+      "agricultura": 810.5,
+      "industria": 2980.5,
+      "construccion": 1510.5,
+      "servicios": 17576.5
+    },
+    {
+      "periodo": "2025-T3",
+      "agricultura": 814.6,
+      "industria": 2984.6,
+      "construccion": 1514.6,
+      "servicios": 17631.8
+    },
+    {
+      "periodo": "2025-T4",
+      "agricultura": 818.7,
+      "industria": 2988.7,
+      "construccion": 1518.7,
+      "servicios": 17687.1
+    },
+    {
+      "periodo": "2026-T1",
+      "agricultura": 822.8,
+      "industria": 2992.8,
+      "construccion": 1522.8,
+      "servicios": 17742.4
+    },
+    {
+      "periodo": "2026-T2",
+      "agricultura": 826.9,
+      "industria": 2996.9,
+      "construccion": 1526.9,
+      "servicios": 17797.7
+    },
+    {
+      "periodo": "2026-T3",
+      "agricultura": 831,
+      "industria": 3001,
+      "construccion": 1531,
+      "servicios": 17853
+    }
+  ]
+}

@@ -555,3 +555,32 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 
 ## FACT-60
 1. How to recognise it: right after a "integra dev (conflictos resueltos)" commit, the QE reports that a test_hook container no longer holds its children, or that a hook id now sits on a different element or has been renamed (for example `x` became `ipc-x`). The feature itself has not changed. 2. Root cause: another story merged into dev renamed or moved the same data-testid. When the conflict was resolved, the other story's names won over the hooks in this story's spec, and the e2e tests were updated to match, so nothing failed locally. 3. How to fix it: (a) Run `git diff <your-commit-before-the-merge> HEAD -- src tests/e2e` and look at every data-testid that changed. (b) Each hook listed in the spec's test_hooks must sit on exactly the element the spec describes, with exactly the name the spec gives. Put it back where it was. (c) If the other story needs a marker on another element (such as the SVG), give that element a different id that doesn't clash, because one element can carry only one data-testid. If the other page also needs the container, add the container there as well. (d) Restore the e2e tests changed in the merge with `git checkout <before> -- file`, and declare them in tests_skipped_or_modified. 4. How to check before delivering: grep every hook from the spec (`grep -n 'data-testid="<hook>"' src`). Each must appear exactly once and on the right element, and the children the spec describes (rows, controls, points) must be inside it in the HTML string. Then run the full vitest suite.
+
+## FACT-71
+1. How to recognise it: the mutation gate fails with a list of surviving mutants. Typical ones: StringLiteral «""» on every line of a CSS string or a constant label; ConditionalExpression «true/false» on `.find(x => x.id === id)`; ArrowFunction «() => undefined» on a `.map`; ObjectLiteral «{}»; Regex mutants that drop `^` or `$`; and BlockStatement «{}» on a catch.
+2. Root cause: the tests check with `toContain` or count items, so emptying a part, changing a `join('')`, or taking the first element of a list still passes. Fixtures that have only one table or operation never tell "the right one" apart from "the first one". Some mutants are also equivalent: the code has redundant checks (a `return ''` in a catch when the next step already gives '', `typeof x === 'number' && Number.isFinite(x)`, a `< 50` threshold on a value that can only be 8 or 104).
+3. How to fix it:
+   (a) For HTML/SVG generators, add one test with a tiny input whose geometry you check by hand, and compare the whole output with `toBe`. That kills the arithmetic, the joins and the branches in one go.
+   (b) For CSS in strings, test that every class used in the markup has its rule (`\.clase[{,: >]`), plus explicit selectors for descendant rules.
+   (c) In fixtures for multi-step clients, put a wrong entry first (another table, operation or id) in every step's response, and check the arguments of the next call.
+   (d) Check constant labels through whatever exposes them (a logger or callback).
+   (e) For regexes with anchors, add inputs with extra text before and after.
+   (f) Rewrite equivalent mutants out of the code: remove the redundant check, leave an empty catch with a comment (Stryker does not mutate empty blocks), or compute a boolean once and test both sides of the threshold.
+4. How to check before delivering: for each mutant on the list, write down which assertion fails when the mutant is applied. Run the full unit suite with the harness config, normally and with `--no-isolate --maxWorkers=1`. Run harness ESLint and tsc on the files you touched. Then make sure `git status` shows only the files you declare.
+
+## FACT-71
+1. Cómo reconocerlo: el PO o el QE dicen que en móvil una tabla «parte los encabezados en sílabas» o «corta las cifras en dos líneas», o que sus filas miden el doble que las de otra tabla de la misma página. En escritorio todo pasa.
+2. Causa de fondo: casi siempre es una regla global pensada para que el texto largo no desborde, como `td,th{overflow-wrap:anywhere}` o `word-break`. Se junta con un `min-width:0` (o un ancho fijo) en la tabla y entonces la tabla se encoge hasta el ancho de su caja. El navegador corta las palabras y los números por cualquier carácter. Las pruebas unitarias no lo detectan porque solo comparan cadenas.
+3. Cómo se resuelve:
+   (a) En la hoja del componente, pon `white-space:nowrap;overflow-wrap:normal` en las celdas (`th`, `td`). Una cifra o el nombre de una columna nunca se parten.
+   (b) Mete la tabla en una caja con `overflow-x:auto`, `width:100%` y, si es una región enfocable, `tabindex="0"`. Si no cabe, se desplaza dentro de la caja y la página no.
+   (c) Fija la primera columna con `position:sticky;left:0` y el fondo de la superficie, para que cada valor se lea junto a su fila.
+   (d) El `caption` mide lo mismo que la tabla y se recortaría al desplazar. Pon `container-type:inline-size` en la caja y en el caption `max-width:100cqi;position:sticky;left:0`.
+   (e) No bajes el tamaño de letra para que quepa: otras pruebas exigen el tamaño base.
+4. Cómo comprobarlo antes de entregar:
+   - Compila, sirve la app y abre la página en Chromium headless a 375 px. Si el entorno no da datos, simúlalos con `page.route`.
+   - Mide el alto de cada `th` y `td`: tiene que ser igual al de una fila de otra tabla de la página.
+   - Mide `document.documentElement.scrollWidth`: no puede pasar de 375.
+   - Haz capturas sin desplazar y desplazada, y míralas.
+   - Añade un caso e2e con esas medidas y ejecútalo 3 veces.
+   - Borra el navegador, las librerías, `dist` y `test-results`, y confirma con `git status` que solo aparecen los ficheros declarados.
