@@ -676,13 +676,59 @@ export function heatLegend(g: HeatGrid, L: HeatLayout): string {
 /** SVG de la cuadrícula al ancho `width`: nombres (eje Y), celdas, trimestres (eje X) y leyenda. */
 export function heatSvg(g: HeatGrid, width: number): string {
   const L = heatLayout(width, g.filas.length, g.periodos.length);
-  const names = g.filas.map((f, i) => etiquetaY(L.l - 8, L.t + i * L.ch + (L.ch - 2) / 2, heatEsc(shortName(f.nombre)))).join('');
+  const names = g.filas.map((f, i) => heatMark(etiquetaY(L.l - 8, L.t + i * L.ch + (L.ch - 2) / 2, heatEsc(shortName(f.nombre))), 'heatmap-row-label')).join('');
   const rows = g.filas.map((f, i) => heatRow(f, i, g, L)).join('');
   const desc = `Tasa de paro por comunidad autónoma, del ${g.periodos[0] as string} al ${g.periodos[g.periodos.length - 1] as string}`;
   return (
     `<svg class="heat-svg" viewBox="0 0 ${n1(L.w)} ${n1(L.h)}" width="${n1(L.w)}" height="${n1(L.h)}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="${desc}" data-testid="heatmap">` +
-    `${ejeY(names, 'heatmap-axis-y')}${rows}${ejeX(heatXMarks(g.periodos, L), 'heatmap-axis-x')}${heatLegend(g, L)}</svg>`
+    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}${heatLegend(g, L)}</svg>`
   );
+}
+
+/** Marca todos los elementos `<text>` de un fragmento con su `data-testid`. */
+export function heatMark(texto: string, id: string): string {
+  return texto.replace(/<text /g, `<text data-testid="${id}" `);
+}
+
+/**
+ * Eje X con una etiqueta por trimestre, todas marcadas: con sitio son las visibles («T1 2024»); si no, se ven los años y
+ * los trimestres completos van en un grupo transparente que no recibe el puntero.
+ */
+export function heatColLabels(periodos: string[], L: HeatLayout): string {
+  const marcas = heatXMarks(periodos, L);
+  if (marcas.length === periodos.length) return heatMark(ejeX(marcas, 'heatmap-axis-x'), 'heatmap-col-label');
+  const y = L.t + L.gridH + 14;
+  const todos = periodos.map((p, j) => ({ x: L.l + j * L.cw + L.cw / 2, y, texto: p.slice(4) + ' ' + p.slice(0, 4) }));
+  const ocultos = heatMark(ejeX(todos, 'heatmap-axis-x-full'), 'heatmap-col-label').replace('<g ', '<g opacity="0" pointer-events="none" ');
+  return ejeX(marcas, 'heatmap-axis-x') + ocultos;
+}
+
+/** Nombres unidos en una lista de lectura: «A», «A y B», «A, B y C». */
+export function heatNames(lista: string[]): string {
+  return lista.length < 2 ? lista.join('') : lista.slice(0, -1).join(', ') + ' y ' + (lista[lista.length - 1] as string);
+}
+
+/** Tabla de datos accesible: una fila por territorio y una columna por trimestre, con los mismos valores que la cuadrícula. */
+export function heatTable(g: HeatGrid): string {
+  const cols = g.periodos.map((p) => `<th scope="col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
+  const rows = g.filas
+    .map((f) => `<tr><th scope="row">${heatEsc(shortName(f.nombre))}</th>${f.valores.map((v) => `<td>${v === undefined ? 'sin dato' : heatValue(v)}</td>`).join('')}</tr>`)
+    .join('');
+  return (
+    '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">' +
+    `<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption><thead><tr><th scope="col">Territorio</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`
+  );
+}
+
+/** Frase de conclusión: el territorio (o los empatados) con más y con menos paro en el último trimestre mostrado. */
+export function heatConclusion(g: HeatGrid): string {
+  const j = g.periodos.length - 1;
+  const ult = g.filas.flatMap((f) => (f.valores[j] === undefined ? [] : [{ n: heatEsc(shortName(f.nombre)), v: f.valores[j] as number }]));
+  const hi = Math.max(...ult.map((u) => u.v));
+  const lo = Math.min(...ult.map((u) => u.v));
+  const quien = (v: number): string => heatNames(ult.filter((u) => u.v === v).map((u) => u.n));
+  const p = g.periodos[j] as string;
+  return `<span data-testid="conclusion">En ${p.slice(4)} ${p.slice(0, 4)}, el paro es más alto en <strong data-testid="conclusion-max">${quien(hi)}</strong> (${heatValue(hi)}) y más bajo en <strong data-testid="conclusion-min">${quien(lo)}</strong> (${heatValue(lo)}).</span>`;
 }
 
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
@@ -704,6 +750,10 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
       grid.innerHTML = heatSvg(g, grid.clientWidth ?? 0);
     };
     draw();
+    const tabla = doc.getElementById('heat-tabla');
+    if (tabla !== null) tabla.innerHTML = heatTable(g);
+    const frase = doc.getElementById('heat-conclusion');
+    if (frase !== null) frase.innerHTML = heatConclusion(g);
     if (avisos !== null) avisos.innerHTML = heatAvisos(estado());
     win.addEventListener('resize', draw);
   } catch {

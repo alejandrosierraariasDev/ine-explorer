@@ -13,7 +13,7 @@ describe('tarjeta de la cuadrícula', () => {
   it('es la misma en «Relaciones» (h2) y en la portada (h3)', () => {
     expect(heatFigure('h3')).toBe(heatFigure('h2').replace('<h2 id="heat-titulo">', '<h3 id="heat-titulo">').replace('</h2>', '</h3>'));
     expect(heatFigure('h2')).toContain(`<h2 id="heat-titulo">${HEAT_TITLE}</h2>`);
-    expect(HEAT_SECTION).toContain(heatFigure('h2'));
+    expect(HEAT_SECTION).toContain(heatFigure('h2', true));
     expect(HEAT_TITLE).toBe('Tasa de paro por comunidad autónoma, en los últimos 12 trimestres');
   });
 });

@@ -14,6 +14,11 @@ import {
   heatSvg,
   heatValue,
   heatXMarks,
+  heatColLabels,
+  heatConclusion,
+  heatMark,
+  heatNames,
+  heatTable,
   isQuarter,
   lastQuarters,
   mountHeatmap,
@@ -161,9 +166,9 @@ describe('SVG de la cuadrícula', () => {
     const L = heatLayout(390, 19, 12);
     expect(svg.startsWith(`<svg class="heat-svg" viewBox="0 0 390 ${L.h}" width="390" height="${L.h}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="Tasa de paro por comunidad autónoma, del 2024T2 al 2027T1" data-testid="heatmap">`)).toBe(true);
     expect(svg.endsWith(`${heatLegend(g, L)}</svg>`)).toBe(true);
-    expect(svg).toContain(ejeX(heatXMarks(g.periodos, L), 'heatmap-axis-x'));
-    expect(svg).toContain(ejeY(g.filas.map((f, i) => etiquetaY(128, 4 + i * 16 + 7, shortName(f.nombre))).join(''), 'heatmap-axis-y'));
-    expect(svg).toContain('<text class="rel-axis rel-axis-y" x="128" y="11">Madrid</text>');
+    expect(svg).toContain(heatColLabels(g.periodos, L));
+    expect(svg).toContain(ejeY(g.filas.map((f, i) => heatMark(etiquetaY(128, 4 + i * 16 + 7, shortName(f.nombre)), 'heatmap-row-label')).join(''), 'heatmap-axis-y'));
+    expect(svg).toContain('<text data-testid="heatmap-row-label" class="rel-axis rel-axis-y" x="128" y="11">Madrid</text>');
   });
   it('tiene 19 filas de 12 celdas, en el orden de la respuesta', () => {
     const svg = heatSvg(g, 1280);
@@ -256,9 +261,68 @@ describe('mountHeatmap: dirección y errores', () => {
 
 describe('script', () => {
   it('publica las piezas del sistema de gráficos y las del mapa de calor, con un lector propio del estado', () => {
-    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'mountHeatmap']);
+    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'mountHeatmap']);
     expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
     expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
     expect(HEAT_LOADER).not.toContain('ipcEstado');
+  });
+});
+
+describe('tabla, conclusión y etiquetas', () => {
+  const mk = (vals: Array<[string, number[]]>) => ({
+    territorios: vals.map(([nombre, v]) => ({ nombre, datos: v.map((valor, i) => ({ periodo: `2026T${i + 1}`, valor })) })),
+  });
+  const g = heatGrid(mk([['A, x', [1, 2]], ['B', [3, 9.5]], ['C', [4, 1]], ['D<', [5, 9.5]]]), 2);
+
+  it('heatMark marca cada texto', () => {
+    expect(heatMark('<text a>1</text><text b>2</text>', 'x')).toBe('<text data-testid="x" a>1</text><text data-testid="x" b>2</text>');
+  });
+  it('heatNames une con comas y «y»', () => {
+    expect(heatNames([])).toBe('');
+    expect(heatNames(['A'])).toBe('A');
+    expect(heatNames(['A', 'B'])).toBe('A y B');
+    expect(heatNames(['A', 'B', 'C'])).toBe('A, B y C');
+  });
+  it('la tabla tiene encabezados de fila y columna y los mismos valores', () => {
+    const t = heatTable(g);
+    expect(t).toContain('<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>');
+    expect(t).toContain('<thead><tr><th scope="col">Territorio</th><th scope="col">T1 2026</th><th scope="col">T2 2026</th></tr></thead>');
+    expect(t).toContain('<tr><th scope="row">A</th><td>1 %</td><td>2 %</td></tr>');
+    expect(t).toContain('<tr><th scope="row">D&lt;</th><td>5 %</td><td>9.5 %</td></tr>');
+    expect(t.startsWith('<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">')).toBe(true);
+    const vacio = heatTable({ ...g, filas: [{ nombre: 'Z', valores: [undefined, 1] }] });
+    expect(vacio).toContain('<th scope="row">Z</th><td>sin dato</td><td>1 %</td>');
+  });
+  it('la conclusión nombra a todos los empatados del último trimestre', () => {
+    expect(heatConclusion(g)).toBe(
+      '<span data-testid="conclusion">En T2 2026, el paro es más alto en <strong data-testid="conclusion-max">B y D&lt;</strong> (9.5 %) y más bajo en <strong data-testid="conclusion-min">C</strong> (1 %).</span>',
+    );
+    const h = heatGrid(mk([['A', [1, 5]], ['B', [1, 2]], ['C', [1, 2]]]), 2);
+    expect(heatConclusion(h)).toContain('<strong data-testid="conclusion-max">A</strong> (5 %)');
+    expect(heatConclusion(h)).toContain('<strong data-testid="conclusion-min">B y C</strong> (2 %)');
+    const u = heatGrid({ territorios: [{ nombre: 'A', datos: [{ periodo: '2026T1', valor: 1 }, { periodo: '2026T2', valor: 4 }] }, { nombre: 'B', datos: [{ periodo: '2026T1', valor: 9 }] }] }, 2);
+    expect(heatConclusion(u)).toContain('<strong data-testid="conclusion-max">A</strong> (4 %)');
+  });
+  it('etiquetas de columna: visibles con sitio; completas y transparentes sin él', () => {
+    const wide = heatLayout(1280, 19, 12);
+    const ps = Array.from({ length: 12 }, (_, i) => `${2024 + Math.floor(i / 4)}T${(i % 4) + 1}`);
+    const w = heatColLabels(ps, wide);
+    expect(w.match(/data-testid="heatmap-col-label"/g)).toHaveLength(12);
+    expect(w).not.toContain('opacity');
+    const narrow = heatLayout(375, 19, 12);
+    const n = heatColLabels(ps, narrow);
+    expect(n.match(/data-testid="heatmap-col-label"/g)).toHaveLength(12);
+    expect(n).toContain('<g opacity="0" pointer-events="none" data-testid="heatmap-axis-x-full">');
+    expect(n).toContain('>T1 2024</text>');
+    expect(n).toContain('>T4 2026</text>');
+    expect(n.startsWith(ejeX(heatXMarks(ps, narrow), 'heatmap-axis-x'))).toBe(true);
+  });
+  it('mountHeatmap rellena la tabla y la conclusión si la página las trae', async () => {
+    const tabla = node();
+    const frase = node();
+    const nodes: Record<string, HeatNodo | null> = { 'heat-grid': node(), 'heat-avisos': null, 'heat-tabla': tabla, 'heat-conclusion': frase };
+    await mountHeatmap({ getElementById: (id: string) => nodes[id] ?? null }, () => Promise.resolve(data), win(), () => null);
+    expect(tabla.innerHTML).toBe(heatTable(heatGrid(data)));
+    expect(frase.innerHTML).toBe(heatConclusion(heatGrid(data)));
   });
 });
