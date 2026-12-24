@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { start } from '../../src/server.js';
 import { PARO_WARM_ATTEMPTS } from '../../src/ipc-route.js';
-import { fakeMcp, isEpaCall } from '../fake.js';
+import { conEpa, fakeMcp, isEpaCall } from '../fake.js';
 
 // Arranque real por HTTP contra un MCP que tarda en estar disponible: quien espera a /health debe encontrar
 // el gráfico en su primera visita a la portada (REQ-CHART-6).
@@ -23,6 +23,7 @@ const wait = (ms: number): Promise<void> =>
 async function coldMcpServer() {
   const fake = fakeMcp();
   const state = { cold: true, refused: 0 };
+  const ine = conEpa(fake.fetcher);
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
@@ -32,7 +33,7 @@ async function coldMcpServer() {
         res.writeHead(503).end();
         return;
       }
-      void fake.fetcher('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
+      void ine('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
         res.writeHead(answer.status, Object.fromEntries(answer.headers));
         res.end(await answer.text());
       });

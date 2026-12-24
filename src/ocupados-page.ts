@@ -19,7 +19,7 @@ export const AREAS_PATH = '/relaciones-areas.js';
  * cifras): si no cabe en móvil se desplaza dentro de su caja, con la columna del trimestre fija.
  */
 export const AREAS_STYLE =
-  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem}' +
+  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem;--oc-detalle-max:16rem;--oc-atenuado:.3}' +
   '.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}' +
   '.oc-section h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
   '.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}' +
@@ -35,7 +35,13 @@ export const AREAS_STYLE =
   '.oc-tabla{container-type:inline-size;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;width:100%;max-width:var(--oc-table-max)}.oc-tabla caption{box-sizing:border-box;max-width:100cqi;position:sticky;left:var(--space-0)}' +
   '.oc-tabla table{min-width:var(--space-0)}.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2);white-space:nowrap;overflow-wrap:normal}' +
   '.oc-tabla tbody th{text-align:left;font-weight:400;position:sticky;left:var(--space-0);background:var(--color-surface)}.oc-tabla thead th:first-child{position:sticky;left:var(--space-0)}' +
-  '.oc-aviso{max-width:var(--oc-measure)}</style>';
+  '.oc-aviso{max-width:var(--oc-measure)}.oc-conclusion,.oc-fuente{margin:var(--space-0)}' +
+  '.oc-wrap{position:relative;display:grid;gap:var(--space-4);min-width:0}.oc-ley{display:flex;align-items:center;gap:var(--space-2)}' +
+  '.oc-detalle{position:absolute;top:var(--space-0);left:var(--space-0);z-index:1;box-sizing:border-box;width:max-content;max-width:min(var(--oc-detalle-max),100%);pointer-events:none;background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}.oc-detalle[hidden]{display:none}' +
+  '.oc-det-tit{font-weight:700}.oc-det-fila{display:flex;justify-content:space-between;gap:var(--space-4)}.oc-det-nombre{display:flex;align-items:center;gap:var(--space-2)}.oc-det-valor{text-align:right;font-variant-numeric:tabular-nums}' +
+  '.oc-det-total{font-weight:700;border-top:var(--border-width) solid var(--color-border)}.oc-guia{stroke:var(--color-text-muted);stroke-width:var(--border-width);pointer-events:none}' +
+  '.oc-wrap[data-resalta] .oc-g{opacity:var(--oc-atenuado)}.oc-wrap[data-resalta=agricultura] .oc-g-agricultura,.oc-wrap[data-resalta=industria] .oc-g-industria,.oc-wrap[data-resalta=construccion] .oc-g-construccion,.oc-wrap[data-resalta=servicios] .oc-g-servicios{opacity:1}' +
+  '@media (prefers-reduced-motion:no-preference){.oc-g{transition:opacity .2s}}</style>';
 
 /** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
 export const AREAS_MARCO =
