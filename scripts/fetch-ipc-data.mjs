@@ -6,7 +6,7 @@ import { downloadOcupados } from '../dist/ocupados-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
-import { CRUCE_RENTA_PARO_PATH, cruceBody, cruceRentaParo } from '../dist/cruce.js';
+import { CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceAnioPath, cruceBody, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo } from '../dist/cruce.js';
 import { downloadRentaParo } from '../dist/renta-paro-data.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { writeParo } from './paro-files.mjs';
@@ -19,13 +19,28 @@ import { writeParo } from './paro-files.mjs';
 const url = process.env.INE_MCP_URL;
 const rentaParo = `dist${CRUCE_RENTA_PARO_PATH}`;
 
-/** Renta y paro (capa de datos, por el MCP): la respuesta de «cruce» del último año común, la misma que sirve la app. */
+/** Escribe `body` en dist`path`, creando su carpeta. */
+function writeDist(path, body) {
+  mkdirSync(dirname(`dist${path}`), { recursive: true });
+  writeFileSync(`dist${path}`, body);
+}
+
+/**
+ * Renta y paro (capa de datos, por el MCP), con una sola descarga y los mismos ficheros que sirve la app: la respuesta
+ * de «cruce» del último año común, los años con las dos series (selector de año) y la respuesta de «cruce» de cada año.
+ */
 async function writeRentaParo() {
-  const r = cruceRentaParo(await downloadRentaParo({ url }));
+  const source = await downloadRentaParo({ url });
+  const r = cruceRentaParo(source);
   if (!r.ok) throw new Error(r.error);
-  mkdirSync(dirname(rentaParo), { recursive: true });
-  writeFileSync(rentaParo, cruceBody(r.value));
-  console.log(`${rentaParo}: ${r.value.total_territorios} territorios, ${r.value.periodo}`);
+  writeDist(CRUCE_RENTA_PARO_PATH, cruceBody(r.value));
+  const { periodos } = periodosRentaParo(source).value;
+  writeDist(CRUCE_PERIODOS_PATH, `${JSON.stringify({ periodos }, null, 2)}`);
+  for (const p of periodos) {
+    const a = cruceRentaParoAnio(source, p);
+    if (a.ok) writeDist(cruceAnioPath(p), cruceBody(a.value));
+  }
+  console.log(`${rentaParo}: ${r.value.total_territorios} territorios, ${r.value.periodo}; años del selector: ${periodos.join(', ')}`);
 }
 
 if (!url) {

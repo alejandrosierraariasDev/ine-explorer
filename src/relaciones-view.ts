@@ -538,11 +538,23 @@ export function tablaDispersion(d: CruceDatos): string {
   return `<caption>Renta y paro por territorio, ${d.periodo}</caption><thead><tr>${cabeceras}</tr></thead><tbody>${filas}</tbody>`;
 }
 
+/** Lo que la página usa de un punto de la dispersión. */
+export interface PuntoDisp {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  getBoundingClientRect(): unknown;
+  style: { transform: string };
+}
+
 /** Lo que la página usa de un elemento. */
 export interface NodoDisp {
   innerHTML: string;
   textContent: string | null;
   clientWidth: number;
+  hidden?: boolean;
+  value?: string;
+  querySelectorAll?(selector: string): ArrayLike<PuntoDisp>;
+  addEventListener?(type: string, listener: () => void): void;
 }
 
 /** Lo que la página usa del documento. */
@@ -555,6 +567,59 @@ export interface WinDisp {
   cruceEstado?: string | null;
   addEventListener(t: string, f: () => void): void;
   setTimeout(f: () => void, ms: number): unknown;
+}
+
+/** Dónde pedir los años del selector y, con el año detrás, los datos de cada año («cruce»). */
+export interface RutasDisp {
+  periodos: string;
+  cruce: string;
+}
+
+/** Los puntos de la dispersión dibujados en `caja`. */
+export function puntosDe(caja: NodoDisp): PuntoDisp[] {
+  return caja.querySelectorAll === undefined ? [] : Array.from(caja.querySelectorAll('circle[data-territorio]'));
+}
+
+/** Posición (cx, cy) de cada territorio en lo que hay dibujado ahora. */
+export function posiciones(caja: NodoDisp): Map<string, string[]> {
+  return new Map(puntosDe(caja).map((c) => [String(c.getAttribute('data-territorio')), [String(c.getAttribute('cx')), String(c.getAttribute('cy'))]]));
+}
+
+/** Desplazamiento (CSS, en unidades del SVG) que lleva un punto dibujado en `c` de vuelta a su posición anterior `a`. */
+export function desplazamiento(c: PuntoDisp, a: string[]): string {
+  return `translate(${Number(a[0]) - Number(c.getAttribute('cx'))}px,${Number(a[1]) - Number(c.getAttribute('cy'))}px)`;
+}
+
+/**
+ * Anima los puntos recién dibujados, que ya están en su posición final (cx, cy): los que ya estaban salen de su posición
+ * anterior con un `transform` que vuelve a cero y los nuevos aparecen (opacidad). No se animan cx ni cy, así que una
+ * captura o un navegador que no anime ve siempre cada punto en su sitio. La duración (0,3 s, o ninguna con
+ * prefers-reduced-motion) la fija la hoja de estilos.
+ */
+export function animarPuntos(caja: NodoDisp, antes: Map<string, string[]>): void {
+  const puntos = puntosDe(caja);
+  for (const c of puntos) {
+    const a = antes.get(String(c.getAttribute('data-territorio')));
+    if (a === undefined) c.setAttribute('opacity', '0');
+    else c.style.transform = desplazamiento(c, a);
+  }
+  puntos.forEach((c) => c.getBoundingClientRect());
+  for (const c of puntos) {
+    c.style.transform = '';
+    c.setAttribute('opacity', '1');
+  }
+}
+
+/** Opciones del selector de año: una por año, con el año como texto y valor y el elegido marcado. */
+export function opcionesAnio(periodos: string[], elegido: string): string {
+  return periodos.map((p) => `<option value="${p}"${p === elegido ? ' selected' : ''}>${p}</option>`).join('');
+}
+
+/** Años de la respuesta del fichero de años: solo cadenas de 4 cifras, sin repetir y de menor a mayor. */
+export function aniosDe(data: unknown): string[] {
+  const lista = (data as { periodos?: unknown } | null)?.periodos;
+  if (!Array.isArray(lista)) throw new Error('La respuesta de años no es válida');
+  return Array.from(new Set(lista.filter((p): p is string => typeof p === 'string' && /^\d{4}$/.test(p)))).sort((x, y) => x.localeCompare(y));
 }
 
 /**
@@ -575,24 +640,86 @@ export async function cargarConReintentos(load: (url: string) => Promise<unknown
   return load(url);
 }
 
-/** Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota. */
-export async function montarDispersion(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, url: string): Promise<void> {
+/** Dibuja `d` en `caja` (y la nota, si hay) y anima los puntos desde donde estaban. */
+export function pintarDispersion(caja: NodoDisp, nota: NodoDisp | null, d: CruceDatos, win: WinDisp): void {
+  const antes = posiciones(caja);
+  caja.innerHTML = dispersion(d, caja.clientWidth);
+  animarPuntos(caja, antes);
+  if (nota !== null) nota.textContent = notaDispersion(d, win.cruceEstado);
+}
+
+/**
+ * Selector de año: con los años que tienen renta y paro (`aniosDe` de `datos`) y `actual` elegido, cada cambio pide el
+ * año con `pedir` (la consulta «cruce») y lo pinta; una respuesta vieja no pisa a una más reciente.
+ */
+export function conectarAnio(nodos: { control: NodoDisp; selector: NodoDisp }, datos: unknown, actual: string, pedir: (anio: string) => Promise<unknown>, pintar: (d: CruceDatos) => void): void {
+  const { control, selector } = nodos;
+  const anios = aniosDe(datos);
+  if (!anios.includes(actual)) anios.push(actual);
+  anios.sort((x, y) => x.localeCompare(y));
+  selector.innerHTML = opcionesAnio(anios, actual);
+  selector.value = actual;
+  control.hidden = false;
+  let ultimo = 0;
+  selector.addEventListener?.('change', () => {
+    const turno = ++ultimo;
+    pedir(String(selector.value)).then(
+      (r) => {
+        if (turno === ultimo) pintar(cruceDatos(r));
+      },
+      () => undefined,
+    );
+  });
+}
+
+/**
+ * Prepara el selector de año: si la página trae su etiqueta y su selector y hay `rutas`, pide el fichero de años (sin
+ * propagar un fallo) y devuelve cómo conectarlo; si falta algo, `null`. Un fichero de años que falla o no es válido hace
+ * que `conectarAnio` lance antes de mostrar el selector.
+ */
+export async function prepararAnio(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, rutas?: RutasDisp): Promise<((actual: string, pintar: (d: CruceDatos) => void) => void) | null> {
+  const [control, selector] = [doc.getElementById('rel-dispersion-control'), doc.getElementById('rel-dispersion-anio')];
+  if (rutas === undefined || control === null || selector === null) return null;
+  const datos = await cargarConReintentos(load, rutas.periodos, win, 3, 5000).catch(() => null);
+  return (actual, pintar) => conectarAnio({ control, selector }, datos, actual, (a) => load(`${rutas.cruce}${encodeURIComponent(a)}.json`), pintar);
+}
+
+/**
+ * Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota.
+ * Con selector de año y `rutas`, ofrece solo los años con renta y paro y, al elegir uno, pide sus datos a «cruce».
+ * El año por defecto se dibuja en cuanto llegan sus datos, sin esperar a los años del selector, que se piden a la vez;
+ * la etiqueta del selector ocupa su sitio aunque esté oculta, así que los puntos no se mueven cuando aparece.
+ */
+export async function montarDispersion(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, url: string, rutas?: RutasDisp): Promise<void> {
   const [caja, nota] = [doc.getElementById('rel-dispersion'), doc.getElementById('rel-dispersion-aviso')];
   if (caja === null) return;
+  const anio = prepararAnio(doc, load, win, rutas);
+  let d: CruceDatos;
   try {
-    const d = cruceDatos(await cargarConReintentos(load, url, win, 3, 5000));
-    const draw = (): void => {
-      caja.innerHTML = dispersion(d, caja.clientWidth);
-    };
-    draw();
-    win.addEventListener('resize', draw);
-    if (nota !== null) nota.textContent = notaDispersion(d, win.cruceEstado);
-    const [frase, tabla] = [doc.getElementById('rel-conclusion'), doc.getElementById('rel-tabla-disp')];
-    if (frase !== null) frase.textContent = conclusionDispersion(d);
-    if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
+    d = cruceDatos(await cargarConReintentos(load, url, win, 3, 5000));
   } catch {
     caja.innerHTML = '';
     if (nota !== null) nota.textContent = 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.';
+    return;
+  }
+  const [frase, tabla] = [doc.getElementById('rel-conclusion'), doc.getElementById('rel-tabla-disp')];
+  const detalle = (): void => {
+    if (frase !== null) frase.textContent = conclusionDispersion(d);
+    if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
+  };
+  const draw = (): void => pintarDispersion(caja, nota, d, win);
+  draw();
+  detalle();
+  win.addEventListener('resize', draw);
+  const conectar = await anio;
+  try {
+    conectar?.(d.periodo, (n) => {
+      d = n;
+      draw();
+      detalle();
+    });
+  } catch {
+    // Sin años válidos no hay selector: el gráfico del año por defecto sigue.
   }
 }
 
