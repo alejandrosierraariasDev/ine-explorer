@@ -216,7 +216,7 @@ export function puntosDispersion(d: CruceDatos, e: Escalas): string {
   const centros = d.territorios.map((q) => ({ x: Number(n1(e.x(q.valor_a))), y: Number(n1(e.y(q.valor_b))) }));
   const celdas = d.territorios.map((q, i) => `<clipPath id="scatter-clip-${puntoSlug(q.nombre)}"><polygon points="${celdaPunto(i, centros, 12)}"/></clipPath>`).join('');
   const puntos = d.territorios
-    .map((q, i) => `<circle data-testid="scatter-point-${puntoSlug(q.nombre)}" tabindex="0" class="punto punto-disp" cx="${n1((centros[i] as Pt).x)}" cy="${n1((centros[i] as Pt).y)}" r="6" clip-path="url(#scatter-clip-${puntoSlug(q.nombre)})" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle>`)
+    .map((q, i) => `<g data-testid="dispersion-point" data-territorio="${q.nombre}" data-renta="${q.valor_a}" data-paro="${q.valor_b}"><circle data-testid="scatter-point-${puntoSlug(q.nombre)}" tabindex="0" class="punto punto-disp" cx="${n1((centros[i] as Pt).x)}" cy="${n1((centros[i] as Pt).y)}" r="6" clip-path="url(#scatter-clip-${puntoSlug(q.nombre)})" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle></g>`)
     .join('');
   return `<defs>${celdas}</defs>${puntos}`;
 }
