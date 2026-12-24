@@ -82,6 +82,15 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(html).toContain('>Tasa de paro (%)</text>');
     expect(html).toContain('data-periodo="2022"');
     expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022');
+    // FACT-63: junto al gráfico, la frase (año y sentido de la correlación), la fuente con la ECV y la EPA y la tabla.
+    expect(p.nodo('rel-conclusion')?.textContent).toBe('En 2022, la relación entre la renta y el paro de las comunidades autónomas es positiva: a más renta, más paro.');
+    expect(p.main.html.match(/data-testid="relaciones-(conclusion|fuente|tabla)"/g)).toEqual(['data-testid="relaciones-conclusion"', 'data-testid="relaciones-fuente"', 'data-testid="relaciones-tabla"']);
+    expect(p.main.html.match(/<a href="https:\/\/www\.ine\.es\/[^"]*">Encuesta de (Condiciones de Vida \(ECV\)|Población Activa \(EPA\))<\/a>/g)).toHaveLength(2);
+    const tabla = String(p.nodo('rel-tabla-disp')?.innerHTML);
+    expect(tabla.match(/<th scope="col">/g)).toHaveLength(3);
+    expect(tabla.match(/<tr data-testid="relaciones-fila"/g)).toHaveLength(19);
+    expect(tabla).toContain(`data-territorio="Andalucía" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
+    expect(tabla).toContain('<caption>Renta y paro por territorio, 2022</caption>');
     // Los ocupados (que este doble del MCP no sirve) muestran su aviso; la dispersión no depende de ellos.
     expect(p.main.html).toContain('data-testid="relaciones-aviso"');
     // La sección reintenta los ocupados (3 intentos) antes de mostrar su aviso y cargar la dispersión.

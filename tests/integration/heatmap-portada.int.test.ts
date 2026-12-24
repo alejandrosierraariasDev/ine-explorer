@@ -29,14 +29,16 @@ afterEach(() => {
 type Runner = { default: (document: unknown, fetch: unknown, window: unknown) => Promise<void> };
 
 /** Ejecuta el script servido y devuelve las peticiones, el HTML añadido a <main> y el dibujo de la cuadrícula. */
-async function openPortada(): Promise<{ requested: string[]; main: string[]; grid: { innerHTML: string; clientWidth: number } }> {
+async function openPortada(): Promise<{ requested: string[]; main: string[]; grid: { innerHTML: string; clientWidth: number }; scripts: string[] }> {
   const script = await (await fetch(new URL('heatmap-portada.js', base))).text();
   const grid = { innerHTML: '', clientWidth: 390 };
   const main: string[] = [];
   const requested: string[] = [];
+  const scripts: string[] = [];
   const document = {
-    head: { insertAdjacentHTML: () => undefined },
-    querySelector: () => ({ insertAdjacentHTML: (_: string, html: string) => main.push(html) }),
+    head: { insertAdjacentHTML: () => undefined, appendChild: (s: { src: string }) => scripts.push(s.src) },
+    createElement: () => ({ src: '' }),
+    querySelector: (s: string) => (s === 'main' ? { insertAdjacentHTML: (_: string, html: string) => main.push(html) } : null),
     getElementById: (id: string) => (id === 'heat-grid' ? grid : null),
   };
   const browserFetch = (u: string): Promise<Response> => {
@@ -47,7 +49,7 @@ async function openPortada(): Promise<{ requested: string[]; main: string[]; gri
   await writeFile(file, `export default function (document, fetch, window) {\n${script.replace('montarCalor(document,', 'return montarCalor(document,').replace('(function(){', 'return (function(){')}\n}\n`);
   const runner = (await import(pathToFileURL(file).href)) as Runner;
   await runner.default(document, browserFetch, { addEventListener: () => undefined });
-  return { requested, main, grid };
+  return { requested, main, grid, scripts };
 }
 
 describe('cuadrícula de calor en la portada servida', () => {
@@ -60,11 +62,15 @@ describe('cuadrícula de calor en la portada servida', () => {
     expect(await res.text()).toBe(HEAT_PORTADA_SCRIPT);
   });
   it('añade la sección «Relaciones» y dibuja 19 filas por 12 trimestres pidiendo solo «comparar territorios»', async () => {
-    const { requested, main, grid } = await openPortada();
+    const { requested, main, grid, scripts } = await openPortada();
     expect(requested).toEqual(['data/comparar/paro-ccaa.json']);
     expect(main).toHaveLength(1);
     expect(main[0]).toContain('id="relaciones"');
     expect(main[0]).toContain('data-testid="heatmap-section"');
+    // FACT-63: es la sección común, con la dispersión de renta y paro (su script se carga al crearla).
+    expect(main[0]).toContain('data-testid="seccion-relaciones"');
+    for (const hook of ['relaciones-conclusion', 'relaciones-fuente', 'relaciones-tabla', 'relaciones-grafico']) expect(main[0]?.split(`data-testid="${hook}"`)).toHaveLength(2);
+    expect(scripts).toEqual(['relaciones-dispersion.js']);
     expect(grid.innerHTML.match(/data-testid="heatmap-row"/g)).toHaveLength(19);
     expect(grid.innerHTML.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
     expect(grid.innerHTML).toContain('data-testid="heatmap-legend-min"');

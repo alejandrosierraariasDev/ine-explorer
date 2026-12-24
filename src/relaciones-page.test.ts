@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { DISPERSION, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
-import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
+import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
@@ -56,7 +56,7 @@ describe('página «Relaciones»', () => {
   });
   it('lleva el botón «Ver tabla de datos» y la tabla oculta con título y las dos cabeceras', () => {
     expect(RELACIONES_HTML).toContain('<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>');
-    const table = between(RELACIONES_HTML, 'id="rel-tabla"', '</table>');
+    const table = between(RELACIONES_HTML.slice(RELACIONES_HTML.indexOf('id="rel-tabla"')), 'id="rel-tabla"', '</table>');
     expect(table).toContain(' hidden>');
     expect(table).toContain('<caption>Variación anual del IPC general de España, por mes</caption>');
     expect(table.match(/<th /g)).toHaveLength(2);
@@ -164,10 +164,11 @@ describe('hoja y bloque de la dispersión de renta y paro (FACT-62)', () => {
   });
   it('el bloque es una tarjeta con título, la figura del sistema de gráficos y su script relativo a la página', () => {
     expect(DISPERSION).toBe(
-      '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
-        '<div data-testid="dispersion-renta-paro"><label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label><div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>' +
-        '</section><script src="relaciones-dispersion.js" defer></script>',
+      '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2><div class="rel-card" data-testid="seccion-relaciones">' +
+        dispersionDetalle('<div data-testid="dispersion-renta-paro"><label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label><div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>') +
+        '</div></section><script src="relaciones-dispersion.js" defer></script>',
     );
+    expect(RELACIONES_STYLE).toContain(`.rel-card tbody tr:nth-child(even){background:var(--color-bg)}${DISPERSION_DETALLE_STYLE}@media`);
     expect(RELACIONES_HTML).toContain(DISPERSION);
   });
 });

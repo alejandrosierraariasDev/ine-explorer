@@ -4,9 +4,10 @@
  * frase de conclusión, la fuente y la tabla. Sin interacción. Nunca consulta al INE.
  *
  * Cada función es autocontenida (solo usa otras funciones de la lista que publica el script): lo que se prueba aquí es
- * lo que ejecuta el navegador (por eso no importa funciones de otros módulos: solo sus tipos).
+ * lo que ejecuta el navegador (por eso solo importa tipos de otros módulos y `enRelaciones`, que el script también publica).
  */
 import type { Doc, Nodo, Win } from './relaciones-view.js';
+import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
 
 /** Un trimestre de la respuesta: el periodo (AAAA-Tn) y los ocupados de cada sector. */
 export interface Fila {
@@ -176,7 +177,7 @@ export function filaTabla(r: Fila): string {
 export function tablaAreas(filas: Fila[], nombres: string[]): string {
   const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map(celdaCabecera).join('')}</tr>`;
   const cuerpo = filas.map(filaTabla).join('');
-  return `<table data-testid="relaciones-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
+  return `<table data-testid="ocupados-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
 }
 
 /** Dirección de la fuente: la que trae la respuesta si es del INE; si no, la web del INE. */
@@ -187,7 +188,7 @@ export function enlaceFuente(data: unknown): string {
 
 /** Fuente: cita la EPA del INE con el enlace a su tabla. */
 export function fuenteHtml(data: unknown): string {
-  return `<p class="oc-fuente" data-testid="relaciones-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>`;
+  return `<p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>`;
 }
 
 /** Aviso de la capa de datos (sin datos, o último dato bueno si la última actualización falló). */
@@ -198,7 +199,7 @@ export function avisoHtml(texto: string, id: string): string {
 /** Cuerpo de la sección con datos: frase, gráfico (con su leyenda y el sitio del detalle), fuente y tabla. */
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
-    `<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">${conclusionAreas(filas)}</p></div>${avisoUltimo(estado)}` +
+    `<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div>${avisoUltimo(estado)}` +
     `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
     `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div>` +
     `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul></div>` +
@@ -209,8 +210,11 @@ export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], esta
 /** Lo que la portada añade: la hoja (cabecera) y el marco de la sección (se rellena al llegar la respuesta). */
 export interface PiezasAreas {
   readonly estilo: string;
+  /** El bloque de los ocupados, con `<!--cuerpo-->` donde van los datos o el aviso. */
   readonly marco: string;
   readonly nombres: string[];
+  /** La sección «Relaciones» común de la portada, donde va el bloque (src/relaciones-portada.ts). */
+  readonly seccion: MarcoRelaciones;
 }
 
 /** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector» y da el reloj. */
@@ -225,8 +229,8 @@ export interface Hueco {
 }
 
 /** Lo que se usa del documento: buscar por id, la cabecera, <main> y la sección del IPC (#ipc). */
-export interface DocAreas extends Doc {
-  head: { insertAdjacentHTML(position: 'beforeend', html: string): void };
+export interface DocAreas extends Doc, DocRelaciones {
+  head: DocRelaciones['head'] & { insertAdjacentHTML(position: 'beforeend', html: string): void };
   querySelector(selector: string): Hueco | null;
 }
 
@@ -400,9 +404,9 @@ export async function cargarConReintento(load: (url: string) => Promise<unknown>
 
 /**
  * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
- * la respuesta (buena o mala; hasta 3 intentos, a 1,5 s uno de otro), añade la hoja a la cabecera y la sección a <main>: con los datos, o con el aviso de la
- * capa de datos y sin gráfico. Va al final de <main>, salvo que ya esté la sección del IPC (#ipc), que sigue siendo la
- * última: entonces va justo antes de ella. Sin <main> no hace nada.
+ * la respuesta (buena o mala; hasta 3 intentos, a 1,5 s uno de otro), añade la hoja a la cabecera y el bloque de los
+ * ocupados a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está): con los datos, o con el aviso
+ * de la capa de datos y sin gráfico. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
@@ -411,12 +415,9 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
   const { data, filas } = await cargarConReintento(load, url, 3, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
-  const html = piezas.marco.replace('<!--cuerpo-->', () => cuerpo);
-  const ipc = doc.querySelector('#ipc');
-  if (ipc === null) main.insertAdjacentHTML('beforeend', html);
-  else ipc.insertAdjacentHTML('beforebegin', html);
+  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', () => cuerpo));
   if (filas.length > 0) dibujar(doc, filas, piezas.nombres, win);
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, montarAreas];
+export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, montarAreas];
