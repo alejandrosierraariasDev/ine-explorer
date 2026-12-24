@@ -20,13 +20,13 @@ async function open(page: Page, width = 1280): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.route(RENTA_PARO, (route) => route.fulfill({ json: CRUCE }));
   await page.goto('relaciones.html');
-  await expect(page.getByTestId('relaciones-punto')).toHaveCount(19);
+  await expect(page.locator('[data-testid^="scatter-point-"]')).toHaveCount(19);
 }
 
 test('«Relaciones» dibuja un punto por territorio con la renta y el paro de la respuesta de «cruce»', async ({ page }) => {
   await open(page);
   const grafico = page.getByTestId('relaciones-grafico');
-  const puntos = grafico.getByTestId('relaciones-punto');
+  const puntos = grafico.locator('[data-testid^="scatter-point-"]');
   await expect(puntos).toHaveCount(19);
   const leidos = await puntos.evaluateAll((cs) => cs.map((c) => [c.getAttribute('aria-label'), Number(c.getAttribute('data-renta')), Number(c.getAttribute('data-paro'))]));
   expect(leidos).toEqual(TERRITORIOS.map((t) => [t.nombre, t.valor_a, t.valor_b]));
@@ -37,7 +37,7 @@ test('«Relaciones» dibuja un punto por territorio con la renta y el paro de la
 
 test('las cajas de los puntos están donde se dibujan: más renta, más a la derecha; más paro, más arriba', async ({ page }) => {
   await open(page);
-  const cajas = await page.getByTestId('relaciones-punto').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect()).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width })));
+  const cajas = await page.locator('[data-testid^="scatter-point-"]').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect()).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width })));
   for (const c of cajas) expect(c.w).toBeGreaterThan(0);
   for (let i = 1; i < cajas.length; i++) {
     expect((cajas[i] as { x: number }).x).toBeGreaterThan((cajas[i - 1] as { x: number }).x);
@@ -62,20 +62,20 @@ async function openPortada(page: Page, width = 1280): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.route(RENTA_PARO, (route) => route.fulfill({ json: CRUCE }));
   await page.goto('./');
-  await expect(page.getByTestId('seccion-relaciones').getByTestId('relaciones-punto')).toHaveCount(19);
+  await expect(page.getByTestId('seccion-relaciones').locator('[data-testid^="scatter-point-"]')).toHaveCount(19);
 }
 
 test('la sección «Relaciones» de la portada dibuja los 19 puntos de «cruce» con sus ejes rotulados', async ({ page }) => {
   await openPortada(page);
   const grafico = page.getByTestId('seccion-relaciones').getByTestId('relaciones-grafico');
   await expect(page.getByTestId('relaciones-grafico')).toHaveCount(1);
-  const leidos = await grafico.getByTestId('relaciones-punto').evaluateAll((cs) => cs.map((c) => [c.getAttribute('aria-label'), Number(c.getAttribute('data-renta')), Number(c.getAttribute('data-paro'))]));
+  const leidos = await grafico.locator('[data-testid^="scatter-point-"]').evaluateAll((cs) => cs.map((c) => [c.getAttribute('aria-label'), Number(c.getAttribute('data-renta')), Number(c.getAttribute('data-paro'))]));
   expect(leidos).toEqual(TERRITORIOS.map((t) => [t.nombre, t.valor_a, t.valor_b]));
   await expect(grafico.getByTestId('relaciones-eje-x')).toHaveText('Renta neta media por persona (€)');
   await expect(grafico.getByTestId('relaciones-eje-y')).toHaveText('Tasa de paro (%)');
   await expect(grafico.locator('svg')).toHaveAttribute('data-periodo', '2022');
   await expect(page.locator('#rel-dispersion-aviso')).toHaveText('19 territorios, año 2022');
-  for (const c of await grafico.getByTestId('relaciones-punto').all()) await expect(c).toBeVisible();
+  for (const c of await grafico.locator('[data-testid^="scatter-point-"]').all()) await expect(c).toBeVisible();
 });
 
 test('en la portada, si fallan los ocupados por sector, la dispersión de renta y paro sigue', async ({ page }) => {

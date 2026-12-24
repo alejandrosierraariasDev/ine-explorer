@@ -25,7 +25,7 @@ describe('datos de «cruce» para la dispersión', () => {
     expect(ticksIn(5, 5)).toEqual([5, 5.5]);
     expect(yTicks([2.7, -0.4, 3.1])).toEqual(ticksIn(-0.4, 3.1));
     expect([eurosText(12345.6), eurosText(900), eurosText(1000), eurosText(-1234), eurosText(-0.4), eurosText(0)]).toEqual(['12\u00a0346 €', '900 €', '1\u00a0000 €', '-1\u00a0234 €', '0 €', '0 €']);
-    expect(puntoTitulo(T('a', 'Aragón', 16717, 8.04))).toBe('Aragón: 16\u00a0717 €, 8,0 %');
+    expect(puntoTitulo(T('a', 'Aragón', 16717, 8.04))).toBe('Aragón: 16\u00a0717 €, 8,04 %');
   });
   it('ruta relativa del fichero propio de renta y paro', () => {
     expect(DISPERSION_URL).toBe('data/cruce/renta-neta-media-persona/tasa-paro.json');
@@ -36,10 +36,10 @@ describe('datos de «cruce» para la dispersión', () => {
 describe('dispersion(): un punto por territorio en (renta, paro)', () => {
   const svg = dispersion(DIECINUEVE, 640);
   it('19 círculos marcados, con el nombre del territorio y sus dos valores exactos', () => {
-    expect(svg.match(/<circle data-testid="relaciones-punto"/g)).toHaveLength(19);
+    expect(svg.match(/<circle data-testid="scatter-point-/g)).toHaveLength(19);
     expect(svg).toContain('aria-label="Territorio 0"');
     expect(svg).toContain('data-codigo="t18" data-renta="20000" data-paro="24" data-territorio="Territorio 18" data-anio="2022" role=');
-    expect(svg).toContain('<title>Territorio 3: 12\u00a0500 €, 9,0 %</title>');
+    expect(svg).not.toContain('<title>');
   });
   it('X crece con la renta e Y baja con el paro, en la escala de las marcas', () => {
     const e = escalas(DIECINUEVE, 640);
@@ -73,7 +73,7 @@ describe('dispersion(): un punto por territorio en (renta, paro)', () => {
     expect(etiquetas(320)).toEqual(['12\u00a0000 €', '16\u00a0000 €', '20\u00a0000 €']);
     expect(etiquetas(640)).toHaveLength(5);
     expect(dispersion(d, 320).match(/class="rel-grid"/g)).toHaveLength(3);
-    expect(dispersion(d, 320).match(/data-testid="relaciones-punto"/g)).toHaveLength(2);
+    expect(dispersion(d, 320).match(/data-testid="scatter-point-/g)).toHaveLength(2);
   });
   it('sin ancho usa 640; la altura es la de frame()', () => {
     expect(dispersion(DATOS, 0)).toContain(`viewBox="0 0 640 ${frame(640).h}"`);
@@ -155,7 +155,7 @@ describe('reintentos y script', () => {
   });
   it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
-    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoSlug', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'territorioDe', 'posicionTip', 'activarPuntos', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
     expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}");
   });

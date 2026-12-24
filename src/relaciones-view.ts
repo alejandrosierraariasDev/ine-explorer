@@ -7,10 +7,10 @@
  * con su mismo nombre): CLIENT_SCRIPT las publica tal cual, con su propio texto, como el script de la página. Así el
  * código que se prueba aquí es el que ejecuta el navegador.
  */
-import { cruceDatos, decimal, dispersion, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos } from './chart.js';
+import { activarPuntos, cruceDatos, decimal, dispersion, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
 /** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
-export { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
+export { activarPuntos, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
 export type { CruceDatos, Escalas, Territorio } from './chart.js';
 
 /** Un punto del gráfico: el periodo (AAAA-MM) y el valor de un registro del fichero propio. */
@@ -505,6 +505,7 @@ export function notaDispersion(d: CruceDatos, estado: unknown): string {
 
 /** Lo que la página usa de un elemento. */
 export interface NodoDisp {
+  hidden?: boolean;
   innerHTML: string;
   textContent: string | null;
   clientWidth: number;
@@ -513,6 +514,7 @@ export interface NodoDisp {
 /** Lo que la página usa del documento. */
 export interface DocDisp {
   getElementById(id: string): NodoDisp | null;
+  addEventListener?(type: string, listener: (e: SucesoDisp) => void): void;
 }
 
 /** Lo que la página usa de la ventana: el estado de la descarga (cabecera X-Cruce-Estado), el cambio de ancho y la espera. */
@@ -546,8 +548,11 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
   if (caja === null) return;
   try {
     const d = cruceDatos(await cargarConReintentos(load, url, win, 3, 5000));
+    const [figura, tip] = [doc.getElementById('rel-dispersion-figura'), doc.getElementById('rel-dispersion-tip')] as unknown as [Parameters<typeof activarPuntos>[2] | null, Parameters<typeof activarPuntos>[3] | null];
+    if (figura !== null && tip !== null && doc.addEventListener !== undefined) activarPuntos(doc as Parameters<typeof activarPuntos>[0], caja as unknown as Parameters<typeof activarPuntos>[1], figura, tip);
     const draw = (): void => {
       caja.innerHTML = dispersion(d, caja.clientWidth);
+      if (tip !== null) tip.hidden = true;
     };
     draw();
     win.addEventListener('resize', draw);
