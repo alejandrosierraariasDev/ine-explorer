@@ -16,23 +16,23 @@ test('muestra 4 áreas, una leyenda con los 4 sectores, la frase, la fuente con 
   const seccion = page.getByTestId('seccion-relaciones');
   await expect(seccion.getByTestId('relaciones-areas-grafico').getByTestId('relaciones-area')).toHaveCount(4);
   await expect(seccion.getByTestId('relaciones-leyenda-entrada')).toHaveText(SECTORES);
-  await expect(seccion.getByTestId('relaciones-conclusion')).toContainText(/servicios concentran el \d+,\d %/);
-  await expect(seccion.getByTestId('relaciones-fuente')).toContainText('Encuesta de Población Activa');
-  await expect(seccion.getByTestId('relaciones-fuente').locator('a')).toHaveAttribute('href', /^https:\/\/www\.ine\.es\//);
+  await expect(seccion.getByTestId('ocupados-conclusion')).toContainText(/servicios concentran el \d+,\d %/);
+  await expect(seccion.getByTestId('ocupados-fuente')).toContainText('Encuesta de Población Activa');
+  await expect(seccion.getByTestId('ocupados-fuente').locator('a')).toHaveAttribute('href', /^https:\/\/www\.ine\.es\//);
   await expect(seccion.getByTestId('relaciones-aviso')).toHaveCount(0);
 });
 
 test('la frase coincide con servicios / total del último trimestre de la tabla', async ({ page }) => {
   await open(page);
-  const celdas = await page.getByTestId('relaciones-tabla').locator('tbody tr').last().locator('td').allTextContents();
+  const celdas = await page.getByTestId('ocupados-tabla').locator('tbody tr').last().locator('td').allTextContents();
   const [a, i, c, s] = celdas.map((t) => Number(t.replace(',', '.')));
   const peso = (((s as number) / ((a as number) + (i as number) + (c as number) + (s as number))) * 100).toFixed(1).replace('.', ',');
-  await expect(page.getByTestId('relaciones-conclusion')).toContainText(`${peso} %`);
+  await expect(page.getByTestId('ocupados-conclusion')).toContainText(`${peso} %`);
 });
 
 test('la tabla tiene una fila por trimestre y una columna por sector', async ({ page }) => {
   await open(page);
-  const tabla = page.getByTestId('relaciones-tabla');
+  const tabla = page.getByTestId('ocupados-tabla');
   await expect(tabla.locator('thead th')).toHaveText(['Trimestre', ...SECTORES]);
   const filas = tabla.locator('tbody tr');
   expect(await filas.count()).toBeGreaterThan(1);
@@ -143,14 +143,14 @@ test('si la consulta falla, la sección muestra el aviso de la capa de datos y n
   const seccion = page.getByTestId('seccion-relaciones');
   await expect(seccion.getByTestId('relaciones-aviso')).toBeVisible();
   await expect(seccion.getByTestId('relaciones-areas-grafico')).toHaveCount(0);
-  await expect(seccion.getByTestId('relaciones-tabla')).toHaveCount(0);
+  await expect(seccion.getByTestId('ocupados-tabla')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('seccion-ipc')).toBeVisible();
 });
 
 test('a 375 px la tabla no parte cabeceras ni cifras: se desplaza dentro de su caja sin desbordar la página', async ({ page }) => {
   await open(page, 375);
-  const tabla = page.getByTestId('relaciones-tabla');
+  const tabla = page.getByTestId('ocupados-tabla');
   const alto = async (sel: string): Promise<number[]> => tabla.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
   const linea = await tabla.locator('tbody th').first().evaluate((e) => parseFloat(getComputedStyle(e).lineHeight) || 24);
   for (const sel of ['thead th', 'tbody td']) for (const h of await alto(sel)) expect(h).toBeLessThan(linea * 2 + 16);

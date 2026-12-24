@@ -7,7 +7,8 @@
  * con su mismo nombre): CLIENT_SCRIPT las publica tal cual, con su propio texto, como el script de la página. Así el
  * código que se prueba aquí es el que ejecuta el navegador.
  */
-import { activarPuntos, cruceDatos, decimal, dispersion, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
+import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
+import { activarPuntos, cruceDatos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
 /** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
 export { activarPuntos, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
@@ -503,6 +504,40 @@ export function notaDispersion(d: CruceDatos, estado: unknown): string {
   return fecha === undefined ? base : `${base}. Se muestran los últimos datos guardados: datos del ${fecha}.`;
 }
 
+/** Coeficiente de correlación de Pearson de los pares (renta, paro); 0 si hay menos de dos pares o una variable no varía. */
+export function pearson(ts: Array<{ valor_a: number; valor_b: number }>): number {
+  const n = ts.length;
+  const ma = ts.reduce((s, t) => s + t.valor_a, 0) / n;
+  const mb = ts.reduce((s, t) => s + t.valor_b, 0) / n;
+  const cov = ts.reduce((s, t) => s + (t.valor_a - ma) * (t.valor_b - mb), 0);
+  const va = ts.reduce((s, t) => s + (t.valor_a - ma) ** 2, 0);
+  const vb = ts.reduce((s, t) => s + (t.valor_b - mb) ** 2, 0);
+  return n < 2 || va === 0 || vb === 0 ? 0 : cov / Math.sqrt(va * vb);
+}
+
+/** Frase de conclusión de una sola oración: el año y el sentido de la relación según el signo de la correlación de Pearson. */
+export function conclusionDispersion(d: CruceDatos): string {
+  const r = pearson(d.territorios);
+  if (r === 0) return `En ${d.periodo}, no se ve una relación clara entre la renta y el paro de las comunidades autónomas.`;
+  const sentido = r < 0 ? 'negativa: a más renta, menos paro' : 'positiva: a más renta, más paro';
+  return `En ${d.periodo}, la relación entre la renta y el paro de las comunidades autónomas es ${sentido}.`;
+}
+
+/** Tasa de paro con coma decimal: una cifra si basta (como en el punto) y dos si el dato las tiene. */
+export function paroText(v: number): string {
+  const r = Math.round(v * 100) / 100;
+  return Math.round(r * 10) / 10 === r ? decimal(r) : r.toFixed(2).replace('.', ',');
+}
+
+/** Tabla de datos de la dispersión: título, tres cabeceras y una fila por territorio, con los mismos valores que su punto. */
+export function tablaDispersion(d: CruceDatos): string {
+  const filas = d.territorios
+    .map((t) => `<tr data-testid="relaciones-fila" data-territorio="${t.nombre}" data-renta="${t.valor_a}" data-paro="${t.valor_b}"><td>${t.nombre}</td><td>${eurosText(t.valor_a)}</td><td>${paroText(t.valor_b)} %</td></tr>`)
+    .join('');
+  const cabeceras = '<th scope="col">Territorio</th><th scope="col">Renta: renta neta media por persona (€, ECV del INE)</th><th scope="col">Paro: tasa de paro, media anual (%, EPA del INE)</th>';
+  return `<caption>Renta y paro por territorio, ${d.periodo}</caption><thead><tr>${cabeceras}</tr></thead><tbody>${filas}</tbody>`;
+}
+
 /** Lo que la página usa de un punto de la dispersión. */
 export interface PuntoDisp {
   getAttribute(name: string): string | null;
@@ -670,17 +705,24 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
   }
   const [figura, tip] = [doc.getElementById('rel-dispersion-figura'), doc.getElementById('rel-dispersion-tip')] as unknown as [Parameters<typeof activarPuntos>[2] | null, Parameters<typeof activarPuntos>[3] | null];
   if (figura !== null && tip !== null && doc.addEventListener !== undefined) activarPuntos(doc as Parameters<typeof activarPuntos>[0], caja as unknown as Parameters<typeof activarPuntos>[1], figura, tip);
+  const [frase, tabla] = [doc.getElementById('rel-conclusion'), doc.getElementById('rel-tabla-disp')];
+  const detalle = (): void => {
+    if (frase !== null) frase.textContent = conclusionDispersion(d);
+    if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
+  };
   const draw = (): void => {
     pintarDispersion(caja, nota, d, win);
     if (tip !== null) tip.hidden = true;
   };
   draw();
+  detalle();
   win.addEventListener('resize', draw);
   const conectar = await anio;
   try {
     conectar?.(d.periodo, (n) => {
       d = n;
       draw();
+      detalle();
     });
   } catch {
     // Sin años válidos no hay selector: el gráfico del año por defecto sigue.
@@ -943,30 +985,30 @@ export interface HeatNodoPortada extends HeatNodo {
   insertAdjacentHTML(position: 'beforebegin', html: string): void;
 }
 
-/** Lo que el mapa de calor de la portada usa del documento: buscar por id, la cabecera y el <main>. */
-export interface HeatDocPortada extends HeatDoc {
+/** Lo que el mapa de calor de la portada usa del documento: buscar por id y selector, la cabecera y <main>. */
+export interface HeatDocPortada extends HeatDoc, DocRelaciones {
   getElementById(id: string): HeatNodoPortada | null;
-  head: Insertable;
-  querySelector(selector: 'main'): Insertable | null;
-}
-
-/** Lo que añade el mapa de calor a la portada (hoja y sección) y de dónde lee sus datos (`url`, relativa a la portada). */
-export interface PiezasCalor extends PiezasPortada {
-  readonly url: string;
+  head: Insertable & DocRelaciones['head'];
 }
 
 /**
- * Mapa de calor de la portada: añade su hoja a la cabecera y su sección al final de <main>, justo antes de la sección
- * del IPC si ya está (así esa sigue siendo la última), y la rellena con la consulta «comparar territorios». Sin <main>
- * no hace nada.
+ * Lo que añade el mapa de calor a la portada (hoja y bloque), de dónde lee sus datos (`url`, relativa a la portada) y la
+ * sección «Relaciones» común donde va el bloque (src/relaciones-portada.ts).
+ */
+export interface PiezasCalor extends PiezasPortada {
+  readonly url: string;
+  readonly seccion: MarcoRelaciones;
+}
+
+/**
+ * Mapa de calor de la portada: añade su hoja a la cabecera y su bloque a la sección «Relaciones» común (`enRelaciones`,
+ * que la crea si aún no está, justo antes de la sección del IPC), y lo rellena con la consulta «comparar territorios».
+ * Sin <main> no hace nada.
  */
 export async function montarCalor(doc: HeatDocPortada, piezas: PiezasCalor, load: (url: string) => Promise<unknown>, win: HeatWin, estado: () => unknown): Promise<void> {
-  const main = doc.querySelector('main');
-  if (main === null) return;
+  if (doc.querySelector('main') === null) return;
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
-  const ipc = doc.getElementById('ipc');
-  if (ipc === null) main.insertAdjacentHTML('beforeend', piezas.html);
-  else ipc.insertAdjacentHTML('beforebegin', piezas.html);
+  enRelaciones(doc, piezas.seccion, 'relaciones-calor', piezas.html);
   await mountHeatmap(doc, load, win, estado, piezas.url);
 }
 

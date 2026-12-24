@@ -717,6 +717,21 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 3. How to fix it: (a) List every URL the page asks for when it loads and when it's used (grep load(/fetch( in the browser script). (b) Make each one a file path with no parameters (e.g. /data/x/<año>.json). The server answers it from the same cache as the main query, and the build script writes it in dist with the same download. (c) Draw the main data first and connect secondary controls when their data arrives. Reserve their space (visibility:hidden instead of display:none) so the chart doesn't move. (d) Animate SVG positions with transform (from the old offset back to 0) instead of transitioning cx/cy: the attributes always hold the final value, and a capture or a browser that doesn't animate sees the correct positions. (e) Tests that list the data requests a page makes must accept the new files; declare them as modified.
 4. How to check before delivering: build with the data dependency URL defined, serve dist with `python3 -m http.server`, and open the page with Playwright, recording responses ≥400 and console errors (there must be none). Take screenshots at 375 and 1280 px and look at them, both in the app and in the static site. Use the control (change the year) and check its attributes and the final position after the animation. Then run the full e2e suite against dist.
 
+## FACT-63
+1. How to recognise it: QE tests pass, but the PO says that in the app «the X section» doesn't show what was asked and describes a different block. The hook (data-testid) the tests use exists, but somewhere the PO doesn't look first. Usually there are two containers with the same visible title or the same id. One shows up straight away; the other only appears after a slow load, or further down.
+2. Root cause: several scripts each add «their» section to the page, with their own frame and the same id or title. Duplicate ids break getElementById and the #id locators, and the person sees the first one. If the block the spec asks for hangs off the slow script, it appears late, or never.
+3. How to fix it:
+   (a) Open the real page in a browser and list the sections: id, data-testid, h2. Look for repeats.
+   (b) Define ONE shared frame for the section: title, the block the spec asks for, and an empty slot per extra block, in a fixed order.
+   (c) Write a small, self-contained function that is published in every script: «if my slot exists, insert my block there; if not, create the frame with my block already in place, and load whatever depends on the section exactly once».
+   (d) Each script calls it as soon as it can. Don't make the block that matters wait on data it doesn't need.
+   (e) Every script that may create the section must bring the frame's styles too.
+   (f) Update the exact-output tests and the document mocks: createElement, appendChild, querySelector by selector. Declare them as modified.
+4. How to check before delivering:
+   - Integration test that runs the served scripts in BOTH orders on a single mock document. Assert one id, one title, one hook, the blocks in order, and the dependent script loaded once.
+   - In Chromium: count `#id` and `[data-testid=…]`, and take screenshots at 360, 768 and 1280.
+   - Run the harness ESLint (including tests/) and tsc, and check coverage of the changed files.
+
 ## FACT-64
 1. How to spot it: the QE reports a "value doesn't match the data" failure, but the "actual" text it quotes is the correct served value, only with a typographic separator (a no-break space `\u00a0` or narrow no-break space `\u202f` as the thousands separator). Often the report itself says the test normalises spaces.
 2. Root cause: the test normalises text with `\s+`. In JavaScript, `\s` also matches `\u00a0` and `\u202f`, so a pattern that only allows those characters as separators can no longer find the number. The product is right; the test is internally inconsistent.

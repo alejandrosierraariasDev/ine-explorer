@@ -5,7 +5,7 @@
  * cabecera con los datos de la consulta «ocupados-sector». El navegador solo pide esa consulta al propio sitio.
  */
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
-import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
+import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { AREAS_FUNCTIONS } from './ocupados-view.js';
 import { OCUPADOS_PATH, SECTORES } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
@@ -28,7 +28,8 @@ export const DISPERSION_STYLE =
   '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}.oc-section .rel-axis-x{text-anchor:middle}' +
   SCATTER_STYLE +
   '.oc-section .rel-axis,.oc-section .rel-axis-title{font-size:inherit}' +
-  '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}';
+  '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}' +
+  DISPERSION_DETALLE_STYLE;
 
 /**
  * Hoja de la sección: solo tokens de la portada y los propios que declara en su :root. Todo el texto va a 16 px, salvo
@@ -59,39 +60,49 @@ export const AREAS_STYLE =
   '.oc-det-tit{font-weight:700}.oc-det-fila{display:flex;justify-content:space-between;gap:var(--space-4)}.oc-det-nombre{display:flex;align-items:center;gap:var(--space-2)}.oc-det-valor{text-align:right;font-variant-numeric:tabular-nums}' +
   '.oc-det-total{font-weight:700;border-top:var(--border-width) solid var(--color-border)}.oc-guia{stroke:var(--color-text-muted);stroke-width:var(--border-width);pointer-events:none}' +
   '.oc-wrap[data-resalta] .oc-g{opacity:var(--oc-atenuado)}.oc-wrap[data-resalta=agricultura] .oc-g-agricultura,.oc-wrap[data-resalta=industria] .oc-g-industria,.oc-wrap[data-resalta=construccion] .oc-g-construccion,.oc-wrap[data-resalta=servicios] .oc-g-servicios{opacity:1}' +
-  '@media (prefers-reduced-motion:no-preference){.oc-g{transition:opacity .2s}}' +
+  '@media (prefers-reduced-motion:no-preference){.oc-g{transition:opacity .2s}}.oc-hueco{display:contents}' +
   DISPERSION_STYLE +
   '</style>';
 
 /**
- * Gráfico de dispersión de renta y paro por territorio (FACT-62): la caja del componente de dispersión del sistema de
- * gráficos (src/chart.ts) y su nota; lo dibuja el script de la dispersión con la respuesta de la consulta «cruce».
+ * Gráfico de dispersión de renta y paro por territorio (FACT-62): la frase de conclusión, la caja del componente de
+ * dispersión del sistema de gráficos (src/chart.ts) con su nota, la fuente (ECV y EPA) y la tabla (FACT-63); lo dibuja el script de la dispersión con la respuesta de la consulta «cruce».
  */
 export const DISPERSION_BLOQUE =
   '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
   '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
-  scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
+  dispersionDetalle(scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>')) +
   '</div>';
 
-/** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
-export const AREAS_MARCO =
+/**
+ * Sección «Relaciones» de la portada, común a sus bloques (FACT-63): título, el gráfico de dispersión de renta y paro
+ * (con su frase, su fuente y su tabla) y un hueco por bloque, en este orden: la cuadrícula de calor (`relaciones-calor`)
+ * y los ocupados por sector (`relaciones-ocupados`). La crea el primer script que llega (src/relaciones-portada.ts).
+ */
+export const RELACIONES_MARCO =
   '<section class="oc-section" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="seccion-relaciones"><div class="oc-card">' +
   '<h2 id="relaciones-titulo">Relaciones</h2>' +
   DISPERSION_BLOQUE +
+  '<div class="oc-hueco" id="relaciones-calor"><!--relaciones-calor--></div>' +
+  '<div class="oc-hueco" id="relaciones-ocupados"><!--relaciones-ocupados--></div>' +
+  '</div></section>';
+
+/** La sección común y el script de la dispersión (el mismo de la página «Relaciones»), que la crea carga al crearla. */
+export const SECCION_RELACIONES = { marco: RELACIONES_MARCO, script: DISPERSION_SCRIPT_PATH.slice(1) };
+
+/** Bloque de los ocupados por sector: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
+export const AREAS_MARCO =
   '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
   '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
-  '<!--cuerpo--></div></div></section>';
+  '<!--cuerpo--></div>';
 
 const NOMBRES = SECTORES.map((s) => s.nombre);
 
 /** Cargador de la consulta: la función `cargarOcupados` del propio script. */
 export const AREAS_LOADER = 'cargarOcupados';
 
-/** Con la sección ya en la página, carga el script de la dispersión (el mismo de la página «Relaciones»), que dibuja en su caja. */
-export const CARGA_DISPERSION = `function(){var s=document.createElement('script');s.src=${JSON.stringify(DISPERSION_SCRIPT_PATH.slice(1))};document.head.appendChild(s)}`;
-
 /** Arranque: los textos van como literales JSON; con su propio cargador. */
-export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window).then(${CARGA_DISPERSION});`;
+export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES, seccion: SECCION_RELACIONES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window);`;
 
 /** Script de la sección (/relaciones-areas.js). */
 export const AREAS_SCRIPT = scriptOf(AREAS_FUNCTIONS, AREAS_BOOT);
