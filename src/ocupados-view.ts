@@ -287,6 +287,14 @@ export interface Elem {
   addEventListener(type: string, listener: (e: Evento) => void): void;
 }
 
+/** Coloca la guía vertical del trimestre activo en la abscisa `x` y la hace visible. */
+function moverGuia(wrap: Elem, x: number): void {
+  const guia = wrap.querySelector('.oc-guia') as Elem;
+  guia.setAttribute('x1', String(x));
+  guia.setAttribute('x2', String(x));
+  guia.setAttribute('visibility', 'visible');
+}
+
 /**
  * Interacción del gráfico sobre su contenedor (que no cambia al redibujar): detalle del trimestre con el ratón, el toque
  * o las flechas (Inicio y Fin también), y resalte del sector bajo el ratón (área o leyenda). Devuelve la función que
@@ -307,10 +315,7 @@ export function conectar(wrap: Elem, filas: Fila[], nombres: string[]): () => vo
     det.innerHTML = detalleHtml(filas[i] as Fila, nombres);
     det.hidden = false;
     det.style.left = `${Math.max(0, Math.min(x - det.offsetWidth / 2, wrap.clientWidth - det.offsetWidth))}px`;
-    const guia = wrap.querySelector('.oc-guia') as Elem;
-    guia.setAttribute('x1', String(x));
-    guia.setAttribute('x2', String(x));
-    guia.setAttribute('visibility', 'visible');
+    moverGuia(wrap, x);
   };
   const sobre = (e: Evento): void => {
     const svg = (e.target as Elem).closest('svg');
@@ -396,4 +401,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, montarAreas];
+export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, montarAreas];

@@ -72,13 +72,19 @@ function falso(extra: Partial<Falso> = {}): Falso {
     oyentes: {},
     hijos: {},
     cierra: {},
-    setAttribute: (n, v) => void (f.attrs[n] = v),
-    removeAttribute: (n) => void delete f.attrs[n],
+    setAttribute: (n, v) => {
+      f.attrs[n] = v;
+    },
+    removeAttribute: (n) => {
+      delete f.attrs[n];
+    },
     getAttribute: (n) => f.attrs[n] ?? null,
     querySelector: (s) => f.hijos[s] ?? null,
     closest: (s) => f.cierra[s] ?? null,
     getBoundingClientRect: () => ({ left: 10, width: 600 }),
-    addEventListener: (t, l) => void (f.oyentes[t] = l),
+    addEventListener: (t, l) => {
+      f.oyentes[t] = l;
+    },
     ...extra,
   };
   return f;
@@ -140,12 +146,13 @@ describe('conectar: ratón y toque', () => {
 describe('conectar: teclado', () => {
   it('al entrar el foco muestra el primer trimestre y la flecha derecha pasa al siguiente', () => {
     const { wrap, det } = montaje();
-    const e: Evento = { target: wrap, key: 'ArrowRight', preventDefault: vi.fn() };
+    const prevent = vi.fn();
+    const e: Evento = { target: wrap, key: 'ArrowRight', preventDefault: prevent };
     wrap.oyentes.focusin?.({ target: wrap });
     expect(det.innerHTML).toBe(detalleHtml(FILAS[0] as Fila, NOMBRES));
     wrap.oyentes.keydown?.(e);
     expect(det.innerHTML).toBe(detalleHtml(FILAS[1] as Fila, NOMBRES));
-    expect(e.preventDefault).toHaveBeenCalledTimes(1);
+    expect(prevent).toHaveBeenCalledTimes(1);
     wrap.oyentes.keydown?.({ target: wrap, key: 'ArrowLeft' });
     expect(det.innerHTML).toBe(detalleHtml(FILAS[0] as Fila, NOMBRES));
   });
@@ -160,10 +167,11 @@ describe('conectar: teclado', () => {
   });
   it('otras teclas no hacen nada y el foco que ya tiene detalle no lo cambia', () => {
     const { wrap, det } = montaje();
-    const e: Evento = { target: wrap, key: 'a', preventDefault: vi.fn() };
+    const prevent = vi.fn();
+    const e: Evento = { target: wrap, key: 'a', preventDefault: prevent };
     wrap.oyentes.keydown?.(e);
     expect(det.hidden).toBe(true);
-    expect(e.preventDefault).not.toHaveBeenCalled();
+    expect(prevent).not.toHaveBeenCalled();
     wrap.oyentes.keydown?.({ target: wrap, key: 'End' });
     wrap.oyentes.focusin?.({ target: wrap });
     expect(det.innerHTML).toBe(detalleHtml(FILAS[2] as Fila, NOMBRES));
@@ -202,9 +210,14 @@ describe('dibujar con interacción', () => {
   it('conecta el contenedor y al cambiar el tamaño redibuja y oculta el detalle', () => {
     const { wrap, det, svg } = montaje();
     const caja = falso({ clientWidth: 600 });
-    const doc = { getElementById: (id: string) => (id === 'oc-grafico' ? caja : id === 'oc-wrap' ? wrap : null) };
+    const porId: Record<string, Falso> = { 'oc-grafico': caja, 'oc-wrap': wrap };
+    const doc = { getElementById: (id: string) => porId[id] ?? null };
     const oyentes: Record<string, () => void> = {};
-    dibujar(doc as never, FILAS, NOMBRES, { addEventListener: (t, l) => (oyentes[t] = l) });
+    dibujar(doc as never, FILAS, NOMBRES, {
+      addEventListener: (t, l) => {
+        oyentes[t] = l;
+      },
+    });
     wrap.oyentes.mousemove?.(sobreSvg(svg, 100));
     expect(det.hidden).toBe(false);
     oyentes.resize?.();
