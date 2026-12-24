@@ -15,7 +15,7 @@ import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
-import { createCruceCache, serveCruce, serveRentaParo, type CruceCache } from './cruce-route.js';
+import { createCruceCache, refreshCruce, serveCruce, serveRentaParo, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveSerie, serveUpdate, type DataCache, type DataConfig as IpcConfig } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
@@ -134,6 +134,27 @@ export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp:
   while (!giveUp()) {
     await warmUp(opts, cache);
     if (cache.store.good !== undefined) return;
+    await pause(pauseMs);
+  }
+}
+
+/** Intentos como mucho del calentamiento de la renta y el paro (cada uno con el plazo de descarga). */
+export const WARMUP_CRUCE_INTENTOS = 3;
+
+/**
+ * Calienta la renta y el paro de «cruce» (capa de datos) antes de la primera visita: repite la descarga hasta tenerla
+ * guardada en su caché, hasta `WARMUP_CRUCE_INTENTOS` intentos o hasta que `giveUp()` diga que ya no hay que seguir.
+ * Sin esto, la primera visita pediría la descarga completa al INE y podría quedarse sin el gráfico de dispersión.
+ */
+export async function warmCruce(opts: McpOptions, cruce: CruceCache, giveUp: () => boolean, pauseMs = WARMUP_PAUSE_MS, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  for (let intento = 1; !giveUp(); intento++) {
+    try {
+      await cruce.get(() => refreshCruce(opts, cruce.store, new Date(), deadlineMs));
+      return;
+    } catch (e) {
+      console.error('warm renta-paro', e);
+    }
+    if (intento >= WARMUP_CRUCE_INTENTOS) return;
     await pause(pauseMs);
   }
 }
@@ -298,7 +319,7 @@ export function logCall(tool: string, series: string): void {
 }
 
 /**
- * Arranca el servidor y calienta la portada. `/health` responde 503 hasta que hay una portada con datos (o se
+ * Arranca el servidor y calienta la portada y la renta y el paro. `/health` responde 503 hasta que hay una portada con datos y la renta y el paro guardados (o se
  * agota el plazo de calentamiento o se cierra el servidor): quien espere a la salud encuentra el gráfico en su
  * primera visita.
  */
@@ -308,12 +329,16 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const opts = { url, log: logCall };
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
-  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce: createCruceCache(serieTtlOf(env)) };
+  const cruce = createCruceCache(serieTtlOf(env));
+  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce };
   const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, ocupados: createOcupadosCache(serieTtlOf(env)) }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
-  void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
-    health.ready = true;
-  });
+  // La portada y, con el INE ya respondiendo, la renta y el paro de «cruce»: /health espera a las dos.
+  void warmUntilReady(opts, cache, giveUp, pauseMs)
+    .then(() => warmCruce(opts, cruce, giveUp, pauseMs, config.deadlineMs))
+    .then(() => {
+      health.ready = true;
+    });
   return server;
 }

@@ -8,6 +8,9 @@ describe('componente de dispersión del sistema de gráficos (src/chart.ts)', ()
   it('la caja lleva el id pedido y la marca del gráfico de «Relaciones»', () => {
     expect(chart.scatterBox('caja')).toBe('<div class="rel-chart" id="caja" data-testid="relaciones-grafico"></div>');
   });
+  it('la figura es la del sistema de gráficos (la marca del gráfico del IPC) con la caja y su pie dentro', () => {
+    expect(chart.scatterFigure('caja', '<p>pie</p>')).toBe('<div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="caja" data-testid="relaciones-grafico"></div><p>pie</p></div>');
+  });
   it('la hoja del componente estiliza los puntos y los rótulos de los ejes con tokens', () => {
     expect(chart.SCATTER_STYLE).toBe(
       '.punto-disp{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}' +
@@ -15,7 +18,7 @@ describe('componente de dispersión del sistema de gráficos (src/chart.ts)', ()
     );
   });
   it('la página monta la caja y la hoja del componente', () => {
-    expect(DISPERSION).toContain(`<div class="rel-figure">${chart.scatterBox('rel-dispersion')}`);
+    expect(DISPERSION).toContain(chart.scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>'));
     expect(RELACIONES_STYLE).toContain(chart.SCATTER_STYLE);
   });
   it('el script y la vista usan las funciones del sistema de gráficos, no copias', () => {

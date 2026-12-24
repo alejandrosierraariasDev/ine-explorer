@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { start } from '../../src/server.js';
+import { start, WARMUP_CRUCE_INTENTOS } from '../../src/server.js';
 import { fakeMcp } from '../fake.js';
 
 // Arranque real por HTTP contra un MCP que tarda en estar disponible: quien espera a /health debe encontrar
@@ -67,6 +67,7 @@ describe('first visit after the app reports healthy', () => {
 
     mcp.state.cold = false;
     await waitForHealth(base);
+    const warm = mcp.fake.methods.length;
     const first = await (await fetch(`${base}/`)).text();
     expect(first).toContain('<svg');
     expect(first.match(/<polyline /g)).toHaveLength(2);
@@ -75,18 +76,25 @@ describe('first visit after the app reports healthy', () => {
     expect(first).toContain('<caption>IPC y salarios por año');
     expect(first).not.toContain('Datos no disponibles');
     expect(await (await fetch(`${base}/`)).text()).toBe(first);
-    expect(mcp.fake.methods.filter((m) => m === 'initialize')).toHaveLength(1);
+    // La portada y la renta y el paro se calientan antes de /health: las visitas no piden nada más al MCP.
+    expect(mcp.fake.methods).toHaveLength(warm);
+    // Una sesión para la portada y una por intento de la renta y el paro (este doble del MCP no los tiene).
+    expect(mcp.fake.methods.filter((m) => m === 'initialize')).toHaveLength(1 + WARMUP_CRUCE_INTENTOS);
   });
 
   it('is healthy at once when the MCP answers from the start', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const mcp = await coldMcpServer();
     mcp.state.cold = false;
-    const app = start({ INE_MCP_URL: mcp.url, PORT: '0' });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const app = start({ INE_MCP_URL: mcp.url, PORT: '0' }, 1);
     servers.push(app);
     const base = `http://127.0.0.1:${portOf(app)}`;
     await waitForHealth(base);
+    const warm = mcp.fake.methods.filter((m) => m === 'tools/call').length;
     expect(await (await fetch(`${base}/`)).text()).toContain('<svg');
-    expect(mcp.fake.calls).toHaveLength(5);
+    expect(mcp.fake.methods.filter((m) => m === 'tools/call')).toHaveLength(warm);
+    // Los 5 pasos de la portada y, por intento de la renta y el paro, el primero (este doble no los tiene).
+    expect(warm).toBe(5 + WARMUP_CRUCE_INTENTOS);
   });
 });

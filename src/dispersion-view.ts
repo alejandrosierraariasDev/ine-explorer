@@ -1,6 +1,6 @@
 import { CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
-import { dmy, leerEstado, montarDispersion, notaDispersion, scriptOf } from './relaciones-view.js';
+import { cargarConReintentos, dmy, leerEstado, montarDispersion, notaDispersion, scriptOf } from './relaciones-view.js';
 
 /**
  * Script del gráfico de dispersión de «Relaciones» (renta neta media por persona frente a tasa de paro): se monta con el
@@ -13,7 +13,7 @@ import { dmy, leerEstado, montarDispersion, notaDispersion, scriptOf } from './r
 export const DISPERSION_URL = CRUCE_RENTA_PARO_PATH.slice(1);
 
 /** Funciones del gráfico de dispersión, en orden: el componente del sistema de gráficos y su nota y montaje en la página. */
-export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, notaDispersion, montarDispersion];
+export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, notaDispersion, cargarConReintentos, montarDispersion];
 
 /** Piezas comunes del sistema de gráficos (src/chart.ts) y avisos de la página: van en el script tal cual, sin copias. */
 export const SISTEMA_FUNCTIONS = [n1, decimal, niceStep, ticksIn, yTicks, tickText, eurosText, frame, dmy, leerEstado];

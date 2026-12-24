@@ -4,7 +4,7 @@
  * el script del gráfico del IPC (/ipc-portada.js) carga este, que añade la sección al final de <main> y su hoja a la
  * cabecera con los datos de la consulta «ocupados-sector». El navegador solo pide esa consulta al propio sitio.
  */
-import { SCATTER_STYLE, scatterBox } from './chart.js';
+import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { AREAS_FUNCTIONS } from './ocupados-view.js';
 import { OCUPADOS_PATH, SECTORES } from './ocupados.js';
@@ -22,6 +22,7 @@ export const DISPERSION_STYLE =
   '.oc-bloque{display:grid;gap:var(--space-4);min-width:0}.oc-bloque>*{margin:var(--space-0);min-width:0}' +
   '.oc-section h3{font-size:var(--font-size-base);font-weight:700;color:var(--color-text)}' +
   '.oc-section .rel-chart{min-width:0;max-width:100%}' +
+  '.oc-section .rel-figure{display:grid;gap:var(--space-4);min-width:0;padding:var(--space-0);border:var(--space-0);background:none}' +
   '.oc-section .rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-size:var(--oc-font-size-chart)}' +
   '.oc-section .rel-grid{stroke:var(--color-grid);stroke-width:var(--border-width)}.oc-section .rel-zero{stroke:var(--color-axis);stroke-width:var(--border-width)}' +
   '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}.oc-section .rel-axis-x{text-anchor:middle}' +
@@ -63,8 +64,8 @@ export const AREAS_STYLE =
 export const DISPERSION_BLOQUE =
   '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
   '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
-  scatterBox('rel-dispersion') +
-  '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>';
+  scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
+  '</div>';
 
 /** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
 export const AREAS_MARCO =

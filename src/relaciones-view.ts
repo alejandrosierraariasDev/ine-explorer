@@ -489,10 +489,29 @@ export interface DocDisp {
   getElementById(id: string): NodoDisp | null;
 }
 
-/** Lo que la página usa de la ventana: el estado de la descarga (cabecera X-Cruce-Estado) y el cambio de ancho. */
+/** Lo que la página usa de la ventana: el estado de la descarga (cabecera X-Cruce-Estado), el cambio de ancho y la espera. */
 export interface WinDisp {
   cruceEstado?: string | null;
   addEventListener(t: string, f: () => void): void;
+  setTimeout(f: () => void, ms: number): unknown;
+}
+
+/**
+ * Pide `url` con `load` hasta `intentos` veces, con `pausaMs` entre dos intentos: si la app aún está descargando del INE
+ * (p. ej. responde 503 justo tras arrancar), la página espera y lo vuelve a pedir en vez de quedarse sin gráfico.
+ */
+export async function cargarConReintentos(load: (url: string) => Promise<unknown>, url: string, win: WinDisp, intentos: number, pausaMs: number): Promise<unknown> {
+  for (let i = 1; i < intentos; i++) {
+    try {
+      return await load(url);
+    } catch {
+      // Otro intento tras la pausa.
+    }
+    await new Promise<void>((resolve) => {
+      win.setTimeout(resolve, pausaMs);
+    });
+  }
+  return load(url);
 }
 
 /** Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota. */
@@ -500,7 +519,7 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
   const [caja, nota] = [doc.getElementById('rel-dispersion'), doc.getElementById('rel-dispersion-aviso')];
   if (caja === null) return;
   try {
-    const d = cruceDatos(await load(url));
+    const d = cruceDatos(await cargarConReintentos(load, url, win, 3, 5000));
     const draw = (): void => {
       caja.innerHTML = dispersion(d, caja.clientWidth);
     };

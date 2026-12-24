@@ -1,5 +1,5 @@
 import { FUENTE_NOMBRE, TABLE_URL } from './ipc-data.js';
-import { SCATTER_STYLE, scatterBox } from './chart.js';
+import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
@@ -50,8 +50,8 @@ const HEADER =
 /** Gráfico de dispersión de renta y paro por territorio: la caja del componente de dispersión del sistema de gráficos (src/chart.ts), que el script dibuja con la consulta «cruce». */
 export const DISPERSION =
   '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
-  `<div class="rel-figure">${scatterBox('rel-dispersion')}` +
-  '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></section>' +
+  scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
+  '</section>' +
   `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>`;
 
 export const FIGURE =

@@ -48,8 +48,9 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
     expect(DISPERSION_BLOQUE).toBe(
       '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
         '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
+        '<div class="rel-figure" data-testid="chart-figure">' +
         scatterBox('rel-dispersion') +
-        '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>',
+        '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>',
     );
     expect(AREAS_MARCO).toBe(
       '<section class="oc-section" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="seccion-relaciones"><div class="oc-card">' +
@@ -65,7 +66,7 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
     expect(DISPERSION_STYLE).toContain(SCATTER_STYLE);
     expect(AREAS_STYLE).toContain(DISPERSION_STYLE);
     expect(AREAS_STYLE.endsWith(`${DISPERSION_STYLE}</style>`)).toBe(true);
-    for (const regla of ['.oc-bloque{display:grid;', '.oc-bloque>*{margin:var(--space-0);', '.oc-section h3{font-size:var(--font-size-base);font-weight:700;', '.oc-section .rel-chart{min-width:0;max-width:100%}', '.oc-section .rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-size:var(--oc-font-size-chart)}', '.oc-section .rel-grid{stroke:var(--color-grid);', '.oc-section .rel-zero{stroke:var(--color-axis);', '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}', '.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}', '.oc-section .rel-axis-x{text-anchor:middle}', '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}'])
+    for (const regla of ['.oc-bloque{display:grid;', '.oc-bloque>*{margin:var(--space-0);', '.oc-section h3{font-size:var(--font-size-base);font-weight:700;', '.oc-section .rel-chart{min-width:0;max-width:100%}', '.oc-section .rel-figure{display:grid;gap:var(--space-4);min-width:0;padding:var(--space-0);border:var(--space-0);background:none}', '.oc-section .rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-size:var(--oc-font-size-chart)}', '.oc-section .rel-grid{stroke:var(--color-grid);', '.oc-section .rel-zero{stroke:var(--color-axis);', '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}', '.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}', '.oc-section .rel-axis-x{text-anchor:middle}', '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}'])
       expect(DISPERSION_STYLE).toContain(regla);
   });
   it('con la sección ya montada, el arranque carga el script de la dispersión con su ruta relativa', () => {

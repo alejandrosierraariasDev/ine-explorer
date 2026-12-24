@@ -160,7 +160,7 @@ export function ejesDispersion(e: Escalas): string {
 /** Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. */
 export function puntosDispersion(d: CruceDatos, e: Escalas): string {
   return d.territorios
-    .map((q) => `<circle data-testid="relaciones-punto" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" role="graphics-symbol" aria-label="${q.nombre}"><title>${puntoTitulo(q)}</title></circle>`)
+    .map((q) => `<circle data-testid="relaciones-punto" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"><title>${puntoTitulo(q)}</title></circle>`)
     .join('');
 }
 
@@ -181,4 +181,12 @@ export const SCATTER_STYLE =
 /** Caja del componente de dispersión, con su marca de pruebas: el script dibuja dentro el SVG de `dispersion`. */
 export function scatterBox(id: string): string {
   return `<div class="rel-chart" id="${id}" data-testid="relaciones-grafico"></div>`;
+}
+
+/**
+ * Figura del sistema de gráficos (la misma clase y marca que la del gráfico del IPC) con la caja de dispersión y, detrás,
+ * `pie` (la nota del gráfico).
+ */
+export function scatterFigure(id: string, pie: string): string {
+  return `<div class="rel-figure" data-testid="chart-figure">${scatterBox(id)}${pie}</div>`;
 }

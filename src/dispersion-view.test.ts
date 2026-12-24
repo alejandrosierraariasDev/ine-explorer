@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS } from './dispersion-view.js';
 import {
-  cruceDatos, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp,
+  cargarConReintentos, cruceDatos, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
 } from './relaciones-view.js';
 
 const T = (codigo: string, nombre: string, valor_a: number, valor_b: number) => ({ codigo, nombre, valor_a, valor_b });
@@ -38,7 +38,7 @@ describe('dispersion(): un punto por territorio en (renta, paro)', () => {
   it('19 círculos marcados, con el nombre del territorio y sus dos valores exactos', () => {
     expect(svg.match(/<circle data-testid="relaciones-punto"/g)).toHaveLength(19);
     expect(svg).toContain('aria-label="Territorio 0"');
-    expect(svg).toContain('data-codigo="t18" data-renta="20000" data-paro="24"');
+    expect(svg).toContain('data-codigo="t18" data-renta="20000" data-paro="24" data-territorio="Territorio 18" data-anio="2022" role=');
     expect(svg).toContain('<title>Territorio 3: 12\u00a0500 €, 9,0 %</title>');
   });
   it('X crece con la renta e Y baja con el paro, en la escala de las marcas', () => {
@@ -93,10 +93,15 @@ describe('nota bajo el gráfico', () => {
 
 describe('montaje y script', () => {
   const nodo = (): NodoDisp => ({ innerHTML: '', textContent: '', clientWidth: 500 });
+  /** Ventana que apunta cada pausa pedida y la da por cumplida al momento. */
+  const win0 = (pausas: number[] = []): WinDisp => ({
+    addEventListener: () => undefined,
+    setTimeout: (f: () => void, ms: number) => (pausas.push(ms), f()),
+  });
   const doc = (caja: NodoDisp | null, nota: NodoDisp | null) => ({ getElementById: (id: string) => new Map([['rel-dispersion', caja], ['rel-dispersion-aviso', nota]]).get(id) ?? null });
   it('pide la url dada, dibuja con la respuesta y redibuja al cambiar el ancho', async () => {
     const [caja, nota, oyentes, pedidos] = [nodo(), nodo(), new Map<string, () => void>(), [] as string[]];
-    const win = { cruceEstado: '{"ultima_descarga":"2026-11-15","fallo":true}', addEventListener: (t: string, f: () => void) => oyentes.set(t, f) };
+    const win = { cruceEstado: '{"ultima_descarga":"2026-11-15","fallo":true}', addEventListener: (t: string, f: () => void) => oyentes.set(t, f), setTimeout: () => undefined };
     await montarDispersion(doc(caja, nota), (u) => (pedidos.push(u), Promise.resolve(DATOS)), win, 'x.json');
     expect(pedidos).toEqual(['x.json']);
     expect(caja.innerHTML).toBe(dispersion(DATOS, 500));
@@ -108,24 +113,45 @@ describe('montaje y script', () => {
   });
   it('sin nota también dibuja; sin caja no pide nada', async () => {
     const caja = nodo();
-    await montarDispersion(doc(caja, null), () => Promise.resolve(DATOS), { addEventListener: () => undefined }, 'x');
+    await montarDispersion(doc(caja, null), () => Promise.resolve(DATOS), win0(), 'x');
     expect(caja.innerHTML).toContain('<svg');
     const pedidos: string[] = [];
-    await montarDispersion(doc(null, nodo()), (u) => (pedidos.push(u), Promise.resolve(DATOS)), { addEventListener: () => undefined }, 'x');
+    await montarDispersion(doc(null, nodo()), (u) => (pedidos.push(u), Promise.resolve(DATOS)), win0(), 'x');
     expect(pedidos).toEqual([]);
   });
-  it('si «cruce» falla lo dice y no dibuja', async () => {
-    const [caja, nota] = [nodo(), nodo()];
+  it('si «cruce» falla tres veces, con 5 s entre intentos, lo dice y no dibuja', async () => {
+    const [caja, nota, pausas, pedidos] = [nodo(), nodo(), [] as number[], [] as string[]];
     caja.innerHTML = 'viejo';
-    await montarDispersion(doc(caja, nota), () => Promise.reject(new Error('HTTP 404')), { addEventListener: () => undefined }, 'x');
+    await montarDispersion(doc(caja, nota), (u) => (pedidos.push(u), Promise.reject(new Error('HTTP 503'))), win0(pausas), 'x');
     expect([caja.innerHTML, nota.textContent]).toEqual(['', 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.']);
+    expect(pedidos).toEqual(['x', 'x', 'x']);
+    expect(pausas).toEqual([5000, 5000]);
     caja.innerHTML = 'viejo';
-    await montarDispersion(doc(caja, null), () => Promise.resolve({}), { addEventListener: () => undefined }, 'x');
+    await montarDispersion(doc(caja, null), () => Promise.resolve({}), win0(), 'x');
     expect(caja.innerHTML).toBe('');
+  });
+  it('si «cruce» aún no está (503 al arrancar), espera y lo vuelve a pedir hasta dibujar', async () => {
+    const [caja, nota, pausas] = [nodo(), nodo(), [] as number[]];
+    const respuestas = [(): Promise<unknown> => Promise.reject(new Error('HTTP 503')), (): Promise<unknown> => Promise.resolve(DATOS)];
+    await montarDispersion(doc(caja, nota), () => (respuestas.shift() as () => Promise<unknown>)(), win0(pausas), 'x');
+    expect(caja.innerHTML).toBe(dispersion(DATOS, 500));
+    expect(pausas).toEqual([5000]);
+  });
+  it('cargarConReintentos: devuelve la primera respuesta buena y no pide más; el último fallo se propaga', async () => {
+    const pausas: number[] = [];
+    const pedidos: string[] = [];
+    const ok = (u: string): Promise<unknown> => (pedidos.push(u), Promise.resolve(u.length));
+    await expect(cargarConReintentos(ok, 'abc', win0(pausas), 4, 7)).resolves.toBe(3);
+    expect([pedidos, pausas]).toEqual([['abc'], []]);
+    let n = 0;
+    await expect(cargarConReintentos(() => Promise.reject(new Error(String(++n))), 'u', win0(pausas), 2, 7)).rejects.toThrow('2');
+    expect(pausas).toEqual([7]);
+    await expect(cargarConReintentos(() => Promise.reject(new Error('solo')), 'u', win0(pausas), 1, 7)).rejects.toThrow('solo');
+    expect(pausas).toEqual([7]);
   });
   it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
-    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'montarDispersion']);
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
     expect(LOADER_CRUCE).toContain("window.cruceEstado=r.headers.get('x-cruce-estado')");
   });
