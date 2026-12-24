@@ -668,3 +668,19 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Build, serve dist (python3 -m http.server 8080 -d dist), set QA_APP_URL and run the full suite: 0 failed.
    - Run the tests you touched with --repeat-each=3.
    - Clean everything up and confirm git status shows only the declared files.
+
+## FACT-62
+1. Cómo reconocerlo: el QE dice que en la primera visita tras arrancar (justo después de que /health da 200) falta un gráfico o una sección, y que en las visitas siguientes sí aparece. Las pruebas unitarias pasan.
+2. Causa de fondo: /health solo espera a una parte de los datos (por ejemplo, la portada). Otra consulta que el navegador pide al cargar no está precalentada. La primera petición tiene que descargarlo todo del servicio externo, que acaba de arrancar y va lento. Esa petición supera el plazo o devuelve 503, y el script del navegador lo intenta una sola vez, así que muestra el aviso de error para siempre.
+3. Cómo se resuelve:
+   (a) Haz una lista de todas las consultas que pide la página en su primera carga.
+   (b) Calienta cada una en el arranque, sobre la misma caché que usará la ruta. Reintenta con pausa y con un número máximo de intentos, y para también cuando se agote el plazo de arranque o se cierre el servidor.
+   (c) Pon `health.ready = true` solo cuando hayan terminado todos los calentamientos. Encadénalos después del calentamiento principal, para que cuando empiecen ya se sepa que el servicio responde.
+   (d) En el navegador, reintenta la carga unas pocas veces con pausa (usando `win.setTimeout`, que se puede inyectar en las pruebas) antes de mostrar el error.
+   (e) Las pruebas que contaban llamadas al servicio desde el arranque deben esperar a /health=200 y medir lo que añade cada visita. Declara esas pruebas como modificadas.
+   Aparte: cada `test_hook` de la spec (atributos como data-x, contenedores como chart-figure) es contrato. Ponlo exactamente sobre el elemento descrito, aunque el código ya exponga la misma información de otra forma.
+4. Cómo comprobarlo antes de entregar:
+   - Prueba de integración: arranca con `start()` contra un doble del servicio. Espera a /health=200, haz la primera petición de cada consulta de la página y comprueba que responde 200 sin llamar otra vez al servicio.
+   - Prueba unitaria del reintento del navegador: con una carga que falla y luego acierta, comprueba las pausas exactas.
+   - Haz grep de cada hook de la spec en src: debe aparecer sobre el elemento descrito y con todos sus atributos.
+   - Ejecuta la suite completa en orden aleatorio y también con `--no-isolate --maxWorkers=1`.
