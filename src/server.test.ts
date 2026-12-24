@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPage, createApp, createPageCache, loadFresh, logCall, portOf, serieTtlOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_PAUSE_MS } from './server.js';
 import type { Fetcher } from './mcp.js';
-import { fakeMcp, fixtures } from '../tests/fake.js';
+import { fakeIneSplit, fakeMcp, fixtures } from '../tests/fake.js';
 import { renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
@@ -98,7 +98,7 @@ describe('serieTtlOf', () => {
   it('start asks the MCP again for the serie once SERIE_CACHE_TTL_SECONDS expires', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { methods } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const toolCalls = () => methods.filter((m) => m === 'tools/call').length;
@@ -126,7 +126,7 @@ describe('ttlOf disabled cache', () => {
   it('with ttl 0 every visit asks the MCP again', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { methods } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const toolCalls = () => methods.filter((m) => m === 'tools/call').length;
@@ -148,7 +148,7 @@ describe('ttlOf disabled cache', () => {
   it('start uses the configured ttl for the warm-up entry', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { methods } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
@@ -173,7 +173,7 @@ describe('INE_CACHE_TTL_SECONDS', () => {
   it('start uses INE_CACHE_TTL_SECONDS for the warm-up entry', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const realFetch = globalThis.fetch;
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { methods } } = fakeIneSplit();
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const toolCalls = () => methods.filter((m) => m === 'tools/call');
@@ -292,7 +292,7 @@ describe('page cache', () => {
   it('refreshes after the ttl and does not cache failures', async () => {
     let t = 0;
     const cache = createPageCache(1000, () => t);
-    const { fetcher, methods } = fakeMcp();
+    const { fetcher, ipc: { methods } } = fakeIneSplit();
     await warmUp({ url: 'u', fetcher }, cache);
     await warmUp({ url: 'u', fetcher }, cache);
     expect(methods.filter((m) => m === 'initialize')).toHaveLength(1);
@@ -366,10 +366,10 @@ describe('key figure on the page', () => {
 
 /** MCP que no responde mientras `down` es true (como un MCP aún arrancando) y después sirve las respuestas grabadas. */
 function coldMcp() {
-  const fake = fakeMcp();
+  const { fetcher: ine, ipc: fake } = fakeIneSplit();
   const state = { down: true, attempts: 0 };
   const fetcher: Fetcher = (url, init) => {
-    if (!state.down) return fake.fetcher(url, init);
+    if (!state.down) return ine(url, init);
     state.attempts++;
     return Promise.reject(new Error('down'));
   };

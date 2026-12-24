@@ -213,9 +213,10 @@ export interface PiezasAreas {
   readonly nombres: string[];
 }
 
-/** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector». */
+/** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector» y da el reloj. */
 export interface WinAreas extends Win {
   ocupadosEstado?: string | null;
+  setTimeout?(handler: () => void, ms: number): unknown;
 }
 
 /** Un elemento donde se puede insertar HTML: al final de su contenido o justo antes de él. */
@@ -374,23 +375,40 @@ export async function cargarOcupados(u: string): Promise<unknown> {
   return r.json();
 }
 
+/** Pausa de `ms` con el reloj de la ventana; sin reloj, ninguna. */
+export function esperarEn(win: WinAreas, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (win.setTimeout === undefined) resolve();
+    else win.setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Pide `url` hasta `intentos` veces, con `esperar()` entre dos intentos, hasta tener trimestres: la primera consulta
+ * tras arrancar la app puede fallar. Si ningún intento los trae, lanza el último error.
+ */
+export async function cargarConReintento(load: (url: string) => Promise<unknown>, url: string, intentos: number, esperar: () => Promise<void>): Promise<{ data: unknown; filas: Fila[] }> {
+  try {
+    const data = await load(url);
+    return { data, filas: filasDe(data) };
+  } catch (e) {
+    if (intentos <= 1) throw e;
+  }
+  await esperar();
+  return cargarConReintento(load, url, intentos - 1, esperar);
+}
+
 /**
  * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
- * la respuesta (buena o mala), añade la hoja a la cabecera y la sección a <main>: con los datos, o con el aviso de la
+ * la respuesta (buena o mala; hasta 3 intentos, a 1,5 s uno de otro), añade la hoja a la cabecera y la sección a <main>: con los datos, o con el aviso de la
  * capa de datos y sin gráfico. Va al final de <main>, salvo que ya esté la sección del IPC (#ipc), que sigue siendo la
  * última: entonces va justo antes de ella. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
-  let data: unknown;
-  let filas: Fila[] = [];
-  try {
-    data = await load(url);
-    filas = filasDe(data);
-  } catch {
-    /* sin datos: se muestra el aviso */
-  }
+  // Sin datos tras los reintentos: se muestra el aviso.
+  const { data, filas } = await cargarConReintento(load, url, 3, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
   const html = piezas.marco.replace('<!--cuerpo-->', () => cuerpo);
@@ -401,4 +419,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, montarAreas];
+export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, montarAreas];

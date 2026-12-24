@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Obs } from '../../src/points.js';
 import { buildPage, start } from '../../src/server.js';
-import { fakeMcp, fixtures, type Fake, type Fixtures } from '../fake.js';
+import { conEpa, fakeMcp, fixtures, type Fake, type Fixtures } from '../fake.js';
 
 /** Años en que el IPC crece más que los salarios; el resto, los salarios crecen 0,3 puntos más. */
 const TRAIL = new Set([2015, 2016]);
@@ -149,11 +149,12 @@ async function mcpServer(end: End): Promise<{ fake: Fake; url: string }> {
   const ref: { fake?: Fake } = {};
   const fake = fakeMcp(() => synthetic(2010, end.to, end.lastMonth, () => ref.fake as Fake));
   ref.fake = fake;
+  const ine = conEpa(fake.fetcher);
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
     req.on('end', () => {
-      void fake.fetcher('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
+      void ine('mcp', { method: 'POST', headers: req.headers as Record<string, string>, body }).then(async (answer) => {
         res.writeHead(answer.status, Object.fromEntries(answer.headers));
         res.end(await answer.text());
       });

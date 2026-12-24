@@ -86,6 +86,50 @@ export function fakeMcp(getFixtures: () => Fixtures = fixtures): Fake {
 }
 
 /**
+ * Envuelve un doble del MCP para que también sirva la EPA: cada `initialize` abre una sesión propia y el paso 1 de cada
+ * sesión decide a dónde va: si busca la EPA, a `epa`; si no, a `inner`. Cada uno ve sus sesiones completas (también su
+ * `initialize`), como si fuera el único cliente: así se cuentan las llamadas de la portada sin las de los ocupados.
+ */
+export function conEpa(inner: Fetcher, epa: Fake = fakeMcp(() => epaFixtures())): Fetcher {
+  let next = 0;
+  const pending = new Map<string, string[]>();
+  const routes = new Map<string, Fetcher>();
+  /** Destino de la sesión: lo decide su primera llamada a una herramienta, que recibe antes lo que la sesión ya envió. */
+  const route = (sid: string, args: unknown, url: Parameters<Fetcher>[0], headers: Record<string, string>): Fetcher => {
+    const known = routes.get(sid);
+    if (known !== undefined) return known;
+    const target = String(JSON.stringify(args)).includes('EPA') ? epa.fetcher : inner;
+    routes.set(sid, target);
+    for (const earlier of pending.get(sid) ?? []) void target(url, { method: 'POST', headers, body: earlier }).catch(() => undefined);
+    return target;
+  };
+  return (url, init) => {
+    const raw = init?.body as string;
+    const body = JSON.parse(raw) as { id?: number; method: string; params?: { arguments?: unknown } };
+    const given = init?.headers as Record<string, string>;
+    const sid = String(given['mcp-session-id']);
+    if (body.method === 'initialize') {
+      const id = `ine-${String(++next)}`;
+      pending.set(id, [raw]);
+      return Promise.resolve(json({ jsonrpc: '2.0', id: body.id, result: {} }, { 'mcp-session-id': id }));
+    }
+    if (!routes.has(sid) && body.method === 'notifications/initialized') {
+      pending.get(sid)?.push(raw);
+      return Promise.resolve(new Response(null, { status: 202 }));
+    }
+    const headers = { ...given, 'mcp-session-id': SID };
+    return route(sid, body.params?.arguments, url, headers)(url, { ...init, headers });
+  };
+}
+
+/** `conEpa` sobre un `fakeMcp(getFixtures)`, con los registros de las dos partes. */
+export function fakeIneSplit(getFixtures: () => Fixtures = fixtures): { fetcher: Fetcher; ipc: Fake; epa: Fake } {
+  const ipc = fakeMcp(getFixtures);
+  const epa = fakeMcp(() => epaFixtures());
+  return { fetcher: conEpa(ipc.fetcher, epa), ipc, epa };
+}
+
+/**
  * Doble del INE completo, como el servidor real: cada `initialize` abre una sesión propia (las descargas pueden ir a la
  * vez) y el paso 1 de cada sesión decide sus respuestas: si busca la EPA, las de ocupados por sector; si no, las de
  * `getFixtures`. Cada sesión exige los 5 pasos en orden, como `fakeMcp`.

@@ -22,7 +22,7 @@ import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
 import { OCUPADOS_PATH } from './ocupados.js';
-import { createOcupadosCache, serveOcupados, type OcupadosCache } from './ocupados-route.js';
+import { createOcupadosCache, refreshOcupados, serveOcupados, type OcupadosCache } from './ocupados-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
@@ -132,6 +132,23 @@ export async function warmUntilReady(opts: McpOptions, cache: PageCache, giveUp:
   while (!giveUp()) {
     await warmUp(opts, cache);
     if (cache.store.good !== undefined) return;
+    await pause(pauseMs);
+  }
+}
+
+/**
+ * Calienta los ocupados por sector (consulta «ocupados-sector») hasta tener datos buenos guardados o hasta que
+ * `giveUp()` diga que ya no hay que seguir. Sin esto, la primera visita lanzaría la descarga en frío de la EPA y la
+ * sección «Relaciones» se quedaría con el aviso de error.
+ */
+export async function warmOcupados(opts: McpOptions, ocupados: OcupadosCache, giveUp: () => boolean, pauseMs = WARMUP_PAUSE_MS, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  while (!giveUp()) {
+    try {
+      await ocupados.get(() => refreshOcupados(opts, ocupados.store, new Date(), deadlineMs));
+      return;
+    } catch (e) {
+      console.error('ocupados-data', e);
+    }
     await pause(pauseMs);
   }
 }
@@ -299,9 +316,9 @@ export function logCall(tool: string, series: string): void {
 }
 
 /**
- * Arranca el servidor y calienta la portada. `/health` responde 503 hasta que hay una portada con datos (o se
- * agota el plazo de calentamiento o se cierra el servidor): quien espere a la salud encuentra el gráfico en su
- * primera visita.
+ * Arranca el servidor y calienta la portada y, después, los ocupados por sector. `/health` responde 503 hasta que
+ * hay una portada con datos y ocupados guardados (o se agota el plazo de calentamiento o se cierra el servidor): quien
+ * espere a la salud encuentra el gráfico del IPC y la sección «Relaciones» en su primera visita.
  */
 export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.Server {
   const url = env.INE_MCP_URL;
@@ -310,11 +327,15 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env) };
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, ocupados: createOcupadosCache(serieTtlOf(env)) }).listen(portOf(env));
+  const ocupados = createOcupadosCache(serieTtlOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, ocupados }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
-  void warmUntilReady(opts, cache, giveUp, pauseMs).then(() => {
-    health.ready = true;
-  });
+  // Uno detrás de otro: las dos descargas no compiten por el MCP recién arrancado.
+  void warmUntilReady(opts, cache, giveUp, pauseMs)
+    .then(() => warmOcupados(opts, ocupados, giveUp, pauseMs, config.deadlineMs))
+    .then(() => {
+      health.ready = true;
+    });
   return server;
 }
