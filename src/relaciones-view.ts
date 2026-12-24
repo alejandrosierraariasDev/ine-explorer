@@ -633,29 +633,40 @@ export function conectarAnio(control: NodoDisp, selector: NodoDisp, datos: unkno
 }
 
 /**
+ * Prepara el selector de año: si la página trae su etiqueta y su selector y hay `rutas`, pide el fichero de años (sin
+ * propagar un fallo) y devuelve cómo conectarlo; si falta algo, `null`. Un fichero de años que falla o no es válido hace
+ * que `conectarAnio` lance antes de mostrar el selector.
+ */
+export async function prepararAnio(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, rutas?: RutasDisp): Promise<((actual: string, pintar: (d: CruceDatos) => void) => void) | null> {
+  const [control, selector] = [doc.getElementById('rel-dispersion-control'), doc.getElementById('rel-dispersion-anio')];
+  if (rutas === undefined || control === null || selector === null) return null;
+  const datos = await cargarConReintentos(load, rutas.periodos, win, 3, 5000).catch(() => null);
+  return (actual, pintar) => conectarAnio(control, selector, datos, actual, (a) => load(rutas.cruce + encodeURIComponent(a)), pintar);
+}
+
+/**
  * Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota.
  * Con selector de año y `rutas`, ofrece solo los años con renta y paro y, al elegir uno, pide sus datos a «cruce».
+ * Los datos y los años se piden a la vez y el selector se muestra ANTES del primer dibujo: así los puntos no se
+ * desplazan cuando aparece la etiqueta del selector encima de la figura.
  */
 export async function montarDispersion(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, url: string, rutas?: RutasDisp): Promise<void> {
   const [caja, nota] = [doc.getElementById('rel-dispersion'), doc.getElementById('rel-dispersion-aviso')];
   if (caja === null) return;
   try {
-    let d = cruceDatos(await cargarConReintentos(load, url, win, 3, 5000));
+    const [primero, conectar] = await Promise.all([cargarConReintentos(load, url, win, 3, 5000), prepararAnio(doc, load, win, rutas)]);
+    let d = cruceDatos(primero);
     const draw = (): void => pintarDispersion(caja, nota, d, win);
-    draw();
-    win.addEventListener('resize', draw);
-    const [control, selector] = [doc.getElementById('rel-dispersion-control'), doc.getElementById('rel-dispersion-anio')];
-    if (rutas === undefined || control === null || selector === null) return;
-    const datos = await cargarConReintentos(load, rutas.periodos, win, 3, 5000).catch(() => null);
-    if (datos === null) return;
     try {
-      conectarAnio(control, selector, datos, d.periodo, (a) => load(rutas.cruce + encodeURIComponent(a)), (n) => {
+      conectar?.(d.periodo, (n) => {
         d = n;
         draw();
       });
     } catch {
       // Sin años válidos no hay selector: el gráfico del año por defecto sigue.
     }
+    draw();
+    win.addEventListener('resize', draw);
   } catch {
     caja.innerHTML = '';
     if (nota !== null) nota.textContent = 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.';

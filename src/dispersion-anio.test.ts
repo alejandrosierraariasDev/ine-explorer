@@ -96,35 +96,89 @@ describe('selector y animación en el navegador', () => {
     expect(pintados).toEqual([]);
   });
 
-  const montar = async (respuestas: Record<string, unknown>) => {
+  /** Caja que apunta, en cada dibujo con puntos, si la etiqueta del selector estaba oculta. */
+  const cajaQueMira = (control: NodoDisp): NodoDisp & { ocultoAlPintar: Array<boolean | undefined> } => {
+    let html = '';
+    const ocultoAlPintar: Array<boolean | undefined> = [];
+    return {
+      ocultoAlPintar,
+      textContent: null,
+      clientWidth: 640,
+      get innerHTML() { return html; },
+      set innerHTML(v: string) {
+        html = v;
+        if (v.includes('dispersion-point')) ocultoAlPintar.push(control.hidden);
+      },
+    };
+  };
+  const montar = async (respuestas: Record<string, unknown>, quitar: string[] = [], conRutas = true, retraso: Record<string, Promise<void>> = {}) => {
     const { control, selector, change } = nodos();
-    const c = { innerHTML: '', textContent: null, clientWidth: 640 } as NodoDisp;
+    const c = cajaQueMira(control);
     const n = { innerHTML: '', textContent: null, clientWidth: 0 } as NodoDisp;
     const ids: Record<string, NodoDisp> = { 'rel-dispersion': c, 'rel-dispersion-aviso': n, 'rel-dispersion-control': control, 'rel-dispersion-anio': selector };
+    for (const q of quitar) delete ids[q];
     const pedidos: string[] = [];
-    const load = (u: string): Promise<unknown> => {
+    const load = async (u: string): Promise<unknown> => {
       pedidos.push(u);
-      return u in respuestas ? Promise.resolve(respuestas[u]) : Promise.reject(new Error('404'));
+      await retraso[u];
+      if (u in respuestas) return respuestas[u];
+      throw new Error('404');
     };
     const win: WinDisp = { cruceEstado: null, addEventListener: () => undefined, setTimeout: (f) => { f(); return 0; } };
-    await montarDispersion({ getElementById: (i) => ids[i] ?? null }, load, win, 'f.json', DISPERSION_RUTAS);
-    return { c, selector, control, change, pedidos };
+    const fin = montarDispersion({ getElementById: (i) => ids[i] ?? null }, load, win, 'f.json', conRutas ? DISPERSION_RUTAS : undefined);
+    return { fin, c, n, selector, control, change, pedidos };
   };
+  const BIEN = { 'f.json': DATOS('2021'), [DISPERSION_RUTAS.periodos]: { periodos: ['2019', '2020', '2021'] }, [`${DISPERSION_RUTAS.cruce}2020`]: DATOS('2020') };
   it('montarDispersion con selector: el año por defecto es el del fichero y cambiar pide solo «cruce»', async () => {
-    const r = await montar({ 'f.json': DATOS('2021'), [DISPERSION_RUTAS.periodos]: { periodos: ['2019', '2020', '2021'] }, [`${DISPERSION_RUTAS.cruce}2020`]: DATOS('2020') });
+    const r = await montar(BIEN);
+    await r.fin;
     expect(r.selector.value).toBe('2021');
+    expect(r.selector.innerHTML).toBe(opcionesAnio(['2019', '2020', '2021'], '2021'));
     r.selector.value = '2020';
     r.change();
     await new Promise((x) => setTimeout(x, 0));
     expect(r.c.innerHTML).toContain('data-anio="2020"');
     expect(r.pedidos.at(-1)).toBe(`${DISPERSION_RUTAS.cruce}2020`);
+    expect(r.c.ocultoAlPintar).toEqual([false, false]);
+  });
+  it('el selector ya se ve en el primer dibujo: los puntos no se mueven al aparecer la etiqueta (SC-DISP-2-3-2)', async () => {
+    let soltar = (): void => undefined;
+    const espera = new Promise<void>((r) => { soltar = r; });
+    const r = await montar(BIEN, [], true, { 'f.json': espera });
+    await new Promise((x) => setTimeout(x, 0));
+    expect(r.pedidos).toEqual(['f.json', DISPERSION_RUTAS.periodos]);
+    expect(r.c.ocultoAlPintar).toEqual([]);
+    soltar();
+    await r.fin;
+    expect(r.c.ocultoAlPintar).toEqual([false]);
+    expect(r.control.hidden).toBe(false);
   });
   it('sin fichero de años o con años inválidos no hay selector pero el gráfico sigue', async () => {
     const sin = await montar({ 'f.json': DATOS('2021') });
+    await sin.fin;
     expect(sin.control.hidden).toBe(true);
     expect(sin.c.innerHTML).toContain('data-anio="2021"');
+    expect(sin.c.ocultoAlPintar).toEqual([true]);
     const mal = await montar({ 'f.json': DATOS('2021'), [DISPERSION_RUTAS.periodos]: { periodos: 3 } });
+    await mal.fin;
     expect(mal.control.hidden).toBe(true);
     expect(mal.c.innerHTML).toContain('data-anio="2021"');
+    expect(mal.c.ocultoAlPintar).toEqual([true]);
+  });
+  it('sin rutas, sin etiqueta o sin selector no se piden años y el gráfico se dibuja', async () => {
+    for (const [quitar, conRutas] of [[[], false], [['rel-dispersion-control'], true], [['rel-dispersion-anio'], true]] as Array<[string[], boolean]>) {
+      const r = await montar(BIEN, quitar, conRutas);
+      await r.fin;
+      expect(r.pedidos).toEqual(['f.json']);
+      expect(r.c.innerHTML).toContain('data-anio="2021"');
+      expect(r.control.hidden).toBe(true);
+    }
+  });
+  it('si los datos fallan, aviso de error aunque haya años y sin selector', async () => {
+    const r = await montar({ [DISPERSION_RUTAS.periodos]: { periodos: ['2021'] } });
+    await r.fin;
+    expect(r.c.innerHTML).toBe('');
+    expect(r.n.textContent).toContain('No se han podido cargar');
+    expect(r.control.hidden).toBe(true);
   });
 });
