@@ -15,7 +15,8 @@ export const AREAS_PATH = '/relaciones-areas.js';
 /**
  * Hoja de la sección: solo tokens de la portada y los propios que declara en su :root. Todo el texto va a 16 px, salvo
  * el del SVG (12,8 px: el gráfico se dibuja a escala 1). Los colores de los sectores se distinguen también por el orden
- * de apilado y por el nombre junto al área o en la leyenda.
+ * de apilado y por el nombre junto al área o en la leyenda. Las celdas de la tabla no se parten (ni cabeceras ni
+ * cifras): si no cabe en móvil se desplaza dentro de su caja, con la columna del trimestre fija.
  */
 export const AREAS_STYLE =
   '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem}' +
@@ -31,8 +32,9 @@ export const AREAS_STYLE =
   '.oc-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin:var(--space-0);padding:var(--space-0)}.oc-leyenda li{display:flex;align-items:center;gap:var(--space-2)}' +
   '.oc-muestra{width:var(--space-4);height:var(--space-4);border-radius:var(--space-1);flex:none}' +
   '.oc-muestra-agricultura{background:var(--oc-agricultura)}.oc-muestra-industria{background:var(--oc-industria)}.oc-muestra-construccion{background:var(--oc-construccion)}.oc-muestra-servicios{background:var(--oc-servicios)}' +
-  '.oc-tabla{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;width:100%;max-width:var(--oc-table-max)}' +
-  '.oc-tabla table{min-width:var(--space-0)}.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2)}.oc-tabla tbody th{text-align:left;font-weight:400;white-space:nowrap}' +
+  '.oc-tabla{container-type:inline-size;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;width:100%;max-width:var(--oc-table-max)}.oc-tabla caption{box-sizing:border-box;max-width:100cqi;position:sticky;left:var(--space-0)}' +
+  '.oc-tabla table{min-width:var(--space-0)}.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2);white-space:nowrap;overflow-wrap:normal}' +
+  '.oc-tabla tbody th{text-align:left;font-weight:400;position:sticky;left:var(--space-0);background:var(--color-surface)}.oc-tabla thead th:first-child{position:sticky;left:var(--space-0)}' +
   '.oc-aviso{max-width:var(--oc-measure)}</style>';
 
 /** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */

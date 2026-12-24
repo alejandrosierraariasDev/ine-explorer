@@ -74,3 +74,12 @@ test('si la consulta falla, la sección muestra el aviso de la capa de datos y n
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('seccion-ipc')).toBeVisible();
 });
+
+test('a 375 px la tabla no parte cabeceras ni cifras: se desplaza dentro de su caja sin desbordar la página', async ({ page }) => {
+  await open(page, 375);
+  const tabla = page.getByTestId('relaciones-tabla');
+  const alto = async (sel: string): Promise<number[]> => tabla.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  const linea = await tabla.locator('tbody th').first().evaluate((e) => parseFloat(getComputedStyle(e).lineHeight) || 24);
+  for (const sel of ['thead th', 'tbody td']) for (const h of await alto(sel)) expect(h).toBeLessThan(linea * 2 + 16);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

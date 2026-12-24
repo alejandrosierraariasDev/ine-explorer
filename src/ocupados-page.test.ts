@@ -68,3 +68,12 @@ describe('reglas de la hoja y arranque', () => {
     expect(AREAS_BOOT.startsWith(`montarAreas(document,{"estilo":${JSON.stringify(AREAS_STYLE)},"marco":${JSON.stringify(AREAS_MARCO)},"nombres":["Agricultura","Industria","Construcción","Servicios"]},`)).toBe(true);
   });
 });
+
+describe('tabla legible en móvil', () => {
+  it('las celdas no se parten: ni cabeceras ni cifras; la caja se desplaza con la columna del trimestre fija', () => {
+    expect(AREAS_STYLE).toContain('.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2);white-space:nowrap;overflow-wrap:normal}');
+    expect(AREAS_STYLE).toContain('.oc-tabla tbody th{text-align:left;font-weight:400;position:sticky;left:var(--space-0);background:var(--color-surface)}');
+    expect(AREAS_STYLE).toContain('.oc-tabla thead th:first-child{position:sticky;left:var(--space-0)}');
+    expect(AREAS_STYLE).toContain('overflow-x:auto;width:100%;max-width:var(--oc-table-max)}');
+  });
+});
