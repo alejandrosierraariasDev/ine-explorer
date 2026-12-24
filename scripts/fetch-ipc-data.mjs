@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
+import { downloadOcupados } from '../dist/ocupados-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 import { CRUCE_RENTA_PARO_PATH, cruceBody, cruceRentaParo } from '../dist/cruce.js';
@@ -39,5 +40,18 @@ if (!url) {
   await portadaPublicada({ url }).then(
     (html) => writeFileSync('dist/index.html', html),
     (e) => console.warn(`dist/index.html con las respuestas grabadas: ${e.message}`),
+  );
+}
+
+// Ocupados por sector (EPA) de la sección «Relaciones»: con INE_MCP_URL se sobrescribe la muestra grabada de public/data;
+// si el INE no los da, se queda la muestra.
+if (url) {
+  await downloadOcupados({ url }).then(
+    (ocupados) => {
+      mkdirSync('dist/data/ocupados-sector', { recursive: true });
+      writeFileSync('dist/data/ocupados-sector/espana.json', `${JSON.stringify(ocupados, null, 2)}\n`);
+      console.log(`dist/data/ocupados-sector/espana.json: ${ocupados.datos.length} trimestres`);
+    },
+    (e) => console.warn(`dist/data/ocupados-sector/espana.json con la muestra grabada: ${e.message}`),
   );
 }

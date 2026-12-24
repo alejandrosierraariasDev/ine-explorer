@@ -161,5 +161,6 @@ describe('selección de tramo de la portada', () => {
     expect(PORTADA_IPC_STYLE).toContain(
       '<style>.rel-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4)}.rel-zoom label{font-size:var(--font-size-base);font-weight:700;color:var(--color-text)}.rel-zoom select{font:inherit;font-size:var(--font-size-base);color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2);max-width:100%;min-width:0}',
     );
+    expect(PORTADA_IPC_STYLE).toContain('.rel-zoom select:focus-visible{outline:var(--space-1) solid var(--color-accent);outline-offset:var(--border-width)}</style>');
   });
 });

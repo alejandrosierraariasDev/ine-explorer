@@ -8,6 +8,7 @@ import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
 import { DISPERSION_SCRIPT } from '../dist/dispersion-view.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
+import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 import { mcpGrabado } from '../dist/grabado.js';
 
@@ -25,6 +26,8 @@ writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
 writeFileSync('dist/relaciones-dispersion.js', DISPERSION_SCRIPT);
 // Gráfico del IPC de la portada (lo carga explore.js): lee data/serie/ipc-general/espana.json, como la app.
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
+// Sección «Relaciones» de la portada (la carga ipc-portada.js): lee data/ocupados-sector/espana.json.
+writeFileSync('dist/relaciones-areas.js', AREAS_SCRIPT);
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).
 writeFileSync('dist/serie.html', renderSerieDoc([]));
 // Contrato de las tres consultas, con el ejemplo precalculado de public/data/comparar (ya copiado a dist).
