@@ -36,9 +36,9 @@ export const RELACIONES_STYLE =
   SCATTER_STYLE +
   '.rel-disp-note{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}' +
   '.rel-card tbody tr:nth-child(even){background:var(--color-bg)}' +
-  '@media (prefers-reduced-motion:no-preference){.punto-disp{transition:cx .3s ease-out,cy .3s ease-out,opacity .3s ease-out}}' +
+  '@media (prefers-reduced-motion:no-preference){.punto-disp{transition:transform .3s ease-out,opacity .3s ease-out}}' +
   '@media (prefers-reduced-motion:reduce){.punto-disp{transition:none}}' +
-  '.rel-disp-anio{display:flex;gap:var(--space-2);align-items:center;margin-bottom:var(--space-4);font-weight:700}.rel-disp-anio[hidden]{display:none}' +
+  '.rel-disp-anio{display:flex;gap:var(--space-2);align-items:center;margin-bottom:var(--space-4);font-weight:700}.rel-disp-anio[hidden]{display:flex;visibility:hidden}' +
   '.rel-disp-anio select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}' +
   '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 

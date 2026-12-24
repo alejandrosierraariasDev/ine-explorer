@@ -93,6 +93,16 @@ export const CRUCE_RENTA_PARO_PATH = `/data/cruce/${RENTA}/${PARO}.json`;
 /** Ruta del fichero propio con los años que tienen las dos series completas (el selector de año de la dispersión). */
 export const CRUCE_PERIODOS_PATH = `/data/cruce/${RENTA}/${PARO}/periodos.json`;
 
+/** Fichero propio con la respuesta de «cruce» de renta y paro de un año (el selector de año de la dispersión). */
+export function cruceAnioPath(periodo: string): string {
+  return `/data/cruce/${RENTA}/${PARO}/${periodo}.json`;
+}
+
+/** Año del fichero de «cruce» de renta y paro de `path` (`cruceAnioPath`); undefined si `path` no es uno de ellos. */
+export function anioDePath(path: string): string | undefined {
+  return new RegExp(`^/data/cruce/${RENTA}/${PARO}/(\\d{4})\\.json$`).exec(path)?.[1];
+}
+
 /**
  * Periodos en los que los dos indicadores tienen valor a la vez en el mayor número de territorios, de menor a mayor.
  * Vacío si un indicador no existe o no comparten ningún periodo.
@@ -121,11 +131,16 @@ export function periodosRentaParo(source: CruceSource): { ok: true; value: { per
   return periodos.length === 0 ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : { ok: true, value: { periodos } };
 }
 
+/** Respuesta de «cruce» de renta y paro de `periodo` (la misma que la consulta con ese periodo). */
+export function cruceRentaParoAnio(source: CruceSource, periodo: string): CruceResult {
+  return cruceOf(source, new URLSearchParams({ indicador_a: RENTA, indicador_b: PARO, periodo }).toString());
+}
+
 /** Respuesta de «cruce» de renta y paro en su último periodo común; 404 si no comparten ninguno. */
 export function cruceRentaParo(source: CruceSource): CruceResult {
   const periodo = ultimoPeriodoComun(source, RENTA, PARO);
   if (periodo === undefined) return { ok: false, status: 404, error: 'Sin datos de ese periodo' };
-  return cruceOf(source, new URLSearchParams({ indicador_a: RENTA, indicador_b: PARO, periodo }).toString());
+  return cruceRentaParoAnio(source, periodo);
 }
 
 /** Cuerpo JSON de una respuesta de «cruce» (el mismo en la consulta y en el fichero propio). */

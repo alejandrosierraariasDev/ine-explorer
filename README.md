@@ -128,6 +128,7 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
   - `fonts.ts`: lee las fuentes de `public/fonts/` para servirlas.
   - `ipc-data.ts`, `ipc-route.ts`: descarga de la variación anual del IPC y fichero propio `/data/ipc-variacion-anual.json`.
   - `relaciones-page.ts`, `relaciones-view.ts`: página «Relaciones» y su script de navegador (cada función se publica con su propio texto en `/relaciones.js`).
+  - `cruce.ts`, `cruce-route.ts`, `dispersion-view.ts`: consulta «cruce» y dispersión de renta y paro de «Relaciones». Sus datos son ficheros propios con la respuesta de «cruce», que sirve la app desde su caché y escribe el build (con `INE_MCP_URL`) junto a la web publicada: `/data/cruce/renta-neta-media-persona/tasa-paro.json` (último año común), `…/tasa-paro/periodos.json` (años del selector, los que tienen las dos series) y `…/tasa-paro/<año>.json` (cada año).
   - `ocupados.ts`, `ocupados-data.ts`, `ocupados-route.ts`: ocupados por sector de la EPA (modelo, llamadas al MCP y consulta «ocupados-sector» con su caché). `ocupados-page.ts`, `ocupados-view.ts`: sección «Relaciones» de la portada y su script de navegador (`/relaciones-areas.js`).
   - `ipc-portada-page.ts`: gráfico del IPC de la portada (`/ipc-portada.js`, con las funciones de `relaciones-view.ts`), alimentado por la consulta «serie».
 - `public/`: lo que se sirve tal cual; `fonts/` tiene Fraunces y Geist (WOFF2, subconjunto latino de Fontsource) y sus licencias OFL.

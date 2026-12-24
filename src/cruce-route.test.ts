@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rentaParoMcp, paroDe, rentaDe } from '../tests/renta-paro-mcp.js';
-import { CRUCE_EXAMPLE_URL, CRUCE_RENTA_PARO_PATH, PARO, RENTA, type CruceSource } from './cruce.js';
+import { cruceAnioPath, CRUCE_EXAMPLE_URL, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, PARO, RENTA, type CruceSource } from './cruce.js';
 import { CRUCE_SOURCE } from './cruce-snapshot.js';
 import { combinedSource, createCruceCache, CRUCE_STATE_HEADER, estadoCruce, needsRentaParo, refreshCruce, type CruceCache } from './cruce-route.js';
 import type { Fetcher } from './mcp.js';
@@ -74,6 +74,13 @@ describe('cruce-route: rutas de la app', () => {
     expect([q?.type, q?.cache]).toEqual(['application/json; charset=utf-8', 'no-store']);
     expect(CRUCE_STATE_HEADER).toBe('x-cruce-estado');
   });
+  it('el fichero de cada año es la respuesta de «cruce» de ese año, de la misma caché; sin datos del año, 404', async () => {
+    const [q, f, sin, anios] = (await get(rentaParoMcp().fetcher, [`/cruce?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=2021`, cruceAnioPath('2021'), cruceAnioPath('2023'), CRUCE_PERIODOS_PATH])) as [Got, Got, Got, Got];
+    expect([anios.status, JSON.parse(anios.text), anios.estado]).toStrictEqual([200, { periodos: ['2021', '2022'] }, q.estado]);
+    expect([f.status, f.text, f.estado]).toStrictEqual([200, q.text, q.estado]);
+    expect((JSON.parse(f.text) as { periodo: string }).periodo).toBe('2021');
+    expect(sin.status).toBe(404);
+  });
 });
 
 describe('cruce-route: método y periodos sin datos', () => {
@@ -83,6 +90,7 @@ describe('cruce-route: método y periodos sin datos', () => {
     try {
       expect((await fetch(base + URL_RP, { method: 'POST' })).status).toBe(404);
       expect((await fetch(base + CRUCE_RENTA_PARO_PATH, { method: 'POST' })).status).toBe(404);
+      expect((await fetch(base + cruceAnioPath('2021'), { method: 'POST' })).status).toBe(404);
     } finally {
       app.close();
     }

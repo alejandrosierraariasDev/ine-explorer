@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
-import { cruceOf, cruceRentaParo, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
+import { cruceOf, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
 import { CRUCE_SOURCE } from './cruce-snapshot.js';
 import { dayOf } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, withDeadline } from './ipc-state.js';
@@ -99,4 +99,9 @@ export function serveRentaParo(opts: McpOptions, cache: CruceCache, res: http.Se
 /** Fichero propio con los años que tienen renta y paro (el selector de año de la dispersión). */
 export function servePeriodos(opts: McpOptions, cache: CruceCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   return serveState(opts, cache, res, (s) => periodosRentaParo(s.source), deadlineMs);
+}
+
+/** Fichero propio de renta y paro de un año: la respuesta de «cruce» de `periodo`, de la misma caché. */
+export function serveRentaParoAnio(opts: McpOptions, cache: CruceCache, periodo: string, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  return serveState(opts, cache, res, (s) => cruceRentaParoAnio(s.source, periodo), deadlineMs);
 }

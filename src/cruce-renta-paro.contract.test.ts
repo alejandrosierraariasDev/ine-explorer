@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CCAA, paroDe, rentaDe, rentaParoMcp } from '../tests/renta-paro-mcp.js';
-import { CRUCE_FIELDS, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceSchema, PARO, RENTA, type Cruce } from './cruce.js';
+import { cruceAnioPath, CRUCE_FIELDS, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceSchema, PARO, RENTA, type Cruce } from './cruce.js';
 import { createApp } from './server.js';
 import { contractErrors } from './serie.js';
 import { slug } from './renta-paro-data.js';
@@ -69,6 +69,10 @@ describe('contrato de «cruce»: renta y paro de la capa de datos', () => {
     const { periodos } = body as unknown as { periodos: string[] };
     expect(status).toBe(200);
     expect(periodos).toEqual(['2021', '2022']);
-    for (const p of periodos) expect((await get(`/cruce?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=${p}`)).body.periodo).toBe(p);
+    for (const p of periodos) {
+      const consulta = await get(`/cruce?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=${p}`);
+      expect(consulta.body.periodo).toBe(p);
+      expect(await get(cruceAnioPath(p))).toStrictEqual(consulta);
+    }
   });
 });
