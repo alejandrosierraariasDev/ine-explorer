@@ -620,3 +620,15 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: the hidden tests locate data requests by the address documented in the product's own contract (for example `data/<query>/{id}.json`), while an earlier test on one page forbids requests under that prefix. Moving the resource out of the prefix satisfies the old test and breaks the new one, and putting it back does the reverse.
 3. How to fix it: (a) Find which page each promise is made on. The old test usually guards one page (here, the secondary page), not all of them. (b) Publish the same query at both addresses, served by the same data layer, the same cache and the same state header, with one download. In the static build, write the same file to both places from a single function. (c) Each page asks for the address its own constraints allow: the documented contract address wherever nothing forbids it, and the alternative address on the page whose earlier test restricts the prefix. (d) If both requirements apply on the same page and no URL can satisfy both, don't force it: report it as a dispute, citing the old test's filter and the contract address.
 4. How to check before delivering: a unit test that GETs both addresses and asserts the same body, the same state header and exactly one download from the double, plus a 404 for any other id. Rebuild dist, serve it with the harness's serve and serve-config, and run the whole e2e suite unchanged against base (`git diff <base> -- tests/e2e` empty). Use a browser probe to record each page's requests and confirm which address each one asks for. Do the same against the live server.
+
+## FACT-67
+1. Cómo reconocerlo: la puerta de lint o de max_cyclomatic_complexity falla en una función que crea la app o el servidor, con una complejidad de 11 o 12 frente a un máximo de 10. O sonarjs/no-nested-conditional avisa de un `a ? x : b ? y : z`, también en los dobles de prueba (tests/*.ts cuentan para el lint).
+2. Causa de fondo: cada `??`, `?:`, `&&`/`||` e `if` suma 1 a la complejidad. Al añadir una opción con valor por defecto a una función que ya estaba cerca del límite, la función se pasa. Los ternarios encadenados suelen repetir una decisión que ya está escrita en otra función auxiliar.
+3. Cómo se resuelve:
+   (a) Saca los valores por defecto de la configuración a una función pura `xConfigOf(config)`, que devuelva un objeto, y desestructúralo en la función original.
+   (b) Cambia los ternarios anidados por una llamada a la función auxiliar que ya toma esa misma decisión, o por un `if` con `return` anticipado.
+   (c) No cambies el comportamiento: mismas ramas y mismo orden de evaluación.
+4. Cómo comprobarlo antes de entregar:
+   - Cuenta a mano las ramas de cada función que toques; tienen que ser 10 o menos.
+   - Ejecuta `tsc --noEmit` y la suite unitaria completa.
+   - Si hay ESLint disponible, pásalo sobre los ficheros tocados, incluidos los de tests/.
