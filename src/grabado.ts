@@ -40,6 +40,8 @@ export const grabadasEpa = (): unknown[] => FICHEROS_EPA.map(leer);
 
 /** Sesión del MCP grabado. */
 export const SESION = 'grabado';
+/** Dirección con la que se llama al MCP grabado (no es una URL de red: el doble no la usa). */
+export const URL_GRABADO = 'grabado:';
 
 interface Peticion {
   id?: number;
@@ -108,9 +110,6 @@ export function serieGrabada(respuestas: readonly unknown[] = grabadas()): Serie
 export async function paroGrabado(respuestas: readonly unknown[] = grabadasEpa()): Promise<Comparar> {
   return paroCompararOf(await paroRegistrosGrabados(respuestas));
 }
-
-/** Dirección del MCP grabado: no se pide a ningún sitio (responde el doble con las respuestas grabadas). */
-export const URL_GRABADO = 'grabado:';
 
 /** Registros de la tasa de paro de las respuestas grabadas: la misma descarga de la app, contra el MCP grabado. */
 function paroRegistrosGrabados(respuestas: readonly unknown[]): Promise<IpcRecord[]> {

@@ -5,6 +5,7 @@ import { renderSerieDoc } from '../dist/serie-page.js';
 import { renderContratoDoc } from '../dist/contrato-page.js';
 import { COMPARAR } from '../dist/comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
+import { DISPERSION_SCRIPT } from '../dist/dispersion-view.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
@@ -26,6 +27,7 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
+writeFileSync('dist/relaciones-dispersion.js', DISPERSION_SCRIPT);
 // Cuadrícula de calor de la tasa de paro: lee comparar/paro-ccaa.json en «Relaciones» y data/comparar/paro-ccaa.json en la
 // portada (la misma consulta «comparar territorios», en sus dos direcciones publicadas), generada
 // con las respuestas grabadas del MCP real del INE (tests/fixtures/epa-grabada); fetch-ipc-data.mjs la rehace con

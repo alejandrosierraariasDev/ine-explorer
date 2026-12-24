@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FECHA_GRABACION, FICHEROS, grabadas, HERRAMIENTAS, mcpGrabado, registrosGrabados, SESION, serieGrabada, variacionAnual } from './grabado.js';
+import { FECHA_GRABACION, FICHEROS, grabadas, HERRAMIENTAS, mcpGrabado, registrosGrabados, SESION, serieGrabada, URL_GRABADO, variacionAnual } from './grabado.js';
 import { FUENTE, INDICADOR, TERRITORIO, UNIDAD } from './ipc-data.js';
 import type { Obs } from './points.js';
 
 const mes = (anyo: number, codigo: string, valor: number): Obs => ({ Anyo: anyo, Periodo: { Codigo: codigo }, Valor: valor });
 
-const llamar = async (cuerpo: unknown, url = 'grabado:'): Promise<Response> => mcpGrabado(['r1', 'r2', 'r3', 'r4', 'r5'])(url, { body: JSON.stringify(cuerpo) });
+const llamar = async (cuerpo: unknown, url = URL_GRABADO): Promise<Response> => mcpGrabado(['r1', 'r2', 'r3', 'r4', 'r5'])(url, { body: JSON.stringify(cuerpo) });
 
 describe('variación anual a partir del índice', () => {
   it('es (índice / índice del mismo mes del año anterior − 1) × 100, con un decimal', () => {
@@ -84,8 +84,7 @@ describe('respuestas grabadas', () => {
 });
 
 describe('dirección del MCP grabado', () => {
-  it('es la marca «grabado:»', async () => {
-    const { URL_GRABADO } = await import('./grabado.js');
+  it('es «grabado:», la misma con la que la web publicada genera la portada', () => {
     expect(URL_GRABADO).toBe('grabado:');
   });
 });

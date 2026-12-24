@@ -3,10 +3,15 @@
  * (data/serie/ipc-general/espana.json, ver public/data/README.md) y dibuja con ellos la frase de conclusión, el gráfico de
  * líneas y la tabla de datos. Nunca consulta al INE.
  *
- * Cada función es autocontenida (no usa nada del módulo salvo otras funciones de esta lista): CLIENT_SCRIPT las
- * publica tal cual, con su propio texto, como el script de la página. Así el código que se prueba aquí es el que
- * ejecuta el navegador.
+ * Cada función es autocontenida (no usa nada salvo otras funciones de esta lista o del sistema de gráficos, src/chart.ts,
+ * con su mismo nombre): CLIENT_SCRIPT las publica tal cual, con su propio texto, como el script de la página. Así el
+ * código que se prueba aquí es el que ejecuta el navegador.
  */
+import { cruceDatos, decimal, dispersion, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos } from './chart.js';
+
+/** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
+export { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
+export type { CruceDatos, Escalas, Territorio } from './chart.js';
 
 /** Un punto del gráfico: el periodo (AAAA-MM) y el valor de un registro del fichero propio. */
 export interface Punto {
@@ -23,11 +28,6 @@ export function monthLabel(periodo: string): string {
 /** «2026-10» → «octubre de 2026» (el formato de los avisos). */
 export function monthDe(periodo: string): string {
   return monthLabel(periodo).replace(' ', ' de ');
-}
-
-/** Una cifra decimal con coma, sin «-0,0» (toFixed escribe el -0 como «0.0»). */
-export function decimal(v: number): string {
-  return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 }
 
 /** Valor con signo, una cifra decimal y %: «+3,1 %», «-0,4 %». */
@@ -68,23 +68,6 @@ export function datosHtml(p: Punto[]): string {
   return p.map((r) => `<li data-testid="ipc-dato">${monthDe(r.periodo)}: ${decimal(r.valor)} %</li>`).join('');
 }
 
-/** Paso «redondo» (1, 2 o 5 por una potencia de 10) para unas 4 divisiones del rango. */
-export function niceStep(span: number): number {
-  const raw = span / 4;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  return Math.min(...[1, 2, 5, 10].filter((s) => s * pow >= raw)) * pow;
-}
-
-/** Marcas del eje Y: siempre incluyen el 0 y cubren todos los valores. */
-export function yTicks(values: number[]): number[] {
-  const lo = Math.min(0, ...values);
-  const hi = Math.max(0, ...values);
-  const step = niceStep(hi - lo || 1);
-  const min = Math.floor(lo / step) * step;
-  const count = Math.max(1, Math.ceil(hi / step) - Math.floor(lo / step));
-  return Array.from({ length: count + 1 }, (_, i) => Number((min + i * step).toFixed(6)));
-}
-
 /** Índices de los puntos con etiqueta en el eje X: los eneros, espaciados al menos `gap` px; si no hay, el primero y el último. */
 export function xLabels(p: Punto[], innerW: number, gap = 56): number[] {
   const januaries = p.flatMap((r, i) => (r.periodo.endsWith('-01') ? [i] : []));
@@ -97,21 +80,6 @@ export function xLabels(p: Punto[], innerW: number, gap = 56): number[] {
 /** Texto de la etiqueta de un punto del eje X: el año en enero; si no, el mes abreviado y el año. */
 export function xText(periodo: string): string {
   return periodo.endsWith('-01') ? periodo.slice(0, 4) : `${monthLabel(periodo).slice(0, 3)} ${periodo.slice(0, 4)}`;
-}
-
-/** Geometría del gráfico para un ancho de `w` px: 1 unidad del SVG es 1 px de pantalla. */
-export function frame(w: number): { w: number; h: number; l: number; r: number; t: number; b: number } {
-  return { w, h: Math.round(Math.min(360, Math.max(240, w * 0.5))), l: 48, r: 88, t: 32, b: 32 };
-}
-
-/** Etiqueta de una marca del eje Y: «-2,5 %», «10 %». */
-export function tickText(t: number): string {
-  return `${String(t).replace('.', ',')} %`;
-}
-
-/** Coordenada con un decimal como mucho y sin «.0» sobrante. */
-export function n1(v: number): string {
-  return String(Number(v.toFixed(1)));
 }
 
 /** Una etiqueta del eje X del sistema de gráficos: su posición y su texto. */
@@ -527,6 +495,75 @@ export async function montarPortada(doc: DocPortada, piezas: PiezasPortada, url:
   await mount(doc, () => pedido, win, url, finAnual);
 }
 
+/** Texto bajo el gráfico: cuántos territorios y de qué año; si la última descarga falló, desde cuándo son los datos. */
+export function notaDispersion(d: CruceDatos, estado: unknown): string {
+  const s = leerEstado(estado);
+  const fecha = s !== null && s.fallo === true ? dmy(s.ultima_descarga) : undefined;
+  const base = `${d.territorios.length} territorios, año ${d.periodo}`;
+  return fecha === undefined ? base : `${base}. Se muestran los últimos datos guardados: datos del ${fecha}.`;
+}
+
+/** Lo que la página usa de un elemento. */
+export interface NodoDisp {
+  innerHTML: string;
+  textContent: string | null;
+  clientWidth: number;
+}
+
+/** Lo que la página usa del documento. */
+export interface DocDisp {
+  getElementById(id: string): NodoDisp | null;
+}
+
+/** Lo que la página usa de la ventana: el estado de la descarga (cabecera X-Cruce-Estado), el cambio de ancho y la espera. */
+export interface WinDisp {
+  cruceEstado?: string | null;
+  addEventListener(t: string, f: () => void): void;
+  setTimeout(f: () => void, ms: number): unknown;
+}
+
+/**
+ * Pide `url` con `load` hasta `intentos` veces, con `pausaMs` entre dos intentos: si la app aún está descargando del INE
+ * (p. ej. responde 503 justo tras arrancar), la página espera y lo vuelve a pedir en vez de quedarse sin gráfico.
+ */
+export async function cargarConReintentos(load: (url: string) => Promise<unknown>, url: string, win: WinDisp, intentos: number, pausaMs: number): Promise<unknown> {
+  for (let i = 1; i < intentos; i++) {
+    try {
+      return await load(url);
+    } catch {
+      // Otro intento tras la pausa.
+    }
+    await new Promise<void>((resolve) => {
+      win.setTimeout(resolve, pausaMs);
+    });
+  }
+  return load(url);
+}
+
+/** Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota. */
+export async function montarDispersion(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, url: string): Promise<void> {
+  const [caja, nota] = [doc.getElementById('rel-dispersion'), doc.getElementById('rel-dispersion-aviso')];
+  if (caja === null) return;
+  try {
+    const d = cruceDatos(await cargarConReintentos(load, url, win, 3, 5000));
+    const draw = (): void => {
+      caja.innerHTML = dispersion(d, caja.clientWidth);
+    };
+    draw();
+    win.addEventListener('resize', draw);
+    if (nota !== null) nota.textContent = notaDispersion(d, win.cruceEstado);
+  } catch {
+    caja.innerHTML = '';
+    if (nota !== null) nota.textContent = 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.';
+  }
+}
+
+/**
+ * Un nombre importado de otro módulo (p. ej. del sistema de gráficos, src/chart.ts) tal como lo escribe el transformador
+ * de módulos de las pruebas: «(0,__vite_ssr_import_0__.frame)». El compilador de la web lo deja como «frame».
+ */
+const IMPORTADO = /\(0,\s*__vite_ssr_import_\d+__\.(\w+)\)/g;
+
 /*
  * Mapa de calor del sistema de gráficos: la cuadrícula de la tasa de paro (INE, EPA) por comunidad autónoma y
  * trimestre de «Relaciones». Usa las mismas piezas que el gráfico de líneas: el SVG al ancho de su caja (`frame`),
@@ -805,7 +842,7 @@ export async function montarCalor(doc: HeatDocPortada, piezas: PiezasCalor, load
 }
 
 /** Funciones que forman el script de la página, en orden. */
-export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, yTicks, xLabels, xText, frame, tickText, ejeX, etiquetaY, ejeY, leyenda, datoTexto, chart, peak, tableRows, toggle, mount];
+export const CLIENT_FUNCTIONS = [n1, monthLabel, monthDe, decimal, signed, isPunto, puntos, conclusion, pointLabel, datosHtml, dmy, cambioText, leerEstado, avisoFallo, avisoCambios, avisos, avisosHtml, avisosMarcados, marcasHtml, tipText, tipLeft, highlightHtml, destinoFlecha, interactuar, conectarEtiqueta, tramo, opcionesHtml, conectarTramo, niceStep, ticksIn, yTicks, xLabels, xText, frame, tickText, ejeX, etiquetaY, ejeY, leyenda, datoTexto, chart, peak, tableRows, toggle, mount];
 
 /**
  * Lee un fichero del mismo sitio (ruta relativa a la página) y guarda el estado de la descarga que lo acompaña;
@@ -821,7 +858,12 @@ const LINE = '\n';
 /** Script de la página «Relaciones» (/relaciones.js). */
 export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT);
 
+/** Texto de una función para el script: el suyo, con cada nombre importado como su nombre sin más (así se llama en el script). */
+export function fuenteDe(f: (...args: never[]) => unknown): string {
+  return String(f).replace(IMPORTADO, '$1');
+}
+
 /** Script autocontenido: las funciones, cada una en su línea, y la llamada que lo arranca. */
 export function scriptOf(functions: ReadonlyArray<(...args: never[]) => unknown>, boot: string): string {
-  return `(function(){\n${functions.map(String).join(LINE)}\n${boot}})();\n`;
+  return `(function(){\n${functions.map(fuenteDe).join(LINE)}\n${boot}})();\n`;
 }

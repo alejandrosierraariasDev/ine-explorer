@@ -234,3 +234,20 @@ describe('hoja', () => {
     for (const c of ['oc-wrap', 'oc-ley', 'oc-guia', 'oc-g', ...clases]) expect(AREAS_STYLE).toMatch(new RegExp(`\\.${c}[{,: >\\[]`));
   });
 });
+
+describe('conectar: posición real del ratón y foco repetido', () => {
+  it('resta el borde izquierdo del SVG en pantalla antes de buscar el trimestre', () => {
+    const { wrap, det, svg } = montaje();
+    svg.getBoundingClientRect = () => ({ left: 300, width: 600 });
+    wrap.oyentes.mousemove?.(sobreSvg(svg, 300 + 56));
+    expect(det.innerHTML).toBe(detalleHtml(FILAS[0] as Fila, NOMBRES));
+  });
+  it('si el foco vuelve con el primer trimestre ya mostrado, no lo vuelve a pintar', () => {
+    const { wrap, det } = montaje();
+    wrap.oyentes.focusin?.({ target: wrap });
+    expect(det.innerHTML).toBe(detalleHtml(FILAS[0] as Fila, NOMBRES));
+    det.innerHTML = 'sin tocar';
+    wrap.oyentes.focusin?.({ target: wrap });
+    expect(det.innerHTML).toBe('sin tocar');
+  });
+});

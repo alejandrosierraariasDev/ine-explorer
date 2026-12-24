@@ -556,6 +556,12 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 ## FACT-60
 1. How to recognise it: right after a "integra dev (conflictos resueltos)" commit, the QE reports that a test_hook container no longer holds its children, or that a hook id now sits on a different element or has been renamed (for example `x` became `ipc-x`). The feature itself has not changed. 2. Root cause: another story merged into dev renamed or moved the same data-testid. When the conflict was resolved, the other story's names won over the hooks in this story's spec, and the e2e tests were updated to match, so nothing failed locally. 3. How to fix it: (a) Run `git diff <your-commit-before-the-merge> HEAD -- src tests/e2e` and look at every data-testid that changed. (b) Each hook listed in the spec's test_hooks must sit on exactly the element the spec describes, with exactly the name the spec gives. Put it back where it was. (c) If the other story needs a marker on another element (such as the SVG), give that element a different id that doesn't clash, because one element can carry only one data-testid. If the other page also needs the container, add the container there as well. (d) Restore the e2e tests changed in the merge with `git checkout <before> -- file`, and declare them in tests_skipped_or_modified. 4. How to check before delivering: grep every hook from the spec (`grep -n 'data-testid="<hook>"' src`). Each must appear exactly once and on the right element, and the children the spec describes (rows, controls, points) must be inside it in the HTML string. Then run the full vitest suite.
 
+## FACT-62
+1. How to recognise it: the mutation score shows as «sin medir» because Stryker's initial run fails on a test that passes with plain vitest. The failure is a `toContain` or `toBe` against `String(fn)` or `fn.toString()`, the text of a function's source code.
+2. Root cause: Stryker instruments every function before running the tests. It wraps expressions in `stryMutAct_…() ? … : (stryCov_…(), expr)`, so the source text the test reads is not the one you wrote. Any assertion on exact fragments of a function's source breaks in that run, even though the product is fine.
+3. How to fix it: (a) Don't compare literal code fragments taken from `String(fn)`. (b) Pick the property that actually matters, such as «calls `frame(` by its bare name» or «no `__vite_ssr_import` is left», and write it as a regex that survives instrumentation, like `/[^.\w$]frame\(/`, plus a negative check for the prefix (`/\.frame\)/`). (c) For the exact transformation, test it against a fake function with a fixed `toString`, which Stryker doesn't change. (d) Declare the modified test in tests_skipped_or_modified. Separately, unused imports fail the CI lint (`no-unused-vars`, `sonarjs/unused-import`). If you only need to re-export a symbol, keep it in the `export { … } from` and drop it from the `import`.
+4. How to check before handing in: grep the tests for `String(` and `.toString()` applied to real product functions, and make sure no exact-text assertion depends on the body. Run the file with `vitest run <file> --sequence.shuffle --no-isolate`. Run eslint on the files you touched, or at least check that every imported name is used in the module.
+
 ## FACT-67
 1. How to recognise it: the factory reports acceptance_criteria_verified_on_app_ratio < 1 and ui_smoke_failures > 0. Yet your own e2e tests pass, and a probe in the browser shows every hook and the right element count. The failing criterion compares a value displayed in some elements (cells, points, bars) against another one (a legend, a total, a minimum or maximum).
 2. Root cause: hidden tests read the value «shown» by an element from its textContent or its accessible name, usually with a generic parser: the first number, or stripping everything that isn't a digit before converting. If the text mixes in other numbers («Territory, 2023T4: 17.61 %»), the parser picks the year or returns NaN, and the comparison fails even though the data is correct.
@@ -663,8 +669,44 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Run the tests you touched with --repeat-each=3.
    - Clean everything up and confirm git status shows only the declared files.
 
+## FACT-62
+1. Cómo reconocerlo: el QE dice que en la primera visita tras arrancar (justo después de que /health da 200) falta un gráfico o una sección, y que en las visitas siguientes sí aparece. Las pruebas unitarias pasan.
+2. Causa de fondo: /health solo espera a una parte de los datos (por ejemplo, la portada). Otra consulta que el navegador pide al cargar no está precalentada. La primera petición tiene que descargarlo todo del servicio externo, que acaba de arrancar y va lento. Esa petición supera el plazo o devuelve 503, y el script del navegador lo intenta una sola vez, así que muestra el aviso de error para siempre.
+3. Cómo se resuelve:
+   (a) Haz una lista de todas las consultas que pide la página en su primera carga.
+   (b) Calienta cada una en el arranque, sobre la misma caché que usará la ruta. Reintenta con pausa y con un número máximo de intentos, y para también cuando se agote el plazo de arranque o se cierre el servidor.
+   (c) Pon `health.ready = true` solo cuando hayan terminado todos los calentamientos. Encadénalos después del calentamiento principal, para que cuando empiecen ya se sepa que el servicio responde.
+   (d) En el navegador, reintenta la carga unas pocas veces con pausa (usando `win.setTimeout`, que se puede inyectar en las pruebas) antes de mostrar el error.
+   (e) Las pruebas que contaban llamadas al servicio desde el arranque deben esperar a /health=200 y medir lo que añade cada visita. Declara esas pruebas como modificadas.
+   Aparte: cada `test_hook` de la spec (atributos como data-x, contenedores como chart-figure) es contrato. Ponlo exactamente sobre el elemento descrito, aunque el código ya exponga la misma información de otra forma.
+4. Cómo comprobarlo antes de entregar:
+   - Prueba de integración: arranca con `start()` contra un doble del servicio. Espera a /health=200, haz la primera petición de cada consulta de la página y comprueba que responde 200 sin llamar otra vez al servicio.
+   - Prueba unitaria del reintento del navegador: con una carga que falla y luego acierta, comprueba las pausas exactas.
+   - Haz grep de cada hook de la spec en src: debe aparecer sobre el elemento descrito y con todos sus atributos.
+   - Ejecuta la suite completa en orden aleatorio y también con `--no-isolate --maxWorkers=1`.
+
 ## FACT-68
 1. Cómo reconocerlo: tras fusionar la rama base, fallan tests de un componente que tu historia no ha cambiado: comparaciones exactas de SVG o HTML, o listas de funciones publicadas. Con `git log -- <fichero>` verás que el código lo cambió otra historia ya fusionada y que el test lo añadió tu rama antes de la fusión. Para confirmarlo, vuelve al commit de la base (`git checkout <merge-base>`) y ejecuta el test.
 2. Causa de fondo: tu rama escribió aserciones exactas sobre la salida antigua del componente. Otra historia cambió esa salida a propósito y la fusión juntó el test viejo con el código nuevo.
 3. Cómo se resuelve: (a) No toques el código de producción, porque el cambio de la otra historia es intencionado y tiene sus propias pruebas. (b) Saca la salida real escribiéndola a un fichero desde un test temporal: console.log puede no verse en vitest. (c) Actualiza la aserción a esa salida con la misma precisión que tenía. (d) Decláralo en `tests_skipped_or_modified` y borra el test temporal y los ficheros que deje.
 4. Cómo comprobarlo antes de entregar: ejecuta la suite completa varias veces con `--sequence.shuffle` y pasa `tsc --noEmit`. Con `git status`, confirma que solo cambia el fichero de test declarado.
+
+## FACT-62
+1. Cómo reconocerlo:
+   - Fallan pruebas de interfaz que antes pasaban y que comprueban «sin errores de consola» o «ninguna respuesta ≥ 400». El fallo trae «Failed to load resource: 503» o «503 …/data/<consulta-nueva>.json».
+   - Esas pruebas arrancan la app ellas mismas (createApp) contra un doble del servicio externo.
+   - Por otro lado, la puerta de mutación por trinquete marca mutantes vivos en ficheros que la historia ni ha tocado.
+2. Causa de fondo:
+   - La página pide ahora una consulta nueva al cargar. El doble compartido que usan esas pruebas no sabe responderla, así que la app devuelve 503 y el navegador apunta un error de consola. La app no está mal: el doble se ha quedado atrás.
+   - En la mutación, Stryker solo ejecuta la suite unitaria. Lo que solo comprueban las pruebas de contrato o de integración (constantes de rutas, ramas del flujo del MCP) queda vivo. Por la misma razón, un `toEqual` deja vivo un `{...base, queries: undefined}`.
+3. Cómo se resuelve:
+   (a) Cuando una página empieza a pedir una consulta nueva, busca qué dobles usan las pruebas que la abren (grep de `createApp(` en tests/e2e). Enséñales esa consulta: enruta por los argumentos del paso 1 o por la operación o tabla, y responde con las mismas respuestas de prueba que el simulador de compose. No cambies las specs.
+   (b) Para cada mutante vivo, escribe una prueba unitaria que mire el resultado exacto:
+       - salida SVG o HTML completa con datos que separen las ramas: más de 2 columnas, valores negativos, empates en distinto orden de inserción;
+       - `toStrictEqual` cuando importa que un campo no exista;
+       - el valor exacto de las constantes de ruta y del texto de los scripts.
+   (c) Si un mutante es equivalente (por ejemplo `split(/x+/)` frente a `split(/x/)` seguido de `filter`), reescribe el código para que no lo sea (`replace(/x+/g,'-')`) y reutiliza la función en vez de duplicarla.
+4. Cómo comprobarlo antes de entregar:
+   - Ejecuta las specs que fallaban con Playwright contra la app (si faltan librerías, extrae los .deb de Debian y ajusta LD_LIBRARY_PATH). Confirma que fallan sin el cambio y pasan con él. Después ejecuta la suite e2e entera contra dist servida.
+   - Para los mutantes, usa un script que aplique cada mutación por texto, ejecute solo la prueba unitaria de ese módulo con la config del arnés (QA_VITEST_SUITE=unit) y la deshaga. Todas deben salir KILLED.
+   - Pasa el ESLint del arnés (qa/phases/typescript/eslint.qa.config.mjs) sobre src y tests: max-lines-per-function 50 también cuenta para los describe.

@@ -14,7 +14,7 @@ async function open(page: Page, width = 1280): Promise<void> {
 test('muestra 4 áreas, una leyenda con los 4 sectores, la frase, la fuente con enlace y la tabla', async ({ page }) => {
   await open(page);
   const seccion = page.getByTestId('seccion-relaciones');
-  await expect(seccion.getByTestId('relaciones-grafico').getByTestId('relaciones-area')).toHaveCount(4);
+  await expect(seccion.getByTestId('relaciones-areas-grafico').getByTestId('relaciones-area')).toHaveCount(4);
   await expect(seccion.getByTestId('relaciones-leyenda-entrada')).toHaveText(SECTORES);
   await expect(seccion.getByTestId('relaciones-conclusion')).toContainText(/servicios concentran el \d+,\d %/);
   await expect(seccion.getByTestId('relaciones-fuente')).toContainText('Encuesta de Población Activa');
@@ -42,7 +42,7 @@ test('la tabla tiene una fila por trimestre y una columna por sector', async ({ 
 for (const width of [360, 768, 1280]) {
   test(`a ${width} px el gráfico y la leyenda caben y la página no tiene scroll horizontal`, async ({ page }) => {
     await open(page, width);
-    const caja = await page.getByTestId('relaciones-grafico').boundingBox();
+    const caja = await page.getByTestId('relaciones-areas-grafico').boundingBox();
     expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(width);
     for (const item of await page.getByTestId('relaciones-leyenda-entrada').all()) {
       const b = await item.boundingBox();
@@ -142,7 +142,7 @@ test('si la consulta falla, la sección muestra el aviso de la capa de datos y n
   await open(page);
   const seccion = page.getByTestId('seccion-relaciones');
   await expect(seccion.getByTestId('relaciones-aviso')).toBeVisible();
-  await expect(seccion.getByTestId('relaciones-grafico')).toHaveCount(0);
+  await expect(seccion.getByTestId('relaciones-areas-grafico')).toHaveCount(0);
   await expect(seccion.getByTestId('relaciones-tabla')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('seccion-ipc')).toBeVisible();

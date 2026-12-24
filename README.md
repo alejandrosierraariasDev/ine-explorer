@@ -57,7 +57,7 @@ También se abre en <http://localhost:8080/>. El MCP tarda en estar listo (insta
 
 **Cuándo está lista:** `GET /health` responde `503` (`starting`) mientras la app calienta la portada y `200` (`ok`) cuando ya puede servirla con datos. Al arrancar, la app pide los datos al MCP y, si falla o tarda más que el límite de la página (la primera consulta a un MCP recién arrancado es lenta), lo reintenta cada 2 s. Así, quien espera a `/health` (Compose, la publicación, las pruebas) encuentra el gráfico en su primera visita. Si pasados 60 s sigue sin datos, `/health` pasa a `200` igualmente y la portada muestra el mensaje de datos no disponibles hasta que el INE responda. Después de la portada calienta también la tasa de paro de la cuadrícula de «Relaciones» (consulta «comparar territorios»): la primera descarga de la EPA contra un MCP recién arrancado recorre el catálogo de tablas del INE y puede pasar de 20 s, así que se intenta hasta 3 veces; si aun así falla, la primera visita lo vuelve a intentar. Por último calienta igual los ocupados por sector de la sección «Relaciones» (EPA), dentro de los mismos 60 s: la primera visita encuentra también ese gráfico. Si aun así la primera consulta de la sección falla, el navegador la repite 2 veces más, a 1,5 s una de otra, antes de mostrar el aviso. El MCP de prueba (`scripts/mock-mcp.mjs`) no sirve los ocupados por sector: con él `/health` tarda esos 60 s en pasar a `200`.
 
-Sin acceso al INE se puede usar el MCP de prueba, que sirve respuestas grabadas (`tests/fixtures`):
+Sin acceso al INE se puede usar el MCP de prueba (`scripts/mock-mcp.mjs`), con el mismo protocolo que el MCP real. Elige la respuesta por los argumentos de cada llamada: para el IPC y el coste salarial sirve respuestas grabadas del MCP real (`tests/fixtures/step1..5.json`); para la renta (ECV, tabla 9947) y el paro (EPA, tabla 65334) de las 17 comunidades autónomas, Ceuta y Melilla sirve **datos de prueba, no cifras del INE** (`tests/fixtures/rp-step1..5.json`, generados con el doble `tests/renta-paro-mcp.ts`: renta de 2021 a 2023 y paro de 2021 a 2022, así que el gráfico de «Relaciones» muestra 2022):
 
 ```bash
 PORT=3000 node scripts/mock-mcp.mjs
@@ -124,7 +124,7 @@ Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh
   - `steps.ts`, `flow.ts`: las 5 llamadas y la selección de operaciones, tablas y filtros.
   - `points.ts`, `period.ts`, `source.ts`: lectura de datos, periodos y fuentes.
   - `compute.ts`: cálculo y frase. `stale.ts`: detección de datos antiguos.
-  - `chart.ts`, `chart.render.ts`, `render.ts`: datos del gráfico, SVG y HTML (con las hojas de estilos; la de tipografía es `TYPE_STYLE`).
+  - `chart.ts`, `chart.render.ts`, `render.ts`: sistema de gráficos (datos del gráfico, piezas comunes de escalas y cifras, componente de dispersión de «Relaciones»), SVG y HTML (con las hojas de estilos; la de tipografía es `TYPE_STYLE`).
   - `fonts.ts`: lee las fuentes de `public/fonts/` para servirlas.
   - `ipc-data.ts`, `ipc-route.ts`: descarga de la variación anual del IPC y fichero propio `/data/ipc-variacion-anual.json`.
   - `relaciones-page.ts`, `relaciones-view.ts`: página «Relaciones» y su script de navegador (cada función se publica con su propio texto en `/relaciones.js`).

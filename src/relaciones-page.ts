@@ -1,4 +1,6 @@
 import { FUENTE_NOMBRE, TABLE_URL } from './ipc-data.js';
+import { SCATTER_STYLE, scatterFigure } from './chart.js';
+import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { HEAT_SECTION } from './heatmap-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
@@ -31,6 +33,8 @@ export const RELACIONES_STYLE =
   'border:var(--border-width) solid var(--color-accent);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-4);cursor:pointer}' +
   '.rel-toggle:hover{background:var(--color-text);border-color:var(--color-text)}.rel-toggle:focus-visible{outline-offset:var(--space-1)}' +
   '.rel-card .table-card{margin:var(--space-0);width:100%;max-width:var(--rel-table-max)}.rel-card table{min-width:var(--space-0)}.rel-card th:first-child,.rel-card td:first-child{text-align:left}' +
+  SCATTER_STYLE +
+  '.rel-disp-note{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}' +
   '.rel-card tbody tr:nth-child(even){background:var(--color-bg)}' +
   '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 
@@ -43,6 +47,13 @@ const HEAD =
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
+
+/** Gráfico de dispersión de renta y paro por territorio: la caja del componente de dispersión del sistema de gráficos (src/chart.ts), que el script dibuja con la consulta «cruce». */
+export const DISPERSION =
+  '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
+  scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
+  '</section>' +
+  `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>`;
 
 export const FIGURE =
   '<figure class="rel-figure" id="rel-figura" data-testid="chart-figure" tabindex="0" aria-labelledby="rel-frase">' +
@@ -74,6 +85,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section><div data-testid="relaciones-section">${HEAT_SECTION}</div></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section>${DISPERSION}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section><div data-testid="relaciones-section">${HEAT_SECTION}</div></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;

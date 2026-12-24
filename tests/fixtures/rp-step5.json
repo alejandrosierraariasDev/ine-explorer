@@ -1,0 +1,2228 @@
+{
+ "total_requests_processed": 2,
+ "results": [
+  {
+   "table_id": "9947",
+   "source": {
+    "table": {
+     "id": "9947",
+     "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=9947"
+    },
+    "applied_filters": [
+     "482:284048",
+     "70:8997",
+     "70:8998",
+     "70:8999",
+     "70:9000",
+     "70:9001",
+     "70:9002",
+     "70:9003",
+     "70:9004",
+     "70:9005",
+     "70:9006",
+     "70:9007",
+     "70:9008",
+     "70:9009",
+     "70:9010",
+     "70:9011",
+     "70:9012",
+     "70:9013",
+     "70:9015",
+     "70:8995"
+    ]
+   },
+   "applied_filters": [
+    "482:284048",
+    "70:8997",
+    "70:8998",
+    "70:8999",
+    "70:9000",
+    "70:9001",
+    "70:9002",
+    "70:9003",
+    "70:9004",
+    "70:9005",
+    "70:9006",
+    "70:9007",
+    "70:9008",
+    "70:9009",
+    "70:9010",
+    "70:9011",
+    "70:9012",
+    "70:9013",
+    "70:9015",
+    "70:8995"
+   ],
+   "total_observations": 19,
+   "results": [
+    {
+     "COD": "ECV3900",
+     "Nombre": "Andalucía. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 10200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 10100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 10000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3901",
+     "Nombre": "Aragón. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 10700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 10600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 10500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3902",
+     "Nombre": "Asturias, Principado de. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 11200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 11100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 11000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3903",
+     "Nombre": "Balears, Illes. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 11700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 11600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 11500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3904",
+     "Nombre": "Canarias. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 12200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 12100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 12000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3905",
+     "Nombre": "Cantabria. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 12700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 12600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 12500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3906",
+     "Nombre": "Castilla y León. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 13200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 13100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 13000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3907",
+     "Nombre": "Castilla - La Mancha. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 13700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 13600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 13500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3908",
+     "Nombre": "Cataluña. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 14200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 14100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 14000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3909",
+     "Nombre": "Comunitat Valenciana. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 14700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 14600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 14500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3910",
+     "Nombre": "Extremadura. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 15200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 15100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 15000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3911",
+     "Nombre": "Galicia. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 15700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 15600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 15500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3912",
+     "Nombre": "Madrid, Comunidad de. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 16200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 16100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 16000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3913",
+     "Nombre": "Murcia, Región de. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 16700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 16600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 16500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3914",
+     "Nombre": "Navarra, Comunidad Foral de. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 17200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 17100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 17000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3915",
+     "Nombre": "País Vasco. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 17700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 17600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 17500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3916",
+     "Nombre": "Rioja, La. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 18200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 18100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 18000
+      }
+     ]
+    },
+    {
+     "COD": "ECV3917",
+     "Nombre": "Ceuta. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 18700
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 18600
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 18500
+      }
+     ]
+    },
+    {
+     "COD": "ECV3918",
+     "Nombre": "Melilla. Renta neta media por persona. Total. Base 2013. ",
+     "Unidad": {
+      "Nombre": "Euros",
+      "Abrev": "€"
+     },
+     "Data": [
+      {
+       "Fecha": "2023-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2023,
+       "Valor": 19200
+      },
+      {
+       "Fecha": "2022-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2022,
+       "Valor": 19100
+      },
+      {
+       "Fecha": "2021-01-01T00:00:00.000+01:00",
+       "Periodo": {
+        "Codigo": "01",
+        "Nombre": "A"
+       },
+       "Anyo": 2021,
+       "Valor": 19000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table_id": "65334",
+   "source": {
+    "table": {
+     "id": "65334",
+     "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=65334"
+    },
+    "applied_filters": [
+     "18:454",
+     "356:15668",
+     "70:8997",
+     "70:8998",
+     "70:8999",
+     "70:9000",
+     "70:9001",
+     "70:9002",
+     "70:9003",
+     "70:9004",
+     "70:9005",
+     "70:9006",
+     "70:9007",
+     "70:9008",
+     "70:9009",
+     "70:9010",
+     "70:9011",
+     "70:9012",
+     "70:9013",
+     "70:9015",
+     "70:8995"
+    ]
+   },
+   "applied_filters": [
+    "18:454",
+    "356:15668",
+    "70:8997",
+    "70:8998",
+    "70:8999",
+    "70:9000",
+    "70:9001",
+    "70:9002",
+    "70:9003",
+    "70:9004",
+    "70:9005",
+    "70:9006",
+    "70:9007",
+    "70:9008",
+    "70:9009",
+    "70:9010",
+    "70:9011",
+    "70:9012",
+    "70:9013",
+    "70:9015",
+    "70:8995"
+   ],
+   "total_observations": 19,
+   "results": [
+    {
+     "COD": "EPA452440",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Andalucía. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 5.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 5.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 5.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 5.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 5.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 5.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 4.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 4.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452441",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Aragón. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 6.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 6.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 6.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 6.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 6.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 6.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 5.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 5.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452442",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Asturias, Principado de. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 7.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 7.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 7.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 7.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 7.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 7.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 6.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 6.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452443",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Balears, Illes. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 8.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 8.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 8.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 8.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 8.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 8.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 7.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 7.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452444",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Canarias. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 9.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 9.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 9.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 9.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 9.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 9.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 8.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 8.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452445",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Cantabria. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 10.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 10.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 10.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 10.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 10.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 10.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 9.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 9.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452446",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Castilla y León. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 11.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 11.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 11.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 11.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 11.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 11.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 10.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 10.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452447",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Castilla - La Mancha. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 12.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 12.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 12.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 12.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 12.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 12.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 11.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 11.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452448",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Cataluña. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 13.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 13.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 13.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 13.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 13.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 13.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 12.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 12.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452449",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Comunitat Valenciana. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 14.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 14.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 14.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 14.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 14.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 14.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 13.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 13.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452450",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Extremadura. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 15.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 15.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 15.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 15.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 15.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 15.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 14.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 14.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452451",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Galicia. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 16.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 16.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 16.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 16.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 16.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 16.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 15.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 15.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452452",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Madrid, Comunidad de. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 17.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 17.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 17.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 17.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 17.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 17.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 16.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 16.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452453",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Murcia, Región de. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 18.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 18.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 18.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 18.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 18.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 18.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 17.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 17.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452454",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Navarra, Comunidad Foral de. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 19.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 19.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 19.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 19.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 19.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 19.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 18.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 18.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452455",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. País Vasco. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 20.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 20.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 20.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 20.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 20.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 20.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 19.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 19.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452456",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Rioja, La. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 21.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 21.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 21.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 21.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 21.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 21.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 20.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 20.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452457",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Ceuta. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 22.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 22.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 22.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 22.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 22.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 22.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 21.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 21.7
+      }
+     ]
+    },
+    {
+     "COD": "EPA452458",
+     "Nombre": "Tasa de paro de la población. Ambos sexos. Melilla. Total. ",
+     "Unidad": {
+      "Nombre": "Tasas",
+      "Abrev": null
+     },
+     "Data": [
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2022,
+       "Valor": 23.8
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2022,
+       "Valor": 23.6
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2022,
+       "Valor": 23.4
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2022,
+       "Valor": 23.2
+      },
+      {
+       "Periodo": {
+        "Codigo": "IV",
+        "Nombre": "T4"
+       },
+       "Anyo": 2021,
+       "Valor": 23.3
+      },
+      {
+       "Periodo": {
+        "Codigo": "III",
+        "Nombre": "T3"
+       },
+       "Anyo": 2021,
+       "Valor": 23.1
+      },
+      {
+       "Periodo": {
+        "Codigo": "II",
+        "Nombre": "T2"
+       },
+       "Anyo": 2021,
+       "Valor": 22.9
+      },
+      {
+       "Periodo": {
+        "Codigo": "I",
+        "Nombre": "T1"
+       },
+       "Anyo": 2021,
+       "Valor": 22.7
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

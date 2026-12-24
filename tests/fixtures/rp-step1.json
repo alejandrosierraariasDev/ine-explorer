@@ -1,0 +1,23 @@
+{
+ "total_operations": 3,
+ "operations": [
+  {
+   "Id": 155,
+   "Cod_IOE": "30453",
+   "Nombre": "Encuesta de Condiciones de Vida (ECV)",
+   "Codigo": "ECV"
+  },
+  {
+   "Id": 293,
+   "Cod_IOE": "30308",
+   "Nombre": "Encuesta de Población Activa (EPA)",
+   "Codigo": "EPA"
+  },
+  {
+   "Id": 205,
+   "Cod_IOE": "30310",
+   "Nombre": "Flujos de la Población Activa",
+   "Codigo": "EFPA"
+  }
+ ]
+}

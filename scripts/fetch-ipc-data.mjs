@@ -1,10 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
 import { downloadOcupados } from '../dist/ocupados-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
+import { CRUCE_RENTA_PARO_PATH, cruceBody, cruceRentaParo } from '../dist/cruce.js';
+import { downloadRentaParo } from '../dist/renta-paro-data.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { writeParo } from './paro-files.mjs';
 
@@ -14,9 +17,22 @@ import { writeParo } from './paro-files.mjs';
 // copiada a dist, como «comparar») y la de la tasa de paro, con la que copy-static.mjs genera de las respuestas
 // grabadas del MCP del INE; con INE_MCP_URL las dos se sobrescriben con la descarga recién hecha.
 const url = process.env.INE_MCP_URL;
+const rentaParo = `dist${CRUCE_RENTA_PARO_PATH}`;
+
+/** Renta y paro (capa de datos, por el MCP): la respuesta de «cruce» del último año común, la misma que sirve la app. */
+async function writeRentaParo() {
+  const r = cruceRentaParo(await downloadRentaParo({ url }));
+  if (!r.ok) throw new Error(r.error);
+  mkdirSync(dirname(rentaParo), { recursive: true });
+  writeFileSync(rentaParo, cruceBody(r.value));
+  console.log(`${rentaParo}: ${r.value.total_territorios} territorios, ${r.value.periodo}`);
+}
+
 if (!url) {
-  console.warn('INE_MCP_URL no definida: no se genera dist/data/ipc-variacion-anual.json; dist/comparar/paro-ccaa.json y dist/data/comparar/paro-ccaa.json quedan con las respuestas grabadas');
+  console.warn(`INE_MCP_URL no definida: no se generan dist/data/ipc-variacion-anual.json ni ${rentaParo}; dist/comparar/paro-ccaa.json y dist/data/comparar/paro-ccaa.json quedan con las respuestas grabadas`);
 } else {
+  // Si la descarga falla no se escribe nada (nunca un dato inventado): la página lo dice en su aviso.
+  await writeRentaParo().catch((e) => console.warn(`${rentaParo} no generado: ${e.message}`));
   const records = await downloadIpc({ url });
   mkdirSync('dist/data', { recursive: true });
   writeFileSync('dist/data/ipc-variacion-anual.json', `${JSON.stringify(records, null, 2)}\n`);
