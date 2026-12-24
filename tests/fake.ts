@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Fetcher } from '../src/mcp.js';
 import type { DataEntry } from '../src/source.js';
 import type { GroupsResp, OperationsResp, TablesResp, ValuesResp } from '../src/steps.js';
+import { epaFixtures } from './fake-epa.js';
 
 export type Fixtures = [OperationsResp, TablesResp, GroupsResp, ValuesResp, { results: DataEntry[] }];
 
@@ -83,4 +84,27 @@ export function fakeMcp(getFixtures: () => Fixtures = fixtures): Fake {
     return Promise.resolve(json(envelope(Number(body.id), out)));
   };
   return { fetcher, calls, args, methods };
+}
+
+/**
+ * Doble del INE completo, como el servidor real: cada `initialize` abre una sesión propia (las descargas pueden ir a la
+ * vez) y el paso 1 de cada sesión decide sus respuestas: si busca la EPA, las de ocupados por sector; si no, las de
+ * `getFixtures`. Cada sesión exige los 5 pasos en orden, como `fakeMcp`.
+ */
+export function fakeIne(getFixtures: () => Fixtures = fixtures): Fetcher {
+  let next = 0;
+  const sessions = new Map<string, Fake>();
+  return (url, init) => {
+    const body = JSON.parse(init?.body as string) as { id?: number; method: string; params?: { arguments?: unknown } };
+    const headers = init?.headers as Record<string, string>;
+    if (body.method === 'initialize') return Promise.resolve(json({ jsonrpc: '2.0', id: body.id, result: {} }, { 'mcp-session-id': `ine-${String(++next)}` }));
+    if (body.method === 'notifications/initialized') return Promise.resolve(new Response(null, { status: 202 }));
+    const sid = String(headers['mcp-session-id']);
+    let fake = sessions.get(sid);
+    if (fake === undefined) {
+      fake = fakeMcp(String(JSON.stringify(body.params?.arguments)).includes('EPA') ? () => epaFixtures() : getFixtures);
+      sessions.set(sid, fake);
+    }
+    return fake.fetcher(url, { ...init, headers: { ...headers, 'mcp-session-id': SID } });
+  };
 }

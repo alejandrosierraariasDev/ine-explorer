@@ -217,10 +217,15 @@ export interface WinAreas extends Win {
   ocupadosEstado?: string | null;
 }
 
-/** Lo que se usa del documento: buscar por id, la cabecera y <main>. */
+/** Un elemento donde se puede insertar HTML: al final de su contenido o justo antes de él. */
+export interface Hueco {
+  insertAdjacentHTML(position: 'beforeend' | 'beforebegin', html: string): void;
+}
+
+/** Lo que se usa del documento: buscar por id, la cabecera, <main> y la sección del IPC (#ipc). */
 export interface DocAreas extends Doc {
   head: { insertAdjacentHTML(position: 'beforeend', html: string): void };
-  querySelector(selector: 'main'): { insertAdjacentHTML(position: 'beforeend', html: string): void } | null;
+  querySelector(selector: string): Hueco | null;
 }
 
 /** Dibuja el gráfico al ancho de su caja y lo redibuja si cambia la ventana. */
@@ -245,8 +250,9 @@ export async function cargarOcupados(u: string): Promise<unknown> {
 
 /**
  * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
- * la respuesta (buena o mala), añade la hoja a la cabecera y la sección al final de <main>: con los datos, o con el
- * aviso de la capa de datos y sin gráfico. Sin <main> no hace nada.
+ * la respuesta (buena o mala), añade la hoja a la cabecera y la sección a <main>: con los datos, o con el aviso de la
+ * capa de datos y sin gráfico. Va al final de <main>, salvo que ya esté la sección del IPC (#ipc), que sigue siendo la
+ * última: entonces va justo antes de ella. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
@@ -261,7 +267,10 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
   }
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
-  main.insertAdjacentHTML('beforeend', piezas.marco.replace('<!--cuerpo-->', () => cuerpo));
+  const html = piezas.marco.replace('<!--cuerpo-->', () => cuerpo);
+  const ipc = doc.querySelector('#ipc');
+  if (ipc === null) main.insertAdjacentHTML('beforeend', html);
+  else ipc.insertAdjacentHTML('beforebegin', html);
   if (filas.length > 0) dibujar(doc, filas, piezas.nombres, win);
 }
 

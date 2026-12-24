@@ -246,18 +246,22 @@ interface Nodos {
   doc: DocAreas;
   head: string[];
   main: string[];
+  antesIpc: string[];
 }
 
-function entorno(mainExiste = true): Nodos {
+function entorno(mainExiste = true, ipcExiste = false): Nodos {
   const head: string[] = [];
   const main: string[] = [];
+  const antesIpc: string[] = [];
+  const hueco = (lista: string[], donde: string) => ({ insertAdjacentHTML: (p: string, h: string) => lista.push(p === donde ? h : `${p}:${h}`) });
+  const nodos: Record<string, unknown> = { main: mainExiste ? hueco(main, 'beforeend') : null, '#ipc': ipcExiste ? hueco(antesIpc, 'beforebegin') : null };
   const caja = { innerHTML: '', textContent: '', hidden: false, clientWidth: 700, ancho: 700, setAttribute: () => undefined, addEventListener: () => undefined };
   const doc = {
     head: { insertAdjacentHTML: (_: string, h: string) => head.push(h) },
-    querySelector: () => (mainExiste ? { insertAdjacentHTML: (_: string, h: string) => main.push(h) } : null),
+    querySelector: (selector: string) => nodos[selector] ?? null,
     getElementById: (id: string) => (id === 'oc-grafico' ? caja : null),
   } as unknown as DocAreas;
-  return { caja, doc, head, main };
+  return { caja, doc, head, main, antesIpc };
 }
 
 const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: NOMBRES };
@@ -289,6 +293,24 @@ describe('montarAreas', () => {
     expect(caja.innerHTML.split('data-testid="relaciones-area"')).toHaveLength(5);
     expect(addEventListener).toHaveBeenCalledWith('resize', expect.any(Function));
   });
+  it('si la sección del IPC ya está, la sección va justo antes de ella y no al final de <main>', async () => {
+    const { doc, main, antesIpc, caja } = entorno(true, true);
+    await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), { addEventListener: vi.fn() });
+    expect(main).toEqual([]);
+    expect(antesIpc).toHaveLength(1);
+    expect(antesIpc[0]?.startsWith('<section>(<p class="oc-conclusion"')).toBe(true);
+    expect(caja.innerHTML).toContain('data-testid="relaciones-area"');
+  });
+  it('sin la sección del IPC, la sección va al final de <main>', async () => {
+    const { doc, main, antesIpc } = entorno(true, false);
+    await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('x')), { addEventListener: vi.fn() });
+    expect(antesIpc).toEqual([]);
+    expect(main).toHaveLength(1);
+    expect(main[0]?.startsWith('<section>(<p class="notice oc-aviso"')).toBe(true);
+  });
+});
+
+describe('montarAreas con estado', () => {
   it('con el estado de la respuesta, avisa del último dato bueno', async () => {
     const { doc, main } = entorno();
     const win: WinAreas = { addEventListener: vi.fn(), ocupadosEstado: JSON.stringify({ ultima_descarga: '2026-12-18', fallo: true }) };
