@@ -48,11 +48,18 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
 
+const ECV_URL = 'https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254736176807&menu=ultiDatos&idp=1254735976608';
+const EPA_URL_DISP = 'https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254736176918&menu=ultiDatos&idp=1254735976595';
+
 /** Gráfico de dispersión de renta y paro por territorio: la caja del componente de dispersión del sistema de gráficos (src/chart.ts), que el script dibuja con la consulta «cruce». */
 export const DISPERSION =
   '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
+  '<div data-testid="seccion-relaciones">' +
   scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
-  '</section>' +
+  '<p class="conclusion" id="rel-conclusion" data-testid="relaciones-conclusion" aria-live="polite">Calculando la relación entre renta y paro…</p>' +
+  `<p class="rel-source" data-testid="relaciones-fuente">Fuente: INE, <a href="${ECV_URL}">Encuesta de Condiciones de Vida (ECV)</a>, renta neta media por persona, y <a href="${EPA_URL_DISP}">Encuesta de Población Activa (EPA)</a>, tasa de paro, media anual.</p>` +
+  '<div class="table-card" role="region" aria-label="Tabla de renta y paro por territorio" tabindex="0"><table id="rel-tabla-disp" data-testid="relaciones-tabla"><caption>Renta neta media por persona y tasa de paro por territorio</caption></table></div>' +
+  '</div></section>' +
   `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>`;
 
 export const FIGURE =

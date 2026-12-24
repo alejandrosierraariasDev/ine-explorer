@@ -7,7 +7,7 @@
  * con su mismo nombre): CLIENT_SCRIPT las publica tal cual, con su propio texto, como el script de la página. Así el
  * código que se prueba aquí es el que ejecuta el navegador.
  */
-import { cruceDatos, decimal, dispersion, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos } from './chart.js';
+import { cruceDatos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos } from './chart.js';
 
 /** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
 export { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
@@ -503,6 +503,31 @@ export function notaDispersion(d: CruceDatos, estado: unknown): string {
   return fecha === undefined ? base : `${base}. Se muestran los últimos datos guardados: datos del ${fecha}.`;
 }
 
+/** Coeficiente de correlación de Pearson de los pares (renta, paro); 0 si hay menos de dos pares o una variable no varía. */
+export function pearson(ts: Array<{ valor_a: number; valor_b: number }>): number {
+  const n = ts.length;
+  const ma = ts.reduce((s, t) => s + t.valor_a, 0) / n;
+  const mb = ts.reduce((s, t) => s + t.valor_b, 0) / n;
+  const cov = ts.reduce((s, t) => s + (t.valor_a - ma) * (t.valor_b - mb), 0);
+  const va = ts.reduce((s, t) => s + (t.valor_a - ma) ** 2, 0);
+  const vb = ts.reduce((s, t) => s + (t.valor_b - mb) ** 2, 0);
+  return n < 2 || va === 0 || vb === 0 ? 0 : cov / Math.sqrt(va * vb);
+}
+
+/** Frase de conclusión de una sola oración: el año y el sentido de la relación según el signo de la correlación de Pearson. */
+export function conclusionDispersion(d: CruceDatos): string {
+  const r = pearson(d.territorios);
+  const sentido = r < 0 ? 'una relación negativa: a más renta, menos paro' : 'una relación positiva: a más renta, más paro';
+  const inicio = `En ${d.periodo}, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran `;
+  return r === 0 ? `${inicio}sin relación clara entre ambas` : `${inicio}${sentido}`;
+}
+
+/** Cabeceras y filas de la tabla de datos de la dispersión: una fila por territorio, con los mismos valores que su punto. */
+export function tablaDispersion(d: CruceDatos): string {
+  const filas = d.territorios.map((t) => `<tr data-testid="relaciones-fila"><td>${t.nombre}</td><td>${eurosText(t.valor_a)}</td><td>${decimal(t.valor_b)} %</td></tr>`).join('');
+  return `<caption>Renta neta media por persona y tasa de paro por territorio, ${d.periodo}</caption><thead><tr><th scope="col">Territorio</th><th scope="col">Renta neta media por persona (€, ECV, INE)</th><th scope="col">Tasa de paro, media anual (%, EPA, INE)</th></tr></thead><tbody>${filas}</tbody>`;
+}
+
 /** Lo que la página usa de un elemento. */
 export interface NodoDisp {
   innerHTML: string;
@@ -552,6 +577,9 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
     draw();
     win.addEventListener('resize', draw);
     if (nota !== null) nota.textContent = notaDispersion(d, win.cruceEstado);
+    const [frase, tabla] = [doc.getElementById('rel-conclusion'), doc.getElementById('rel-tabla-disp')];
+    if (frase !== null) frase.textContent = conclusionDispersion(d);
+    if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
   } catch {
     caja.innerHTML = '';
     if (nota !== null) nota.textContent = 'No se han podido cargar los datos de renta y paro. Vuelve a intentarlo más tarde.';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS } from './dispersion-view.js';
 import {
-  cargarConReintentos, cruceDatos, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
+  cargarConReintentos, conclusionDispersion, cruceDatos, pearson, tablaDispersion, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
 } from './relaciones-view.js';
 
 const T = (codigo: string, nombre: string, valor_a: number, valor_b: number) => ({ codigo, nombre, valor_a, valor_b });
@@ -155,8 +155,40 @@ describe('reintentos y script', () => {
   });
   it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
-    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'pearson', 'conclusionDispersion', 'tablaDispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
     expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}");
+  });
+});
+
+describe('conclusión y tabla de la dispersión', () => {
+  const neg: CruceDatos = { periodo: '2021', territorios: [T('a', 'A', 10000, 20), T('b', 'B', 15000, 10), T('c', 'C', 20000, 5)] };
+  it('pearson: signo, cero y casos degenerados', () => {
+    expect(pearson(neg.territorios)).toBeLessThan(-0.9);
+    expect(pearson(DIECINUEVE.territorios)).toBeCloseTo(1, 10);
+    expect(pearson([T('a', 'A', 1, 2)])).toBe(0);
+    expect(pearson([T('a', 'A', 1, 2), T('b', 'B', 1, 3)])).toBe(0);
+    expect(pearson([T('a', 'A', 1, 2), T('b', 'B', 2, 2)])).toBe(0);
+  });
+  it('la frase nombra el año y el sentido', () => {
+    expect(conclusionDispersion(neg)).toBe('En 2021, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran una relación negativa: a más renta, menos paro');
+    expect(conclusionDispersion(DIECINUEVE)).toBe('En 2022, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran una relación positiva: a más renta, más paro');
+    expect(conclusionDispersion({ periodo: '2020', territorios: [T('a', 'A', 1, 2)] })).toBe('En 2020, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran sin relación clara entre ambas');
+  });
+  it('la tabla tiene tres cabeceras y una fila por territorio con sus valores', () => {
+    const h = tablaDispersion(DIECINUEVE);
+    expect(h.match(/<th scope="col">/g)).toHaveLength(3);
+    expect(h.match(/<tr data-testid="relaciones-fila">/g)).toHaveLength(19);
+    expect(h).toContain('<caption>Renta neta media por persona y tasa de paro por territorio, 2022</caption>');
+    expect(h).toContain('renta neta media por persona'.replace('r', 'R') + ' (€, ECV, INE)');
+    expect(h).toContain('Tasa de paro, media anual (%, EPA, INE)');
+    expect(h).toContain('<td>Territorio 3</td><td>12\u00a0500 €</td><td>9,0 %</td>');
+  });
+  it('montarDispersion escribe frase y tabla si la página las trae', async () => {
+    const [caja, frase, tabla] = [nodo(), nodo(), nodo()];
+    const d = { getElementById: (id: string) => new Map([['rel-dispersion', caja], ['rel-conclusion', frase], ['rel-tabla-disp', tabla]]).get(id) ?? null };
+    await montarDispersion(d, () => Promise.resolve(neg), win0(), 'x');
+    expect(frase.textContent).toBe(conclusionDispersion(neg));
+    expect(tabla.innerHTML).toBe(tablaDispersion(neg));
   });
 });

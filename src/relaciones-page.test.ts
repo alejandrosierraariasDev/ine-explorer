@@ -56,7 +56,7 @@ describe('página «Relaciones»', () => {
   });
   it('lleva el botón «Ver tabla de datos» y la tabla oculta con título y las dos cabeceras', () => {
     expect(RELACIONES_HTML).toContain('<button type="button" class="rel-toggle" id="rel-boton" aria-expanded="false" aria-controls="rel-tabla">Ver tabla de datos</button>');
-    const table = between(RELACIONES_HTML, 'id="rel-tabla"', '</table>');
+    const table = between(RELACIONES_HTML.slice(RELACIONES_HTML.indexOf('id="rel-tabla"')), 'id="rel-tabla"', '</table>');
     expect(table).toContain(' hidden>');
     expect(table).toContain('<caption>Variación anual del IPC general de España, por mes</caption>');
     expect(table.match(/<th /g)).toHaveLength(2);
@@ -163,11 +163,12 @@ describe('hoja y bloque de la dispersión de renta y paro (FACT-62)', () => {
     expect(RELACIONES_STYLE).toContain('font-weight:700}.rel-disp-note{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--font-size-small)}.rel-card tbody');
   });
   it('el bloque es una tarjeta con título, la figura del sistema de gráficos y su script relativo a la página', () => {
-    expect(DISPERSION).toBe(
-      '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
-        '<div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>' +
-        '</section><script src="relaciones-dispersion.js" defer></script>',
-    );
+    expect(DISPERSION).toContain('<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2><div data-testid="seccion-relaciones"><div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>');
+    expect(DISPERSION).toContain('data-testid="relaciones-conclusion"');
+    expect(DISPERSION).toContain('data-testid="relaciones-fuente"');
+    expect(DISPERSION).toContain('<table id="rel-tabla-disp" data-testid="relaciones-tabla">');
+    expect(DISPERSION.match(/<a href="https:\/\/www\.ine\.es\//g)).toHaveLength(2);
+    expect(DISPERSION).toMatch(/<\/div><\/section><script src="relaciones-dispersion.js" defer><\/script>$/);
     expect(RELACIONES_HTML).toContain(DISPERSION);
   });
 });
