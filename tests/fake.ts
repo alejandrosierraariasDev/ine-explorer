@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import type { Fetcher } from '../src/mcp.js';
-import type { DataEntry } from '../src/source.js';
-import type { GroupsResp, OperationsResp, TablesResp, ValuesResp } from '../src/steps.js';
 import { epaFixtures } from './fake-epa.js';
+import type { Fixtures } from './fixtures-type.js';
 
-export type Fixtures = [OperationsResp, TablesResp, GroupsResp, ValuesResp, { results: DataEntry[] }];
+export type { Fixtures } from './fixtures-type.js';
 
 const load = (n: number): unknown => JSON.parse(readFileSync(new URL(`./fixtures/step${n}.json`, import.meta.url), 'utf8'));
 

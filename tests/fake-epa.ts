@@ -1,4 +1,4 @@
-import type { Fixtures } from './fake.js';
+import type { Fixtures } from './fixtures-type.js';
 
 /** Trimestres del doble (2024-T1 a 2026-T3) y ocupados (miles de personas) de cada sector, con la forma de la EPA. */
 const ROMANO = ['I', 'II', 'III', 'IV'];
