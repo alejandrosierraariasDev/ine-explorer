@@ -259,11 +259,17 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
   return loaded;
 }
 
-export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+/** Ajustes de `createApp` con sus valores por defecto. */
+function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig['paroSeed']; ocupados: OcupadosCache; ipc: IpcConfig } {
   const paro = config.paro ?? createDataCache();
   const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
   const ocupados = config.ocupados ?? createOcupadosCache();
   const ipc: IpcConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS };
+  return { paro, paroSeed, ocupados, ipc };
+}
+
+export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
+  const { paro, paroSeed, ocupados, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
     if (req.method === 'GET' && String(req.url).split('?')[0] === OCUPADOS_PATH) {
       void serveOcupados(opts, ocupados, res, ipc.deadlineMs);

@@ -143,7 +143,7 @@ export function fakeMcpConParo(getFixtures: () => Fixtures = fixtures): Fetcher 
     const step = TOOLS.indexOf(String(body.params?.name));
     if (step < 0) return Promise.resolve(new Response('bad', { status: 400 }));
     const params = body.params?.arguments?.params;
-    const out = isOcupadosCall(params) ? ocupadosFixtures()[step] : isEpaCall(params) ? loadEpaGrabada(step + 1) : getFixtures()[step];
+    const out = sessionFixtures(params, getFixtures)()[step];
     return Promise.resolve(json(envelope(Number(body.id), out)));
   };
 }
