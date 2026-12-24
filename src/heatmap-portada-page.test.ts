@@ -13,7 +13,7 @@ describe('tarjeta de la cuadrícula', () => {
   it('es la misma en «Relaciones» (h2) y en la portada (h3)', () => {
     expect(heatFigure('h3')).toBe(heatFigure('h2').replace('<h2 id="heat-titulo">', '<h3 id="heat-titulo">').replace('</h2>', '</h3>'));
     expect(heatFigure('h2')).toContain(`<h2 id="heat-titulo">${HEAT_TITLE}</h2>`);
-    expect(HEAT_SECTION).toContain(heatFigure('h2'));
+    expect(HEAT_SECTION).toContain(heatFigure('h2', true));
     expect(HEAT_TITLE).toBe('Tasa de paro por comunidad autónoma, en los últimos 12 trimestres');
   });
 });
@@ -22,9 +22,10 @@ describe('sección «Relaciones» de la portada', () => {
   it('lleva el id, el título visible, la marca de la zona y la tarjeta de la cuadrícula, sin script propio', () => {
     expect(HEAT_PORTADA_HTML).toBe(
       '<section class="rel-card heat-card" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="heatmap-section">' +
-        `<h2 id="relaciones-titulo">Relaciones</h2>${heatFigure('h3')}</section>`,
+        `<h2 id="relaciones-titulo">Relaciones</h2>${heatFigure('h3', true)}</section>`,
     );
     expect(HEAT_PORTADA_HTML).not.toContain('<script');
+    for (const id of ['id="heat-conclusion"', 'id="heat-tabla"', 'data-testid="source"']) expect(HEAT_PORTADA_HTML).toContain(id);
   });
   it('sus hojas son las de «Relaciones» sin la cabecera, la de la cuadrícula y los ajustes de la portada', () => {
     expect(HEAT_PORTADA_ESTILO).toBe(RELACIONES_STYLE.replace(HEADER_RULES, '') + HEAT_STYLE + HEAT_PORTADA_STYLE);
@@ -36,7 +37,7 @@ describe('sección «Relaciones» de la portada', () => {
         '#relaciones h2,#relaciones h3{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
         '#relaciones .conclusion{font-size:var(--font-size-base);margin-bottom:var(--space-2)}' +
         '#relaciones .heat-svg{font-size:var(--ipc-font-size-chart)}#relaciones .rel-axis{font-size:inherit}' +
-        '#relaciones .rel-source{font-size:var(--font-size-base)}</style>',
+        '#relaciones .rel-source,#relaciones .heat-conclusion,#relaciones .heat-tabla{font-size:var(--font-size-base)}</style>',
     );
     expect(HEAT_PORTADA_STYLE).not.toMatch(/\dpx|#[0-9a-f]{3,8}\b/i);
   });

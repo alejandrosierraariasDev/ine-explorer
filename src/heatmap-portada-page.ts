@@ -33,16 +33,16 @@ export const HEAT_PORTADA_STYLE =
   '#relaciones h2,#relaciones h3{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
   '#relaciones .conclusion{font-size:var(--font-size-base);margin-bottom:var(--space-2)}' +
   '#relaciones .heat-svg{font-size:var(--ipc-font-size-chart)}#relaciones .rel-axis{font-size:inherit}' +
-  '#relaciones .rel-source{font-size:var(--font-size-base)}</style>';
+  '#relaciones .rel-source,#relaciones .heat-conclusion,#relaciones .heat-tabla{font-size:var(--font-size-base)}</style>';
 
 /** Hojas de la sección: la de «Relaciones» sin sus reglas de cabecera, la de la cuadrícula y los ajustes. */
 export const HEAT_PORTADA_ESTILO = RELACIONES_STYLE.replace(HEADER_RULES, '') + HEAT_STYLE + HEAT_PORTADA_STYLE;
 
-/** Sección «Relaciones» de la portada: su título y la tarjeta de la cuadrícula. */
+/** Sección «Relaciones» de la portada: su título y la tarjeta de la cuadrícula, con su frase, su tabla y su fuente. */
 export const HEAT_PORTADA_HTML =
   '<section class="rel-card heat-card" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="heatmap-section">' +
   '<h2 id="relaciones-titulo">Relaciones</h2>' +
-  heatFigure('h3') +
+  heatFigure('h3', true) +
   '</section>';
 
 /** Funciones del script: las del mapa de calor del sistema de gráficos y el montaje en la portada. */

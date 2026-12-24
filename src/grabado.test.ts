@@ -82,3 +82,10 @@ describe('respuestas grabadas', () => {
     expect(s.indicador).toBe(INDICADOR);
   });
 });
+
+describe('dirección del MCP grabado', () => {
+  it('es la marca «grabado:»', async () => {
+    const { URL_GRABADO } = await import('./grabado.js');
+    expect(URL_GRABADO).toBe('grabado:');
+  });
+});

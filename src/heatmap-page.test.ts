@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeEpaMcp } from '../tests/fake.js';
-import { HEAT_SCRIPT, HEAT_SECTION, HEAT_STYLE } from './heatmap-page.js';
+import { HEAT_SCRIPT, HEAT_SECTION, HEAT_STYLE, heatFigure } from './heatmap-page.js';
 import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_LOADER, HEAT_SCRIPT_PATH, mountHeatmap } from './heatmap-view.js';
 import type { HeatDoc, HeatWin } from './heatmap-view.js';
 import { downloadParo, paroCompararOf } from './paro-data.js';
@@ -19,9 +19,9 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
   it('va en la tarjeta del sistema de gráficos, con sitio para el dibujo, sus avisos y su fuente, sin otra figura', () => {
     expect(HEAT_SECTION).toContain('<div class="rel-figure">');
     expect(HEAT_SECTION).not.toContain('<figure');
-    expect(HEAT_SECTION).toContain('<div class="rel-chart" id="heat-grid">');
+    expect(HEAT_SECTION).toContain('<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid">');
     expect(HEAT_SECTION).toContain('<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>');
-    expect(HEAT_SECTION).toContain('<p class="rel-source">Fuente: <a href="https://www.ine.es/');
+    expect(HEAT_SECTION).toContain('<p class="rel-source" data-testid="source">Fuente: <a href="https://www.ine.es/');
     expect(HEAT_SECTION).toContain('Encuesta de Población Activa');
     expect(HEAT_SECTION.split('data-testid="chart-figure"')).toHaveLength(1);
   });
@@ -30,17 +30,43 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
       HEAT_STYLE +
         '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div class="rel-figure">' +
         '<div class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></div>' +
-        '<div class="rel-chart" id="heat-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<p class="heat-conclusion" id="heat-conclusion" aria-live="polite"></p><div id="heat-tabla"></div>' +
         '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
-        '<p class="rel-source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>' +
+        '<p class="rel-source" data-testid="source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>' +
         '<script src="relaciones-calor.js" defer></script></section>',
     );
   });
   it('la hoja solo usa tokens', () => {
-    expect(HEAT_STYLE).toBe('<style>.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}</style>');
+    expect(HEAT_STYLE).toBe(
+      '<style>.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}' +
+        '.heat-conclusion{font-weight:700;max-width:var(--rel-measure);margin:var(--space-0)}' +
+        '.heat-tabla-caja{overflow-x:auto;width:100%;container-type:inline-size;border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}' +
+        '.heat-tabla{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--font-size-small);min-width:0}' +
+        '.heat-tabla caption{text-align:left;font-weight:700;padding:var(--space-2);position:sticky;left:0;max-width:100cqi}' +
+        '.heat-tabla th,.heat-tabla td{white-space:nowrap;overflow-wrap:normal;padding-block:var(--space-1);padding-inline:var(--space-2);border-bottom:var(--border-width) solid var(--color-border);text-align:right}' +
+        '.heat-tabla thead th{background:var(--color-surface)}' +
+        '.heat-tabla tbody th{text-align:left;position:sticky;left:0;background:var(--color-surface)}' +
+        '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
+        '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}.heat-svg .heat-axis-rot{text-anchor:end;dominant-baseline:central}.heat-tick{stroke:var(--color-border);stroke-width:1}</style>',
+    );
+    for (const c of ['heat-conclusion', 'heat-tabla-caja', 'heat-tabla', 'heat-axis-rot', 'heat-tick']) expect(HEAT_STYLE).toMatch(new RegExp('\\.' + c + '[{ ,]'));
     expect(HEAT_STYLE).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(HEAT_STYLE).not.toMatch(/\dpx/);
     expect(HEAT_STYLE).toContain('.heat-empty{fill:var(--color-grid)}');
+  });
+});
+
+describe('tarjeta de la cuadrícula sin extras', () => {
+  it('sin extras no lleva conclusión, tabla ni marca de fuente', () => {
+    expect(heatFigure('h3')).toBe(
+      '<div class="rel-figure"><div class="conclusion"><h3 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h3></div>' +
+        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
+        '<p class="rel-source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>',
+    );
+    expect(heatFigure('h2', false)).toBe(heatFigure('h2'));
+    expect(heatFigure('h2')).toBe(heatFigure('h3').replace('<h3 ', '<h2 ').replace('</h3>', '</h2>'));
   });
 });
 
