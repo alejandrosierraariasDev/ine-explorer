@@ -13,9 +13,9 @@ import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js
 import { COMPARAR_PATH, PARO_PATHS } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
-import { CRUCE_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
+import { CRUCE_PATH, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
-import { createCruceCache, refreshCruce, serveCruce, serveRentaParo, type CruceCache } from './cruce-route.js';
+import { createCruceCache, refreshCruce, serveCruce, servePeriodos, serveRentaParo, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
 import { paroGrabadoEstado } from './grabado.js';
@@ -252,6 +252,7 @@ function routeCruce(opts: McpOptions, cruce: CruceCache, deadlineMs: number, req
   if (req.method !== 'GET') return false;
   if (path === CRUCE_PATH) void serveCruce(opts, cruce, query, res, deadlineMs);
   else if (path === CRUCE_RENTA_PARO_PATH) void serveRentaParo(opts, cruce, res, deadlineMs);
+  else if (path === CRUCE_PERIODOS_PATH) void servePeriodos(opts, cruce, res, deadlineMs);
   else return false;
   return true;
 }

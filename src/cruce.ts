@@ -90,21 +90,35 @@ export const PARO = 'tasa-paro';
 /** Fichero propio con la respuesta de «cruce» de renta y paro del último año común (lo sirve la app y lo escribe el build). */
 export const CRUCE_RENTA_PARO_PATH = `/data/cruce/${RENTA}/${PARO}.json`;
 
+/** Ruta del fichero propio con los años que tienen las dos series completas (el selector de año de la dispersión). */
+export const CRUCE_PERIODOS_PATH = `/data/cruce/${RENTA}/${PARO}/periodos.json`;
+
 /**
- * Último periodo en el que los dos indicadores tienen valor a la vez: de los periodos con más territorios con ambos
- * valores, el más reciente. undefined si un indicador no existe o no comparten ningún periodo.
+ * Periodos en los que los dos indicadores tienen valor a la vez en el mayor número de territorios, de menor a mayor.
+ * Vacío si un indicador no existe o no comparten ningún periodo.
  */
-export function ultimoPeriodoComun(source: CruceSource, a: string, b: string): string | undefined {
+export function periodosComunes(source: CruceSource, a: string, b: string): string[] {
   const ia = own(source.indicadores, a);
   const ib = own(source.indicadores, b);
-  if (ia === undefined || ib === undefined) return undefined;
+  if (ia === undefined || ib === undefined) return [];
   const counts = new Map<string, number>();
   for (const [codigo, t] of Object.entries(ia.territorios)) {
     const other = own(ib.territorios, codigo)?.datos ?? {};
     for (const p of Object.keys(t.datos).filter((k) => Object.hasOwn(other, k))) counts.set(p, (counts.get(p) ?? 0) + 1);
   }
   const max = Math.max(...counts.values());
-  return [...counts].filter(([, n]) => n === max).map(([p]) => p).sort((x, y) => x.localeCompare(y)).pop();
+  return [...counts].filter(([, n]) => n === max).map(([p]) => p).sort((x, y) => x.localeCompare(y));
+}
+
+/** Último periodo en el que los dos indicadores tienen valor a la vez (el mayor de `periodosComunes`). */
+export function ultimoPeriodoComun(source: CruceSource, a: string, b: string): string | undefined {
+  return periodosComunes(source, a, b).pop();
+}
+
+/** Años del selector de la dispersión: `{ periodos }`; 404 si renta y paro no comparten ninguno. */
+export function periodosRentaParo(source: CruceSource): { ok: true; value: { periodos: string[] } } | { ok: false; status: 404; error: string } {
+  const periodos = periodosComunes(source, RENTA, PARO);
+  return periodos.length === 0 ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : { ok: true, value: { periodos } };
 }
 
 /** Respuesta de «cruce» de renta y paro en su último periodo común; 404 si no comparten ninguno. */

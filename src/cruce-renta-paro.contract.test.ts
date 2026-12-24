@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CCAA, paroDe, rentaDe, rentaParoMcp } from '../tests/renta-paro-mcp.js';
-import { CRUCE_FIELDS, CRUCE_RENTA_PARO_PATH, cruceSchema, PARO, RENTA, type Cruce } from './cruce.js';
+import { CRUCE_FIELDS, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceSchema, PARO, RENTA, type Cruce } from './cruce.js';
 import { createApp } from './server.js';
 import { contractErrors } from './serie.js';
 import { slug } from './renta-paro-data.js';
@@ -63,5 +63,12 @@ describe('contrato de «cruce»: renta y paro de la capa de datos', () => {
     expect(schemaErrors(sinFuente, cruceSchema())).toEqual(['$.fuente: falta']);
     expect(schemaErrors({ ...body, extra: 1 }, cruceSchema())).toEqual(['$.extra: no documentado']);
     expect(schemaErrors({ ...body, territorios: [{ ...body.territorios[0], valor_a: '1' }] }, cruceSchema())).toEqual(['$.territorios[0].valor_a: se esperaba number y llegó string']);
+  });
+  it('el fichero de años lista los años con renta y paro y la consulta «cruce» da los datos de cada uno', async () => {
+    const { status, body } = await get(CRUCE_PERIODOS_PATH);
+    const { periodos } = body as unknown as { periodos: string[] };
+    expect(status).toBe(200);
+    expect(periodos).toEqual(['2021', '2022']);
+    for (const p of periodos) expect((await get(`/cruce?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=${p}`)).body.periodo).toBe(p);
   });
 });

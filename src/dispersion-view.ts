@@ -1,6 +1,6 @@
-import { CRUCE_RENTA_PARO_PATH } from './cruce.js';
+import { CRUCE_PATH, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, PARO, RENTA } from './cruce.js';
 import { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
-import { cargarConReintentos, dmy, leerEstado, montarDispersion, notaDispersion, scriptOf } from './relaciones-view.js';
+import { animarPuntos, aniosDe, cargarConReintentos, conectarAnio, dmy, leerEstado, montarDispersion, notaDispersion, opcionesAnio, pintarDispersion, posiciones, puntosDe, scriptOf } from './relaciones-view.js';
 
 /**
  * Script del gráfico de dispersión de «Relaciones» (renta neta media por persona frente a tasa de paro): se monta con el
@@ -13,10 +13,16 @@ import { cargarConReintentos, dmy, leerEstado, montarDispersion, notaDispersion,
 export const DISPERSION_URL = CRUCE_RENTA_PARO_PATH.slice(1);
 
 /** Funciones del gráfico de dispersión, en orden: el componente del sistema de gráficos y su nota y montaje en la página. */
-export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, notaDispersion, cargarConReintentos, montarDispersion];
+export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, montarDispersion];
 
 /** Piezas comunes del sistema de gráficos (src/chart.ts) y avisos de la página: van en el script tal cual, sin copias. */
 export const SISTEMA_FUNCTIONS = [n1, decimal, niceStep, ticksIn, yTicks, tickText, eurosText, frame, dmy, leerEstado];
+
+/** Rutas (relativas a la página) de los años del selector y de la consulta «cruce» de renta y paro (el año va detrás). */
+export const DISPERSION_RUTAS = {
+  periodos: CRUCE_PERIODOS_PATH.slice(1),
+  cruce: `${CRUCE_PATH.slice(1)}?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=`,
+} as const;
 
 /** Ruta del script de la dispersión. */
 export const DISPERSION_SCRIPT_PATH = '/relaciones-dispersion.js';
@@ -25,4 +31,4 @@ export const DISPERSION_SCRIPT_PATH = '/relaciones-dispersion.js';
 export const LOADER_CRUCE = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}";
 
 /** Script de la dispersión (/relaciones-dispersion.js): las funciones del sistema, las propias y su arranque. */
-export const DISPERSION_SCRIPT = scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,${JSON.stringify(DISPERSION_URL)});`);
+export const DISPERSION_SCRIPT = scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,${JSON.stringify(DISPERSION_URL)},${JSON.stringify(DISPERSION_RUTAS)});`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS } from './dispersion-view.js';
+import { DISPERSION_FUNCTIONS, DISPERSION_RUTAS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS } from './dispersion-view.js';
 import {
   cargarConReintentos, cruceDatos, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
 } from './relaciones-view.js';
@@ -155,8 +155,8 @@ describe('reintentos y script', () => {
   });
   it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
-    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
-    expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'notaDispersion', 'cargarConReintentos', 'puntosDe', 'posiciones', 'animarPuntos', 'opcionesAnio', 'aniosDe', 'pintarDispersion', 'conectarAnio', 'montarDispersion']);
+    expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}",${JSON.stringify(DISPERSION_RUTAS)});`));
     expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}");
   });
 });

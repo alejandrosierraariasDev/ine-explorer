@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
-import { cruceBody, cruceOf, cruceRentaParo, PARO, RENTA, type CruceResult, type CruceSource } from './cruce.js';
+import { cruceOf, cruceRentaParo, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
 import { CRUCE_SOURCE } from './cruce-snapshot.js';
 import { dayOf } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, withDeadline } from './ipc-state.js';
@@ -60,8 +60,10 @@ export function combinedSource(state: CruceState, base: CruceSource = CRUCE_SOUR
   return { fecha_descarga: state.source.fecha_descarga, indicadores: { ...base.indicadores, ...state.source.indicadores } };
 }
 
-function reply(res: http.ServerResponse, r: CruceResult, headers: Record<string, string> = {}): void {
-  const body = r.ok ? cruceBody(r.value) : JSON.stringify({ error: r.error });
+type Reply = { ok: true; value: unknown } | { ok: false; status: number; error: string };
+
+function reply(res: http.ServerResponse, r: Reply, headers: Record<string, string> = {}): void {
+  const body = r.ok ? JSON.stringify(r.value, null, 2) : JSON.stringify({ error: r.error });
   res.writeHead(r.ok ? 200 : r.status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers, 'content-length': Buffer.byteLength(body) }).end(body);
 }
 
@@ -71,7 +73,7 @@ function unavailable(res: http.ServerResponse, e: unknown): void {
 }
 
 /** Respuesta de la consulta o del fichero, con el estado de la descarga; sin datos que servir, 503. */
-async function serveState(opts: McpOptions, cache: CruceCache, res: http.ServerResponse, answer: (s: CruceState) => CruceResult, deadlineMs: number): Promise<void> {
+async function serveState(opts: McpOptions, cache: CruceCache, res: http.ServerResponse, answer: (s: CruceState) => Reply, deadlineMs: number): Promise<void> {
   try {
     const state = await cache.get(() => refreshCruce(opts, cache.store, new Date(), deadlineMs));
     reply(res, answer(state), { [CRUCE_STATE_HEADER]: JSON.stringify(estadoCruce(state)) });
@@ -92,4 +94,9 @@ export async function serveCruce(opts: McpOptions, cache: CruceCache, query: str
 /** Fichero propio de renta y paro: la respuesta de «cruce» del último año que tienen las dos series. */
 export function serveRentaParo(opts: McpOptions, cache: CruceCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   return serveState(opts, cache, res, (s) => cruceRentaParo(s.source), deadlineMs);
+}
+
+/** Fichero propio con los años que tienen renta y paro (el selector de año de la dispersión). */
+export function servePeriodos(opts: McpOptions, cache: CruceCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  return serveState(opts, cache, res, (s) => periodosRentaParo(s.source), deadlineMs);
 }
