@@ -109,9 +109,12 @@ export async function paroGrabado(respuestas: readonly unknown[] = grabadasEpa()
   return paroCompararOf(await paroRegistrosGrabados(respuestas));
 }
 
+/** Dirección del MCP grabado: no se pide a ningún sitio (responde el doble con las respuestas grabadas). */
+export const URL_GRABADO = 'grabado:';
+
 /** Registros de la tasa de paro de las respuestas grabadas: la misma descarga de la app, contra el MCP grabado. */
 function paroRegistrosGrabados(respuestas: readonly unknown[]): Promise<IpcRecord[]> {
-  return downloadParo({ url: 'grabado:', fetcher: mcpGrabado(respuestas) }, FECHA_GRABACION_EPA);
+  return downloadParo({ url: URL_GRABADO, fetcher: mcpGrabado(respuestas) }, FECHA_GRABACION_EPA);
 }
 
 let estadoEpa: Promise<IpcState> | undefined;

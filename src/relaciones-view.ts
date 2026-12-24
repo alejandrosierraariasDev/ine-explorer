@@ -712,7 +712,7 @@ export function heatNames(lista: string[]): string {
 export function heatTable(g: HeatGrid): string {
   const cols = g.periodos.map((p) => `<th scope="col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
   const rows = g.filas
-    .map((f) => `<tr><th scope="row">${heatEsc(shortName(f.nombre))}</th>${f.valores.map((v) => `<td>${v === undefined ? 'sin dato' : heatValue(v)}</td>`).join('')}</tr>`)
+    .map((f) => '<tr><th scope="row">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td>' + (v === undefined ? 'sin dato' : heatValue(v)) + '</td>').join('') + '</tr>')
     .join('');
   return (
     '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">' +
@@ -723,7 +723,10 @@ export function heatTable(g: HeatGrid): string {
 /** Frase de conclusión: el territorio (o los empatados) con más y con menos paro en el último trimestre mostrado. */
 export function heatConclusion(g: HeatGrid): string {
   const j = g.periodos.length - 1;
-  const ult = g.filas.flatMap((f) => (f.valores[j] === undefined ? [] : [{ n: heatEsc(shortName(f.nombre)), v: f.valores[j] as number }]));
+  const ult = g.filas.flatMap((f) => {
+    const v = f.valores[j];
+    return v === undefined ? [] : [{ n: heatEsc(shortName(f.nombre)), v }];
+  });
   const hi = Math.max(...ult.map((u) => u.v));
   const lo = Math.min(...ult.map((u) => u.v));
   const quien = (v: number): string => heatNames(ult.filter((u) => u.v === v).map((u) => u.n));

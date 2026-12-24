@@ -56,3 +56,12 @@ describe('comparar territorios', () => {
     expect(contractErrors({ ...compararOf(RECORDS), total_territorios: '1' }, COMPARAR_FIELDS)).toEqual(['total_territorios: se esperaba number y llegó string']);
   });
 });
+
+describe('direcciones de la tasa de paro', () => {
+  it('la ruta relativa es la de «comparar territorios»', async () => {
+    const { PARO_URL, PARO_PATH, PARO_CONTRATO_URL } = await import('./comparar.js');
+    expect(PARO_URL).toBe('comparar/paro-ccaa.json');
+    expect(PARO_PATH).toBe('/comparar/paro-ccaa.json');
+    expect(PARO_CONTRATO_URL).toBe('data/comparar/paro-ccaa.json');
+  });
+});
