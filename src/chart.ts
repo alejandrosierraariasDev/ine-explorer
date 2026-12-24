@@ -129,7 +129,7 @@ export function puntoSlug(nombre: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-|-$/g, '');
   return ({ balears: 'baleares', rioja: 'la-rioja' } as Record<string, string | undefined>)[slug] ?? slug;
 }
 
@@ -169,11 +169,56 @@ export function ejesDispersion(e: Escalas): string {
   return `${filas}${columnas}${ejeX}${ejeY}`;
 }
 
-/** Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. */
+/** Un punto del plano, en px del SVG. */
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+/** Recorte de Sutherland–Hodgman de `poli` por la mediatriz de a→b: queda la parte más cercana a `a` (y la propia mediatriz). */
+export function recorteSemiplano(poli: Pt[], a: Pt, b: Pt): Pt[] {
+  const [dx, dy, mx, my] = [b.x - a.x, b.y - a.y, (a.x + b.x) / 2, (a.y + b.y) / 2];
+  const f = (p: Pt): number => (p.x - mx) * dx + (p.y - my) * dy;
+  const fuera: Pt[] = [];
+  poli.forEach((p, k) => {
+    const q = poli[(k + 1) % poli.length] as Pt;
+    const [fp, fq] = [f(p), f(q)];
+    if (fp <= 0) fuera.push(p);
+    if (fp * fq < 0) fuera.push({ x: p.x + (fp / (fp - fq)) * (q.x - p.x), y: p.y + (fp / (fp - fq)) * (q.y - p.y) });
+  });
+  return fuera;
+}
+
+/**
+ * Zona de impacto del punto `i`: su celda de Voronoi entre `centros`, dentro del cuadrado de ±`radio` px. Así el centro de
+ * cada punto (y toda su celda) recibe el puntero aunque un vecino casi igual se le superponga. Un centro idéntico al suyo
+ * no recorta nada (su mediatriz no existe). Devuelve el atributo `points` de un `<polygon>`.
+ */
+export function celdaPunto(i: number, centros: Pt[], radio: number): string {
+  const c = centros[i] as Pt;
+  const cuadrado = [
+    { x: c.x - radio, y: c.y - radio },
+    { x: c.x + radio, y: c.y - radio },
+    { x: c.x + radio, y: c.y + radio },
+    { x: c.x - radio, y: c.y + radio },
+  ];
+  return centros
+    .reduce((poli, o) => recorteSemiplano(poli, c, o), cuadrado)
+    .map((p) => `${n1(p.x)},${n1(p.y)}`)
+    .join(' ');
+}
+
+/**
+ * Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. Cada círculo se recorta
+ * a su celda (`celdaPunto`, radio 12 > el r activo de 10): ningún vecino le tapa el centro al puntero, al dedo ni al foco.
+ */
 export function puntosDispersion(d: CruceDatos, e: Escalas): string {
-  return d.territorios
-    .map((q) => `<circle data-testid="scatter-point-${puntoSlug(q.nombre)}" tabindex="0" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle>`)
+  const centros = d.territorios.map((q) => ({ x: Number(n1(e.x(q.valor_a))), y: Number(n1(e.y(q.valor_b))) }));
+  const celdas = d.territorios.map((q, i) => `<clipPath id="scatter-clip-${puntoSlug(q.nombre)}"><polygon points="${celdaPunto(i, centros, 12)}"/></clipPath>`).join('');
+  const puntos = d.territorios
+    .map((q, i) => `<circle data-testid="scatter-point-${puntoSlug(q.nombre)}" tabindex="0" class="punto punto-disp" cx="${n1((centros[i] as Pt).x)}" cy="${n1((centros[i] as Pt).y)}" r="6" clip-path="url(#scatter-clip-${puntoSlug(q.nombre)})" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle>`)
     .join('');
+  return `<defs>${celdas}</defs>${puntos}`;
 }
 
 /** SVG de dispersión: X = renta (€), Y = paro (%), un punto por territorio y los rótulos de los ejes. */
@@ -247,7 +292,7 @@ export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { ge
     if (activo !== null) {
       activo.classList.remove('punto-activo');
       activo.setAttribute('r', '6');
-      (activo.closest('svg') as PuntoDisp | null)?.classList.remove('hay-activo');
+      activo.closest('svg')?.classList.remove('hay-activo');
     }
     activo = null;
     tip.hidden = true;
@@ -257,7 +302,7 @@ export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { ge
     activo = p;
     p.classList.add('punto-activo');
     p.setAttribute('r', '10');
-    (p.closest('svg') as PuntoDisp | null)?.classList.add('hay-activo');
+    p.closest('svg')?.classList.add('hay-activo');
     tip.textContent = puntoTitulo(territorioDe(p));
     tip.hidden = false;
     const f = figura.getBoundingClientRect();
