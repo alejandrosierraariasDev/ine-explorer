@@ -32,7 +32,7 @@ describe('graficoAreas: salida exacta', () => {
         rejilla('128.8', '6') +
         rejilla('72.4', '8') +
         rejilla('16', '10') +
-        '<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="56" y="318">T1 2026</text><text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="496" y="318">T2 2026</text>' +
+        '<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="56" y="322">T1 2026</text><text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="496" y="322">T2 2026</text>' +
         area('agricultura', 'Agricultura', 'M56,269.8 L496,241.6 L496,298 L56,298 Z') +
         area('industria', 'Industria', 'M56,213.4 L496,185.2 L496,241.6 L56,269.8 Z') +
         area('construccion', 'Construcción', 'M56,128.8 L496,128.8 L496,185.2 L56,213.4 Z') +

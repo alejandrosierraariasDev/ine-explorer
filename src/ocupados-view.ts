@@ -142,7 +142,7 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[]): s
     .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${milesTexto(t)}</text>`)
     .join('');
   const ejeX = etiquetasX(cols.length, interior)
-    .map((i) => `<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="${n1(x(i))}" y="${f.h - f.b + 20}">${trimestre((cols[i] as Fila).periodo)}</text>`)
+    .map((i) => `<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="${n1(x(i))}" y="${f.h - f.b + 24}">${trimestre((cols[i] as Fila).periodo)}</text>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
   const nombresSvg = f.nombres ? nombres.map((n, k) => `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`).join('') : '';
