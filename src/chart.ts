@@ -123,7 +123,7 @@ export function puntoTitulo(t: Territorio): string {
 
 /** Identificador de un territorio para las marcas de prueba: «Balears, Illes» → «baleares», «Rioja, La» → «la-rioja». */
 export function puntoSlug(nombre: string): string {
-  const base = nombre.split(',')[0] ?? nombre;
+  const base = nombre.slice(0, `${nombre},`.indexOf(','));
   const slug = base
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -285,8 +285,8 @@ export function posicionTip(centro: number, ancho: number, caja: number): number
 export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { getBoundingClientRect(): { left: number; top: number; width: number } }, tip: TipDisp): void {
   let activo: ReturnType<PuntoDisp['closest']> = null;
   const puntoDe = (t: unknown): ReturnType<PuntoDisp['closest']> => {
-    const el = t as PuntoDisp | null;
-    return el !== null && typeof el.closest === 'function' ? el.closest('.punto-disp') : null;
+    const el = t as Partial<PuntoDisp>;
+    return typeof el.closest === 'function' ? el.closest('.punto-disp') : null;
   };
   const quitar = (): void => {
     if (activo !== null) {

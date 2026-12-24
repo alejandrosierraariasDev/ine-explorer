@@ -140,6 +140,30 @@ describe('montaje', () => {
   });
 });
 
+describe('montaje del valor exacto', () => {
+  const docTip = (ids: Record<string, unknown>, oyentes?: string[]) => ({
+    getElementById: (id: string) => (ids[id] ?? null) as NodoDisp | null,
+    ...(oyentes === undefined ? {} : { addEventListener: (t: string) => void oyentes.push(t) }),
+  });
+  const figura = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300 }) };
+  it('con figura, texto y documento con eventos conecta los puntos y oculta el texto al dibujar', async () => {
+    const [caja, tip, oyentes] = [{ ...nodo(), addEventListener: () => undefined }, { hidden: false }, [] as string[]];
+    await montarDispersion(docTip({ 'rel-dispersion': caja, 'rel-dispersion-figura': figura, 'rel-dispersion-tip': tip }, oyentes), () => Promise.resolve(DATOS), win0(), 'x');
+    expect(oyentes).toEqual(['pointerdown']);
+    expect(tip.hidden).toBe(true);
+  });
+  it('sin eventos en el documento no conecta, pero oculta el texto; sin texto no conecta', async () => {
+    const tip = { hidden: false };
+    await montarDispersion(docTip({ 'rel-dispersion': nodo(), 'rel-dispersion-figura': figura, 'rel-dispersion-tip': tip }), () => Promise.resolve(DATOS), win0(), 'x');
+    expect(tip.hidden).toBe(true);
+    const oyentes: string[] = [];
+    const caja = nodo();
+    await montarDispersion(docTip({ 'rel-dispersion': caja, 'rel-dispersion-figura': figura }, oyentes), () => Promise.resolve(DATOS), win0(), 'x');
+    expect(oyentes).toEqual([]);
+    expect(caja.innerHTML).toContain('<svg');
+  });
+});
+
 describe('reintentos y script', () => {
   it('cargarConReintentos: devuelve la primera respuesta buena y no pide más; el último fallo se propaga', async () => {
     const pausas: number[] = [];

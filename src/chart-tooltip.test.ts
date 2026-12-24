@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { activarPuntos, dispersion, posicionTip, puntoSlug, puntoTitulo, territorioDe, type CruceDatos, type PuntoDisp } from './chart.js';
+import { activarPuntos, dispersion, posicionTip, puntoSlug, puntoTitulo, territorioDe, type CruceDatos } from './chart.js';
 
 const NOMBRES = ['Andalucía', 'Aragón', 'Asturias, Principado de', 'Balears, Illes', 'Castilla - La Mancha', 'Castilla y León', 'Madrid, Comunidad de', 'Murcia, Región de', 'Rioja, La', 'País Vasco', 'Ceuta'];
 const DATOS: CruceDatos = { periodo: '2022', territorios: NOMBRES.map((nombre, i) => ({ codigo: `c${i}`, nombre, valor_a: 11000 + i * 900, valor_b: 5 + i + 0.25 })) };
@@ -115,6 +115,13 @@ describe('activarPuntos: dedo', () => {
     ev(m.caja.querySelector('svg') as Element, 'pointerdown');
     expect(m.activos()).toEqual([]);
   });
+  it('tocar fuera de cualquier elemento (el propio documento) también quita', () => {
+    const m = montar();
+    ev(m.puntos[2] as Element, 'pointerdown');
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(m.activos()).toEqual([]);
+    expect(m.tip.hidden).toBe(true);
+  });
 });
 
 describe('activarPuntos: teclado', () => {
@@ -137,7 +144,7 @@ describe('territorioDe y puntoTitulo', () => {
   it('lee los valores servidos, sin redondear el paro', () => {
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     for (const [k, v] of Object.entries({ 'data-codigo': 'x', 'data-territorio': 'Melilla', 'data-renta': '15000', 'data-paro': '8.25' })) p.setAttribute(k, v);
-    const t = territorioDe(p as unknown as PuntoDisp);
+    const t = territorioDe(p);
     expect(t).toEqual({ codigo: 'x', nombre: 'Melilla', valor_a: 15000, valor_b: 8.25 });
     expect(puntoTitulo(t)).toBe('Melilla: 15\u00a0000 €, 8,25 %');
   });
