@@ -203,7 +203,7 @@ describe('leyenda, tabla y fuente', () => {
   });
   it('la tabla tiene una fila por trimestre y una columna por sector, con los valores de los datos', () => {
     const html = tablaAreas(FILAS, NOMBRES);
-    expect(html.startsWith('<table data-testid="relaciones-tabla"><caption>')).toBe(true);
+    expect(html.startsWith('<table data-testid="ocupados-tabla"><caption>')).toBe(true);
     expect(html.match(/<tr data-periodo=/g)).toHaveLength(3);
     expect(html).toContain('<th scope="col">Trimestre</th><th scope="col">Agricultura</th><th scope="col">Industria</th><th scope="col">Construcción</th><th scope="col">Servicios</th>');
     expect(html).toContain('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>810</td><td>3010,5</td><td>1510</td><td>17100</td></tr>');
@@ -214,7 +214,7 @@ describe('leyenda, tabla y fuente', () => {
     expect(enlaceFuente({ fuente_url: url })).toBe(url);
     for (const mala of [{ fuente_url: 'https://otro.es/' }, { fuente_url: 5 }, {}, null]) expect(enlaceFuente(mala)).toBe('https://www.ine.es/');
     const html = fuenteHtml({ fuente_url: url });
-    expect(html).toContain('data-testid="relaciones-fuente"');
+    expect(html).toContain('data-testid="ocupados-fuente"');
     expect(html).toContain(`<a href="${url}">INE – Encuesta de Población Activa (EPA)</a>`);
   });
   it('el aviso lleva su marca', () => {
@@ -225,7 +225,7 @@ describe('leyenda, tabla y fuente', () => {
 describe('cuerpoHtml', () => {
   it('junta frase, gráfico, leyenda, fuente y tabla, sin controles', () => {
     const html = cuerpoHtml(FILAS, { fuente_url: 'https://www.ine.es/x' }, NOMBRES, null);
-    for (const hook of ['relaciones-conclusion', 'relaciones-areas-grafico', 'relaciones-fuente', 'relaciones-tabla']) expect(html).toContain(`data-testid="${hook}"`);
+    for (const hook of ['ocupados-conclusion', 'relaciones-areas-grafico', 'ocupados-fuente', 'ocupados-tabla']) expect(html).toContain(`data-testid="${hook}"`);
     expect(html).toContain('id="oc-frase"');
     expect(html).toContain('id="oc-grafico"');
     expect(html).toContain('aria-label="Leyenda: sectores"');
@@ -288,7 +288,7 @@ describe('montarAreas', () => {
     expect(load).toHaveBeenCalledWith('data/ocupados-sector/espana.json');
     expect(head).toEqual(['<style>x</style>']);
     expect(main).toHaveLength(1);
-    expect(main[0]).toContain('data-testid="relaciones-tabla"');
+    expect(main[0]).toContain('data-testid="ocupados-tabla"');
     expect(main[0]?.startsWith('<section>(')).toBe(true);
     expect(caja.innerHTML.split('data-testid="relaciones-area"')).toHaveLength(5);
     expect(addEventListener).toHaveBeenCalledWith('resize', expect.any(Function));

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS } from './dispersion-view.js';
 import {
-  cargarConReintentos, conclusionDispersion, cruceDatos, pearson, tablaDispersion, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
+  DISPERSION_CONCLUSION, DISPERSION_DETALLE_STYLE, DISPERSION_FUENTE, DISPERSION_FUNCTIONS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_TABLA, DISPERSION_URL, dispersionDetalle, ECV_URL, EPA_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS,
+} from './dispersion-view.js';
+import {
+  cargarConReintentos, conclusionDispersion, cruceDatos, paroText, pearson, tablaDispersion, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
 } from './relaciones-view.js';
 
 const T = (codigo: string, nombre: string, valor_a: number, valor_b: number) => ({ codigo, nombre, valor_a, valor_b });
@@ -155,14 +157,15 @@ describe('reintentos y script', () => {
   });
   it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
-    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'pearson', 'conclusionDispersion', 'tablaDispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoTitulo', 'escalas', 'ejesDispersion', 'puntosDispersion', 'dispersion', 'pearson', 'conclusionDispersion', 'paroText', 'tablaDispersion', 'notaDispersion', 'cargarConReintentos', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}");`));
     expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}");
   });
 });
 
+const neg: CruceDatos = { periodo: '2021', territorios: [T('a', 'A', 10000, 20), T('b', 'B', 15000, 10), T('c', 'C', 20000, 5)] };
+
 describe('conclusión y tabla de la dispersión', () => {
-  const neg: CruceDatos = { periodo: '2021', territorios: [T('a', 'A', 10000, 20), T('b', 'B', 15000, 10), T('c', 'C', 20000, 5)] };
   it('pearson: signo, cero y casos degenerados', () => {
     expect(pearson(neg.territorios)).toBeLessThan(-0.9);
     expect(pearson(DIECINUEVE.territorios)).toBeCloseTo(1, 10);
@@ -170,19 +173,52 @@ describe('conclusión y tabla de la dispersión', () => {
     expect(pearson([T('a', 'A', 1, 2), T('b', 'B', 1, 3)])).toBe(0);
     expect(pearson([T('a', 'A', 1, 2), T('b', 'B', 2, 2)])).toBe(0);
   });
-  it('la frase nombra el año y el sentido', () => {
-    expect(conclusionDispersion(neg)).toBe('En 2021, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran una relación negativa: a más renta, menos paro');
-    expect(conclusionDispersion(DIECINUEVE)).toBe('En 2022, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran una relación positiva: a más renta, más paro');
-    expect(conclusionDispersion({ periodo: '2020', territorios: [T('a', 'A', 1, 2)] })).toBe('En 2020, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran sin relación clara entre ambas');
+  it('la frase es una oración con el año y el sentido de la relación', () => {
+    expect(conclusionDispersion(neg)).toBe('En 2021, la relación entre la renta y el paro de las comunidades autónomas es negativa: a más renta, menos paro.');
+    expect(conclusionDispersion(DIECINUEVE)).toBe('En 2022, la relación entre la renta y el paro de las comunidades autónomas es positiva: a más renta, más paro.');
+    expect(conclusionDispersion({ periodo: '2020', territorios: [T('a', 'A', 1, 2)] })).toBe('En 2020, no se ve una relación clara entre la renta y el paro de las comunidades autónomas.');
   });
-  it('la tabla tiene tres cabeceras y una fila por territorio con sus valores', () => {
-    const h = tablaDispersion(DIECINUEVE);
-    expect(h.match(/<th scope="col">/g)).toHaveLength(3);
-    expect(h.match(/<tr data-testid="relaciones-fila">/g)).toHaveLength(19);
-    expect(h).toContain('<caption>Renta neta media por persona y tasa de paro por territorio, 2022</caption>');
-    expect(h).toContain('renta neta media por persona'.replace('r', 'R') + ' (€, ECV, INE)');
-    expect(h).toContain('Tasa de paro, media anual (%, EPA, INE)');
-    expect(h).toContain('<td>Territorio 3</td><td>12\u00a0500 €</td><td>9,0 %</td>');
+  it('paroText: una cifra decimal si basta y dos si el dato las tiene', () => {
+    expect([paroText(9), paroText(8.04), paroText(12.68), paroText(12.6875), paroText(7.1), paroText(10.25)]).toEqual(['9,0', '8,04', '12,68', '12,69', '7,1', '10,25']);
+  });
+  it('la tabla tiene título con el año, tres cabeceras y una fila por territorio con sus valores', () => {
+    const d: CruceDatos = { periodo: '2023', territorios: [T('a', 'Aragón', 16717, 8.04), T('b', 'Ceuta', 12500.4, 25)] };
+    expect(tablaDispersion(d)).toBe(
+      '<caption>Renta y paro por territorio, 2023</caption><thead><tr><th scope="col">Territorio</th><th scope="col">Renta: renta neta media por persona (€, ECV del INE)</th><th scope="col">Paro: tasa de paro, media anual (%, EPA del INE)</th></tr></thead><tbody>' +
+        '<tr data-testid="relaciones-fila" data-territorio="Aragón" data-renta="16717" data-paro="8.04"><td>Aragón</td><td>16\u00a0717 €</td><td>8,04 %</td></tr>' +
+        '<tr data-testid="relaciones-fila" data-territorio="Ceuta" data-renta="12500.4" data-paro="25"><td>Ceuta</td><td>12\u00a0500 €</td><td>25,0 %</td></tr></tbody>',
+    );
+    expect(tablaDispersion(DIECINUEVE).match(/<tr data-testid="relaciones-fila"/g)).toHaveLength(19);
+  });
+});
+
+describe('bloque y hoja de la frase, la fuente y la tabla de la dispersión', () => {
+  it('el bloque lleva la frase, la figura, la fuente de la ECV y la EPA con enlace y la tabla con nombre', () => {
+    expect(DISPERSION_CONCLUSION).toBe('<p class="rel-disp-conclusion" id="rel-conclusion" data-testid="relaciones-conclusion" aria-live="polite"></p>');
+    expect(ECV_URL).toBe('https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254736176807&menu=ultiDatos&idp=1254735976608');
+    expect(EPA_URL).toBe('https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254736176918&menu=ultiDatos&idp=1254735976595');
+    expect(DISPERSION_FUENTE).toBe(
+      '<p class="rel-disp-fuente" data-testid="relaciones-fuente">Fuente: INE. Renta neta media por persona: ' +
+        `<a href="${ECV_URL}">Encuesta de Condiciones de Vida (ECV)</a>. Tasa de paro, media anual: <a href="${EPA_URL}">Encuesta de Población Activa (EPA)</a>.</p>`,
+    );
+    expect(DISPERSION_TABLA).toBe('<div class="rel-disp-tabla" role="region" aria-label="Tabla de renta y paro por territorio" tabindex="0"><table id="rel-tabla-disp" data-testid="relaciones-tabla"><caption>Renta y paro por territorio</caption></table></div>');
+    expect(dispersionDetalle('<FIG>')).toBe(`${DISPERSION_CONCLUSION}<FIG>${DISPERSION_FUENTE}${DISPERSION_TABLA}`);
+  });
+  it('la hoja del bloque solo usa tokens y deja desplazar la tabla dentro de su caja', () => {
+    const fuera = DISPERSION_DETALLE_STYLE.replace(':root{--disp-measure:65ch;--disp-col-min:8rem}', '');
+    expect(fuera).not.toMatch(/#[0-9a-f]{3,8}\b|\dpx|\drem|\dch|font-size/i);
+    expect(DISPERSION_DETALLE_STYLE).toBe(
+      ':root{--disp-measure:65ch;--disp-col-min:8rem}' +
+      '.rel-disp-conclusion{margin:var(--space-0);font-weight:700;line-height:1.3;max-width:var(--disp-measure);color:var(--color-text);overflow-wrap:anywhere}' +
+      '.rel-disp-fuente{margin:var(--space-0);color:var(--color-text-muted);max-width:var(--disp-measure);overflow-wrap:anywhere}' +
+      '.rel-disp-tabla{min-width:0;max-width:100%;overflow-x:auto;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}' +
+      '.rel-disp-tabla table{width:100%;min-width:var(--space-0);border-collapse:collapse;font-variant-numeric:tabular-nums}' +
+      '.rel-disp-tabla caption{text-align:left;font-weight:700;padding:var(--space-2) var(--space-3)}' +
+      '.rel-disp-tabla th,.rel-disp-tabla td{padding:var(--space-2) var(--space-3);border-top:var(--border-width) solid var(--color-border);text-align:right;vertical-align:bottom}' +
+      '.rel-disp-tabla thead th{background:var(--color-table-head);color:var(--color-text);font-weight:700;min-width:var(--disp-col-min)}.rel-disp-tabla td{white-space:nowrap}' +
+      '.rel-disp-tabla th:first-child,.rel-disp-tabla td:first-child{text-align:left;position:sticky;left:var(--space-0);background:var(--color-surface)}' +
+      '.rel-disp-tabla thead th:first-child{background:var(--color-table-head)}',
+    );
   });
   it('montarDispersion escribe frase y tabla si la página las trae', async () => {
     const [caja, frase, tabla] = [nodo(), nodo(), nodo()];

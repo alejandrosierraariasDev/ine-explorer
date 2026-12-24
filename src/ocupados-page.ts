@@ -5,7 +5,7 @@
  * cabecera con los datos de la consulta «ocupados-sector». El navegador solo pide esa consulta al propio sitio.
  */
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
-import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
+import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { AREAS_FUNCTIONS } from './ocupados-view.js';
 import { OCUPADOS_PATH, SECTORES } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
@@ -28,7 +28,8 @@ export const DISPERSION_STYLE =
   '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}.oc-section .rel-axis-x{text-anchor:middle}' +
   SCATTER_STYLE +
   '.oc-section .rel-axis,.oc-section .rel-axis-title{font-size:inherit}' +
-  '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}';
+  '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}' +
+  DISPERSION_DETALLE_STYLE;
 
 /**
  * Hoja de la sección: solo tokens de la portada y los propios que declara en su :root. Todo el texto va a 16 px, salvo
@@ -64,13 +65,13 @@ export const AREAS_STYLE =
   '</style>';
 
 /**
- * Gráfico de dispersión de renta y paro por territorio (FACT-62): la caja del componente de dispersión del sistema de
- * gráficos (src/chart.ts) y su nota; lo dibuja el script de la dispersión con la respuesta de la consulta «cruce».
+ * Gráfico de dispersión de renta y paro por territorio (FACT-62): la frase de conclusión, la caja del componente de
+ * dispersión del sistema de gráficos (src/chart.ts) con su nota, la fuente (ECV y EPA) y la tabla (FACT-63); lo dibuja el script de la dispersión con la respuesta de la consulta «cruce».
  */
 export const DISPERSION_BLOQUE =
   '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
   '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
-  scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
+  dispersionDetalle(scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>')) +
   '</div>';
 
 /** Marco de la sección: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */

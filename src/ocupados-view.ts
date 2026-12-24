@@ -176,7 +176,7 @@ export function filaTabla(r: Fila): string {
 export function tablaAreas(filas: Fila[], nombres: string[]): string {
   const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map(celdaCabecera).join('')}</tr>`;
   const cuerpo = filas.map(filaTabla).join('');
-  return `<table data-testid="relaciones-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
+  return `<table data-testid="ocupados-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
 }
 
 /** Dirección de la fuente: la que trae la respuesta si es del INE; si no, la web del INE. */
@@ -187,7 +187,7 @@ export function enlaceFuente(data: unknown): string {
 
 /** Fuente: cita la EPA del INE con el enlace a su tabla. */
 export function fuenteHtml(data: unknown): string {
-  return `<p class="oc-fuente" data-testid="relaciones-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>`;
+  return `<p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>`;
 }
 
 /** Aviso de la capa de datos (sin datos, o último dato bueno si la última actualización falló). */
@@ -198,7 +198,7 @@ export function avisoHtml(texto: string, id: string): string {
 /** Cuerpo de la sección con datos: frase, gráfico (con su leyenda y el sitio del detalle), fuente y tabla. */
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
-    `<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">${conclusionAreas(filas)}</p></div>${avisoUltimo(estado)}` +
+    `<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div>${avisoUltimo(estado)}` +
     `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
     `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div>` +
     `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul></div>` +

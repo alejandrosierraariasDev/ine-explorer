@@ -13,7 +13,7 @@ const LEYENDA =
   '<li data-sector-id="servicios" data-testid="grafico-ocupados-leyenda-servicios"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><span class="oc-muestra oc-muestra-servicios" aria-hidden="true"></span>Servicios</span></li>';
 
 const TABLA =
-  '<table data-testid="relaciones-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption>' +
+  '<table data-testid="ocupados-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption>' +
   '<thead><tr><th scope="col">Trimestre</th><th scope="col">Agricultura</th><th scope="col">Industria</th><th scope="col">Construcción</th><th scope="col">Servicios</th></tr></thead>' +
   '<tbody><tr data-periodo="2026-T1"><th scope="row">T1 2026</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>' +
   '<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>2</td><td>2</td><td>2</td><td>4</td></tr></tbody></table>';
@@ -61,11 +61,11 @@ describe('leyenda, tabla y cuerpo: salida exacta', () => {
   });
   it('cuerpo en orden: frase, gráfico, leyenda, fuente y tabla', () => {
     expect(cuerpoHtml(DOS, {}, NOMBRES, null)).toBe(
-      '<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="relaciones-conclusion">En el T2 2026, los servicios concentran el 40,0 % de los ocupados en España.</p></div>' +
+      '<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">En el T2 2026, los servicios concentran el 40,0 % de los ocupados en España.</p></div>' +
         '<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>' +
         '<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div>' +
         `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${LEYENDA}</ul></div>` +
-        '<div data-testid="grafico-ocupados-fuente"><p class="oc-fuente" data-testid="relaciones-fuente">Fuente: <a href="https://www.ine.es/">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p></div>' +
+        '<div data-testid="grafico-ocupados-fuente"><p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="https://www.ine.es/">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p></div>' +
         `<div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla">${TABLA}</div>`,
     );
   });

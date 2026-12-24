@@ -517,15 +517,24 @@ export function pearson(ts: Array<{ valor_a: number; valor_b: number }>): number
 /** Frase de conclusión de una sola oración: el año y el sentido de la relación según el signo de la correlación de Pearson. */
 export function conclusionDispersion(d: CruceDatos): string {
   const r = pearson(d.territorios);
-  const sentido = r < 0 ? 'una relación negativa: a más renta, menos paro' : 'una relación positiva: a más renta, más paro';
-  const inicio = `En ${d.periodo}, la renta neta media por persona y la tasa de paro de las comunidades autónomas muestran `;
-  return r === 0 ? `${inicio}sin relación clara entre ambas` : `${inicio}${sentido}`;
+  if (r === 0) return `En ${d.periodo}, no se ve una relación clara entre la renta y el paro de las comunidades autónomas.`;
+  const sentido = r < 0 ? 'negativa: a más renta, menos paro' : 'positiva: a más renta, más paro';
+  return `En ${d.periodo}, la relación entre la renta y el paro de las comunidades autónomas es ${sentido}.`;
 }
 
-/** Cabeceras y filas de la tabla de datos de la dispersión: una fila por territorio, con los mismos valores que su punto. */
+/** Tasa de paro con coma decimal: una cifra si basta (como en el punto) y dos si el dato las tiene. */
+export function paroText(v: number): string {
+  const r = Math.round(v * 100) / 100;
+  return Math.round(r * 10) / 10 === r ? decimal(r) : r.toFixed(2).replace('.', ',');
+}
+
+/** Tabla de datos de la dispersión: título, tres cabeceras y una fila por territorio, con los mismos valores que su punto. */
 export function tablaDispersion(d: CruceDatos): string {
-  const filas = d.territorios.map((t) => `<tr data-testid="relaciones-fila"><td>${t.nombre}</td><td>${eurosText(t.valor_a)}</td><td>${decimal(t.valor_b)} %</td></tr>`).join('');
-  return `<caption>Renta neta media por persona y tasa de paro por territorio, ${d.periodo}</caption><thead><tr><th scope="col">Territorio</th><th scope="col">Renta neta media por persona (€, ECV, INE)</th><th scope="col">Tasa de paro, media anual (%, EPA, INE)</th></tr></thead><tbody>${filas}</tbody>`;
+  const filas = d.territorios
+    .map((t) => `<tr data-testid="relaciones-fila" data-territorio="${t.nombre}" data-renta="${t.valor_a}" data-paro="${t.valor_b}"><td>${t.nombre}</td><td>${eurosText(t.valor_a)}</td><td>${paroText(t.valor_b)} %</td></tr>`)
+    .join('');
+  const cabeceras = '<th scope="col">Territorio</th><th scope="col">Renta: renta neta media por persona (€, ECV del INE)</th><th scope="col">Paro: tasa de paro, media anual (%, EPA del INE)</th>';
+  return `<caption>Renta y paro por territorio, ${d.periodo}</caption><thead><tr>${cabeceras}</tr></thead><tbody>${filas}</tbody>`;
 }
 
 /** Lo que la página usa de un elemento. */

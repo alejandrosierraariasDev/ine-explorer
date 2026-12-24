@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SCATTER_STYLE, scatterBox } from './chart.js';
-import { DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
+import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { AREAS_BOOT, AREAS_LOADER, AREAS_MARCO, AREAS_PATH, AREAS_SCRIPT, AREAS_STYLE, AREAS_TAG, CARGA_DISPERSION, conAreas, DISPERSION_BLOQUE, DISPERSION_STYLE } from './ocupados-page.js';
 import { AREAS_FUNCTIONS, avisoHtml, cuerpoHtml, graficoAreas } from './ocupados-view.js';
 import { OCUPADOS_PATH } from './ocupados.js';
@@ -48,9 +48,8 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
     expect(DISPERSION_BLOQUE).toBe(
       '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
         '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
-        '<div class="rel-figure" data-testid="chart-figure">' +
-        scatterBox('rel-dispersion') +
-        '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>',
+        dispersionDetalle('<div class="rel-figure" data-testid="chart-figure">' + scatterBox('rel-dispersion') + '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>') +
+        '</div>',
     );
     expect(AREAS_MARCO).toBe(
       '<section class="oc-section" id="relaciones" aria-labelledby="relaciones-titulo" data-testid="seccion-relaciones"><div class="oc-card">' +
@@ -60,12 +59,13 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
         '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
         '<!--cuerpo--></div></div></section>',
     );
-    expect(AREAS_MARCO.match(/data-testid="relaciones-grafico"/g)).toHaveLength(1);
+    for (const hook of ['relaciones-grafico', 'relaciones-conclusion', 'relaciones-fuente', 'relaciones-tabla']) expect(AREAS_MARCO.split(`data-testid="${hook}"`)).toHaveLength(2);
   });
   it('la hoja de la dispersión es la del componente, con el texto del SVG al tamaño pequeño de la portada', () => {
     expect(DISPERSION_STYLE).toContain(SCATTER_STYLE);
     expect(AREAS_STYLE).toContain(DISPERSION_STYLE);
     expect(AREAS_STYLE.endsWith(`${DISPERSION_STYLE}</style>`)).toBe(true);
+    expect(DISPERSION_STYLE.endsWith(`max-width:var(--oc-measure)}${DISPERSION_DETALLE_STYLE}`)).toBe(true);
     for (const regla of ['.oc-bloque{display:grid;', '.oc-bloque>*{margin:var(--space-0);', '.oc-section h3{font-size:var(--font-size-base);font-weight:700;', '.oc-section .rel-chart{min-width:0;max-width:100%}', '.oc-section .rel-figure{display:grid;gap:var(--space-4);min-width:0;padding:var(--space-0);border:var(--space-0);background:none}', '.oc-section .rel-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-size:var(--oc-font-size-chart)}', '.oc-section .rel-grid{stroke:var(--color-grid);', '.oc-section .rel-zero{stroke:var(--color-axis);', '.oc-section .rel-axis{fill:var(--color-text-muted);font-variant-numeric:tabular-nums}', '.oc-section .rel-axis-y{text-anchor:end;dominant-baseline:central}', '.oc-section .rel-axis-x{text-anchor:middle}', '.oc-section .rel-disp-note{color:var(--color-text-muted);font-size:inherit;max-width:var(--oc-measure)}'])
       expect(DISPERSION_STYLE).toContain(regla);
   });
