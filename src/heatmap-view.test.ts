@@ -194,7 +194,7 @@ describe('SVG de la cuadrícula', () => {
 describe('avisos de la descarga', () => {
   it('avisa del último dato bueno si la descarga falló; si no, nada', () => {
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] }))).toBe(
-      '<p class="notice rel-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
+      '<p class="notice rel-aviso" data-testid="data-warning">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
     );
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: false, cambios: [{ tipo: 'nuevo', periodo: '2026T3' }] }))).toBe('');
     expect(heatAvisos(null)).toBe('');
@@ -264,7 +264,7 @@ describe('mountHeatmap: dirección y errores', () => {
 
 describe('script', () => {
   it('publica las piezas del sistema de gráficos y las del mapa de calor, con un lector propio del estado', () => {
-    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'mountHeatmap']);
+    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'heatFilter', 'heatMensaje', 'heatControls', 'heatLeerSel', 'mountHeatmap']);
     expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
     expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
     expect(HEAT_LOADER).not.toContain('ipcEstado');
@@ -290,13 +290,13 @@ describe('tabla y conclusión', () => {
   });
   it('la tabla tiene encabezados de fila y columna y los mismos valores', () => {
     const t = heatTable(g);
-    expect(t).toContain('<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>');
-    expect(t).toContain('<thead><tr><th scope="col">Territorio</th><th scope="col">T1 2026</th><th scope="col">T2 2026</th></tr></thead>');
-    expect(t).toContain('<tr><th scope="row">A</th><td>1 %</td><td>2 %</td></tr>');
-    expect(t).toContain('<tr><th scope="row">D&lt;</th><td>5 %</td><td>9.5 %</td></tr>');
-    expect(t.startsWith('<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">')).toBe(true);
+    expect(t).toContain('<table class="heat-tabla" data-testid="heatmap-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>');
+    expect(t).toContain('<thead><tr><th scope="col">Territorio</th><th scope="col" data-testid="heatmap-table-col">T1 2026</th><th scope="col" data-testid="heatmap-table-col">T2 2026</th></tr></thead>');
+    expect(t).toContain('<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">A</th><td data-testid="heatmap-table-cell">1 %</td><td data-testid="heatmap-table-cell">2 %</td></tr>');
+    expect(t).toContain('<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">D&lt;</th><td data-testid="heatmap-table-cell">5 %</td><td data-testid="heatmap-table-cell">9.5 %</td></tr>');
+    expect(t.startsWith('<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">')).toBe(true);
     const vacio = heatTable({ ...g, filas: [{ nombre: 'Z', valores: [undefined, 1] }] });
-    expect(vacio).toContain('<th scope="row">Z</th><td>sin dato</td><td>1 %</td>');
+    expect(vacio).toContain('<th scope="row" data-testid="heatmap-table-row-label">Z</th><td data-testid="heatmap-table-cell">sin dato</td><td data-testid="heatmap-table-cell">1 %</td>');
   });
   it('la conclusión nombra a todos los empatados del último trimestre', () => {
     expect(heatConclusion(g)).toBe(
@@ -382,10 +382,10 @@ describe('montaje exacto de filas, SVG y etiquetas', () => {
   it('la tabla completa, con su caja, título, encabezados y valores', () => {
     const t = heatGrid({ territorios: [{ nombre: 'A, x', datos: [{ periodo: '2026T1', valor: 1 }, { periodo: '2026T2', valor: 2.5 }] }, { nombre: 'B', datos: [{ periodo: '2026T2', valor: 3 }] }] }, 2);
     expect(heatTable(t)).toBe(
-      '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">' +
-        '<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>' +
-        '<thead><tr><th scope="col">Territorio</th><th scope="col">T1 2026</th><th scope="col">T2 2026</th></tr></thead>' +
-        '<tbody><tr><th scope="row">A</th><td>1 %</td><td>2.5 %</td></tr><tr><th scope="row">B</th><td>sin dato</td><td>3 %</td></tr></tbody></table></div>',
+      '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">' +
+        '<table class="heat-tabla" data-testid="heatmap-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>' +
+        '<thead><tr><th scope="col">Territorio</th><th scope="col" data-testid="heatmap-table-col">T1 2026</th><th scope="col" data-testid="heatmap-table-col">T2 2026</th></tr></thead>' +
+        '<tbody><tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">A</th><td data-testid="heatmap-table-cell">1 %</td><td data-testid="heatmap-table-cell">2.5 %</td></tr><tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">B</th><td data-testid="heatmap-table-cell">sin dato</td><td data-testid="heatmap-table-cell">3 %</td></tr></tbody></table></div>',
     );
   });
   it('la conclusión con tres empatados y nombres acortados', () => {

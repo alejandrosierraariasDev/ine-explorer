@@ -22,6 +22,10 @@ import {
   heatTable,
   heatColor,
   heatEsc,
+  heatControls,
+  heatFilter,
+  heatLeerSel,
+  heatMensaje,
   heatGrid,
   heatLayout,
   heatLegend,
@@ -48,6 +52,10 @@ export {
   heatTable,
   heatColor,
   heatEsc,
+  heatControls,
+  heatFilter,
+  heatLeerSel,
+  heatMensaje,
   heatGrid,
   heatLayout,
   heatLegend,
@@ -60,9 +68,9 @@ export {
   mountHeatmap,
   shortName,
 };
-export type { HeatDoc, HeatGrid, HeatLayout, HeatNodo, HeatRow, HeatWin } from './relaciones-view.js';
+export type { HeatDoc, HeatFiltros, HeatSel, HeatGrid, HeatLayout, HeatNodo, HeatRow, HeatWin } from './relaciones-view.js';
 
-export const HEAT_FUNCTIONS = [n1, frame, ejeX, etiquetaY, ejeY, leyenda, dmy, leerEstado, avisoFallo, isQuarter, heatEsc, lastQuarters, heatGrid, heatColor, heatValue, shortName, heatLayout, heatCell, heatRow, heatXMarks, heatLegend, heatSvg, heatAvisos, heatMark, heatColLabels, heatNames, heatTable, heatConclusion, mountHeatmap];
+export const HEAT_FUNCTIONS = [n1, frame, ejeX, etiquetaY, ejeY, leyenda, dmy, leerEstado, avisoFallo, isQuarter, heatEsc, lastQuarters, heatGrid, heatColor, heatValue, shortName, heatLayout, heatCell, heatRow, heatXMarks, heatLegend, heatSvg, heatAvisos, heatMark, heatColLabels, heatNames, heatTable, heatConclusion, heatFilter, heatMensaje, heatControls, heatLeerSel, mountHeatmap];
 
 /** Lector de ficheros del mismo sitio: guarda el estado de la descarga en `heatEstado` (no toca el del IPC). */
 export const HEAT_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}";

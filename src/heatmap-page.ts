@@ -17,8 +17,16 @@ export const HEAT_STYLE =
   '.heat-tabla th,.heat-tabla td{white-space:nowrap;overflow-wrap:normal;padding-block:var(--space-1);padding-inline:var(--space-2);border-bottom:var(--border-width) solid var(--color-border);text-align:right}' +
   '.heat-tabla thead th{background:var(--color-surface)}' +
   '.heat-tabla tbody th{text-align:left;position:sticky;left:0;background:var(--color-surface)}' +
+  '.heat-filtros{display:flex;flex-wrap:wrap;gap:var(--space-3)}' +
+  '.heat-campo{flex:1 1 100%;min-width:0;margin:var(--space-0);padding:var(--space-2);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}' +
+  '.heat-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:var(--space-1) var(--space-3)}' +
+  '.heat-rango{display:flex;flex-wrap:wrap;gap:var(--space-3)}.heat-filtros label{display:flex;align-items:center;gap:var(--space-1)}' +
+  '.heat-filtros select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2)}' +
+  '.heat-mensaje{margin:var(--space-0)}.heat-mensaje[hidden]{display:none}' +
   '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
-  '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}.heat-svg .heat-axis-rot{text-anchor:end;dominant-baseline:central}.heat-tick{stroke:var(--color-border);stroke-width:1}</style>';
+  '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}.heat-svg .heat-axis-rot{text-anchor:end;dominant-baseline:central}.heat-tick{stroke:var(--color-border);stroke-width:1}' +
+  '@keyframes heat-in{from{opacity:0}to{opacity:1}}' +
+  '@media (prefers-reduced-motion:no-preference){.heat-svg rect[data-period]{animation:heat-in .24s ease-out}}</style>';
 
 /** Página del INE de la Encuesta de Población Activa, la operación de la que salen los datos. */
 export const EPA_URL = 'https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595';
@@ -31,11 +39,12 @@ export const HEAT_TITLE = 'Tasa de paro por comunidad autónoma, en los últimos
  * «Relaciones» (título h2) y en la portada (título h3, bajo el h2 «Relaciones» de la sección).
  */
 export function heatFigure(tag: 'h2' | 'h3', extras = false): string {
-  const frase = extras ? '<p class="heat-conclusion" id="heat-conclusion" aria-live="polite"></p>' : '';
+  const frase = extras ? '<p class="heat-conclusion" id="heat-conclusion" data-testid="heatmap-conclusion" aria-live="polite"></p>' : '';
+  const filtros = extras ? '<div class="heat-filtros" id="heat-filtros" data-testid="heatmap-filters"></div><p class="notice heat-mensaje" id="heat-mensaje" data-testid="filter-message" role="alert" hidden></p>' : '';
   const tabla = extras ? '<div id="heat-tabla"></div>' : '';
   const marca = extras ? ' data-testid="source"' : '';
   return (
-    `<div class="rel-figure"><div class="conclusion"><${tag} id="heat-titulo">${HEAT_TITLE}</${tag}></div>` +
+    `<div class="rel-figure"><div class="conclusion"><${tag} id="heat-titulo">${HEAT_TITLE}</${tag}></div>${filtros}` +
     '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
     `${frase}${tabla}` +
     '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +

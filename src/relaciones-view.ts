@@ -770,6 +770,22 @@ export interface HeatLayout {
 export interface HeatNodo {
   innerHTML: string;
   clientWidth?: number;
+  hidden?: boolean;
+  addEventListener?(type: string, listener: () => void): void;
+  querySelectorAll?(selector: string): ArrayLike<{ checked?: boolean; value: string }>;
+}
+
+/** Un elemento de la página con los controles del filtro: se escuchan sus cambios y se leen sus casillas y listas. */
+export interface HeatFiltros extends HeatNodo {
+  addEventListener(type: string, listener: () => void): void;
+  querySelectorAll(selector: string): ArrayLike<{ checked?: boolean; value: string }>;
+}
+
+/** Lo elegido en el filtro: posiciones de los territorios marcados y de los trimestres de inicio y fin. */
+export interface HeatSel {
+  idx: number[];
+  desde: number;
+  hasta: number;
 }
 
 export interface HeatDoc {
@@ -920,13 +936,13 @@ export function heatNames(lista: string[]): string {
 
 /** Tabla de datos accesible: una fila por territorio y una columna por trimestre, con los mismos valores que la cuadrícula. */
 export function heatTable(g: HeatGrid): string {
-  const cols = g.periodos.map((p) => `<th scope="col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
+  const cols = g.periodos.map((p) => `<th scope="col" data-testid="heatmap-table-col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
   const rows = g.filas
-    .map((f) => '<tr><th scope="row">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td>' + (v === undefined ? 'sin dato' : heatValue(v)) + '</td>').join('') + '</tr>')
+    .map((f) => '<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td data-testid="heatmap-table-cell">' + (v === undefined ? 'sin dato' : heatValue(v)) + '</td>').join('') + '</tr>')
     .join('');
   return (
-    '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">' +
-    `<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption><thead><tr><th scope="col">Territorio</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`
+    '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">' +
+    `<table class="heat-tabla" data-testid="heatmap-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption><thead><tr><th scope="col">Territorio</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`
   );
 }
 
@@ -937,6 +953,7 @@ export function heatConclusion(g: HeatGrid): string {
     const v = f.valores[j];
     return v === undefined ? [] : [{ n: heatEsc(shortName(f.nombre)), v }];
   });
+  if (ult.length === 0) return '<span data-testid="conclusion">No hay datos de paro en el último trimestre mostrado.</span>';
   const hi = Math.max(...ult.map((u) => u.v));
   const lo = Math.min(...ult.map((u) => u.v));
   const quien = (v: number): string => heatNames(ult.filter((u) => u.v === v).map((u) => u.n));
@@ -946,7 +963,41 @@ export function heatConclusion(g: HeatGrid): string {
 
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
-  return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso">${t}</p>`).join('');
+  return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso" data-testid="data-warning">${t}</p>`).join('');
+}
+
+/** Cuadrícula con solo los territorios `idx` (posiciones) y los trimestres de la posición `i` a la `j`; mínimo y máximo de lo mostrado. */
+export function heatFilter(g: HeatGrid, idx: number[], i: number, j: number): HeatGrid {
+  const filas = g.filas.filter((_, k) => idx.includes(k)).map((f) => ({ nombre: f.nombre, valores: f.valores.slice(i, j + 1) }));
+  const shown = filas.flatMap((f) => f.valores.filter((v): v is number => v !== undefined));
+  return { periodos: g.periodos.slice(i, j + 1), filas, min: shown.length === 0 ? 0 : Math.min(...shown), max: shown.length === 0 ? 0 : Math.max(...shown) };
+}
+
+/** Qué falla en el filtro (vacío si es válido): sin territorios, o inicio del rango posterior al fin. */
+export function heatMensaje(sel: HeatSel): string {
+  if (sel.idx.length === 0) return 'Elige al menos 1 territorio.';
+  return sel.desde > sel.hasta ? 'Rango no válido: el inicio es posterior al fin.' : '';
+}
+
+/** Controles del filtro: una casilla por territorio y dos listas de trimestres (inicio y fin), con `desde` y `hasta` elegidos. */
+export function heatControls(g: HeatGrid, desde: number, hasta: number): string {
+  const checks = g.filas.map((f, k) => `<label><input type="checkbox" value="${k}" checked> ${heatEsc(shortName(f.nombre))}</label>`).join('');
+  const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
+  return (
+    `<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
+    `<div class="heat-rango"><label>Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
+    `<label>Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label></div>`
+  );
+}
+
+/** Lo elegido ahora en los controles: casillas marcadas (por posición) y las dos listas de trimestres. */
+export function heatLeerSel(filtros: HeatFiltros): HeatSel {
+  const idx: number[] = [];
+  Array.from(filtros.querySelectorAll('[data-testid="territory-filter"] input')).forEach((c, k) => {
+    if (c.checked === true) idx.push(k);
+  });
+  const listas = Array.from(filtros.querySelectorAll('select'));
+  return { idx, desde: Number((listas[0] as { value: string }).value), hasta: Number((listas[1] as { value: string }).value) };
 }
 
 /**
@@ -958,16 +1009,39 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   if (grid === null) return;
   const avisos = doc.getElementById('heat-avisos');
   try {
-    const g = heatGrid(await load(url));
+    const full = heatGrid(await load(url), 1000);
+    const hasta0 = full.periodos.length - 1;
+    const desde0 = Math.max(0, hasta0 - 11);
+    let g = heatFilter(full, full.filas.map((_, k) => k), desde0, hasta0);
     const draw = (): void => {
       grid.innerHTML = heatSvg(g, grid.clientWidth ?? 0);
     };
-    draw();
     const tabla = doc.getElementById('heat-tabla');
-    if (tabla !== null) tabla.innerHTML = heatTable(g);
     const frase = doc.getElementById('heat-conclusion');
-    if (frase !== null) frase.innerHTML = heatConclusion(g);
+    const pinta = (): void => {
+      draw();
+      if (tabla !== null) tabla.innerHTML = heatTable(g);
+      if (frase !== null) frase.innerHTML = heatConclusion(g);
+    };
+    pinta();
     if (avisos !== null) avisos.innerHTML = heatAvisos(estado());
+    const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
+    const mensaje = doc.getElementById('heat-mensaje');
+    if (filtros !== null && filtros.addEventListener !== undefined) {
+      filtros.innerHTML = heatControls(full, desde0, hasta0);
+      filtros.addEventListener('change', () => {
+        const sel = heatLeerSel(filtros);
+        const texto = heatMensaje(sel);
+        if (mensaje !== null) {
+          mensaje.innerHTML = texto;
+          mensaje.hidden = texto === '';
+        }
+        if (texto === '') {
+          g = heatFilter(full, sel.idx, sel.desde, sel.hasta);
+          pinta();
+        }
+      });
+    }
     win.addEventListener('resize', draw);
   } catch {
     grid.innerHTML = '<p class="notice">No se han podido cargar los datos de la tasa de paro. Vuelve a intentarlo más tarde.</p>';
