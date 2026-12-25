@@ -27,7 +27,7 @@ import { HEAT_SCRIPT } from './heatmap-page.js';
 import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
 import { OCUPADOS_PATH } from './ocupados.js';
-import { createOcupadosCache, refreshOcupados, serveOcupados, type OcupadosCache } from './ocupados-route.js';
+import { createOcupadosCache, createOcupadosTerritorios, refreshOcupados, serveOcupados, serveOcupadosTerritorio, comunidadDeUrl, type OcupadosCache, type OcupadosTerritorios } from './ocupados-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
@@ -241,9 +241,11 @@ export type DataConfig = Partial<IpcConfig> & { paro?: DataCache; paroSeed?: See
 /** Ajustes de las rutas de datos: los del IPC y la caché de renta y paro. */
 type RouteConfig = IpcConfig & { cruce: CruceCache };
 
-/** Configuración de la app: la de los datos del IPC y, si se da, la caché de la consulta «ocupados-sector». */
+/** Configuración de la app: la de los datos del IPC y, si se dan, las cachés de la consulta «ocupados-sector». */
 export interface AppConfig extends DataConfig {
   ocupados?: OcupadosCache;
+  /** Cachés de los ocupados por sector de las comunidades autónomas (se descargan a demanda, al pedirlas). */
+  ocupadosTerritorios?: OcupadosTerritorios;
 }
 
 /** Consulta «cruce» y ficheros propios de renta y paro (último año, años y cada año; GET); false si la petición no es para ninguno de los dos. */
@@ -308,21 +310,35 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
 }
 
 /** Ajustes de `createApp` con sus valores por defecto. */
-function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig['paroSeed']; ocupados: OcupadosCache; ipc: RouteConfig } {
+function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig['paroSeed']; ocupados: OcupadosCache; territorios: OcupadosTerritorios; ipc: RouteConfig } {
   const paro = config.paro ?? createDataCache();
   const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
   const ocupados = config.ocupados ?? createOcupadosCache();
+  const territorios = config.ocupadosTerritorios ?? createOcupadosTerritorios();
   const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
-  return { paro, paroSeed, ocupados, ipc };
+  return { paro, paroSeed, ocupados, territorios, ipc };
+}
+
+/**
+ * Consulta «ocupados-sector» (GET): la de España por su ruta y su caché de siempre y la de cada comunidad autónoma,
+ * descargada a demanda con su propia caché; false si la petición no es de ninguna.
+ */
+function routeOcupados(opts: McpOptions, c: { ocupados: OcupadosCache; territorios: OcupadosTerritorios; deadlineMs: number }, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (req.method !== 'GET') return false;
+  if (String(req.url).split('?')[0] === OCUPADOS_PATH) {
+    void serveOcupados(opts, c.ocupados, res, c.deadlineMs);
+    return true;
+  }
+  const comunidad = comunidadDeUrl(req.url);
+  if (comunidad === undefined) return false;
+  void serveOcupadosTerritorio(opts, c.territorios, comunidad, res, c.deadlineMs);
+  return true;
 }
 
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
-  const { paro, paroSeed, ocupados, ipc } = appConfigOf(config);
+  const { paro, paroSeed, ocupados, territorios, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
-    if (req.method === 'GET' && String(req.url).split('?')[0] === OCUPADOS_PATH) {
-      void serveOcupados(opts, ocupados, res, ipc.deadlineMs);
-      return;
-    }
+    if (routeOcupados(opts, { ocupados, territorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
@@ -400,7 +416,8 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce };
   const paro = createDataCache(serieTtlOf(env));
   const ocupados = createOcupadosCache(serieTtlOf(env));
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados }).listen(portOf(env));
+  const ocupadosTerritorios = createOcupadosTerritorios(serieTtlOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   // Uno detrás de otro, para no competir por el MCP recién arrancado: la portada, la tasa de paro de la cuadrícula, la

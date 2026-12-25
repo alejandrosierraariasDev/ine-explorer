@@ -91,6 +91,9 @@ describe('montarAreas con selector de territorio', () => {
     expect(load).not.toHaveBeenCalled();
     expect(cuerpo.innerHTML).toBe(inicial);
   });
+});
+
+describe('montarAreas con selector de territorio: fallos', () => {
   it('si la carga de una comunidad falla, muestra el aviso, sin reintentos, y se puede volver a elegir', async () => {
     load.mockClear();
     const { doc, cuerpo, elegir } = entorno();
@@ -113,15 +116,25 @@ describe('montarAreas con selector de territorio', () => {
     await vaciar();
     expect(cuerpo.innerHTML).toContain('40,0 %');
   });
+});
+
+describe('montarAreas con selector de territorio: respuestas tardías y estado', () => {
   it('una respuesta tardía de un territorio ya abandonado se descarta', async () => {
     const { doc, cuerpo, elegir } = entorno();
-    let soltar: (v: unknown) => void = () => undefined;
-    const lento = vi.fn((u: string) => (u.includes('andalucia') ? new Promise((r) => (soltar = r)) : Promise.resolve(u.includes('cataluna') ? CAT : ESP)));
+    const resolvers: Array<(v: unknown) => void> = [];
+    const tardia = {
+      promise: new Promise<unknown>((r) => {
+        resolvers.push(r);
+      }),
+      resolve: (v: unknown): void => resolvers.forEach((r) => r(v)),
+    };
+    const rapida = (u: string): unknown => (u.includes('cataluna') ? CAT : ESP);
+    const lento = vi.fn((u: string) => (u.includes('andalucia') ? tardia.promise : Promise.resolve(rapida(u))));
     await montarAreas(doc, PIEZAS, 'd/espana.json', lento, sinAyuda());
     elegir('andalucia');
     elegir('cataluna');
     await vaciar();
-    soltar(AND);
+    tardia.resolve(AND);
     await vaciar();
     expect(cuerpo.innerHTML).toContain('76,9 %');
     expect(cuerpo.innerHTML).not.toContain('62,5 %');
@@ -146,5 +159,14 @@ describe('mostrarOcupados', () => {
     const doc = { getElementById: () => null } as unknown as DocAreas;
     const r: Resultado = { data: ESP, filas: ESP.datos, estado: null };
     expect(() => mostrarOcupados(doc, PIEZAS, r, sinAyuda(), () => true)).not.toThrow();
+  });
+});
+
+describe('montarAreas en un documento sin eventos en el selector', () => {
+  it('pinta España y no falla si el selector no oye cambios', async () => {
+    const { doc, cuerpo } = entorno();
+    const sinEventos = { ...doc, getElementById: (id: string) => (id === 'oc-territorio' ? { value: 'espana' } : doc.getElementById(id)) } as unknown as DocAreas;
+    await expect(montarAreas(sinEventos, PIEZAS, 'd/espana.json', load, sinAyuda())).resolves.toBeUndefined();
+    expect(cuerpo.innerHTML).toContain('2026-T2');
   });
 });

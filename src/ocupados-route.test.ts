@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeMcp } from '../tests/fake.js';
+import { fakeRes } from '../tests/fake-res.js';
 import { epaFixtures } from '../tests/fake-epa.js';
 import { createOcupadosCache, estadoHeader, refreshOcupados, serveOcupados } from './ocupados-route.js';
 
@@ -49,21 +50,6 @@ describe('estadoHeader', () => {
     expect((JSON.parse(estadoHeader({ ...value, fallo: true })) as { fallo: boolean }).fallo).toBe(true);
   });
 });
-
-function fakeRes(): { res: Parameters<typeof serveOcupados>[2]; out: { status?: number; headers?: Record<string, string | number>; body?: string } } {
-  const out: { status?: number; headers?: Record<string, string | number>; body?: string } = {};
-  const res = {
-    writeHead(status: number, headers: Record<string, string | number>) {
-      out.status = status;
-      out.headers = headers;
-      return res;
-    },
-    end(body: string) {
-      out.body = body;
-    },
-  };
-  return { res: res as unknown as Parameters<typeof serveOcupados>[2], out };
-}
 
 describe('serveOcupados', () => {
   it('sirve los datos con su estado y sin caché del navegador', async () => {

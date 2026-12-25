@@ -1,7 +1,7 @@
 /**
  * Lógica de la sección «Relaciones» de la portada que corre en el navegador: lee la consulta «ocupados-sector»
  * (ocupados por sector de la EPA, España, miles de personas) y dibuja un gráfico de áreas apiladas con su leyenda, la
- * frase de conclusión, la fuente y la tabla. Sin interacción. Nunca consulta al INE.
+ * frase de conclusión, la fuente y la tabla. Con selector de territorio: España o una comunidad autónoma, cada una con su consulta. Nunca consulta al INE.
  *
  * Cada función es autocontenida (solo usa otras funciones de la lista que publica el script): lo que se prueba aquí es
  * lo que ejecuta el navegador (por eso solo importa tipos de otros módulos y `enRelaciones`, que el script también publica).
@@ -531,7 +531,7 @@ export function selectorHtml(territorios: Territorio[]): string {
 
 /** Ruta de la consulta de un territorio: la de España con su trozo cambiado. */
 export function urlTerritorio(url: string, slug: string): string {
-  return url.replace(/[^/]*\.json$/, `${slug}.json`);
+  return `${url.slice(0, url.lastIndexOf('/') + 1)}${slug}.json`;
 }
 
 /** Lo que se sabe de una consulta: la respuesta, sus trimestres (ninguno si falló) y el estado de su descarga. */
@@ -571,8 +571,10 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
   };
   const inicial = await leer(url, 3);
   mostrarOcupados(doc, piezas, inicial, win, () => version === 0);
-  const selector = doc.getElementById('oc-territorio') as (Nodo & { value?: string }) | null;
-  selector?.addEventListener('change', () => {
+  const selector = doc.getElementById('oc-territorio') as (Partial<Nodo> & { value?: string }) | null;
+  // Sin selector que oiga cambios (documento mínimo), solo queda España.
+  if (typeof selector?.addEventListener !== 'function') return;
+  selector.addEventListener('change', () => {
     const mio = ++version;
     const slug = String(selector.value);
     const cuerpo = doc.getElementById('oc-cuerpo');
