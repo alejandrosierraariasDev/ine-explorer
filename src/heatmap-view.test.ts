@@ -4,6 +4,8 @@ import {
   HEAT_FUNCTIONS,
   HEAT_LOADER,
   heatAvisos,
+  heatCapas,
+  heatFoco,
   heatCell,
   heatColor,
   heatEsc,
@@ -168,7 +170,7 @@ describe('SVG de la cuadrícula', () => {
     const svg = heatSvg(g, 390);
     const L = heatLayout(390, 19, 12);
     expect(svg.startsWith(`<svg class="heat-svg" viewBox="0 0 390 ${L.h}" width="390" height="${L.h}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="Tasa de paro por comunidad autónoma, del 2024T2 al 2027T1" data-testid="heatmap">`)).toBe(true);
-    expect(svg.endsWith(`${heatLegend(g, L)}</svg>`)).toBe(true);
+    expect(svg.endsWith(`${heatLegend(g, L)}${heatCapas(g, L)}</svg>`)).toBe(true);
     expect(svg).toContain(heatColLabels(g.periodos, L));
     expect(svg).toContain(ejeY(g.filas.map((f, i) => heatMark(etiquetaY(128, 4 + i * 16 + 7, shortName(f.nombre)), 'heatmap-row-label')).join(''), 'heatmap-axis-y'));
     expect(svg).toContain('<text data-testid="heatmap-row-label" class="rel-axis rel-axis-y" x="128" y="11">Madrid</text>');
@@ -220,7 +222,7 @@ describe('mountHeatmap: dibujo', () => {
     await mountHeatmap(doc(grid), load, win(), () => null);
     expect(load).toHaveBeenCalledTimes(1);
     expect(load).toHaveBeenCalledWith('comparar/paro-ccaa.json');
-    expect(grid.innerHTML).toBe(heatSvg(heatGrid(data), 390));
+    expect(grid.innerHTML).toBe(heatFoco(heatSvg(heatGrid(data), 390), heatGrid(data)));
   });
   it('vuelve a dibujar al cambiar el ancho', async () => {
     const grid = node(390);
@@ -229,7 +231,7 @@ describe('mountHeatmap: dibujo', () => {
     expect(w.listeners.map(([t]) => t)).toEqual(['resize']);
     grid.clientWidth = 1280;
     w.listeners[0]?.[1]();
-    expect(grid.innerHTML).toBe(heatSvg(heatGrid(data), 1280));
+    expect(grid.innerHTML).toBe(heatFoco(heatSvg(heatGrid(data), 1280), heatGrid(data)));
   });
   it('pinta el aviso de la descarga, si la sección tiene dónde', async () => {
     const avisos = node();
@@ -264,7 +266,7 @@ describe('mountHeatmap: dirección y errores', () => {
 
 describe('script', () => {
   it('publica las piezas del sistema de gráficos y las del mapa de calor, con un lector propio del estado', () => {
-    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'mountHeatmap']);
+    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'heatComa', 'heatCapas', 'heatFoco', 'heatTexto', 'heatMarcar', 'heatColocar', 'heatMostrar', 'heatPintar', 'heatMover', 'heatInteractuar', 'mountHeatmap']);
     expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
     expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
     expect(HEAT_LOADER).not.toContain('ipcEstado');

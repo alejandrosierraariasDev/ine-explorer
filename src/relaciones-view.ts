@@ -887,7 +887,7 @@ export function heatSvg(g: HeatGrid, width: number): string {
   const desc = `Tasa de paro por comunidad autónoma, del ${g.periodos[0] as string} al ${g.periodos[g.periodos.length - 1] as string}`;
   return (
     `<svg class="heat-svg" viewBox="0 0 ${n1(L.w)} ${n1(L.h)}" width="${n1(L.w)}" height="${n1(L.h)}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="${desc}" data-testid="heatmap">` +
-    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}${heatLegend(g, L)}</svg>`
+    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}${heatLegend(g, L)}${heatCapas(g, L)}</svg>`
   );
 }
 
@@ -949,6 +949,159 @@ export function heatAvisos(estado: unknown): string {
   return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso">${t}</p>`).join('');
 }
 
+/** Tasa con coma decimal, un decimal y « %»: 11.24 → «11,2 %». */
+export function heatComa(v: number): string {
+  return v.toFixed(1).replace('.', ',') + ' %';
+}
+
+/** Celdas de la interacción: una capa transparente por celda, con su posición (desde 1), su dato y su resaltado. */
+export function heatCapas(g: HeatGrid, L: HeatLayout): string {
+  const rects = g.filas.flatMap((f, i) =>
+    f.valores.map((v, j) => {
+      const box = `x="${n1(L.l + j * L.cw)}" y="${n1(L.t + i * L.ch)}" width="${n1(L.cw - 2)}" height="${n1(L.ch - 2)}"`;
+      const at = `data-row="${i + 1}" data-col="${j + 1}" data-territory="${heatEsc(f.nombre)}" data-period="${g.periodos[j] as string}" data-value="${v === undefined ? '' : v}"`;
+      return `<rect class="heat-capa" data-testid="paro-cell" ${at} data-highlighted="false" data-active="false" ${box}/>`;
+    }),
+  );
+  const ind = '<rect class="heat-indicador" data-testid="paro-focus-indicator" display="none" x="0" y="0" width="1" height="1" fill="none"/>';
+  return `<g>${rects.join('')}</g>${ind}`;
+}
+
+/** Cuadrícula enfocable: el SVG, con sus capas, y el rótulo del valor de la celda señalada (oculto hasta señalar una). */
+export function heatFoco(svg: string, g: HeatGrid): string {
+  const tip = '<div class="heat-valor" data-testid="paro-cell-value" role="status" style="pointer-events:none" hidden></div>';
+  return `<div class="heat-foco" tabindex="0" role="group" aria-label="Celdas de la tasa de paro: usa las flechas para moverte" data-testid="paro-grid" data-rows="${g.filas.length}" data-cols="${g.periodos.length}">${svg}${tip}</div>`;
+}
+
+/** Estado de la interacción: celda señalada (fila y columna desde 1), si se ve y si la cuadrícula tiene el foco. */
+export interface HeatEstado {
+  r: number;
+  c: number;
+  on: boolean;
+  focus: boolean;
+}
+
+/** Lo que se usa de un elemento de la cuadrícula interactiva. */
+export interface HeatEl {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  querySelector(sel: string): HeatEl | null;
+  querySelectorAll(sel: string): ArrayLike<HeatEl>;
+  getBoundingClientRect?(): { left: number; top: number; bottom: number; width: number };
+  textContent: string | null;
+  hidden?: boolean;
+  offsetWidth?: number;
+  style?: { left: string; top: string };
+}
+
+/** Texto del valor de una celda: territorio, trimestre y tasa. */
+export function heatTexto(cell: HeatEl): string {
+  const raw = cell.getAttribute('data-value');
+  const tasa = raw === null || raw === '' ? 'sin dato' : heatComa(Number(raw));
+  return `${cell.getAttribute('data-territory') as string}, ${cell.getAttribute('data-period') as string}: ${tasa}`;
+}
+
+/** Resalta la fila y la columna señaladas (o nada) y marca la celda activa por teclado. */
+export function heatMarcar(grid: HeatEl, s: HeatEstado): void {
+  const cells = grid.querySelectorAll('[data-testid="paro-cell"]');
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i] as HeatEl;
+    const fila = Number(cell.getAttribute('data-row')) === s.r;
+    const col = Number(cell.getAttribute('data-col')) === s.c;
+    cell.setAttribute('data-highlighted', String(s.on && (fila || col)));
+    cell.setAttribute('data-active', String(s.on && s.focus && fila && col));
+  }
+}
+
+/** Coloca el rótulo del valor bajo la celda sin salirse de la cuadrícula. */
+export function heatColocar(tip: HeatEl, cell: HeatEl, caja: HeatEl): void {
+  const a = cell.getBoundingClientRect?.();
+  const b = caja.getBoundingClientRect?.();
+  if (a === undefined || b === undefined || tip.style === undefined) return;
+  const ancho = tip.offsetWidth ?? 0;
+  const left = Math.max(0, Math.min(a.left - b.left, b.width - ancho));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(a.bottom - b.top + 4)}px`;
+}
+
+/** Muestra (o esconde) el valor de la celda señalada y el indicador de foco sobre ella. */
+export function heatMostrar(grid: HeatEl, s: HeatEstado): void {
+  const tip = grid.querySelector('[data-testid="paro-cell-value"]');
+  const ind = grid.querySelector('[data-testid="paro-focus-indicator"]');
+  const caja = grid.querySelector('[data-testid="paro-grid"]');
+  const cell = s.on ? grid.querySelector(`[data-testid="paro-cell"][data-row="${s.r}"][data-col="${s.c}"]`) : null;
+  if (tip !== null) tip.hidden = cell === null;
+  if (ind !== null) ind.setAttribute('display', cell !== null && s.focus ? 'inline' : 'none');
+  if (cell === null) return;
+  if (tip !== null) {
+    tip.textContent = heatTexto(cell);
+    if (caja !== null) heatColocar(tip, cell, caja);
+  }
+  if (ind !== null) for (const k of ['x', 'y', 'width', 'height']) ind.setAttribute(k, cell.getAttribute(k) as string);
+}
+
+/** Pinta el estado: resaltado, valor e indicador. */
+export function heatPintar(grid: HeatEl, s: HeatEstado): void {
+  heatMarcar(grid, s);
+  heatMostrar(grid, s);
+}
+
+/** Mueve la celda activa una posición con la flecha `key`, sin salir de `rows` × `cols`; devuelve si era una flecha. */
+export function heatMover(s: HeatEstado, key: string, rows: number, cols: number): boolean {
+  const d: Record<string, number[]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  const m = d[key];
+  if (m === undefined) return false;
+  s.r = Math.min(rows, Math.max(1, s.r + (m[0] as number)));
+  s.c = Math.min(cols, Math.max(1, s.c + (m[1] as number)));
+  s.on = true;
+  return true;
+}
+
+/** Evento mínimo del navegador. */
+export interface HeatEvento {
+  target?: unknown;
+  key?: string;
+  preventDefault?(): void;
+}
+
+/** Conecta ratón, toque y teclado a la cuadrícula `grid` (una vez; sobrevive a los redibujados). */
+export function heatInteractuar(grid: HeatEl & { addEventListener(type: string, fn: (e: HeatEvento) => void): void }): void {
+  const s: HeatEstado = { r: 1, c: 1, on: false, focus: false };
+  const señalar = (e: HeatEvento): void => {
+    const t = e.target as HeatEl | undefined;
+    if (t === undefined || t.getAttribute('data-testid') !== 'paro-cell') return;
+    s.r = Number(t.getAttribute('data-row'));
+    s.c = Number(t.getAttribute('data-col'));
+    s.on = true;
+    heatPintar(grid, s);
+  };
+  const quitar = (): void => {
+    s.on = false;
+    heatPintar(grid, s);
+  };
+  grid.addEventListener('mouseover', señalar);
+  grid.addEventListener('click', señalar);
+  grid.addEventListener('mouseleave', quitar);
+  grid.addEventListener('focusin', () => {
+    s.focus = true;
+    s.on = true;
+    heatPintar(grid, s);
+  });
+  grid.addEventListener('focusout', () => {
+    s.focus = false;
+    s.r = 1;
+    s.c = 1;
+    quitar();
+  });
+  grid.addEventListener('keydown', (e) => {
+    const caja = grid.querySelector('[data-testid="paro-grid"]');
+    const dim = (k: string): number => Number(caja === null ? 0 : caja.getAttribute(k));
+    if (!heatMover(s, e.key as string, dim('data-rows'), dim('data-cols'))) return;
+    (e.preventDefault as () => void)();
+    heatPintar(grid, s);
+  });
+}
+
 /**
  * Pide la consulta «comparar territorios» (`url`, relativa a la página) y dibuja la cuadrícula al ancho de su caja
  * (también al cambiar el ancho), con el aviso de la descarga si lo hay; si falla, lo dice.
@@ -960,9 +1113,10 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   try {
     const g = heatGrid(await load(url));
     const draw = (): void => {
-      grid.innerHTML = heatSvg(g, grid.clientWidth ?? 0);
+      grid.innerHTML = heatFoco(heatSvg(g, grid.clientWidth ?? 0), g);
     };
     draw();
+    if (typeof (grid as { addEventListener?: unknown }).addEventListener === 'function') heatInteractuar(grid as unknown as Parameters<typeof heatInteractuar>[0]);
     const tabla = doc.getElementById('heat-tabla');
     if (tabla !== null) tabla.innerHTML = heatTable(g);
     const frase = doc.getElementById('heat-conclusion');
