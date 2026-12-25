@@ -1024,20 +1024,25 @@ export function heatColocar(tip: HeatEl, cell: HeatEl, caja: HeatEl): void {
   tip.style.top = `${Math.round(a.bottom - b.top + 4)}px`;
 }
 
+/** Muestra el indicador de foco sobre `cell` solo con el foco en la cuadrícula; si no hay celda, lo esconde. */
+export function heatIndicador(ind: HeatEl | null, cell: HeatEl | null, focus: boolean): void {
+  if (ind === null) return;
+  ind.setAttribute('display', cell !== null && focus ? 'inline' : 'none');
+  if (cell === null) return;
+  for (const k of ['x', 'y', 'width', 'height']) ind.setAttribute(k, cell.getAttribute(k) as string);
+}
+
 /** Muestra (o esconde) el valor de la celda señalada y el indicador de foco sobre ella. */
 export function heatMostrar(grid: HeatEl, s: HeatEstado): void {
   const tip = grid.querySelector('[data-testid="paro-cell-value"]');
-  const ind = grid.querySelector('[data-testid="paro-focus-indicator"]');
   const caja = grid.querySelector('[data-testid="paro-grid"]');
   const cell = s.on ? grid.querySelector(`[data-testid="paro-cell"][data-row="${s.r}"][data-col="${s.c}"]`) : null;
-  if (tip !== null) tip.hidden = cell === null;
-  if (ind !== null) ind.setAttribute('display', cell !== null && s.focus ? 'inline' : 'none');
+  heatIndicador(grid.querySelector('[data-testid="paro-focus-indicator"]'), cell, s.focus);
+  if (tip === null) return;
+  tip.hidden = cell === null;
   if (cell === null) return;
-  if (tip !== null) {
-    tip.textContent = heatTexto(cell);
-    if (caja !== null) heatColocar(tip, cell, caja);
-  }
-  if (ind !== null) for (const k of ['x', 'y', 'width', 'height']) ind.setAttribute(k, cell.getAttribute(k) as string);
+  tip.textContent = heatTexto(cell);
+  if (caja !== null) heatColocar(tip, cell, caja);
 }
 
 /** Pinta el estado: resaltado, valor e indicador. */

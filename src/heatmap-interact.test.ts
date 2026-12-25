@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heatCapas, heatColocar, heatComa, heatFoco, heatGrid, heatInteractuar, heatLayout, heatMover, heatPintar, heatTexto, type HeatEl, type HeatEstado, type HeatEvento } from './heatmap-view.js';
+import { heatCapas, heatColocar, heatComa, heatFoco, heatGrid, heatIndicador, heatInteractuar, heatLayout, heatMover, heatPintar, heatTexto, type HeatEl, type HeatEstado, type HeatEvento } from './heatmap-view.js';
 
 class El implements HeatEl {
   attrs = new Map<string, string>();
@@ -141,13 +141,14 @@ describe('pintado', () => {
   });
 });
 
-describe('interacción', () => {
-  const setup = (): ReturnType<typeof build> & { go: (t: string, e?: HeatEvento) => void } => {
-    const b = build();
-    heatInteractuar(Object.assign(b.root, {}) as never);
-    return { ...b, go: (t, e) => b.root.fire(t, e) };
-  };
-  const over = (c: El): HeatEvento => ({ target: c });
+const setup = (): ReturnType<typeof build> & { go: (t: string, e?: HeatEvento) => void } => {
+  const b = build();
+  heatInteractuar(b.root);
+  return { ...b, go: (t, e) => b.root.fire(t, e) };
+};
+const over = (c: El): HeatEvento => ({ target: c });
+
+describe('interacción: ratón', () => {
   it('ratón: señala, cambia y se quita al salir', () => {
     const { cells, tip, go } = setup();
     go('mouseover', over(cells[4] as El));
@@ -168,6 +169,9 @@ describe('interacción', () => {
     expect(hl(cells)).toEqual([]);
     expect(tip.hidden).toBe(true);
   });
+});
+
+describe('interacción: teclado', () => {
   it('teclado: el foco activa la 1,1, las flechas mueven y al salir se limpia', () => {
     const { cells, tip, ind, go } = setup();
     go('focusin');
@@ -175,7 +179,7 @@ describe('interacción', () => {
     expect(ind.getAttribute('display')).toBe('inline');
     expect(tip.textContent).toBe('T1, 2024T1: 1,1 %');
     let prevented = 0;
-    const ev = (key: string): HeatEvento => ({ key, preventDefault: () => void prevented++ });
+    const ev = (key: string): HeatEvento => ({ key, preventDefault: () => { prevented++; } });
     go('keydown', ev('ArrowRight'));
     go('keydown', ev('ArrowDown'));
     expect(cells[5]?.getAttribute('data-active')).toBe('true');
@@ -192,7 +196,49 @@ describe('interacción', () => {
   });
   it('sin cuadrícula las flechas no se salen', () => {
     const root = new El();
-    heatInteractuar(root as never);
+    heatInteractuar(root);
     expect(() => root.fire('keydown', { key: 'ArrowUp', preventDefault: () => undefined })).not.toThrow();
+  });
+});
+
+describe('piezas que faltan', () => {
+  it('sin caja: muestra el valor sin colocarlo', () => {
+    const { root, tip } = build();
+    root.kids[0]?.attrs.set('data-testid', 'otra');
+    heatPintar(root, { r: 1, c: 2, on: true, focus: false });
+    expect(tip.textContent).toBe('T1, 2024T2: 1,2 %');
+    expect(tip.hidden).toBe(false);
+    expect(tip.style.left).toBe('');
+  });
+  it('con caja: coloca el rótulo', () => {
+    const { root, tip } = build();
+    heatPintar(root, { r: 1, c: 2, on: true, focus: false });
+    expect(tip.style).toEqual({ left: '0px', top: '14px' });
+  });
+  it('sin indicador: el rótulo muestra el valor', () => {
+    const { root, tip, ind } = build();
+    const caja = root.kids[0] as El;
+    caja.kids = caja.kids.filter((k) => k !== ind);
+    expect(() => heatPintar(root, { r: 1, c: 2, on: true, focus: true })).not.toThrow();
+    expect(tip.textContent).toBe('T1, 2024T2: 1,2 %');
+  });
+  it('sin rótulo: el indicador se coloca', () => {
+    const { root, tip, ind } = build();
+    const caja = root.kids[0] as El;
+    caja.kids = caja.kids.filter((k) => k !== tip);
+    heatPintar(root, { r: 1, c: 2, on: true, focus: true });
+    expect([ind.getAttribute('display'), ind.getAttribute('x'), ind.getAttribute('y'), ind.getAttribute('width'), ind.getAttribute('height')]).toEqual(['inline', '2', '1', '5', '6']);
+  });
+  it('indicador: sin celda se esconde; sin foco se esconde pero copia la posición', () => {
+    const ind = new El({ display: 'inline' });
+    heatIndicador(ind, null, true);
+    expect(ind.getAttribute('display')).toBe('none');
+    expect(ind.getAttribute('x')).toBeNull();
+    const cell = new El({ x: '7', y: '8', width: '9', height: '10' });
+    heatIndicador(ind, cell, false);
+    expect([...ind.attrs.entries()]).toEqual([['display', 'none'], ['x', '7'], ['y', '8'], ['width', '9'], ['height', '10']]);
+    heatIndicador(ind, cell, true);
+    expect(ind.getAttribute('display')).toBe('inline');
+    expect(() => heatIndicador(null, cell, true)).not.toThrow();
   });
 });

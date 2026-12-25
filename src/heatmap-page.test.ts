@@ -37,6 +37,9 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
         '<script src="relaciones-calor.js" defer></script></section>',
     );
   });
+});
+
+describe('hoja de la cuadrícula', () => {
   it('la hoja solo usa tokens', () => {
     expect(HEAT_STYLE).toBe(
       '<style>.heat-card h2{margin:var(--space-0);font-size:var(--font-size-lede)}' +
