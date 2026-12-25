@@ -1,5 +1,5 @@
 import { cruceAnioPath, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
-import { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
+import { activarPuntos, celdaPunto, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, recorteSemiplano, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
 import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conectarAnio, desplazamiento, dmy, leerEstado, montarDispersion, notaDispersion, opcionesAnio, paroText, pearson, pintarDispersion, posiciones, prepararAnio, puntosDe, scriptOf, tablaDispersion } from './relaciones-view.js';
 
 /**
@@ -13,7 +13,7 @@ import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conec
 export const DISPERSION_URL = CRUCE_RENTA_PARO_PATH.slice(1);
 
 /** Funciones del gráfico de dispersión, en orden: el componente del sistema de gráficos y su nota y montaje en la página. */
-export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, pearson, conclusionDispersion, paroText, tablaDispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, desplazamiento, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, prepararAnio, montarDispersion];
+export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoSlug, puntoTitulo, escalas, ejesDispersion, recorteSemiplano, celdaPunto, puntosDispersion, dispersion, territorioDe, posicionTip, activarPuntos, pearson, conclusionDispersion, paroText, tablaDispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, desplazamiento, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, prepararAnio, montarDispersion];
 
 /** Piezas comunes del sistema de gráficos (src/chart.ts) y avisos de la página: van en el script tal cual, sin copias. */
 export const SISTEMA_FUNCTIONS = [n1, decimal, niceStep, ticksIn, yTicks, tickText, eurosText, frame, dmy, leerEstado];
@@ -31,8 +31,11 @@ export const DISPERSION_RUTAS = {
 /** Ruta del script de la dispersión. */
 export const DISPERSION_SCRIPT_PATH = '/relaciones-dispersion.js';
 
-/** Lee el fichero de «cruce» (ruta relativa a la página) y guarda el estado de su descarga; un no-2xx es un error. */
-export const LOADER_CRUCE = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}";
+/**
+ * Lee el fichero de «cruce» (ruta relativa a la página) y guarda el estado de su descarga al tener ya el cuerpo, justo
+ * antes de entregarlo: así ninguna otra respuesta lo pisa antes de que la página lo copie. Un no-2xx es un error.
+ */
+export const LOADER_CRUCE = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}";
 
 /** Script de la dispersión (/relaciones-dispersion.js): las funciones del sistema, las propias y su arranque. */
 export const DISPERSION_SCRIPT = scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,${JSON.stringify(DISPERSION_URL)},${JSON.stringify(DISPERSION_RUTAS)});`);

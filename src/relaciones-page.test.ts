@@ -165,7 +165,7 @@ describe('hoja y bloque de la dispersión de renta y paro (FACT-62)', () => {
   it('el bloque es una tarjeta con título, la figura del sistema de gráficos y su script relativo a la página', () => {
     expect(DISPERSION).toBe(
       '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2><div class="rel-card" data-testid="seccion-relaciones">' +
-        dispersionDetalle('<div data-testid="dispersion-renta-paro"><label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label><div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>') +
+        dispersionDetalle('<div data-testid="dispersion-renta-paro"><label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label><div class="rel-figure" id="rel-dispersion-figura" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><div class="rel-disp-tip" id="rel-dispersion-tip" data-testid="chart-tooltip" role="status" hidden></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>') +
         '</div></section><script src="relaciones-dispersion.js" defer></script>',
     );
     expect(RELACIONES_STYLE).toContain(`.rel-card tbody tr:nth-child(even){background:var(--color-bg)}${DISPERSION_DETALLE_STYLE}@media`);

@@ -116,9 +116,21 @@ export function cruceDatos(data: unknown): CruceDatos {
   return { periodo, territorios: lista };
 }
 
-/** Nombre del punto con sus dos valores: «Aragón: 16 717 €, 8,1 %». */
+/** Nombre del punto con sus dos valores, el paro tal como lo sirven los datos: «Aragón: 16 717 €, 8,1 %». */
 export function puntoTitulo(t: Territorio): string {
-  return `${t.nombre}: ${eurosText(t.valor_a)}, ${decimal(t.valor_b)} %`;
+  return `${t.nombre}: ${eurosText(t.valor_a)}, ${String(t.valor_b).replace('.', ',')} %`;
+}
+
+/** Identificador de un territorio para las marcas de prueba: «Balears, Illes» → «baleares», «Rioja, La» → «la-rioja». */
+export function puntoSlug(nombre: string): string {
+  const base = nombre.slice(0, `${nombre},`.indexOf(','));
+  const slug = base
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return ({ balears: 'baleares', rioja: 'la-rioja' } as Record<string, string | undefined>)[slug] ?? slug;
 }
 
 /** Escalas del gráfico: posición en px de una renta (X) y de un paro (Y), y las marcas de cada eje. */
@@ -157,17 +169,163 @@ export function ejesDispersion(e: Escalas): string {
   return `${filas}${columnas}${ejeX}${ejeY}`;
 }
 
-/** Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. */
+/** Un punto del plano, en px del SVG. */
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+/** Recorte de Sutherland–Hodgman de `poli` por la mediatriz de a→b: queda la parte más cercana a `a` (y la propia mediatriz). */
+export function recorteSemiplano(poli: Pt[], a: Pt, b: Pt): Pt[] {
+  const [dx, dy, mx, my] = [b.x - a.x, b.y - a.y, (a.x + b.x) / 2, (a.y + b.y) / 2];
+  const f = (p: Pt): number => (p.x - mx) * dx + (p.y - my) * dy;
+  const fuera: Pt[] = [];
+  poli.forEach((p, k) => {
+    const q = poli[(k + 1) % poli.length] as Pt;
+    const [fp, fq] = [f(p), f(q)];
+    if (fp <= 0) fuera.push(p);
+    if (fp * fq < 0) fuera.push({ x: p.x + (fp / (fp - fq)) * (q.x - p.x), y: p.y + (fp / (fp - fq)) * (q.y - p.y) });
+  });
+  return fuera;
+}
+
+/**
+ * Zona de impacto del punto `i`: su celda de Voronoi entre `centros`, dentro del cuadrado de ±`radio` px. Así el centro de
+ * cada punto (y toda su celda) recibe el puntero aunque un vecino casi igual se le superponga. Un centro idéntico al suyo
+ * no recorta nada (su mediatriz no existe). Devuelve el atributo `points` de un `<polygon>`.
+ */
+export function celdaPunto(i: number, centros: Pt[], radio: number): string {
+  const c = centros[i] as Pt;
+  const cuadrado = [
+    { x: c.x - radio, y: c.y - radio },
+    { x: c.x + radio, y: c.y - radio },
+    { x: c.x + radio, y: c.y + radio },
+    { x: c.x - radio, y: c.y + radio },
+  ];
+  return centros
+    .reduce((poli, o) => recorteSemiplano(poli, c, o), cuadrado)
+    .map((p) => `${n1(p.x)},${n1(p.y)}`)
+    .join(' ');
+}
+
+/**
+ * Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. Cada círculo se recorta
+ * a su celda (`celdaPunto`, radio 12 > el r activo de 10): ningún vecino le tapa el centro al puntero, al dedo ni al foco.
+ */
 export function puntosDispersion(d: CruceDatos, e: Escalas): string {
-  return d.territorios
-    .map((q) => `<g data-testid="dispersion-point" data-territorio="${q.nombre}" data-renta="${q.valor_a}" data-paro="${q.valor_b}"><circle data-testid="relaciones-punto" class="punto punto-disp" cx="${n1(e.x(q.valor_a))}" cy="${n1(e.y(q.valor_b))}" r="6" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"><title>${puntoTitulo(q)}</title></circle></g>`)
+  const centros = d.territorios.map((q) => ({ x: Number(n1(e.x(q.valor_a))), y: Number(n1(e.y(q.valor_b))) }));
+  const celdas = d.territorios.map((q, i) => `<clipPath id="scatter-clip-${puntoSlug(q.nombre)}"><polygon points="${celdaPunto(i, centros, 12)}"/></clipPath>`).join('');
+  const puntos = d.territorios
+    .map((q, i) => `<g data-testid="dispersion-point" data-territorio="${q.nombre}" data-renta="${q.valor_a}" data-paro="${q.valor_b}"><circle data-testid="scatter-point-${puntoSlug(q.nombre)}" tabindex="0" class="punto punto-disp" cx="${n1((centros[i] as Pt).x)}" cy="${n1((centros[i] as Pt).y)}" r="6" clip-path="url(#scatter-clip-${puntoSlug(q.nombre)})" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle></g>`)
     .join('');
+  return `<defs>${celdas}</defs>${puntos}`;
 }
 
 /** SVG de dispersión: X = renta (€), Y = paro (%), un punto por territorio y los rótulos de los ejes. */
 export function dispersion(d: CruceDatos, width: number): string {
   const e = escalas(d, width);
-  return `<svg class="rel-svg" viewBox="0 0 ${e.g.w} ${e.g.h}" width="${e.g.w}" height="${e.g.h}" data-periodo="${d.periodo}" role="graphics-document" aria-roledescription="gráfico de dispersión" aria-label="Renta neta media por persona y tasa de paro por comunidad autónoma, ${d.periodo}">${ejesDispersion(e)}${puntosDispersion(d, e)}</svg>`;
+  return `<svg class="rel-svg" viewBox="0 0 ${e.g.w} ${e.g.h}" width="${e.g.w}" height="${e.g.h}" data-periodo="${d.periodo}" data-testid="scatter-renta-paro" role="graphics-document" aria-roledescription="gráfico de dispersión" aria-label="Renta neta media por persona y tasa de paro por comunidad autónoma, ${d.periodo}">${ejesDispersion(e)}${puntosDispersion(d, e)}</svg>`;
+}
+
+/** Lo que la interacción usa de un punto (círculo) del gráfico. */
+export interface PuntoDisp {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+  closest(selector: string): (PuntoDisp & { classList: ClasesDisp }) | null;
+  classList: ClasesDisp;
+}
+
+/** Lo que la interacción usa de una lista de clases. */
+export interface ClasesDisp {
+  add(name: string): void;
+  remove(name: string): void;
+}
+
+/** Lo que la interacción usa de la etiqueta de valores. */
+export interface TipDisp {
+  textContent: string | null;
+  hidden: boolean;
+  offsetWidth: number;
+  offsetHeight: number;
+  style: { left: string; top: string };
+}
+
+/** Un suceso del puntero o del foco. */
+export interface SucesoDisp {
+  target: unknown;
+  pointerType?: string;
+}
+
+/** Algo que recibe oyentes de sucesos (el documento o la caja del gráfico). */
+export interface EscuchaDisp {
+  addEventListener(type: string, listener: (e: SucesoDisp) => void): void;
+}
+
+/** Territorio de un punto del gráfico, leído de sus atributos (nombre, renta y paro tal como los sirven los datos). */
+export function territorioDe(p: PuntoDisp): Territorio {
+  return {
+    codigo: String(p.getAttribute('data-codigo')),
+    nombre: String(p.getAttribute('data-territorio')),
+    valor_a: Number(p.getAttribute('data-renta')),
+    valor_b: Number(p.getAttribute('data-paro')),
+  };
+}
+
+/** Posición izquierda de la etiqueta: centrada en `centro`, sin salirse de [0, caja]. */
+export function posicionTip(centro: number, ancho: number, caja: number): number {
+  return Math.min(Math.max(centro - ancho / 2, 0), Math.max(0, caja - ancho));
+}
+
+/**
+ * Valor exacto y resalte de los puntos de la dispersión: un solo punto activo a la vez, con el ratón (al pasar), el dedo
+ * (al tocar) o el teclado (al llegar el foco). Muestra su nombre y sus dos valores en `tip` (dentro de `figura`, de
+ * posición relativa), sin pisar el punto, y lo quita al retirar el ratón, salir el foco o tocar fuera de un punto.
+ */
+export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { getBoundingClientRect(): { left: number; top: number; width: number } }, tip: TipDisp): void {
+  let activo: ReturnType<PuntoDisp['closest']> = null;
+  const puntoDe = (t: unknown): ReturnType<PuntoDisp['closest']> => {
+    const el = t as Partial<PuntoDisp>;
+    return typeof el.closest === 'function' ? el.closest('.punto-disp') : null;
+  };
+  const quitar = (): void => {
+    if (activo !== null) {
+      activo.classList.remove('punto-activo');
+      activo.setAttribute('r', '6');
+      activo.closest('svg')?.classList.remove('hay-activo');
+    }
+    activo = null;
+    tip.hidden = true;
+  };
+  const mostrar = (p: NonNullable<typeof activo>): void => {
+    quitar();
+    activo = p;
+    p.classList.add('punto-activo');
+    p.setAttribute('r', '10');
+    p.closest('svg')?.classList.add('hay-activo');
+    tip.textContent = puntoTitulo(territorioDe(p));
+    tip.hidden = false;
+    const f = figura.getBoundingClientRect();
+    const r = p.getBoundingClientRect();
+    const arriba = r.top - f.top - tip.offsetHeight - 8;
+    tip.style.left = `${posicionTip(r.left + r.width / 2 - f.left, tip.offsetWidth, f.width)}px`;
+    tip.style.top = `${arriba >= 0 ? arriba : r.top - f.top + r.height + 8}px`;
+  };
+  const activar = (e: SucesoDisp): void => {
+    const p = puntoDe(e.target);
+    if (p !== null) mostrar(p);
+  };
+  caja.addEventListener('pointerover', activar);
+  caja.addEventListener('focusin', activar);
+  caja.addEventListener('focusout', quitar);
+  caja.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'mouse') quitar();
+  });
+  raiz.addEventListener('pointerdown', (e) => {
+    const p = puntoDe(e.target);
+    if (p === null) quitar();
+    else mostrar(p);
+  });
 }
 
 /**
@@ -176,6 +334,9 @@ export function dispersion(d: CruceDatos, width: number): string {
  */
 export const SCATTER_STYLE =
   '.punto-disp{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}' +
+  '.hay-activo .punto-disp{fill:var(--color-series-wages);fill-opacity:1}.hay-activo .punto-activo{fill:var(--color-text);stroke:var(--color-accent);stroke-width:calc(var(--border-width) * 2)}' +
+  '.punto-disp:focus-visible{outline:var(--space-1) solid var(--color-accent);outline-offset:var(--space-1)}' +
+  '.rel-figure{position:relative}.rel-disp-tip{position:absolute;z-index:1;pointer-events:none;width:max-content;max-width:100%;background:var(--color-text);color:var(--color-bg);font-variant-numeric:tabular-nums;font-weight:700;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.rel-disp-tip[hidden]{display:none}' +
   '.rel-axis-title{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}';
 
 /** Caja del componente de dispersión, con su marca de pruebas: el script dibuja dentro el SVG de `dispersion`. */
@@ -188,5 +349,5 @@ export function scatterBox(id: string): string {
  * `pie` (la nota del gráfico).
  */
 export function scatterFigure(id: string, pie: string): string {
-  return `<div class="rel-figure" data-testid="chart-figure">${scatterBox(id)}${pie}</div>`;
+  return `<div class="rel-figure" id="${id}-figura" data-testid="chart-figure">${scatterBox(id)}<div class="rel-disp-tip" id="${id}-tip" data-testid="chart-tooltip" role="status" hidden></div>${pie}</div>`;
 }

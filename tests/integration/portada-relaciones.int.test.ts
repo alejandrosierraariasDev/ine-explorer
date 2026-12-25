@@ -75,7 +75,7 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(p.scripts).toEqual(['relaciones-dispersion.js']);
     await vi.waitFor(() => expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022'), { timeout: 3000 });
     const html = String(p.nodo('rel-dispersion')?.innerHTML);
-    expect(html.match(/data-testid="relaciones-punto"/g)).toHaveLength(19);
+    expect(html.match(/data-testid="scatter-point-/g)).toHaveLength(19);
     expect(html).toContain(`data-codigo="andalucia" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
     expect(html).toContain('data-testid="relaciones-eje-x" ');
     expect(html).toContain('>Renta neta media por persona (€)</text>');
