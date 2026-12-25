@@ -59,21 +59,39 @@ test('con el ratón: arrastrar sobre el gráfico de 2022T1 a 2023T4 deja ese tra
   expect((await ticks(page)).length).toBeGreaterThan(TRAMO.length);
 });
 
-for (const ancho of [768, 1024, 1280]) {
-  test(`a ${ancho} px el eje muestra todos los trimestres de la serie completa, iguales a los de la tabla`, async ({ page }) => {
-    await open(page, ancho);
-    expect(await visibles(page)).toEqual(await serie(page));
+/** Huecos en px entre cada etiqueta visible del eje X y la siguiente (negativo si se pisan). */
+async function huecos(page: Page): Promise<number[]> {
+  return page.getByTestId('eje-x-etiqueta').evaluateAll((els) => {
+    const cajas = els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    return cajas.slice(1).map((r, k) => r.left - (cajas[k] as DOMRect).right);
   });
 }
 
-test('a 360 px el eje muestra una parte de los trimestres, en orden y sin scroll horizontal', async ({ page }) => {
-  await open(page, 360);
-  const vistos = await visibles(page);
+for (const ancho of [360, 375, 768, 1024, 1280]) {
+  test(`a ${ancho} px las etiquetas del eje de la serie completa se leen: en orden, sin pisarse y sin scroll horizontal`, async ({ page }) => {
+    await open(page, ancho);
+    const vistos = await visibles(page);
+    const todos = await serie(page);
+    expect(vistos.length).toBeGreaterThan(1);
+    expect(vistos[0]).toBe(todos[0]);
+    expect(vistos.every((t, k) => k === 0 || todos.indexOf(t) > todos.indexOf(vistos[k - 1] as string))).toBe(true);
+    for (const h of await huecos(page)) expect(h).toBeGreaterThanOrEqual(8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+  });
+}
+
+test('a 375 px, con el tramo 2022T1–2023T4, se ven sus 8 trimestres sin pisarse', async ({ page }) => {
+  await open(page, 375);
   const todos = await serie(page);
-  expect(vistos.length).toBeGreaterThan(1);
-  expect(vistos.length).toBeLessThan(todos.length);
-  expect(vistos.every((t, k) => k === 0 || todos.indexOf(t) > todos.indexOf(vistos[k - 1] as string))).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const desde = page.getByTestId('tramo-desde');
+  await desde.focus();
+  for (let k = 0; k < todos.indexOf('2022T1'); k++) await page.keyboard.press('ArrowRight');
+  const hasta = page.getByTestId('tramo-hasta');
+  await hasta.focus();
+  for (let k = todos.length - 1; k > todos.indexOf('2023T4'); k--) await page.keyboard.press('ArrowLeft');
+  await expect(page.getByTestId('eje-x-etiqueta')).toHaveText(TRAMO);
+  expect(await visibles(page)).toEqual(TRAMO);
+  for (const h of await huecos(page)) expect(h).toBeGreaterThanOrEqual(8);
 });
 
 test('con el ratón: arrastrar los extremos «Desde» y «Hasta» también elige el tramo', async ({ page }) => {

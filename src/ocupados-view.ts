@@ -214,9 +214,10 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
   const rejilla = ticks
     .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" data-testid="eje-y-etiqueta" x="${f.l - 8}" y="${n1(y(t))}">${etiquetaY(t, unidad)}</text>`)
     .join('');
-  // Si en horizontal no caben todos los trimestres, las etiquetas se giran (en vertical caben con 13 px cada una).
-  const horizontal = etiquetasX(cols.length, interior);
-  const vertical = horizontal.length < cols.length;
+  // Rectas, cada etiqueta («2022T1», ~46 px) necesita 64 px para no pegarse a la siguiente. Si no caben todas rectas
+  // pero sí todas giradas (24 px: el alto de la letra y un hueco), se giran; si tampoco, quedan rectas y se aclaran.
+  const horizontal = etiquetasX(cols.length, interior, 64);
+  const vertical = horizontal.length < cols.length && etiquetasX(cols.length, interior, 24).length === cols.length;
   // Alto que se añade debajo con las etiquetas giradas: cabe «2022T1» en vertical.
   const extra = vertical ? 32 : 0;
   const texto = (i: number): string => {
@@ -225,7 +226,7 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
     const giro = vertical ? ` oc-axis-xv" transform="rotate(-90 ${xi} ${yi})` : '';
     return `<text class="oc-axis oc-axis-x${giro}" data-testid="chart-x-tick" x="${xi}" y="${yi}">${trimestreEje((cols[i] as Fila).periodo)}</text>`;
   };
-  const ejeX = (vertical ? etiquetasX(cols.length, interior, 13) : horizontal)
+  const ejeX = (vertical ? cols.map((_, i) => i) : horizontal)
     .map((i) => `<g data-testid="eje-x-etiqueta"><g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre">${texto(i)}</g></g></g>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
