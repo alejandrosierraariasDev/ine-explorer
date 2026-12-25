@@ -1,6 +1,6 @@
 import { cruceAnioPath, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { activarPuntos, celdaPunto, puntoMarcado, seleccionarPuntos, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, recorteSemiplano, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
-import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conectarAnio, desplazamiento, dmy, leerEstado, montarDispersion, notaDispersion, opcionesAnio, paroText, pearson, pintarDispersion, posiciones, prepararAnio, puntosDe, scriptOf, tablaDispersion } from './relaciones-view.js';
+import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conectarAnio, desplazamiento, dmy, leerEstado, montarDispersion, remarcadorDe, notaDispersion, opcionesAnio, paroText, pearson, pintarDispersion, posiciones, prepararAnio, puntosDe, scriptOf, tablaDispersion } from './relaciones-view.js';
 
 /**
  * Script del gráfico de dispersión de «Relaciones» (renta neta media por persona frente a tasa de paro): se monta con el
@@ -13,7 +13,7 @@ import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conec
 export const DISPERSION_URL = CRUCE_RENTA_PARO_PATH.slice(1);
 
 /** Funciones del gráfico de dispersión, en orden: el componente del sistema de gráficos y su nota y montaje en la página. */
-export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoSlug, puntoTitulo, escalas, ejesDispersion, recorteSemiplano, celdaPunto, puntoMarcado, puntosDispersion, dispersion, territorioDe, posicionTip, activarPuntos, seleccionarPuntos, pearson, conclusionDispersion, paroText, tablaDispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, desplazamiento, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, prepararAnio, montarDispersion];
+export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoSlug, puntoTitulo, escalas, ejesDispersion, recorteSemiplano, celdaPunto, puntoMarcado, puntosDispersion, dispersion, territorioDe, posicionTip, activarPuntos, seleccionarPuntos, pearson, conclusionDispersion, paroText, tablaDispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, desplazamiento, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, prepararAnio, remarcadorDe, montarDispersion];
 
 /** Piezas comunes del sistema de gráficos (src/chart.ts) y avisos de la página: van en el script tal cual, sin copias. */
 export const SISTEMA_FUNCTIONS = [n1, decimal, niceStep, ticksIn, yTicks, tickText, eurosText, frame, dmy, leerEstado];

@@ -72,6 +72,15 @@ describe('seleccionarPuntos', () => {
     expect(pulsados(m)).toEqual(['true', 'false', 'false']);
   });
 
+  it('un clic o una tecla desde un nodo sin closest (texto) no selecciona nada ni se bloquea', () => {
+    const texto = document.createTextNode('x');
+    m.caja.appendChild(texto);
+    texto.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    texto.dispatchEvent(e);
+    expect(pulsados(m)).toEqual(['false', 'false', 'false']);
+    expect(e.defaultPrevented).toBe(false);
+  });
 });
 
 describe('seleccionarPuntos con teclado', () => {
