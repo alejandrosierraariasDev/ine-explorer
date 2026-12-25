@@ -35,13 +35,12 @@ describe('hoja y marco', () => {
     ]);
     expect(AREAS_STYLE.indexOf('.oc-section .rel-axis,.oc-section .rel-axis-title{font-size:inherit}')).toBeGreaterThan(AREAS_STYLE.indexOf(SCATTER_STYLE));
   });
-  it('el marco lleva el título «Relaciones», la marca de la sección y el sitio del cuerpo, sin controles', () => {
+  it('el marco lleva el título «Relaciones», la marca de la sección y el sitio del cuerpo', () => {
     expect(RELACIONES_MARCO).toContain('data-testid="seccion-relaciones"');
     expect(RELACIONES_MARCO).toContain('<h2 id="relaciones-titulo">Relaciones</h2>');
     expect(RELACIONES_MARCO).not.toMatch(/<button|<select|<input/);
     expect(AREAS_MARCO).toContain('<!--cuerpo-->');
     expect(AREAS_MARCO).toContain('miles de personas');
-    expect(AREAS_MARCO).not.toMatch(/<button|<select|<input/);
   });
 });
 
@@ -63,7 +62,7 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
     );
     expect(AREAS_MARCO).toBe(
       '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
-        '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
+        '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas o como % del total.</p>' +
         '<!--cuerpo--></div>',
     );
     for (const hook of ['relaciones-grafico', 'relaciones-conclusion', 'relaciones-fuente', 'relaciones-tabla']) expect(RELACIONES_MARCO.split(`data-testid="${hook}"`)).toHaveLength(2);

@@ -10,12 +10,12 @@ describe('detalle de un trimestre', () => {
   it('lleva el trimestre, 4 filas de sector con su cifra y la fila del total', () => {
     const html = detalleHtml(fila('2026-T2', 1, 2, 3, 4.5), NOMBRES);
     expect(html).toBe(
-      '<div class="oc-det-tit" data-testid="grafico-ocupados-detalle-trimestre">T2 2026</div>' +
-        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-agricultura">1</span></div>' +
-        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-industria" aria-hidden="true"></span>Industria</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-industria">2</span></div>' +
-        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-construccion" aria-hidden="true"></span>Construcción</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-construccion">3</span></div>' +
-        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-servicios" aria-hidden="true"></span>Servicios</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-servicios">4,5</span></div>' +
-        '<div class="oc-det-fila oc-det-total" data-testid="grafico-ocupados-detalle-fila-total"><span>Total</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-total">10,5</span></div>',
+      '<div data-testid="detalle-trimestre"><div class="oc-det-tit" data-testid="grafico-ocupados-detalle-trimestre">T2 2026</div>' +
+        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-agricultura"><span data-testid="detalle-valor-agricultura">1</span></span></div>' +
+        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-industria" aria-hidden="true"></span>Industria</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-industria"><span data-testid="detalle-valor-industria">2</span></span></div>' +
+        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-construccion" aria-hidden="true"></span>Construcción</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-construccion"><span data-testid="detalle-valor-construccion">3</span></span></div>' +
+        '<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-servicios" aria-hidden="true"></span>Servicios</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-servicios"><span data-testid="detalle-valor-servicios">4,5</span></span></div>' +
+        '<div class="oc-det-fila oc-det-total" data-testid="grafico-ocupados-detalle-fila-total"><span>Total</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-total">10,5</span></div></div>',
     );
   });
   it('el total es la suma de las 4 cifras, sin restos de coma flotante', () => {

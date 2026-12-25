@@ -55,6 +55,7 @@ export const AREAS_STYLE =
   '.oc-tabla table{min-width:var(--space-0)}.oc-tabla th,.oc-tabla td{padding-inline:var(--space-2);white-space:nowrap;overflow-wrap:normal}' +
   '.oc-tabla tbody th{text-align:left;font-weight:400;position:sticky;left:var(--space-0);background:var(--color-surface)}.oc-tabla thead th:first-child{position:sticky;left:var(--space-0)}' +
   '.oc-aviso{max-width:var(--oc-measure)}.oc-conclusion,.oc-fuente{margin:var(--space-0)}' +
+  '.oc-zona{position:relative;min-width:0}.oc-control{display:flex;flex-wrap:wrap;gap:var(--space-2)}.oc-opcion,.oc-ley-boton{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);cursor:pointer;min-height:2.75rem}.oc-ley-boton{display:flex;align-items:center;gap:var(--space-2);background:none;border-color:transparent}.oc-opcion[aria-checked=true]{font-weight:700;border-color:var(--color-text)}.oc-ley-boton[aria-pressed=false]{text-decoration:line-through;opacity:var(--oc-atenuado)}.oc-opcion:focus-visible,.oc-ley-boton:focus-visible{outline:var(--border-width) solid var(--color-text);outline-offset:var(--space-1)}' +
   '.oc-wrap{position:relative;display:grid;gap:var(--space-4);min-width:0}.oc-ley{display:flex;align-items:center;gap:var(--space-2)}' +
   '.oc-detalle{position:absolute;top:var(--space-0);left:var(--space-0);z-index:1;box-sizing:border-box;width:max-content;max-width:min(var(--oc-detalle-max),100%);pointer-events:none;background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}.oc-detalle[hidden]{display:none}' +
   '.oc-det-tit{font-weight:700}.oc-det-fila{display:flex;justify-content:space-between;gap:var(--space-4)}.oc-det-nombre{display:flex;align-items:center;gap:var(--space-2)}.oc-det-valor{text-align:right;font-variant-numeric:tabular-nums}' +
@@ -93,7 +94,7 @@ export const SECCION_RELACIONES = { marco: RELACIONES_MARCO, script: DISPERSION_
 /** Bloque de los ocupados por sector: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
 export const AREAS_MARCO =
   '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
-  '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
+  '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas o como % del total.</p>' +
   '<!--cuerpo--></div>';
 
 const NOMBRES = SECTORES.map((s) => s.nombre);

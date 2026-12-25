@@ -196,8 +196,8 @@ describe('leyenda, tabla y fuente', () => {
   it('la leyenda tiene una entrada por sector con su nombre visible', () => {
     const html = leyendaHtml(NOMBRES);
     expect(html.match(/<span class="oc-ley" data-testid="relaciones-leyenda-entrada">/g)).toHaveLength(4);
-    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</span></li>');
-    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</span></li>');
+    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</button></span></li>');
+    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</button></span></li>');
     expect(html).toContain('oc-muestra-construccion');
     expect(html).toContain('oc-muestra-industria');
   });
@@ -206,8 +206,8 @@ describe('leyenda, tabla y fuente', () => {
     expect(html.startsWith('<table data-testid="ocupados-tabla"><caption>')).toBe(true);
     expect(html.match(/<tr data-periodo=/g)).toHaveLength(3);
     expect(html).toContain('<th scope="col">Trimestre</th><th scope="col">Agricultura</th><th scope="col">Industria</th><th scope="col">Construcción</th><th scope="col">Servicios</th>');
-    expect(html).toContain('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>810</td><td>3010,5</td><td>1510</td><td>17100</td></tr>');
-    expect(html).toContain('<td>17200,4</td>');
+    expect(html).toContain('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td data-testid="tabla-celda-agricultura">810</td><td data-testid="tabla-celda-industria">3010,5</td><td data-testid="tabla-celda-construccion">1510</td><td data-testid="tabla-celda-servicios">17100</td></tr>');
+    expect(html).toContain('<td data-testid="tabla-celda-servicios">17200,4</td>');
   });
   it('la fuente cita la EPA del INE y enlaza a la tabla que dice la respuesta, solo si es del INE', () => {
     const url = 'https://www.ine.es/jaxiT3/Tabla.htm?t=4128';
@@ -223,14 +223,15 @@ describe('leyenda, tabla y fuente', () => {
 });
 
 describe('cuerpoHtml', () => {
-  it('junta frase, gráfico, leyenda, fuente y tabla, sin controles', () => {
+  it('junta frase, gráfico, leyenda, fuente y tabla', () => {
     const html = cuerpoHtml(FILAS, { fuente_url: 'https://www.ine.es/x' }, NOMBRES, null);
     for (const hook of ['ocupados-conclusion', 'relaciones-areas-grafico', 'ocupados-fuente', 'ocupados-tabla']) expect(html).toContain(`data-testid="${hook}"`);
     expect(html).toContain('id="oc-frase"');
     expect(html).toContain('id="oc-grafico"');
     expect(html).toContain('aria-label="Leyenda: sectores"');
     expect(html).toContain('role="region" aria-label="Tabla de ocupados por sector" tabindex="0"');
-    expect(html).not.toMatch(/<button|<select|<input|relaciones-aviso/);
+    expect(html).not.toMatch(/<select|<input|relaciones-aviso/);
+    expect(html.match(/<button/g)).toHaveLength(6);
   });
   it('si la última actualización falló, avisa del último dato bueno junto a los datos', () => {
     const estado = JSON.stringify({ ultima_descarga: '2026-12-18', fallo: true, cambios: [] });
@@ -299,7 +300,7 @@ describe('montarAreas', () => {
     await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), { addEventListener: vi.fn() });
     expect(main).toEqual([]);
     expect(antesIpc).toHaveLength(1);
-    expect(antesIpc[0]?.startsWith('<section>(<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion"')).toBe(true);
+    expect(antesIpc[0]?.startsWith('<section>(<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><p class="oc-conclusion"')).toBe(true);
     expect(caja.innerHTML).toContain('data-testid="relaciones-area"');
   });
   it('sin la sección del IPC, la sección va al final de <main>', async () => {
@@ -384,8 +385,8 @@ describe('cargarOcupados', () => {
 describe('celdas de la tabla', () => {
   it('cabecera, celda y fila', () => {
     expect(celdaCabecera('Servicios')).toBe('<th scope="col">Servicios</th>');
-    expect(celda(3010.5)).toBe('<td>3010,5</td>');
-    expect(filaTabla(fila('2026-T2', 1, 2, 3, 4))).toBe('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>');
+    expect(celda(3010.5, "industria")).toBe('<td data-testid="tabla-celda-industria">3010,5</td>');
+    expect(filaTabla(fila('2026-T2', 1, 2, 3, 4))).toBe('<tr data-periodo="2026-T2"><th scope="row">T2 2026</th><td data-testid="tabla-celda-agricultura">1</td><td data-testid="tabla-celda-industria">2</td><td data-testid="tabla-celda-construccion">3</td><td data-testid="tabla-celda-servicios">4</td></tr>');
   });
 });
 
@@ -402,13 +403,13 @@ describe('graficoAreas: escala y posiciones exactas', () => {
     expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="292" y="232">T3 2026</text>');
   });
   it('en estrecho el SVG acaba con la última área y la guía oculta', () => {
-    expect(svg.endsWith('</path></g><line class="oc-guia" x1="0" x2="0" y1="16" y2="208" visibility="hidden"/></svg>')).toBe(true);
+    expect(svg.endsWith('</path></g></g><line class="oc-guia" x1="0" x2="0" y1="16" y2="208" visibility="hidden"/></svg>')).toBe(true);
   });
 });
 
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'montarAreas']);
   });
 });
