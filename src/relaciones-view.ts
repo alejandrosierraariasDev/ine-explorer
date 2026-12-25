@@ -641,12 +641,15 @@ export async function cargarConReintentos(load: (url: string) => Promise<unknown
   return load(url);
 }
 
-/** Dibuja `d` en `caja` (y la nota, si hay) y anima los puntos desde donde estaban. */
-export function pintarDispersion(caja: NodoDisp, nota: NodoDisp | null, d: CruceDatos, win: WinDisp): void {
+/**
+ * Dibuja `d` en `caja` (y la nota, si hay, con `estado`: el de la descarga de esa misma respuesta) y anima los puntos
+ * desde donde estaban.
+ */
+export function pintarDispersion(caja: NodoDisp, nota: NodoDisp | null, d: CruceDatos, estado: Pick<WinDisp, 'cruceEstado'>): void {
   const antes = posiciones(caja);
   caja.innerHTML = dispersion(d, caja.clientWidth);
   animarPuntos(caja, antes);
-  if (nota !== null) nota.textContent = notaDispersion(d, win.cruceEstado);
+  if (nota !== null) nota.textContent = notaDispersion(d, estado.cruceEstado);
 }
 
 /**
@@ -705,13 +708,16 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
   }
   const [figura, tip] = [doc.getElementById('rel-dispersion-figura'), doc.getElementById('rel-dispersion-tip')] as unknown as [Parameters<typeof activarPuntos>[2] | null, Parameters<typeof activarPuntos>[3] | null];
   if (figura !== null && tip !== null && doc.addEventListener !== undefined) activarPuntos(doc as Parameters<typeof activarPuntos>[0], caja as unknown as Parameters<typeof activarPuntos>[1], figura, tip);
+  // El estado de la descarga de los datos dibujados, tomado en cuanto llegan: la ventana lo pisa con cada fichero que
+  // se pide después (p. ej. los años del selector), y la nota debe hablar de estos datos (también al redibujar).
+  const estado = { cruceEstado: win.cruceEstado };
   const [frase, tabla] = [doc.getElementById('rel-conclusion'), doc.getElementById('rel-tabla-disp')];
   const detalle = (): void => {
     if (frase !== null) frase.textContent = conclusionDispersion(d);
     if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
   };
   const draw = (): void => {
-    pintarDispersion(caja, nota, d, win);
+    pintarDispersion(caja, nota, d, estado);
     if (tip !== null) tip.hidden = true;
   };
   draw();
@@ -721,6 +727,7 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
   try {
     conectar?.(d.periodo, (n) => {
       d = n;
+      estado.cruceEstado = win.cruceEstado;
       draw();
       detalle();
     });
