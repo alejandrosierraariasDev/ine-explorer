@@ -215,9 +215,9 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
     .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" data-testid="eje-y-etiqueta" x="${f.l - 8}" y="${n1(y(t))}">${etiquetaY(t, unidad)}</text>`)
     .join('');
   // Rectas, cada etiqueta («2022T1», ~46 px) necesita 64 px para no pegarse a la siguiente. Si no caben todas rectas
-  // pero sí todas giradas (24 px: el alto de la letra y un hueco), se giran; si tampoco, quedan rectas y se aclaran.
+  // pero sí todas giradas (28 px: el alto de línea girado, ~17 px, y un hueco de más de 8 px), se giran; si tampoco, quedan rectas y se aclaran.
   const horizontal = etiquetasX(cols.length, interior, 64);
-  const vertical = horizontal.length < cols.length && etiquetasX(cols.length, interior, 24).length === cols.length;
+  const vertical = horizontal.length < cols.length && etiquetasX(cols.length, interior, 28).length === cols.length;
   // Alto que se añade debajo con las etiquetas giradas: cabe «2022T1» en vertical.
   const extra = vertical ? 32 : 0;
   const texto = (i: number): string => {

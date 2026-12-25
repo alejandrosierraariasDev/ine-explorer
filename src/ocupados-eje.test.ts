@@ -33,7 +33,7 @@ describe('graficoAreas: eje X de la serie completa', () => {
     expect(xs.every((x, k) => k === 0 || x - (xs[k - 1] as number) >= 64)).toBe(true);
   });
 
-  it('si todas caben giradas (≥ 24 px) pero no rectas, se giran todas y el gráfico gana 32 px de alto', () => {
+  it('si todas caben giradas (≥ 28 px) pero no rectas, se giran todas y el gráfico gana 32 px de alto', () => {
     const svg = graficoAreas(serie(8), 309, NOMBRES);
     const f = marco(309);
     expect(etiquetas(svg)).toEqual(['2017T1', '2017T2', '2017T3', '2017T4', '2018T1', '2018T2', '2018T3', '2018T4']);
@@ -41,13 +41,13 @@ describe('graficoAreas: eje X de la serie completa', () => {
     expect(svg).toContain(`<text class="oc-axis oc-axis-x oc-axis-xv" transform="rotate(-90 56 ${f.h - f.b + 8})" data-testid="chart-x-tick" x="56" y="${f.h - f.b + 8}">2017T1</text>`);
   });
 
-  it('justo en el límite: 64 px por trimestre caben rectas; 24 px, giradas; 23 px, rectas y aclaradas', () => {
+  it('justo en el límite: 64 px por trimestre caben rectas; 28 px, giradas; 27 px, rectas y aclaradas', () => {
     expect(graficoAreas(serie(3), 64 + 128, NOMBRES)).not.toContain('rotate(');
     expect(etiquetas(graficoAreas(serie(3), 64 + 128, NOMBRES))).toHaveLength(3);
     expect(graficoAreas(serie(3), 63 + 128, NOMBRES)).toContain('rotate(');
     expect(etiquetas(graficoAreas(serie(3), 63 + 128, NOMBRES))).toHaveLength(3);
-    expect(etiquetas(graficoAreas(serie(3), 24 * 2 + 64, NOMBRES))).toHaveLength(3);
-    const estrecho = graficoAreas(serie(3), 23 * 2 + 64, NOMBRES);
+    expect(etiquetas(graficoAreas(serie(3), 28 * 2 + 64, NOMBRES))).toHaveLength(3);
+    const estrecho = graficoAreas(serie(3), 27 * 2 + 64, NOMBRES);
     expect(estrecho).not.toContain('rotate(');
     expect(etiquetas(estrecho)).toEqual(['2017T1']);
   });
