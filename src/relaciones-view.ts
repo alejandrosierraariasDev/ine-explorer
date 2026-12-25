@@ -963,7 +963,7 @@ export function heatConclusion(g: HeatGrid): string {
 
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
-  return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso" data-testid="data-warning">${t}</p>`).join('');
+  return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso" data-testid="heatmap-aviso">${t}</p>`).join('');
 }
 
 /** Cuadrícula con solo los territorios `idx` (posiciones) y los trimestres de la posición `i` a la `j`; mínimo y máximo de lo mostrado. */

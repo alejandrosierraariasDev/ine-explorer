@@ -194,7 +194,7 @@ describe('SVG de la cuadrícula', () => {
 describe('avisos de la descarga', () => {
   it('avisa del último dato bueno si la descarga falló; si no, nada', () => {
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] }))).toBe(
-      '<p class="notice rel-aviso" data-testid="data-warning">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
+      '<p class="notice rel-aviso" data-testid="heatmap-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
     );
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: false, cambios: [{ tipo: 'nuevo', periodo: '2026T3' }] }))).toBe('');
     expect(heatAvisos(null)).toBe('');
