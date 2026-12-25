@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DISPERSION_CONCLUSION, DISPERSION_DETALLE_STYLE, DISPERSION_FUENTE, DISPERSION_FUNCTIONS, DISPERSION_RUTAS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_TABLA, DISPERSION_URL, dispersionDetalle, ECV_URL, EPA_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS,
+  DISPERSION_CONCLUSION, DISPERSION_DETALLE_STYLE, DISPERSION_FUENTE, DISPERSION_FUNCTIONS, DISPERSION_SELECCION, DISPERSION_RUTAS, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, DISPERSION_TABLA, DISPERSION_URL, dispersionDetalle, ECV_URL, EPA_URL, LOADER_CRUCE, SISTEMA_FUNCTIONS,
 } from './dispersion-view.js';
 import {
   cargarConReintentos, conclusionDispersion, cruceDatos, paroText, pearson, tablaDispersion, dispersion, escalas, eurosText, frame, isTerritorio, montarDispersion, notaDispersion, puntoTitulo, scriptOf, ticksIn, yTicks, type CruceDatos, type NodoDisp, type WinDisp,
@@ -58,8 +58,8 @@ describe('dispersion(): un punto por territorio en (renta, paro)', () => {
     expect(cy[0]).toBe(Number(e.y(6).toFixed(1)));
   });
   it('rotula los ejes con la magnitud y su unidad, y las marcas en € y %', () => {
-    expect(svg).toContain('data-testid="relaciones-eje-x" x="344" y="314" text-anchor="middle">Renta neta media por persona (€)</text>');
-    expect(svg).toContain('data-testid="relaciones-eje-y" x="-138" y="14" text-anchor="middle" transform="rotate(-90)">Tasa de paro (%)</text>');
+    expect(svg).toContain('data-testid="relaciones-eje-x" x="344" y="314" text-anchor="middle"><tspan data-testid="scatter-axis-x-label">Renta neta media por persona (€)</tspan></text>');
+    expect(svg).toContain('data-testid="relaciones-eje-y" x="-138" y="14" text-anchor="middle" transform="rotate(-90)"><tspan data-testid="scatter-axis-y-label">Tasa de paro (%)</tspan></text>');
     expect(svg).toContain('>10\u00a0000 €</text>');
     expect(svg).toContain('>20 %</text>');
     expect(svg).toContain('<line class="rel-zero" x1="72" x2="616"');
@@ -181,7 +181,7 @@ describe('reintentos y script', () => {
   });
   it('el script publica las funciones del sistema (sin copias) y las propias, y arranca con el fichero propio', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
-    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoSlug', 'puntoTitulo', 'escalas', 'ejesDispersion', 'recorteSemiplano', 'celdaPunto', 'puntosDispersion', 'dispersion', 'territorioDe', 'posicionTip', 'activarPuntos', 'pearson', 'conclusionDispersion', 'paroText', 'tablaDispersion', 'notaDispersion', 'cargarConReintentos', 'puntosDe', 'posiciones', 'desplazamiento', 'animarPuntos', 'opcionesAnio', 'aniosDe', 'pintarDispersion', 'conectarAnio', 'prepararAnio', 'montarDispersion']);
+    expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoSlug', 'puntoTitulo', 'escalas', 'ejesDispersion', 'recorteSemiplano', 'celdaPunto', 'puntoMarcado', 'puntosDispersion', 'dispersion', 'territorioDe', 'posicionTip', 'activarPuntos', 'seleccionarPuntos', 'pearson', 'conclusionDispersion', 'paroText', 'tablaDispersion', 'notaDispersion', 'cargarConReintentos', 'puntosDe', 'posiciones', 'desplazamiento', 'animarPuntos', 'opcionesAnio', 'aniosDe', 'pintarDispersion', 'conectarAnio', 'prepararAnio', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}",${JSON.stringify(DISPERSION_RUTAS)});`));
     expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}");
   });
@@ -226,7 +226,7 @@ describe('bloque y hoja de la frase, la fuente y la tabla de la dispersión', ()
         `<a href="${ECV_URL}">Encuesta de Condiciones de Vida (ECV)</a>. Tasa de paro, media anual: <a href="${EPA_URL}">Encuesta de Población Activa (EPA)</a>.</p>`,
     );
     expect(DISPERSION_TABLA).toBe('<div class="rel-disp-tabla" role="region" aria-label="Tabla de renta y paro por territorio" tabindex="0"><table id="rel-tabla-disp" data-testid="relaciones-tabla"><caption>Renta y paro por territorio</caption></table></div>');
-    expect(dispersionDetalle('<FIG>')).toBe(`${DISPERSION_CONCLUSION}<FIG>${DISPERSION_FUENTE}${DISPERSION_TABLA}`);
+    expect(dispersionDetalle('<FIG>')).toBe(`${DISPERSION_CONCLUSION}<FIG>${DISPERSION_SELECCION}${DISPERSION_FUENTE}${DISPERSION_TABLA}`);
   });
   it('la hoja del bloque solo usa tokens y deja desplazar la tabla dentro de su caja', () => {
     const fuera = DISPERSION_DETALLE_STYLE.replace(':root{--disp-measure:65ch;--disp-col-min:8rem}', '');

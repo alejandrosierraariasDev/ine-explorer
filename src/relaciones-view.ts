@@ -8,7 +8,7 @@
  * código que se prueba aquí es el que ejecuta el navegador.
  */
 import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
-import { activarPuntos, cruceDatos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
+import { activarPuntos, cruceDatos, seleccionarPuntos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
 /** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
 export { activarPuntos, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
@@ -716,8 +716,14 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
     if (frase !== null) frase.textContent = conclusionDispersion(d);
     if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
   };
+  const [nombre, renta, paro] = [doc.getElementById('rel-sel-nombre'), doc.getElementById('rel-sel-renta'), doc.getElementById('rel-sel-paro')];
+  const remarcar =
+    nombre !== null && renta !== null && paro !== null && caja.querySelectorAll !== undefined
+      ? seleccionarPuntos(caja as unknown as Parameters<typeof seleccionarPuntos>[0], { nombre, renta, paro })
+      : (): void => undefined;
   const draw = (): void => {
     pintarDispersion(caja, nota, d, estado);
+    remarcar();
     if (tip !== null) tip.hidden = true;
   };
   draw();

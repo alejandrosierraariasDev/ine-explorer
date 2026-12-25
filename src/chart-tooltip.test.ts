@@ -127,7 +127,7 @@ describe('activarPuntos: dedo', () => {
 describe('activarPuntos: teclado', () => {
   it('el foco muestra, pasar a otro punto deja solo el nuevo y salir quita', () => {
     const m = montar();
-    expect(m.puntos.every((p) => p.getAttribute('tabindex') === '0')).toBe(true);
+    expect(m.puntos.every((p) => p.closest('[data-testid="scatter-point"]')?.getAttribute('tabindex') === '0')).toBe(true);
     ev(m.puntos[0] as Element, 'focusin');
     expect(m.activos()).toEqual([m.puntos[0]]);
     ev(m.puntos[0] as Element, 'focusout');
