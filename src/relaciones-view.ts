@@ -738,7 +738,8 @@ const IMPORTADO = /\(0,\s*__vite_ssr_import_\d+__\.(\w+)\)/g;
 
 export interface HeatRow {
   nombre: string;
-  valores: Array<number | undefined>;
+  /** Tasa de cada trimestre; null, undefined o cualquier otro valor que no sea un número finito es «sin dato». */
+  valores: Array<number | null | undefined>;
 }
 
 export interface HeatGrid {
@@ -801,6 +802,11 @@ export interface HeatWin {
   addEventListener(type: string, listener: () => void): void;
 }
 
+/** ¿Es una tasa con dato (un número finito)? null, undefined, NaN o texto son «sin dato». */
+export function heatNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
 /** ¿Es un trimestre AAAATn (T1–T4)? */
 export function isQuarter(p: unknown): p is string {
   return typeof p === 'string' && /^\d{4}T[1-4]$/.test(p);
@@ -826,12 +832,9 @@ export function heatGrid(data: unknown, n = 12): HeatGrid {
   const periodos = lastQuarters(terr, n);
   const filas = terr.map((t) => ({
     nombre: t.nombre,
-    valores: periodos.map((p) => {
-      const v = t.datos.find((d) => d.periodo === p)?.valor;
-      return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
-    }),
+    valores: periodos.map((p) => t.datos.filter((d) => d.periodo === p).map((d) => d.valor).find(heatNum)),
   }));
-  const shown = filas.flatMap((f) => f.valores.filter((v): v is number => v !== undefined));
+  const shown = filas.flatMap((f) => f.valores.filter(heatNum));
   if (shown.length === 0) throw new Error('La respuesta no trae tasas de paro');
   return { periodos, filas, min: Math.min(...shown), max: Math.max(...shown) };
 }
@@ -869,11 +872,12 @@ export function heatLayout(width: number, rows: number, n: number): HeatLayout {
  * Una celda: territorio y trimestre (AAAATn) en sus atributos, y su tasa (con el mismo formato que la leyenda) como único
  * texto: así la tasa es el único número que se lee de la celda (ni el año del trimestre ni otro).
  */
-export function heatCell(nombre: string, periodo: string, v: number | undefined, at: { x: number; y: number; L: HeatLayout }, g: HeatGrid): string {
-  const fill = v === undefined ? ' class="heat-empty"' : ` style="fill:${heatColor(v, g.min, g.max)}"`;
+export function heatCell(nombre: string, periodo: string, v: unknown, at: { x: number; y: number; L: HeatLayout }, g: HeatGrid): string {
+  const dato = heatNum(v);
+  const fill = dato ? ` style="fill:${heatColor(v, g.min, g.max)}"` : ' class="heat-empty"';
   const box = `x="${n1(at.x)}" y="${n1(at.y)}" width="${n1(at.L.cw - 2)}" height="${n1(at.L.ch - 2)}"`;
-  const title = v === undefined ? 'sin dato' : heatValue(v);
-  return `<rect data-testid="heatmap-cell" data-territory="${heatEsc(nombre)}" data-period="${periodo}" data-value="${v === undefined ? '' : v}" ${box}${fill}><title>${title}</title></rect>`;
+  const title = dato ? heatValue(v) : 'sin dato';
+  return `<rect data-testid="heatmap-cell" data-territory="${heatEsc(nombre)}" data-period="${periodo}" data-value="${dato ? v : ''}" ${box}${fill}><title>${title}</title></rect>`;
 }
 
 /** Una fila: el nombre del territorio (su título) y sus celdas, una por trimestre. */
@@ -943,7 +947,7 @@ export function heatNames(lista: string[]): string {
 export function heatTable(g: HeatGrid): string {
   const cols = g.periodos.map((p) => `<th scope="col" data-testid="heatmap-table-col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
   const rows = g.filas
-    .map((f) => '<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td data-testid="heatmap-table-cell">' + (v === undefined ? 'sin dato' : heatValue(v)) + '</td>').join('') + '</tr>')
+    .map((f) => '<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td data-testid="heatmap-table-cell">' + (heatNum(v) ? heatValue(v) : 'sin dato') + '</td>').join('') + '</tr>')
     .join('');
   return (
     '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">' +
@@ -956,7 +960,7 @@ export function heatConclusion(g: HeatGrid): string {
   const j = g.periodos.length - 1;
   const ult = g.filas.flatMap((f) => {
     const v = f.valores[j];
-    return v === undefined ? [] : [{ n: heatEsc(shortName(f.nombre)), v }];
+    return heatNum(v) ? [{ n: heatEsc(shortName(f.nombre)), v }] : [];
   });
   if (ult.length === 0) return '<span data-testid="conclusion">No hay datos de paro en el último trimestre mostrado.</span>';
   const hi = Math.max(...ult.map((u) => u.v));
@@ -977,7 +981,7 @@ export function heatAvisos(estado: unknown): string {
  */
 export function heatHuecos(g: HeatGrid): string {
   const faltan = g.filas.flatMap((f) => {
-    const qs = g.periodos.filter((_, j) => f.valores[j] === undefined).map((p) => p.slice(4) + ' ' + p.slice(0, 4));
+    const qs = g.periodos.filter((_, j) => !heatNum(f.valores[j])).map((p) => p.slice(4) + ' ' + p.slice(0, 4));
     return qs.length === 0 ? [] : [heatEsc(shortName(f.nombre)) + ' (' + qs.join(', ') + ')'];
   });
   return faltan.length === 0 ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso">Dato no disponible en el INE: ${faltan.join('; ')}.</p>`;
@@ -986,7 +990,7 @@ export function heatHuecos(g: HeatGrid): string {
 /** Cuadrícula con solo los territorios `idx` (posiciones) y los trimestres de la posición `i` a la `j`; mínimo y máximo de lo mostrado. */
 export function heatFilter(g: HeatGrid, idx: number[], i: number, j: number): HeatGrid {
   const filas = g.filas.filter((_, k) => idx.includes(k)).map((f) => ({ nombre: f.nombre, valores: f.valores.slice(i, j + 1) }));
-  const shown = filas.flatMap((f) => f.valores.filter((v): v is number => v !== undefined));
+  const shown = filas.flatMap((f) => f.valores.filter(heatNum));
   return { periodos: g.periodos.slice(i, j + 1), filas, min: shown.length === 0 ? 0 : Math.min(...shown), max: shown.length === 0 ? 0 : Math.max(...shown) };
 }
 
