@@ -28,7 +28,7 @@ describe('textos de la cuadrícula', () => {
     expect(heatNames(['A', 'B', 'C'])).toBe('A, B y C');
   });
   it('aviso de la descarga fallida: un párrafo; sin fallo, nada', () => {
-    expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true }))).toBe('<p class="notice rel-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>');
+    expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true }))).toBe('<p class="notice rel-aviso" data-testid="heatmap-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>');
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: false }))).toBe('');
   });
 });

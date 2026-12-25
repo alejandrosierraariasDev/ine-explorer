@@ -772,7 +772,8 @@ const IMPORTADO = /\(0,\s*__vite_ssr_import_\d+__\.(\w+)\)/g;
 
 export interface HeatRow {
   nombre: string;
-  valores: Array<number | undefined>;
+  /** Tasa de cada trimestre; null, undefined o cualquier otro valor que no sea un número finito es «sin dato». */
+  valores: Array<number | null | undefined>;
 }
 
 export interface HeatGrid {
@@ -804,6 +805,29 @@ export interface HeatLayout {
 export interface HeatNodo {
   innerHTML: string;
   clientWidth?: number;
+  hidden?: boolean;
+  addEventListener?(type: string, listener: (ev?: HeatEvento) => void): void;
+  querySelectorAll?(selector: string): ArrayLike<{ checked?: boolean; value: string }>;
+}
+
+/** Lo que se usa de un evento de los controles: el elemento que lo recibió. */
+export interface HeatEvento {
+  target?: unknown;
+  key?: string;
+  preventDefault?(): void;
+}
+
+/** Un elemento de la página con los controles del filtro: se escuchan sus cambios y se leen sus casillas y listas. */
+export interface HeatFiltros extends HeatNodo {
+  addEventListener: (type: string, listener: (ev?: HeatEvento) => void) => void;
+  querySelectorAll: (selector: string) => ArrayLike<{ checked?: boolean; value: string }>;
+}
+
+/** Lo elegido en el filtro: posiciones de los territorios marcados y de los trimestres de inicio y fin. */
+export interface HeatSel {
+  idx: number[];
+  desde: number;
+  hasta: number;
 }
 
 export interface HeatDoc {
@@ -812,6 +836,11 @@ export interface HeatDoc {
 
 export interface HeatWin {
   addEventListener(type: string, listener: () => void): void;
+}
+
+/** ¿Es una tasa con dato (un número finito)? null, undefined, NaN o texto son «sin dato». */
+export function heatNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
 }
 
 /** ¿Es un trimestre AAAATn (T1–T4)? */
@@ -839,12 +868,9 @@ export function heatGrid(data: unknown, n = 12): HeatGrid {
   const periodos = lastQuarters(terr, n);
   const filas = terr.map((t) => ({
     nombre: t.nombre,
-    valores: periodos.map((p) => {
-      const v = t.datos.find((d) => d.periodo === p)?.valor;
-      return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
-    }),
+    valores: periodos.map((p) => t.datos.filter((d) => d.periodo === p).map((d) => d.valor).find(heatNum)),
   }));
-  const shown = filas.flatMap((f) => f.valores.filter((v): v is number => v !== undefined));
+  const shown = filas.flatMap((f) => f.valores.filter(heatNum));
   if (shown.length === 0) throw new Error('La respuesta no trae tasas de paro');
   return { periodos, filas, min: Math.min(...shown), max: Math.max(...shown) };
 }
@@ -875,18 +901,19 @@ export function heatLayout(width: number, rows: number, n: number): HeatLayout {
   const gridH = rows * ch;
   const modo = Number(cw < 52) + Number(cw < 18);
   const ax = [22, 62, 118][modo] as number;
-  return { w, l, t, cw, ch, gridH, modo, ax, h: t + gridH + ax + 36 };
+  return { w, l, t, cw, ch, gridH, modo, ax, h: t + gridH + ax + 8 };
 }
 
 /**
  * Una celda: territorio y trimestre (AAAATn) en sus atributos, y su tasa (con el mismo formato que la leyenda) como único
  * texto: así la tasa es el único número que se lee de la celda (ni el año del trimestre ni otro).
  */
-export function heatCell(nombre: string, periodo: string, v: number | undefined, at: { x: number; y: number; L: HeatLayout }, g: HeatGrid): string {
-  const fill = v === undefined ? ' class="heat-empty"' : ` style="fill:${heatColor(v, g.min, g.max)}"`;
+export function heatCell(nombre: string, periodo: string, v: unknown, at: { x: number; y: number; L: HeatLayout }, g: HeatGrid): string {
+  const dato = heatNum(v);
+  const fill = dato ? ` style="fill:${heatColor(v, g.min, g.max)}"` : ' class="heat-empty"';
   const box = `x="${n1(at.x)}" y="${n1(at.y)}" width="${n1(at.L.cw - 2)}" height="${n1(at.L.ch - 2)}"`;
-  const title = v === undefined ? 'sin dato' : heatValue(v);
-  return `<rect data-testid="heatmap-cell" data-territory="${heatEsc(nombre)}" data-period="${periodo}" data-value="${v === undefined ? '' : v}" ${box}${fill}><title>${title}</title></rect>`;
+  const title = dato ? heatValue(v) : 'sin dato';
+  return `<rect data-testid="heatmap-cell" data-territory="${heatEsc(nombre)}" data-period="${periodo}" data-value="${dato ? v : ''}" ${box}${fill}><title>${title}</title></rect>`;
 }
 
 /** Una fila: el nombre del territorio (su título) y sus celdas, una por trimestre. */
@@ -902,9 +929,9 @@ export function heatXMarks(periodos: string[], y: number, L: HeatLayout): MarcaX
   return periodos.map((p, j) => ({ x: L.l + j * L.cw + L.cw / 2, y, texto: p.slice(4) + ' ' + p.slice(0, 4) }));
 }
 
-/** Leyenda: el mínimo y el máximo de lo mostrado, con una rampa de 6 tonos entre ambos. */
+/** Leyenda: el mínimo y el máximo de lo mostrado, con una rampa de 6 tonos entre ambos, en una franja de 24 px. */
 export function heatLegend(g: HeatGrid, L: HeatLayout): string {
-  const y = L.t + L.gridH + L.ax + 18;
+  const y = 12;
   const rampW = Math.max(48, Math.min(240, L.w - 104));
   const step = rampW / 6;
   const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${n1(52 + k * step)}" y="${n1(y - 6)}" width="${n1(step)}" height="12" style="fill:${heatColor(g.min + ((g.max - g.min) * k) / 5, g.min, g.max)}"/>`).join('');
@@ -913,7 +940,17 @@ export function heatLegend(g: HeatGrid, L: HeatLayout): string {
   return leyenda(`${min}<g aria-hidden="true">${ramp}</g>${max}`, 'heatmap-legend');
 }
 
-/** SVG de la cuadrícula al ancho `width`: nombres (eje Y), celdas, trimestres (eje X) y leyenda. */
+/**
+ * Leyenda de la cuadrícula al ancho `width`, en su propio SVG: va bajo la caja de la cuadrícula (no dentro), para que
+ * ninguna de las dos tape a la otra.
+ */
+export function heatLegendSvg(g: HeatGrid, width: number): string {
+  const L = heatLayout(width, 0, 1);
+  const desc = `Leyenda: de ${heatValue(g.min)} a ${heatValue(g.max)}`;
+  return `<svg class="heat-svg heat-legend-svg" viewBox="0 0 ${n1(L.w)} 24" width="${n1(L.w)}" height="24" role="img" aria-label="${desc}">${heatLegend(g, L)}</svg>`;
+}
+
+/** SVG de la cuadrícula al ancho `width`: nombres (eje Y), celdas y trimestres (eje X); la leyenda va aparte. */
 export function heatSvg(g: HeatGrid, width: number): string {
   const L = heatLayout(width, g.filas.length, g.periodos.length);
   const names = g.filas.map((f, i) => heatMark(etiquetaY(L.l - 8, L.t + i * L.ch + (L.ch - 2) / 2, heatEsc(shortName(f.nombre))), 'heatmap-row-label')).join('');
@@ -921,7 +958,7 @@ export function heatSvg(g: HeatGrid, width: number): string {
   const desc = `Tasa de paro por comunidad autónoma, del ${g.periodos[0] as string} al ${g.periodos[g.periodos.length - 1] as string}`;
   return (
     `<svg class="heat-svg" viewBox="0 0 ${n1(L.w)} ${n1(L.h)}" width="${n1(L.w)}" height="${n1(L.h)}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="${desc}" data-testid="heatmap">` +
-    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}${heatLegend(g, L)}${heatCapas(g, L)}</svg>`
+    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}${heatCapas(g, L)}</svg>`
   );
 }
 
@@ -955,13 +992,13 @@ export function heatNames(lista: string[]): string {
 
 /** Tabla de datos accesible: una fila por territorio y una columna por trimestre, con los mismos valores que la cuadrícula. */
 export function heatTable(g: HeatGrid): string {
-  const cols = g.periodos.map((p) => `<th scope="col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
+  const cols = g.periodos.map((p) => `<th scope="col" data-testid="heatmap-table-col">${p.slice(4)} ${p.slice(0, 4)}</th>`).join('');
   const rows = g.filas
-    .map((f) => '<tr><th scope="row">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td>' + (v === undefined ? 'sin dato' : heatValue(v)) + '</td>').join('') + '</tr>')
+    .map((f) => '<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">' + heatEsc(shortName(f.nombre)) + '</th>' + f.valores.map((v) => '<td data-testid="heatmap-table-cell">' + (heatNum(v) ? heatValue(v) : 'sin dato') + '</td>').join('') + '</tr>')
     .join('');
   return (
-    '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">' +
-    `<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption><thead><tr><th scope="col">Territorio</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`
+    '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">' +
+    `<table class="heat-tabla" data-testid="heatmap-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption><thead><tr><th scope="col">Territorio</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`
   );
 }
 
@@ -970,8 +1007,9 @@ export function heatConclusion(g: HeatGrid): string {
   const j = g.periodos.length - 1;
   const ult = g.filas.flatMap((f) => {
     const v = f.valores[j];
-    return v === undefined ? [] : [{ n: heatEsc(shortName(f.nombre)), v }];
+    return heatNum(v) ? [{ n: heatEsc(shortName(f.nombre)), v }] : [];
   });
+  if (ult.length === 0) return '<span data-testid="conclusion">No hay datos de paro en el último trimestre mostrado.</span>';
   const hi = Math.max(...ult.map((u) => u.v));
   const lo = Math.min(...ult.map((u) => u.v));
   const quien = (v: number): string => heatNames(ult.filter((u) => u.v === v).map((u) => u.n));
@@ -982,7 +1020,81 @@ export function heatConclusion(g: HeatGrid): string {
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
   const [t] = avisoFallo(leerEstado(estado) ?? {});
-  return t === undefined ? '' : `<p class="notice rel-aviso">${t}</p>`;
+  return t === undefined ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso">${t}</p>`;
+}
+
+/**
+ * Aviso de dato no disponible: los territorios que no traen la tasa de algún trimestre mostrado, con esos trimestres
+ * («Madrid (T4 2026)»); si no falta ninguno, nada.
+ */
+export function heatHuecos(g: HeatGrid): string {
+  const faltan = g.filas.flatMap((f) => {
+    const qs = g.periodos.filter((_, j) => !heatNum(f.valores[j])).map((p) => p.slice(4) + ' ' + p.slice(0, 4));
+    return qs.length === 0 ? [] : [heatEsc(shortName(f.nombre)) + ' (' + qs.join(', ') + ')'];
+  });
+  return faltan.length === 0 ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso">Dato no disponible en el INE: ${faltan.join('; ')}.</p>`;
+}
+
+/** Cuadrícula con solo los territorios `idx` (posiciones) y los trimestres de la posición `i` a la `j`; mínimo y máximo de lo mostrado. */
+export function heatFilter(g: HeatGrid, idx: number[], i: number, j: number): HeatGrid {
+  const filas = g.filas.filter((_, k) => idx.includes(k)).map((f) => ({ nombre: f.nombre, valores: f.valores.slice(i, j + 1) }));
+  const shown = filas.flatMap((f) => f.valores.filter(heatNum));
+  return { periodos: g.periodos.slice(i, j + 1), filas, min: shown.length === 0 ? 0 : Math.min(...shown), max: shown.length === 0 ? 0 : Math.max(...shown) };
+}
+
+/** Qué falla en el filtro (vacío si es válido): sin territorios, o inicio del rango posterior al fin. */
+export function heatMensaje(sel: HeatSel): string {
+  if (sel.idx.length === 0) return 'Elige al menos 1 territorio.';
+  return sel.desde > sel.hasta ? 'Rango no válido: el inicio es posterior al fin.' : '';
+}
+
+/** Controles del filtro: una casilla por territorio y dos listas de trimestres (inicio y fin), con `desde` y `hasta` elegidos. */
+export function heatControls(g: HeatGrid, desde: number, hasta: number): string {
+  const checks = g.filas.map((f, k) => `<label><input type="checkbox" value="${k}" checked> ${heatEsc(shortName(f.nombre))}</label>`).join('');
+  const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
+  return (
+    `<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
+    `<div class="heat-rango"><label>Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
+    `<label>Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
+    '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>'
+  );
+}
+
+/** Lo elegido ahora en los controles: casillas marcadas (por posición) y las dos listas de trimestres. */
+export function heatLeerSel(filtros: HeatFiltros): HeatSel {
+  const idx: number[] = [];
+  Array.from(filtros.querySelectorAll('[data-testid="territory-filter"] input')).forEach((c, k) => {
+    if (c.checked === true) idx.push(k);
+  });
+  const listas = Array.from(filtros.querySelectorAll('select'));
+  return { idx, desde: Number((listas[0] as { value: string }).value), hasta: Number((listas[1] as { value: string }).value) };
+}
+
+/**
+ * Pone los controles del filtro (si la página tiene su hueco) con los últimos 12 trimestres elegidos: al cambiarlos solo
+ * se explica lo que no vale; el botón «Aplicar filtro» llama a `aplica` con lo elegido si vale (si no, se conserva la
+ * última cuadrícula aplicada).
+ */
+export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void): void {
+  const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
+  if (filtros === null || !('addEventListener' in filtros)) return;
+  const hasta = full.periodos.length - 1;
+  filtros.innerHTML = heatControls(full, Math.max(0, hasta - 11), hasta);
+  const mensaje = doc.getElementById('heat-mensaje');
+  const revisa = (): HeatSel | null => {
+    const sel = heatLeerSel(filtros);
+    const texto = heatMensaje(sel);
+    if (mensaje !== null) {
+      mensaje.innerHTML = texto;
+      mensaje.hidden = texto === '';
+    }
+    return texto === '' ? sel : null;
+  };
+  filtros.addEventListener('change', revisa);
+  filtros.addEventListener('click', (ev) => {
+    const sel = (ev?.target as { tagName?: string } | null | undefined)?.tagName === 'BUTTON' ? revisa() : null;
+    if (sel !== null) aplica(sel);
+  });
 }
 
 /** Tasa con coma decimal, un decimal y « %»: 11.24 → «11,2 %». */
@@ -1098,13 +1210,6 @@ export function heatMover(s: HeatEstado, key: string, rows: number, cols: number
   return true;
 }
 
-/** Evento mínimo del navegador. */
-export interface HeatEvento {
-  target?: unknown;
-  key?: string;
-  preventDefault?(): void;
-}
-
 /** Conecta ratón, toque y teclado a la cuadrícula `grid` (una vez; sobrevive a los redibujados). */
 export function heatInteractuar(grid: HeatEl & { addEventListener(type: string, fn: (e: HeatEvento) => void): void }): void {
   const s: HeatEstado = { r: 1, c: 1, on: false, focus: false };
@@ -1151,17 +1256,30 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   if (grid === null) return;
   const avisos = doc.getElementById('heat-avisos');
   try {
-    const g = heatGrid(await load(url));
+    const full = heatGrid(await load(url), 1000);
+    const hasta0 = full.periodos.length - 1;
+    const desde0 = Math.max(0, hasta0 - 11);
+    let g = heatFilter(full, full.filas.map((_, k) => k), desde0, hasta0);
+    const caja = doc.getElementById('heat-leyenda');
     const draw = (): void => {
-      grid.innerHTML = heatFoco(heatSvg(g, grid.clientWidth ?? 0), g);
+      const ancho = grid.clientWidth ?? 0;
+      grid.innerHTML = heatFoco(heatSvg(g, ancho), g);
+      if (caja !== null) caja.innerHTML = heatLegendSvg(g, ancho);
     };
-    draw();
     if (typeof (grid as { addEventListener?: unknown }).addEventListener === 'function') heatInteractuar(grid as unknown as Parameters<typeof heatInteractuar>[0]);
     const tabla = doc.getElementById('heat-tabla');
-    if (tabla !== null) tabla.innerHTML = heatTable(g);
     const frase = doc.getElementById('heat-conclusion');
-    if (frase !== null) frase.innerHTML = heatConclusion(g);
-    if (avisos !== null) avisos.innerHTML = heatAvisos(estado());
+    const pinta = (): void => {
+      draw();
+      if (tabla !== null) tabla.innerHTML = heatTable(g);
+      if (frase !== null) frase.innerHTML = heatConclusion(g);
+    };
+    pinta();
+    if (avisos !== null) avisos.innerHTML = heatAvisos(estado()) + heatHuecos(g);
+    heatConectar(doc, full, (sel) => {
+      g = heatFilter(full, sel.idx, sel.desde, sel.hasta);
+      pinta();
+    });
     win.addEventListener('resize', draw);
   } catch {
     grid.innerHTML = '<p class="notice">No se han podido cargar los datos de la tasa de paro. Vuelve a intentarlo más tarde.</p>';

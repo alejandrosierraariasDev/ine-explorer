@@ -25,20 +25,36 @@ interface ToolResult {
   content?: Array<{ text?: unknown }>;
 }
 
-function textOf(result: ToolResult): string | undefined {
-  const text = result.structuredContent?.result ?? result.content?.[0]?.text;
-  return typeof text === 'string' ? text : undefined;
+/** El primer bloque de texto de `content` (el contenido canónico de una herramienta MCP). */
+function contentText(result: ToolResult): string | undefined {
+  const block = result.content?.find((c) => typeof c.text === 'string');
+  return block === undefined ? undefined : String(block.text);
 }
 
-/** Cuerpo JSON de una respuesta de herramienta: `structuredContent.result` (texto JSON) o `content[0].text`. */
+/** Texto de la respuesta: el de `content` o, si no lo trae, `structuredContent.result` (si es texto). */
+function textOf(result: ToolResult): string | undefined {
+  const structured = result.structuredContent?.result;
+  return contentText(result) ?? (typeof structured === 'string' ? structured : undefined);
+}
+
+/**
+ * Cuerpo JSON de una respuesta de herramienta: el texto de `content` (el que el MCP exige siempre, con los datos tal
+ * cual los manda la fuente, nulos incluidos) y, si no lo trae, `structuredContent.result` (texto JSON u objeto).
+ */
 export function unwrap(msg: unknown): unknown {
   const m = msg as { error?: { message?: string }; result?: ToolResult };
   if (m.error) throw new Error(m.error.message ?? 'Error MCP');
   const result = m.result ?? {};
   const text = textOf(result);
   if (result.isError === true) throw new Error(text ?? 'Error MCP');
-  if (text === undefined) throw new Error('Respuesta MCP sin contenido');
-  return JSON.parse(text);
+  return text === undefined ? structuredBody(result) : JSON.parse(text);
+}
+
+/** `structuredContent.result` como objeto, cuando la respuesta no trae texto. */
+function structuredBody(result: ToolResult): unknown {
+  const structured = result.structuredContent?.result;
+  if (structured !== null && typeof structured === 'object') return structured;
+  throw new Error('Respuesta MCP sin contenido');
 }
 
 let nextId = 1;
