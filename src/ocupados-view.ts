@@ -231,7 +231,7 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
   const nombresSvg = f.nombres ? nombres.map((n, k) => (ocultos.includes(ids()[k] as string) ? '' : `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`)).join('') : '';
-  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h + extra}" width="${f.w}" height="${f.h + extra}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
+  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h + extra}" width="${f.w}" height="${f.h + extra}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${ejeX}${rejilla}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
 }
 
 /** El SVG del gráfico con la clase que lo anima al aparecer (solo los cambios de la persona y la aparición se animan). */
