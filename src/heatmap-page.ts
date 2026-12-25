@@ -17,6 +17,8 @@ export const HEAT_STYLE =
   '.heat-tabla th,.heat-tabla td{white-space:nowrap;overflow-wrap:normal;padding-block:var(--space-1);padding-inline:var(--space-2);border-bottom:var(--border-width) solid var(--color-border);text-align:right}' +
   '.heat-tabla thead th{background:var(--color-surface)}' +
   '.heat-tabla tbody th{text-align:left;position:sticky;left:0;background:var(--color-surface)}' +
+  '.heat-foco{position:relative;outline:none}.heat-valor{position:absolute;z-index:1;max-width:100%;white-space:nowrap;padding:var(--space-1) var(--space-2);background:var(--color-text);color:var(--color-bg);border-radius:var(--radius-md);font-size:var(--font-size-small);font-variant-numeric:tabular-nums;pointer-events:none}.heat-valor[hidden]{display:none}' +
+  '.heat-capa{fill:transparent;cursor:crosshair}.heat-capa[data-highlighted="true"]{stroke:var(--color-text);stroke-width:1}.heat-indicador{stroke:var(--color-focus-chart);stroke-width:3;pointer-events:none}' +
   '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.heat-empty{fill:var(--color-grid)}.heat-legend-text{dominant-baseline:central}.heat-svg .heat-axis-rot{text-anchor:end;dominant-baseline:central}.heat-tick{stroke:var(--color-border);stroke-width:1}</style>';
 

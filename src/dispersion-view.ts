@@ -32,10 +32,11 @@ export const DISPERSION_RUTAS = {
 export const DISPERSION_SCRIPT_PATH = '/relaciones-dispersion.js';
 
 /**
- * Lee el fichero de «cruce» (ruta relativa a la página) y guarda el estado de su descarga al tener ya el cuerpo, justo
- * antes de entregarlo: así ninguna otra respuesta lo pisa antes de que la página lo copie. Un no-2xx es un error.
+ * Lee un fichero (ruta relativa a la página); un no-2xx es un error. Solo una respuesta de «cruce» guarda el estado de su
+ * descarga, y lo hace al tener ya el cuerpo, justo antes de entregarlo: el fichero de años se pide a la vez y no lo
+ * toca, así que ninguna otra respuesta lo pisa antes de que la página lo copie.
  */
-export const LOADER_CRUCE = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}";
+export const LOADER_CRUCE = `function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){if(u!==${JSON.stringify(DISPERSION_RUTAS.periodos)})window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}`;
 
 /** Script de la dispersión (/relaciones-dispersion.js): las funciones del sistema, las propias y su arranque. */
 export const DISPERSION_SCRIPT = scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,${JSON.stringify(DISPERSION_URL)},${JSON.stringify(DISPERSION_RUTAS)});`);
