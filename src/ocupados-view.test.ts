@@ -282,6 +282,16 @@ describe('dibujar', () => {
     oyentes.resize?.();
     expect(caja.innerHTML).toContain('viewBox="0 0 300 240"');
   });
+  it('una gráfica ya no vigente no se repinta al cambiar la ventana', () => {
+    const { caja, doc } = entorno();
+    const oyentes: Record<string, () => void> = {};
+    dibujar(doc, FILAS, NOMBRES, { addEventListener: (t, l) => (oyentes[t] = l) }, () => false);
+    expect(caja.innerHTML).toContain('viewBox="0 0 700 360"');
+    caja.clientWidth = 300;
+    oyentes.resize?.();
+    expect(caja.innerHTML).toContain('viewBox="0 0 700 360"');
+    expect(caja.innerHTML).not.toContain('viewBox="0 0 300 240"');
+  });
 });
 
 describe('montarAreas', () => {

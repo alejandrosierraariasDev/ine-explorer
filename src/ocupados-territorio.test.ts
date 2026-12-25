@@ -91,6 +91,18 @@ describe('montarAreas con selector de territorio', () => {
     expect(load).not.toHaveBeenCalled();
     expect(cuerpo.innerHTML).toBe(inicial);
   });
+  it('sin cuerpo, elegir otro territorio pide su consulta sin fallar', async () => {
+    const base = entorno();
+    const doc: DocAreas = { ...base.doc, getElementById: (id: string) => (id === 'oc-cuerpo' ? null : base.doc.getElementById(id)) };
+    load.mockClear();
+    await montarAreas(doc, PIEZAS, 'd/espana.json', load, sinAyuda());
+    expect(() => {
+      base.elegir('andalucia');
+    }).not.toThrow();
+    await vaciar();
+    expect(load).toHaveBeenCalledWith('d/andalucia.json');
+    expect(base.cuerpo.innerHTML).toBe('');
+  });
 });
 
 describe('montarAreas con selector de territorio: fallos', () => {
