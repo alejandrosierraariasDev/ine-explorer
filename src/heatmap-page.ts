@@ -45,7 +45,7 @@ export function heatFigure(tag: 'h2' | 'h3', extras = false): string {
   const marca = extras ? ' data-testid="source"' : '';
   return (
     `<div class="rel-figure" data-testid="chart-figure"><div class="conclusion"><${tag} id="heat-titulo">${HEAT_TITLE}</${tag}></div>${filtros}` +
-    '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
+    '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div><div class="heat-leyenda" id="heat-leyenda"></div>' +
     `${frase}${tabla}` +
     '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
     `<p class="rel-source"${marca}>Fuente: <a href="${EPA_URL}">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>`

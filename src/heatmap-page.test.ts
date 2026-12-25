@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeEpaMcp } from '../tests/fake.js';
 import { HEAT_SCRIPT, HEAT_SECTION, HEAT_STYLE, heatFigure } from './heatmap-page.js';
-import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_LOADER, HEAT_SCRIPT_PATH, mountHeatmap } from './heatmap-view.js';
+import { HEAT_BOOT, HEAT_FUNCTIONS, HEAT_LOADER, HEAT_SCRIPT_PATH, heatFilter, heatGrid, heatLegendSvg, mountHeatmap } from './heatmap-view.js';
 import type { HeatDoc, HeatWin } from './heatmap-view.js';
 import { downloadParo, paroCompararOf } from './paro-data.js';
 import { RELACIONES_HTML } from './relaciones-page.js';
@@ -31,7 +31,7 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
         '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div class="rel-figure" data-testid="chart-figure">' +
         '<div class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></div>' +
         '<div class="heat-filtros" id="heat-filtros" data-testid="heatmap-filters"></div><p class="notice heat-mensaje" id="heat-mensaje" data-testid="filter-message" role="alert" hidden></p>' +
-        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div><div class="heat-leyenda" id="heat-leyenda"></div>' +
         '<p class="heat-conclusion" id="heat-conclusion" data-testid="heatmap-conclusion" aria-live="polite"></p><div id="heat-tabla"></div>' +
         '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
         '<p class="rel-source" data-testid="source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>' +
@@ -70,7 +70,7 @@ describe('tarjeta de la cuadrícula sin extras', () => {
   it('sin extras no lleva conclusión, tabla ni marca de fuente', () => {
     expect(heatFigure('h3')).toBe(
       '<div class="rel-figure" data-testid="chart-figure"><div class="conclusion"><h3 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h3></div>' +
-        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
+        '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div><div class="heat-leyenda" id="heat-leyenda"></div>' +
         '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +
         '<p class="rel-source">Fuente: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736176918&amp;menu=ultiDatos&amp;idp=1254735976595">INE – Encuesta de Población Activa (EPA)</a>. Tasa de paro en %, ambos sexos y total de edades, por trimestre.</p></div>',
     );
@@ -89,7 +89,7 @@ describe('script de la cuadrícula', () => {
   });
   it('pide la consulta al propio sitio, dibuja 228 celdas con la leyenda y pinta el aviso de la cabecera', async () => {
     const data = paroCompararOf(await downloadParo({ url: 'u', fetcher: fakeEpaMcp().fetcher }));
-    const nodes: Record<string, { innerHTML: string; clientWidth: number }> = { 'heat-grid': { innerHTML: '', clientWidth: 390 }, 'heat-avisos': { innerHTML: '', clientWidth: 0 } };
+    const nodes: Record<string, { innerHTML: string; clientWidth: number }> = { 'heat-grid': { innerHTML: '', clientWidth: 390 }, 'heat-leyenda': { innerHTML: '', clientWidth: 0 }, 'heat-avisos': { innerHTML: '', clientWidth: 0 } };
     const asked: string[] = [];
     const estado = JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] });
     const doc: HeatDoc = { getElementById: (id: string) => nodes[id] ?? null };
@@ -103,7 +103,10 @@ describe('script de la cuadrícula', () => {
     const html = nodes['heat-grid']?.innerHTML ?? '';
     expect(html.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
     expect(html.match(/data-testid="heatmap-row"/g)).toHaveLength(19);
-    expect(html).toContain('data-testid="heatmap-legend-min"');
+    expect(html).not.toContain('data-testid="heatmap-legend"');
+    const full = heatGrid(data, 1000);
+    const n = full.periodos.length;
+    expect(nodes['heat-leyenda']?.innerHTML).toBe(heatLegendSvg(heatFilter(full, full.filas.map((_, k) => k), n - 12, n - 1), 390));
     expect(nodes['heat-avisos']?.innerHTML).toContain('20/12/2026');
   });
 });

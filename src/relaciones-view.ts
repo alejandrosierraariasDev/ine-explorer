@@ -865,7 +865,7 @@ export function heatLayout(width: number, rows: number, n: number): HeatLayout {
   const gridH = rows * ch;
   const modo = Number(cw < 52) + Number(cw < 18);
   const ax = [22, 62, 118][modo] as number;
-  return { w, l, t, cw, ch, gridH, modo, ax, h: t + gridH + ax + 36 };
+  return { w, l, t, cw, ch, gridH, modo, ax, h: t + gridH + ax + 8 };
 }
 
 /**
@@ -893,9 +893,9 @@ export function heatXMarks(periodos: string[], y: number, L: HeatLayout): MarcaX
   return periodos.map((p, j) => ({ x: L.l + j * L.cw + L.cw / 2, y, texto: p.slice(4) + ' ' + p.slice(0, 4) }));
 }
 
-/** Leyenda: el mínimo y el máximo de lo mostrado, con una rampa de 6 tonos entre ambos. */
+/** Leyenda: el mínimo y el máximo de lo mostrado, con una rampa de 6 tonos entre ambos, en una franja de 24 px. */
 export function heatLegend(g: HeatGrid, L: HeatLayout): string {
-  const y = L.t + L.gridH + L.ax + 18;
+  const y = 12;
   const rampW = Math.max(48, Math.min(240, L.w - 104));
   const step = rampW / 6;
   const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${n1(52 + k * step)}" y="${n1(y - 6)}" width="${n1(step)}" height="12" style="fill:${heatColor(g.min + ((g.max - g.min) * k) / 5, g.min, g.max)}"/>`).join('');
@@ -904,7 +904,17 @@ export function heatLegend(g: HeatGrid, L: HeatLayout): string {
   return leyenda(`${min}<g aria-hidden="true">${ramp}</g>${max}`, 'heatmap-legend');
 }
 
-/** SVG de la cuadrícula al ancho `width`: nombres (eje Y), celdas, trimestres (eje X) y leyenda. */
+/**
+ * Leyenda de la cuadrícula al ancho `width`, en su propio SVG: va bajo la caja de la cuadrícula (no dentro), para que
+ * ninguna de las dos tape a la otra.
+ */
+export function heatLegendSvg(g: HeatGrid, width: number): string {
+  const L = heatLayout(width, 0, 1);
+  const desc = `Leyenda: de ${heatValue(g.min)} a ${heatValue(g.max)}`;
+  return `<svg class="heat-svg heat-legend-svg" viewBox="0 0 ${n1(L.w)} 24" width="${n1(L.w)}" height="24" role="img" aria-label="${desc}">${heatLegend(g, L)}</svg>`;
+}
+
+/** SVG de la cuadrícula al ancho `width`: nombres (eje Y), celdas y trimestres (eje X); la leyenda va aparte. */
 export function heatSvg(g: HeatGrid, width: number): string {
   const L = heatLayout(width, g.filas.length, g.periodos.length);
   const names = g.filas.map((f, i) => heatMark(etiquetaY(L.l - 8, L.t + i * L.ch + (L.ch - 2) / 2, heatEsc(shortName(f.nombre))), 'heatmap-row-label')).join('');
@@ -912,7 +922,7 @@ export function heatSvg(g: HeatGrid, width: number): string {
   const desc = `Tasa de paro por comunidad autónoma, del ${g.periodos[0] as string} al ${g.periodos[g.periodos.length - 1] as string}`;
   return (
     `<svg class="heat-svg" viewBox="0 0 ${n1(L.w)} ${n1(L.h)}" width="${n1(L.w)}" height="${n1(L.h)}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="${desc}" data-testid="heatmap">` +
-    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}${heatLegend(g, L)}</svg>`
+    `${ejeY(names, 'heatmap-axis-y')}${rows}${heatColLabels(g.periodos, L)}</svg>`
   );
 }
 
@@ -1062,8 +1072,10 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
     const hasta0 = full.periodos.length - 1;
     const desde0 = Math.max(0, hasta0 - 11);
     let g = heatFilter(full, full.filas.map((_, k) => k), desde0, hasta0);
+    const caja = doc.getElementById('heat-leyenda');
     const draw = (): void => {
       grid.innerHTML = heatSvg(g, grid.clientWidth ?? 0);
+      if (caja !== null) caja.innerHTML = heatLegendSvg(g, grid.clientWidth ?? 0);
     };
     const tabla = doc.getElementById('heat-tabla');
     const frase = doc.getElementById('heat-conclusion');
