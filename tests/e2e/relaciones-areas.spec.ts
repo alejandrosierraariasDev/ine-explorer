@@ -54,7 +54,13 @@ for (const width of [360, 768, 1280]) {
 
 test('solo los controles de unidad y de leyenda: 2 opciones y 4 entradas', async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId('seccion-relaciones').locator('button, select, input')).toHaveCount(6);
+  // FACT-70 añade a la misma sección el filtro de la cuadrícula de calor: el resto de controles son solo los suyos.
+  const seccion = page.getByTestId('seccion-relaciones');
+  const controles = 'button, select, input';
+  await expect(seccion.getByTestId('relaciones-ocupados').locator(controles)).toHaveCount(6);
+  await expect(seccion.getByTestId('heatmap-filters').locator(controles)).not.toHaveCount(0);
+  const filtro = await seccion.getByTestId('heatmap-filters').locator(controles).count();
+  await expect(seccion.locator(controles)).toHaveCount(6 + filtro);
   await expect(page.getByTestId('grafico-ocupados-detalle')).toBeHidden();
 });
 

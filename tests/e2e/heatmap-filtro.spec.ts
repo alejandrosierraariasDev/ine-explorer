@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { createApp } from '../../src/server.js';
-import { fakeMcp, longFixtures } from '../fake.js';
+import { fakeIne, longFixtures } from '../fake.js';
 
 // FACT-70: filtro de territorios y de rango de trimestres de la cuadrícula de paro de «Relaciones».
 const NOMBRES = ['Andalucía', 'Aragón', 'Asturias, Principado de', 'Balears, Illes', 'Canarias', 'Cantabria', 'Castilla y León', 'Castilla - La Mancha', 'Cataluña', 'Comunitat Valenciana', 'Extremadura', 'Galicia', 'Madrid, Comunidad de', 'Murcia, Región de', 'Navarra, Comunidad Foral de', 'País Vasco', 'Rioja, La', 'Ceuta', 'Melilla'];
@@ -13,7 +13,7 @@ let app: Server;
 let origin: string;
 
 test.beforeAll(async () => {
-  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeMcp(longFixtures).fetcher });
+  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeIne(longFixtures) });
   await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
   origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
 });

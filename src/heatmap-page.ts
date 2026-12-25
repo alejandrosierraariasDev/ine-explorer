@@ -21,7 +21,7 @@ export const HEAT_STYLE =
   '.heat-campo{flex:1 1 100%;min-width:0;margin:var(--space-0);padding:var(--space-2);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}' +
   '.heat-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:var(--space-1) var(--space-3)}' +
   '.heat-rango{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-3)}.heat-filtros label{display:flex;align-items:center;gap:var(--space-1)}' +
-  '.heat-filtros select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2)}' +
+  '.heat-filtros input,.heat-filtros button{font:inherit}.heat-filtros select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2)}' +
   '.heat-mensaje{margin:var(--space-0)}.heat-mensaje[hidden]{display:none}' +
   '.heat-foco{position:relative;outline:none}.heat-valor{position:absolute;z-index:1;max-width:100%;white-space:nowrap;padding:var(--space-1) var(--space-2);background:var(--color-text);color:var(--color-bg);border-radius:var(--radius-md);font-size:var(--font-size-small);font-variant-numeric:tabular-nums;pointer-events:none}.heat-valor[hidden]{display:none}' +
   '.heat-capa{fill:transparent;cursor:crosshair}.heat-capa[data-highlighted="true"]{stroke:var(--color-text);stroke-width:1}.heat-indicador{stroke:var(--color-focus-chart);stroke-width:3;pointer-events:none}' +
