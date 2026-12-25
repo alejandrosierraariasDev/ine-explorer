@@ -54,12 +54,23 @@ describe('piezas', () => {
   });
 });
 
-function montar(html: string, respuesta: () => Promise<unknown>): Promise<JSDOM> {
+const DIBUJADA = '[data-testid="piramide"], [data-testid="piramide-aviso"]';
+
+/** Espera (sondeando, sin plazo fijo corto) a que el documento tenga `sel`; si no aparece en `max` ms, sigue igualmente. */
+async function hasta(dom: JSDOM, sel: string, max = 1500): Promise<void> {
+  const fin = Date.now() + max;
+  while (dom.window.document.querySelector(sel) === null && Date.now() < fin) await new Promise((r) => setTimeout(r, 5));
+}
+
+/** Monta el script servido en un documento y espera a que dibuje la pirámide o su aviso (`espera` = 0: solo deja correr el script). */
+async function montar(html: string, respuesta: () => Promise<unknown>, espera = 1500): Promise<JSDOM> {
   const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
   const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
   w.fetch = respuesta;
   w.eval(PIRAMIDE_SCRIPT);
-  return new Promise((r) => setTimeout(() => r(dom), 20));
+  await new Promise((r) => setTimeout(r, 20));
+  await hasta(dom, DIBUJADA, espera);
+  return dom;
 }
 const resp = (cuerpo: unknown, estado: string | null = null, ok = true) => () => Promise.resolve({ ok, status: ok ? 200 : 503, headers: { get: () => estado }, json: () => Promise.resolve(cuerpo) });
 
@@ -105,11 +116,11 @@ describe('script de la pirámide: errores y portada', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(dom.window.document.querySelector('[data-testid="piramide"]')).toBeNull();
     dom.window.document.querySelector('#relaciones')?.insertAdjacentHTML('beforeend', '<div class="oc-card"></div>');
-    await new Promise((r) => setTimeout(r, 20));
+    await hasta(dom, '#relaciones .oc-card [data-testid="piramide"]');
     expect(dom.window.document.querySelector('#relaciones .oc-card [data-testid="piramide"]')).not.toBeNull();
   });
   it('sin sección ni hueco no pone nada (sigue esperando)', async () => {
-    const dom = await montar('<body><main></main></body>', resp(datos));
+    const dom = await montar('<body><main></main></body>', resp(datos), 0);
     expect(dom.window.document.querySelector('[data-testid="piramide"]')).toBeNull();
     expect(dom.window.document.head.innerHTML).not.toContain('--pir-etiqueta');
   });
