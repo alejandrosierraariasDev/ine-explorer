@@ -11,7 +11,18 @@ const serie = (Nombre: string, vals: Record<number, number>): { Nombre: string; 
 describe('grupoDe y sexoDe', () => {
   it('lee rangos de 5 años y el último grupo abierto', () => {
     expect(grupoDe('Total Nacional. Hombres. 0-4 años.')).toEqual({ inicio: 0, etiqueta: '0-4' });
-    expect(grupoDe('X. De 85 a 89 años')).toBeUndefined();
+    expect(grupoDe('X. De 85 a 89 años')).toEqual({ inicio: 85, etiqueta: '85-89' });
+    expect(grupoDe('Total Nacional. Mujeres. De 0 a 4 años. ')).toEqual({ inicio: 0, etiqueta: '0-4' });
+    expect(grupoDe('Total Nacional. Hombres. De 0 a 4 años. ')).toEqual({ inicio: 0, etiqueta: '0-4' });
+    expect(grupoDe('De 5 a 9')).toEqual({ inicio: 5, etiqueta: '5-9' });
+    expect(grupoDe('De 95a99 años')).toEqual({ inicio: 95, etiqueta: '95-99' });
+    expect(grupoDe('100 y más años')).toEqual({ inicio: 100, etiqueta: '100+' });
+    expect(grupoDe('X. 85 - 89 años')).toEqual({ inicio: 85, etiqueta: '85-89' });
+    expect(grupoDe('X. 100 Y MAS años')).toEqual({ inicio: 100, etiqueta: '100+' });
+    expect(grupoDe('X. 100 ymás')).toBeUndefined();
+    expect(grupoDe('X. 100 años')).toBeUndefined();
+    expect(grupoDe('X. 5 b 9 años')).toBeUndefined();
+    expect(grupoDe('De 0 a 9 años')).toBeUndefined();
     expect(grupoDe('X. 100 y más años')).toEqual({ inicio: 100, etiqueta: '100+' });
     expect(grupoDe('X. 0-9 años')).toBeUndefined();
     expect(grupoDe('Todas las edades')).toBeUndefined();

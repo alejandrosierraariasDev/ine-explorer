@@ -44,102 +44,102 @@
     {
      "Id": 100,
      "FK_Variable": 356,
-     "Nombre": "0-4 años"
+     "Nombre": "De 0 a 4 años"
     },
     {
      "Id": 101,
      "FK_Variable": 356,
-     "Nombre": "5-9 años"
+     "Nombre": "De 5 a 9 años"
     },
     {
      "Id": 102,
      "FK_Variable": 356,
-     "Nombre": "10-14 años"
+     "Nombre": "De 10 a 14 años"
     },
     {
      "Id": 103,
      "FK_Variable": 356,
-     "Nombre": "15-19 años"
+     "Nombre": "De 15 a 19 años"
     },
     {
      "Id": 104,
      "FK_Variable": 356,
-     "Nombre": "20-24 años"
+     "Nombre": "De 20 a 24 años"
     },
     {
      "Id": 105,
      "FK_Variable": 356,
-     "Nombre": "25-29 años"
+     "Nombre": "De 25 a 29 años"
     },
     {
      "Id": 106,
      "FK_Variable": 356,
-     "Nombre": "30-34 años"
+     "Nombre": "De 30 a 34 años"
     },
     {
      "Id": 107,
      "FK_Variable": 356,
-     "Nombre": "35-39 años"
+     "Nombre": "De 35 a 39 años"
     },
     {
      "Id": 108,
      "FK_Variable": 356,
-     "Nombre": "40-44 años"
+     "Nombre": "De 40 a 44 años"
     },
     {
      "Id": 109,
      "FK_Variable": 356,
-     "Nombre": "45-49 años"
+     "Nombre": "De 45 a 49 años"
     },
     {
      "Id": 110,
      "FK_Variable": 356,
-     "Nombre": "50-54 años"
+     "Nombre": "De 50 a 54 años"
     },
     {
      "Id": 111,
      "FK_Variable": 356,
-     "Nombre": "55-59 años"
+     "Nombre": "De 55 a 59 años"
     },
     {
      "Id": 112,
      "FK_Variable": 356,
-     "Nombre": "60-64 años"
+     "Nombre": "De 60 a 64 años"
     },
     {
      "Id": 113,
      "FK_Variable": 356,
-     "Nombre": "65-69 años"
+     "Nombre": "De 65 a 69 años"
     },
     {
      "Id": 114,
      "FK_Variable": 356,
-     "Nombre": "70-74 años"
+     "Nombre": "De 70 a 74 años"
     },
     {
      "Id": 115,
      "FK_Variable": 356,
-     "Nombre": "75-79 años"
+     "Nombre": "De 75 a 79 años"
     },
     {
      "Id": 116,
      "FK_Variable": 356,
-     "Nombre": "80-84 años"
+     "Nombre": "De 80 a 84 años"
     },
     {
      "Id": 117,
      "FK_Variable": 356,
-     "Nombre": "85-89 años"
+     "Nombre": "De 85 a 89 años"
     },
     {
      "Id": 118,
      "FK_Variable": 356,
-     "Nombre": "90-94 años"
+     "Nombre": "De 90 a 94 años"
     },
     {
      "Id": 119,
      "FK_Variable": 356,
-     "Nombre": "95-99 años"
+     "Nombre": "De 95 a 99 años"
     },
     {
      "Id": 120,

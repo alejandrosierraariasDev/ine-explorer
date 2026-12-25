@@ -11,7 +11,7 @@
    "results": [
     {
      "COD": "ECP00",
-     "Nombre": "Total Nacional. Hombres. 0-4 años. ",
+     "Nombre": "Total Nacional. Hombres. De 0 a 4 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -121,7 +121,7 @@
     },
     {
      "COD": "ECP01",
-     "Nombre": "Total Nacional. Hombres. 5-9 años. ",
+     "Nombre": "Total Nacional. Hombres. De 5 a 9 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -231,7 +231,7 @@
     },
     {
      "COD": "ECP02",
-     "Nombre": "Total Nacional. Hombres. 10-14 años. ",
+     "Nombre": "Total Nacional. Hombres. De 10 a 14 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -341,7 +341,7 @@
     },
     {
      "COD": "ECP03",
-     "Nombre": "Total Nacional. Hombres. 15-19 años. ",
+     "Nombre": "Total Nacional. Hombres. De 15 a 19 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -451,7 +451,7 @@
     },
     {
      "COD": "ECP04",
-     "Nombre": "Total Nacional. Hombres. 20-24 años. ",
+     "Nombre": "Total Nacional. Hombres. De 20 a 24 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -561,7 +561,7 @@
     },
     {
      "COD": "ECP05",
-     "Nombre": "Total Nacional. Hombres. 25-29 años. ",
+     "Nombre": "Total Nacional. Hombres. De 25 a 29 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -671,7 +671,7 @@
     },
     {
      "COD": "ECP06",
-     "Nombre": "Total Nacional. Hombres. 30-34 años. ",
+     "Nombre": "Total Nacional. Hombres. De 30 a 34 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -781,7 +781,7 @@
     },
     {
      "COD": "ECP07",
-     "Nombre": "Total Nacional. Hombres. 35-39 años. ",
+     "Nombre": "Total Nacional. Hombres. De 35 a 39 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -891,7 +891,7 @@
     },
     {
      "COD": "ECP08",
-     "Nombre": "Total Nacional. Hombres. 40-44 años. ",
+     "Nombre": "Total Nacional. Hombres. De 40 a 44 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1001,7 +1001,7 @@
     },
     {
      "COD": "ECP09",
-     "Nombre": "Total Nacional. Hombres. 45-49 años. ",
+     "Nombre": "Total Nacional. Hombres. De 45 a 49 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1111,7 +1111,7 @@
     },
     {
      "COD": "ECP010",
-     "Nombre": "Total Nacional. Hombres. 50-54 años. ",
+     "Nombre": "Total Nacional. Hombres. De 50 a 54 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1221,7 +1221,7 @@
     },
     {
      "COD": "ECP011",
-     "Nombre": "Total Nacional. Hombres. 55-59 años. ",
+     "Nombre": "Total Nacional. Hombres. De 55 a 59 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1331,7 +1331,7 @@
     },
     {
      "COD": "ECP012",
-     "Nombre": "Total Nacional. Hombres. 60-64 años. ",
+     "Nombre": "Total Nacional. Hombres. De 60 a 64 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1441,7 +1441,7 @@
     },
     {
      "COD": "ECP013",
-     "Nombre": "Total Nacional. Hombres. 65-69 años. ",
+     "Nombre": "Total Nacional. Hombres. De 65 a 69 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1551,7 +1551,7 @@
     },
     {
      "COD": "ECP014",
-     "Nombre": "Total Nacional. Hombres. 70-74 años. ",
+     "Nombre": "Total Nacional. Hombres. De 70 a 74 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1661,7 +1661,7 @@
     },
     {
      "COD": "ECP015",
-     "Nombre": "Total Nacional. Hombres. 75-79 años. ",
+     "Nombre": "Total Nacional. Hombres. De 75 a 79 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1771,7 +1771,7 @@
     },
     {
      "COD": "ECP016",
-     "Nombre": "Total Nacional. Hombres. 80-84 años. ",
+     "Nombre": "Total Nacional. Hombres. De 80 a 84 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1881,7 +1881,7 @@
     },
     {
      "COD": "ECP017",
-     "Nombre": "Total Nacional. Hombres. 85-89 años. ",
+     "Nombre": "Total Nacional. Hombres. De 85 a 89 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -1991,7 +1991,7 @@
     },
     {
      "COD": "ECP018",
-     "Nombre": "Total Nacional. Hombres. 90-94 años. ",
+     "Nombre": "Total Nacional. Hombres. De 90 a 94 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2101,7 +2101,7 @@
     },
     {
      "COD": "ECP019",
-     "Nombre": "Total Nacional. Hombres. 95-99 años. ",
+     "Nombre": "Total Nacional. Hombres. De 95 a 99 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2321,7 +2321,7 @@
     },
     {
      "COD": "ECP10",
-     "Nombre": "Total Nacional. Mujeres. 0-4 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 0 a 4 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2431,7 +2431,7 @@
     },
     {
      "COD": "ECP11",
-     "Nombre": "Total Nacional. Mujeres. 5-9 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 5 a 9 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2541,7 +2541,7 @@
     },
     {
      "COD": "ECP12",
-     "Nombre": "Total Nacional. Mujeres. 10-14 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 10 a 14 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2651,7 +2651,7 @@
     },
     {
      "COD": "ECP13",
-     "Nombre": "Total Nacional. Mujeres. 15-19 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 15 a 19 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2761,7 +2761,7 @@
     },
     {
      "COD": "ECP14",
-     "Nombre": "Total Nacional. Mujeres. 20-24 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 20 a 24 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2871,7 +2871,7 @@
     },
     {
      "COD": "ECP15",
-     "Nombre": "Total Nacional. Mujeres. 25-29 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 25 a 29 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -2981,7 +2981,7 @@
     },
     {
      "COD": "ECP16",
-     "Nombre": "Total Nacional. Mujeres. 30-34 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 30 a 34 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3091,7 +3091,7 @@
     },
     {
      "COD": "ECP17",
-     "Nombre": "Total Nacional. Mujeres. 35-39 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 35 a 39 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3201,7 +3201,7 @@
     },
     {
      "COD": "ECP18",
-     "Nombre": "Total Nacional. Mujeres. 40-44 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 40 a 44 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3311,7 +3311,7 @@
     },
     {
      "COD": "ECP19",
-     "Nombre": "Total Nacional. Mujeres. 45-49 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 45 a 49 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3421,7 +3421,7 @@
     },
     {
      "COD": "ECP110",
-     "Nombre": "Total Nacional. Mujeres. 50-54 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 50 a 54 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3531,7 +3531,7 @@
     },
     {
      "COD": "ECP111",
-     "Nombre": "Total Nacional. Mujeres. 55-59 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 55 a 59 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3641,7 +3641,7 @@
     },
     {
      "COD": "ECP112",
-     "Nombre": "Total Nacional. Mujeres. 60-64 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 60 a 64 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3751,7 +3751,7 @@
     },
     {
      "COD": "ECP113",
-     "Nombre": "Total Nacional. Mujeres. 65-69 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 65 a 69 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3861,7 +3861,7 @@
     },
     {
      "COD": "ECP114",
-     "Nombre": "Total Nacional. Mujeres. 70-74 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 70 a 74 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -3971,7 +3971,7 @@
     },
     {
      "COD": "ECP115",
-     "Nombre": "Total Nacional. Mujeres. 75-79 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 75 a 79 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -4081,7 +4081,7 @@
     },
     {
      "COD": "ECP116",
-     "Nombre": "Total Nacional. Mujeres. 80-84 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 80 a 84 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -4191,7 +4191,7 @@
     },
     {
      "COD": "ECP117",
-     "Nombre": "Total Nacional. Mujeres. 85-89 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 85 a 89 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -4301,7 +4301,7 @@
     },
     {
      "COD": "ECP118",
-     "Nombre": "Total Nacional. Mujeres. 90-94 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 90 a 94 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",
@@ -4411,7 +4411,7 @@
     },
     {
      "COD": "ECP119",
-     "Nombre": "Total Nacional. Mujeres. 95-99 años. ",
+     "Nombre": "Total Nacional. Mujeres. De 95 a 99 años. ",
      "Data": [
       {
        "Fecha": "2024-01-01T00:00:00.000+01:00",

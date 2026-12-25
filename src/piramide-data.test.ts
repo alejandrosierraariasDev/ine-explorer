@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMcp } from '../tests/fake.js';
-import { poblacionFixtures, valorPrueba } from '../tests/fake-poblacion.js';
+import { ETIQUETAS_PRUEBA, poblacionFixtures, valorPrueba } from '../tests/fake-poblacion.js';
 import { choose, downloadPiramide, extra, fetchPiramide, pickOperation, pickTable, tvOf } from './piramide-data.js';
 import { connect } from './session.js';
 import type { GroupsResp, Table, Value, ValuesResp } from './steps.js';
@@ -29,6 +29,8 @@ describe('choose', () => {
   it('sexo: solo hombres y mujeres; edad: solo grupos; resto: un total', () => {
     expect(choose('Sexo', [value(1, 'Hombres'), value(2, 'Total'), value(3, 'Mujeres')]).map((v) => v.Id)).toEqual([1, 3]);
     expect(choose('Edad', [value(1, 'Todas las edades'), value(2, '0-4 años')]).map((v) => v.Id)).toEqual([2]);
+    const edades = [value(1, 'Todas las edades'), ...Array.from({ length: 21 }, (_, i) => value(10 + i, i === 20 ? '100 y más años' : `De ${i * 5} a ${i * 5 + 4} años`)), value(40, 'De 0 a 9 años')];
+    expect(choose('Edad (grupos quinquenales)', edades).map((v) => v.Id)).toEqual(Array.from({ length: 21 }, (_, i) => 10 + i));
     expect(choose('Territorio', [value(1, 'Madrid'), value(2, 'Total Nacional')]).map((v) => v.Id)).toEqual([2]);
     expect(choose('Territorio', [value(1, 'Variación'), value(2, 'Madrid')]).map((v) => v.Id)).toEqual([2]);
     expect(choose('Territorio', [value(1, 'Variación')])).toEqual([]);
@@ -58,6 +60,7 @@ describe('descarga completa contra el doble del MCP', () => {
     expect(p.grupos).toHaveLength(21);
     expect(p.grupos[0]).toEqual({ grupo: '0-4', hombres: [valorPrueba(0, 0, 2021) + 1, valorPrueba(0, 0, 2024) + 1], mujeres: [valorPrueba(1, 0, 2021) + 1, valorPrueba(1, 0, 2024) + 1] });
     expect(p.grupos[20]?.grupo).toBe('100+');
+    expect(p.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_PRUEBA);
     expect(p.fuente_url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
     expect(p.fecha_descarga).toBe('2026-12-25');
     expect(extra()).toEqual({ top_n: 300 });

@@ -27,7 +27,7 @@ export interface Serie {
   Data?: Obs[];
 }
 
-const GRUPO = /(\d+)\s*(?:-\s*(\d+)|y\s+m[áa]s)/i;
+const GRUPO = /(\d+)\s*(?:[-a]\s*(\d+)|y\s+m[áa]s)/i;
 
 /** Edad inicial y etiqueta («0-4», «100+») del grupo de edad que nombra la serie; undefined si no es un grupo quinquenal. */
 export function grupoDe(nombre: string): { inicio: number; etiqueta: string } | undefined {

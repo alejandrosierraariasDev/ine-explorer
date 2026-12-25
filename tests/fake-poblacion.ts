@@ -4,7 +4,7 @@ import type { Fixtures } from './fixtures-type.js';
 // de Población, tabla 56934). Tiene la forma de las respuestas del MCP real, pero las cifras son DATOS DE PRUEBA:
 // 21 grupos (0-4 … 100+), 2021-2024, con dos fechas por año (1 de enero y 1 de julio).
 
-export const GRUPOS_PRUEBA = Array.from({ length: 21 }, (_, i) => (i === 20 ? '100 y más años' : `${i * 5}-${i * 5 + 4} años`));
+export const GRUPOS_PRUEBA = Array.from({ length: 21 }, (_, i) => (i === 20 ? '100 y más años' : `De ${i * 5} a ${i * 5 + 4} años`));
 export const ETIQUETAS_PRUEBA = Array.from({ length: 21 }, (_, i) => (i === 20 ? '100+' : `${i * 5}-${i * 5 + 4}`));
 export const ANIOS_PRUEBA = [2021, 2022, 2023, 2024];
 
