@@ -342,13 +342,17 @@ function routeOcupados(opts: McpOptions, c: { ocupados: OcupadosCache; territori
   return true;
 }
 
+/** Consulta «piramide» (GET): la de España con su caché; false si la petición no es de ella. */
+export function routePiramide(opts: McpOptions, c: { piramide: PiramideCache; deadlineMs: number }, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (req.method !== 'GET' || String(req.url).split('?')[0] !== PIRAMIDE_PATH) return false;
+  void servePiramide(opts, c.piramide, res, c.deadlineMs);
+  return true;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
   const { paro, paroSeed, ocupados, territorios, piramide, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
-    if (req.method === 'GET' && String(req.url).split('?')[0] === PIRAMIDE_PATH) {
-      void servePiramide(opts, piramide, res, ipc.deadlineMs);
-      return;
-    }
+    if (routePiramide(opts, { piramide, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeOcupados(opts, { ocupados, territorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
     const path = String(req.url).split('?')[0];

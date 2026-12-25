@@ -37,7 +37,13 @@ export interface PirWin {
 
 /** Número con separador de miles español. */
 export function pirNum(v: number): string {
-  return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const s = String(Math.round(v));
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 === 0 && s[i - 1] !== '-') out += '.';
+    out += s[i];
+  }
+  return out;
 }
 
 /** Valor más grande de las dos series de los dos años: la escala común de todas las barras. */

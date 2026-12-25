@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { PIRAMIDE_SCRIPT, PIRAMIDE_STYLE } from './piramide-page.js';
-import { pirError, pirFila, pirHtml, pirLeyenda, pirMax, pirNum, pirPct, pirTexto } from './piramide-view.js';
+import { montarPiramide, pirEsperar, pirError, pirFila, pirHtml, pirLeyenda, pirMax, pirNum, pirPct, pirSitio, pirTexto, type PirDoc, type PirObservador, type PirWin } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
 import { fakeMcp } from '../tests/fake.js';
 import { ETIQUETAS_PRUEBA, poblacionFixtures } from '../tests/fake-poblacion.js';
@@ -26,6 +26,11 @@ describe('piezas', () => {
   it('formatea y escala', () => {
     expect(pirNum(1234567.4)).toBe('1.234.567');
     expect(pirNum(12)).toBe('12');
+    expect(pirNum(1000)).toBe('1.000');
+    expect(pirNum(999)).toBe('999');
+    expect(pirNum(123456)).toBe('123.456');
+    expect(pirNum(-123)).toBe('-123');
+    expect(pirNum(-1234)).toBe('-1.234');
     expect(pirMax(datos)).toBe(200);
     expect(pirMax({ ...datos, grupos: [] })).toBe(1);
     expect(pirPct(50, 200)).toBe('25.000%');
@@ -70,7 +75,7 @@ describe('script de la pirámide', () => {
   });
   it('con los 21 grupos «De N a M años» del INE dibuja 21 filas y dos entradas de leyenda', async () => {
     const fake = fakeMcp(poblacionFixtures);
-    const completa = await fetchPiramide(await connect({ url: 'http://mcp', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
+    const completa = await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
     const d = (await montar('<body><div id="relaciones-piramide"></div></body>', resp(completa))).window.document;
     expect([...d.querySelectorAll('[data-testid="piramide-etiqueta-edad"]')].map((e) => e.textContent)).toEqual([...ETIQUETAS_PRUEBA].reverse());
     expect(d.querySelectorAll('[data-testid="piramide-barra-hombres"]')).toHaveLength(21);
@@ -83,6 +88,9 @@ describe('script de la pirámide', () => {
     const sin = await montar('<body><div id="relaciones-piramide"></div></body>', resp(datos, 'no json'));
     expect(sin.window.document.querySelectorAll('.pir-aviso')).toHaveLength(0);
   });
+});
+
+describe('script de la pirámide: errores y portada', () => {
   it('si la petición falla dice que no hay datos', async () => {
     const dom = await montar('<body><div id="relaciones-piramide"></div></body>', resp({}, null, false));
     expect(dom.window.document.querySelector('[data-testid="piramide-aviso"]')).not.toBeNull();
@@ -107,5 +115,105 @@ describe('script de la pirámide', () => {
   });
   it('la hoja solo usa tokens', () => {
     expect(PIRAMIDE_STYLE).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+  });
+});
+
+const docDe = (html: string): { dom: JSDOM; doc: PirDoc } => {
+  const dom = new JSDOM(html);
+  return { dom, doc: dom.window.document as unknown as PirDoc };
+};
+
+/** MutationObserver de prueba: guarda la función y si se desconectó. */
+function fakeWin(): { win: PirWin; disparar: () => void; desconectado: () => boolean; observado: () => unknown } {
+  let cb: () => void = () => undefined;
+  let fuera = false;
+  let target: unknown;
+  class Obs implements PirObservador {
+    constructor(f: () => void) {
+      cb = f;
+    }
+    observe(t: unknown): void {
+      target = t;
+    }
+    disconnect(): void {
+      fuera = true;
+    }
+  }
+  return { win: { MutationObserver: Obs }, disparar: () => cb(), desconectado: () => fuera, observado: () => target };
+}
+
+describe('sitio de la pirámide', () => {
+  it('prefiere su hueco, si no la tarjeta de «Relaciones», y si no nada', () => {
+    const ambos = docDe('<body><section id="relaciones"><div class="oc-card" id="c"></div></section><div id="relaciones-piramide"></div></body>');
+    expect((pirSitio(ambos.doc) as unknown as Element).id).toBe('relaciones-piramide');
+    expect((pirSitio(docDe('<body><section id="relaciones"><div class="oc-card" id="c"></div></section></body>').doc) as unknown as Element).id).toBe('c');
+    expect(pirSitio(docDe('<body><div class="oc-card"></div></body>').doc)).toBeNull();
+  });
+  it('pirEsperar resuelve enseguida si el sitio ya existe', async () => {
+    const { doc } = docDe('<body><div id="relaciones-piramide"></div></body>');
+    const f = fakeWin();
+    expect((await pirEsperar(doc, f.win)) as unknown as Element).toBe(doc.querySelector('#relaciones-piramide'));
+    expect(f.observado()).toBeUndefined();
+  });
+  it('pirEsperar ignora cambios sin sitio y resuelve (y se desconecta) cuando aparece', async () => {
+    const { dom, doc } = docDe('<body><main></main></body>');
+    const f = fakeWin();
+    let hecho: unknown = null;
+    const p = pirEsperar(doc, f.win).then((n) => (hecho = n));
+    expect(f.observado()).toBe(doc.body);
+    f.disparar();
+    await Promise.resolve();
+    expect(hecho).toBeNull();
+    expect(f.desconectado()).toBe(false);
+    dom.window.document.body.insertAdjacentHTML('beforeend', '<div id="relaciones-piramide"></div>');
+    f.disparar();
+    await p;
+    expect(hecho).toBe(dom.window.document.querySelector('#relaciones-piramide'));
+    expect(f.desconectado()).toBe(true);
+  });
+});
+
+describe('montarPiramide', () => {
+  const piezas = { estilo: '<style>.pir{--pir-etiqueta:1}</style>', url: '/datos.json' };
+  const hueco = '<body><div id="relaciones-piramide"></div></body>';
+  it('sin estado no pone avisos, con la hoja y la url pedida', async () => {
+    const { dom, doc } = docDe(hueco);
+    const pedidas: string[] = [];
+    await montarPiramide(doc, piezas, (u) => {
+        pedidas.push(u);
+        return Promise.resolve({ datos, estado: null });
+      }, fakeWin().win);
+    const d = dom.window.document;
+    expect(pedidas).toEqual(['/datos.json']);
+    expect(d.head.innerHTML).toContain('--pir-etiqueta');
+    expect(d.querySelector('#relaciones-piramide [data-testid="piramide"]')).not.toBeNull();
+    expect(d.querySelectorAll('.pir-aviso')).toHaveLength(0);
+  });
+  it('con el fallo marcado avisa', async () => {
+    const { dom, doc } = docDe(hueco);
+    await montarPiramide(doc, piezas, () => Promise.resolve({ datos, estado: JSON.stringify({ ultima_descarga: '2026-01-02', fallo: true }) }), fakeWin().win);
+    expect(dom.window.document.querySelector('.pir-aviso')?.textContent).toContain('02/01/2026');
+  });
+  it('si la carga falla pone el aviso de error', async () => {
+    const { dom, doc } = docDe(hueco);
+    await montarPiramide(doc, piezas, () => Promise.reject(new Error('x')), fakeWin().win);
+    expect(dom.window.document.querySelector('[data-testid="piramide-aviso"]')).not.toBeNull();
+    expect(dom.window.document.querySelector('[data-testid="piramide"]')).toBeNull();
+  });
+});
+
+describe('pirHtml', () => {
+  it('sin avisos: bloque, años, filas de la edad mayor a la menor y fuente', () => {
+    const h = pirHtml(datos, []);
+    expect(h).not.toContain('pir-aviso');
+    expect(h).toContain('2024 en barras y 2002 como contorno');
+    expect(h.indexOf('>100+<')).toBeLessThan(h.indexOf('>0-4<'));
+    expect(h).toContain('<a href="https://www.ine.es/t">INE – Tabla</a>');
+    expect(h).toContain('<span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span>');
+    expect(datos.grupos[0]?.grupo).toBe('0-4');
+  });
+  it('con un aviso lo pone sin marcado', () => {
+    const h = pirHtml(datos, ['<b>ojo</b>']);
+    expect(h).toContain('<p class="pir-aviso notice" role="status">bojo/b</p>');
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMcp } from '../tests/fake.js';
 import { ETIQUETAS_PRUEBA, poblacionFixtures, valorPrueba } from '../tests/fake-poblacion.js';
-import { choose, downloadPiramide, extra, fetchPiramide, pickOperation, pickTable, tvOf } from './piramide-data.js';
+import { choose, downloadPiramide, entradaDe, extra, fetchPiramide, fuenteDe, peticionesDe, pickOperation, pickTable, tvOf, type DataResp } from './piramide-data.js';
 import { connect } from './session.js';
 import type { GroupsResp, Table, Value, ValuesResp } from './steps.js';
 
@@ -38,8 +38,8 @@ describe('choose', () => {
 });
 
 describe('tvOf', () => {
-  const groups: GroupsResp = { results_by_table: [{ table_id: '5', selected_variables: [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Edad' }] }] } as GroupsResp;
-  const values = (sexo: Value[], edad: Value[]): ValuesResp => ({ results: [{ table_id: '5', group_id: '1', selected_values: sexo }, { table_id: '5', group_id: '2', selected_values: edad }, { table_id: '9', group_id: '2', selected_values: [] }] }) as unknown as ValuesResp;
+  const groups: GroupsResp = { results_by_table: [{ table_id: '5', selected_variables: [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Edad' }] }] };
+  const values = (sexo: Value[], edad: Value[]): ValuesResp => ({ results: [{ table_id: '5', group_id: '1', selected_values: sexo }, { table_id: '5', group_id: '2', selected_values: edad }, { table_id: '9', group_id: '2', selected_values: [] }] });
   const hm = [value(1, 'Hombres'), value(2, 'Mujeres')];
   it('construye FK:Id con los objetos del paso 4', () => {
     expect(tvOf(groups, values(hm, [value(3, '0-4 años')]), '5')).toEqual(['9:1', '9:2', '9:3']);
@@ -55,7 +55,7 @@ describe('tvOf', () => {
 describe('descarga completa contra el doble del MCP', () => {
   it('hace los 5 pasos en una sesión y devuelve primer y último año', async () => {
     const fake = fakeMcp(poblacionFixtures);
-    const p = await fetchPiramide(await connect({ url: 'http://mcp', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
+    const p = await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
     expect(p.anios).toEqual([2021, 2024]);
     expect(p.grupos).toHaveLength(21);
     expect(p.grupos[0]).toEqual({ grupo: '0-4', hombres: [valorPrueba(0, 0, 2021) + 1, valorPrueba(0, 0, 2024) + 1], mujeres: [valorPrueba(1, 0, 2021) + 1, valorPrueba(1, 0, 2024) + 1] });
@@ -67,6 +67,42 @@ describe('descarga completa contra el doble del MCP', () => {
   });
   it('downloadPiramide abre la sesión', async () => {
     const fake = fakeMcp(poblacionFixtures);
-    expect((await downloadPiramide({ url: 'http://mcp', fetcher: fake.fetcher })).grupos).toHaveLength(21);
+    expect((await downloadPiramide({ url: 'u', fetcher: fake.fetcher })).grupos).toHaveLength(21);
+  });
+});
+
+describe('piezas de la descarga', () => {
+  const groups: GroupsResp = { results_by_table: [{ table_id: '5', selected_variables: [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Edad' }] }] };
+  it('peticionesDe pide todos los grupos de la tabla con todos sus valores', () => {
+    expect(peticionesDe(groups, '5')).toEqual([
+      { table_id: '5', group_id: '1', top_n: 300 },
+      { table_id: '5', group_id: '2', top_n: 300 },
+    ]);
+    expect(peticionesDe(groups, '7')).toEqual([]);
+  });
+  it('entradaDe toma la de la tabla, o la primera, y lanza si no hay ninguna', () => {
+    const a = { table_id: '9', results: [] };
+    const b = { table_id: '5', results: [] };
+    expect(entradaDe({ results: [a, b] }, '5')).toBe(b);
+    expect(entradaDe({ results: [a] }, '5')).toBe(a);
+    expect(() => entradaDe({ results: [] }, '5')).toThrow('incompleta');
+  });
+  it('fuenteDe conserva la URL del INE y si no usa la de la tabla', () => {
+    const t = table(56934, 'Población');
+    const con = (url?: string): DataResp['results'][number] => ({ source: { table: { url } }, results: [] });
+    expect(fuenteDe(t, con('https://www.ine.es/x'))).toEqual({ nombre: 'INE – Población', url: 'https://www.ine.es/x' });
+    expect(fuenteDe(t, con('http://www.ine.es/x')).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
+    expect(fuenteDe(t, con('https://otro.es/www.ine.es/')).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
+    expect(fuenteDe(t, con()).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
+    expect(fuenteDe(t, { results: [] }).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
+  });
+  it('lanza si la respuesta de tablas no trae la operación elegida', async () => {
+    const sinOperacion = (): ReturnType<typeof poblacionFixtures> => {
+      const f = poblacionFixtures() as unknown as unknown[];
+      f[1] = { results_by_operation: [{ operation_id: '99', tables: [] }] };
+      return f as unknown as ReturnType<typeof poblacionFixtures>;
+    };
+    const fake = fakeMcp(sinOperacion);
+    await expect(fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }))).rejects.toThrow('incompleta');
   });
 });

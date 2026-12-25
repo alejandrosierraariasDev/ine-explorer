@@ -26,6 +26,15 @@ describe('grupoDe y sexoDe', () => {
     expect(grupoDe('X. 100 y más años')).toEqual({ inicio: 100, etiqueta: '100+' });
     expect(grupoDe('X. 0-9 años')).toBeUndefined();
     expect(grupoDe('Todas las edades')).toBeUndefined();
+    expect(grupoDe('X. 85  -  89 años')).toBeUndefined();
+    expect(grupoDe('X. 85 b 89 años')).toBeUndefined();
+    expect(grupoDe('100 y mas')).toEqual({ inicio: 100, etiqueta: '100+' });
+    expect(grupoDe('De 5 A 9 años')).toEqual({ inicio: 5, etiqueta: '5-9' });
+    expect(grupoDe('Edad 100')).toBeUndefined();
+    expect(grupoDe('X. 5- años')).toBeUndefined();
+    expect(grupoDe('X. 100 años y más')).toBeUndefined();
+    expect(grupoDe('Año 2024. De 10 a 14 años')).toEqual({ inicio: 10, etiqueta: '10-14' });
+    expect(grupoDe('X. 105-109')).toEqual({ inicio: 105, etiqueta: '105-109' });
   });
   it('lee el sexo', () => {
     expect(sexoDe('A. Hombres.')).toBe('hombres');
@@ -54,6 +63,10 @@ describe('celdasDe y aniosComunes', () => {
     expect(celdas).toHaveLength(2);
     expect(aniosComunes(celdas)).toEqual([2021]);
     expect(aniosComunes([])).toEqual([]);
+  });
+  it('una serie sin observaciones da una celda sin años', () => {
+    const [c] = celdasDe([{ Nombre: 'T. Hombres. 0-4 años' }]);
+    expect(c).toEqual({ inicio: 0, etiqueta: '0-4', sexo: 'hombres', anios: new Map() });
   });
 });
 

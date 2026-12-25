@@ -27,15 +27,41 @@ export interface Serie {
   Data?: Obs[];
 }
 
-const GRUPO = /(\d+)\s*(?:[-a]\s*(\d+)|y\s+m[áa]s)/i;
+const esDigito = (c: string | undefined): boolean => c !== undefined && /\d/.test(c);
+
+/** Fin (exclusivo) de la cifra que empieza en `i`. */
+function finCifra(t: string, i: number): number {
+  let j = i;
+  while (esDigito(t[j])) j++;
+  return j;
+}
+
+/** Salta un espacio opcional. */
+const sinEspacio = (t: string, i: number): number => (t[i] === ' ' ? i + 1 : i);
+
+/** Lo que sigue a la edad inicial: «-M», «a M» (fin del rango), «y más» (abierto) o nada que sirva. */
+function finDeGrupo(t: string, i: number): { fin?: string; abierto: boolean } | undefined {
+  const k = sinEspacio(t, i);
+  if (/^y m[áa]s/i.test(t.slice(k, k + 5))) return { abierto: true };
+  const c = t[k]?.toLowerCase();
+  if (c !== '-' && c !== 'a') return undefined;
+  const ini = sinEspacio(t, k + 1);
+  const fin = finCifra(t, ini);
+  return fin > ini ? { fin: t.slice(ini, fin), abierto: false } : undefined;
+}
 
 /** Edad inicial y etiqueta («0-4», «100+») del grupo de edad que nombra la serie; undefined si no es un grupo quinquenal. */
 export function grupoDe(nombre: string): { inicio: number; etiqueta: string } | undefined {
-  const m = GRUPO.exec(nombre);
-  if (m === null) return undefined;
-  const inicio = Number(m[1]);
-  if (m[2] === undefined) return { inicio, etiqueta: `${inicio}+` };
-  return Number(m[2]) - inicio === 4 ? { inicio, etiqueta: `${inicio}-${m[2]}` } : undefined;
+  for (let i = 0; i < nombre.length; i++) {
+    if (!esDigito(nombre[i])) continue;
+    const fin = finCifra(nombre, i);
+    const resto = finDeGrupo(nombre, fin);
+    if (resto === undefined) continue;
+    const inicio = Number(nombre.slice(i, fin));
+    if (resto.abierto) return { inicio, etiqueta: `${inicio}+` };
+    return Number(resto.fin) - inicio === 4 ? { inicio, etiqueta: `${inicio}-${resto.fin}` } : undefined;
+  }
+  return undefined;
 }
 
 /** Sexo de la serie por su nombre. */

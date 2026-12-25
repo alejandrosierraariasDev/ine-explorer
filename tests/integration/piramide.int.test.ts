@@ -29,7 +29,7 @@ describe('consulta piramide', () => {
     const res = await fetch(base() + PIRAMIDE_PATH);
     const body = (await res.json()) as Piramide;
     expect(res.status).toBe(200);
-    expect(JSON.parse(String(res.headers.get('x-ipc-estado'))).fallo).toBe(false);
+    expect((JSON.parse(String(res.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(false);
     expect(body.anios).toEqual([2021, 2024]);
     expect(body.grupos).toHaveLength(21);
     expect(body.grupos[0]?.grupo).toBe('0-4');
@@ -48,7 +48,7 @@ describe('consulta piramide', () => {
     expect(r.cacheable).toBe(false);
     start(malo.fetcher, cache);
     const res = await fetch(base() + PIRAMIDE_PATH);
-    expect(JSON.parse(String(res.headers.get('x-ipc-estado'))).fallo).toBe(true);
+    expect((JSON.parse(String(res.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(true);
   });
   it('la página «Relaciones» y el script se sirven', async () => {
     start(fakeMcp(poblacionFixtures).fetcher);

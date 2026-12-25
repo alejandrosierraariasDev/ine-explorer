@@ -35,29 +35,50 @@ export function tvOf(groups: GroupsResp, values: ValuesResp, tableId: string): s
   return picked.map((v) => `${v.FK_Variable}:${v.Id}`);
 }
 
-interface DataResp {
+export interface DataResp {
   results: Array<{ table_id?: string; source?: { table?: { url?: string } }; results: Serie[] }>;
 }
 
 /** Todos los valores de cada grupo (hasta 300): los grupos de edad son más de 20. */
 export const extra = (): Record<string, unknown> => ({ top_n: 300 });
 
+type Entrada = DataResp['results'][number];
+
+/** Paso 2: la tabla de población de la operación elegida; lanza si no hay ninguna. */
+async function tablaDe(opts: McpOptions, id: string): Promise<Table> {
+  const tablesResp = (await callTool(opts, 'ine_select_multiple_tables', { operations: [{ operation_id: id, queries: ['quinquenal', 'sexo', 'edad'] }], top_n: 500 }, LABEL)) as TablesResp;
+  return notNull(pickTable(tablesResp.results_by_operation.find((x) => x.operation_id === id)?.tables ?? []));
+}
+
+/** Peticiones del paso 4: todos los grupos (variables) de la tabla, con todos sus valores. */
+export function peticionesDe(groups: GroupsResp, tableId: string): Array<Record<string, unknown>> {
+  const vars = groups.results_by_table.find((x) => x.table_id === tableId)?.selected_variables ?? [];
+  return vars.map((g) => ({ table_id: tableId, group_id: String(g.Id), ...extra() }));
+}
+
+/** Resultado del paso 5 de la tabla pedida (o el primero); lanza si no hay ninguno. */
+export function entradaDe(data: DataResp, tableId: string): Entrada {
+  return notNull(data.results.find((r) => r.table_id === tableId) ?? data.results[0]);
+}
+
+/** Fuente: el nombre de la tabla y su URL oficial del INE (la de la respuesta solo si es del INE). */
+export function fuenteDe(table: Table, entry: Entrada): { nombre: string; url: string } {
+  const url = entry.source?.table?.url;
+  const oficial = typeof url === 'string' && url.startsWith('https://www.ine.es/');
+  return { nombre: `INE – ${table.Nombre}`, url: oficial ? url : tableUrl(String(table.Id)) };
+}
+
 /** Sesión ya abierta: los 5 pasos del MCP, en orden y en la misma sesión, para la población por sexo y grupo de edad. */
 export async function fetchPiramide(opts: McpOptions, now: Date = new Date()): Promise<Piramide> {
   const ops = (await callTool(opts, 'ine_select_operation', { queries: ['población', 'estadística continua de población', 'cifras de población', 'padrón'] }, LABEL)) as OperationsResp;
-  const id = String(notNull(pickOperation(ops.operations)).Id);
-  const tablesResp = (await callTool(opts, 'ine_select_multiple_tables', { operations: [{ operation_id: id, queries: ['quinquenal', 'sexo', 'edad'] }], top_n: 500 }, LABEL)) as TablesResp;
-  const table = notNull(pickTable(tablesResp.results_by_operation.find((x) => x.operation_id === id)?.tables ?? []));
+  const table = await tablaDe(opts, String(notNull(pickOperation(ops.operations)).Id));
   const tableId = String(table.Id);
   const groups = (await callTool(opts, 'ine_select_multiple_table_groups', { requests: [{ table_id: tableId }] }, LABEL)) as GroupsResp;
-  const requests = (groups.results_by_table.find((x) => x.table_id === tableId)?.selected_variables ?? []).map((g) => ({ table_id: tableId, group_id: String(g.Id), ...extra() }));
-  const values = (await callTool(opts, 'ine_select_multiple_values', { det: 0, requests }, LABEL)) as ValuesResp;
+  const values = (await callTool(opts, 'ine_select_multiple_values', { det: 0, requests: peticionesDe(groups, tableId) }, LABEL)) as ValuesResp;
   const tv = tvOf(groups, values, tableId);
   const data = (await callTool(opts, 'ine_select_multiple_table_data', { requests: [{ table_id: tableId, tv, nult: 100 }] }, LABEL)) as DataResp;
-  const entry = notNull(data.results.find((r) => r.table_id === tableId) ?? data.results[0]);
-  const url = entry.source?.table?.url;
-  const fuente = { nombre: `INE – ${table.Nombre}`, url: typeof url === 'string' && url.startsWith('https://www.ine.es/') ? url : tableUrl(tableId) };
-  return piramideOf(entry.results, fuente, dayOf(now));
+  const entry = entradaDe(data, tableId);
+  return piramideOf(entry.results, fuenteDe(table, entry), dayOf(now));
 }
 
 /** Descarga completa: abre la sesión y devuelve la pirámide de España. */
