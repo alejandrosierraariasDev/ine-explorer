@@ -55,7 +55,7 @@ describe('Relaciones: dispersión de renta y paro servida por la capa de datos',
     expect(JSON.parse(String(fichero.headers.get(CRUCE_STATE_HEADER)))).toMatchObject({ fallo: false });
     const { html, nota, pedidos } = await draw(base);
     expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro.json']);
-    expect(html.match(/data-testid="relaciones-punto"/g)).toHaveLength(19);
+    expect(html.match(/data-testid="scatter-point-/g)).toHaveLength(19);
     const servidos = (JSON.parse(texto) as { territorios: Array<{ valor_a: number; valor_b: number }> }).territorios.map((t) => `data-renta="${t.valor_a}" data-paro="${t.valor_b}"`);
     for (const s of servidos) expect(html).toContain(s);
     expect(html).toContain(`data-codigo="andalucia" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
@@ -85,7 +85,7 @@ describe('Relaciones: caché y último dato bueno de la renta y el paro', () => 
     const estado = JSON.parse(String(res.headers.get(CRUCE_STATE_HEADER))) as { ultima_descarga: string; fallo: boolean };
     expect(estado.fallo).toBe(true);
     const { html, nota } = await draw(base);
-    expect(html.match(/data-testid="relaciones-punto"/g)).toHaveLength(19);
+    expect(html.match(/data-testid="scatter-point-/g)).toHaveLength(19);
     const [y, m, d] = estado.ultima_descarga.split('-');
     expect(nota).toBe(`19 territorios, año 2022. Se muestran los últimos datos guardados: datos del ${String(d)}/${String(m)}/${String(y)}.`);
   });
