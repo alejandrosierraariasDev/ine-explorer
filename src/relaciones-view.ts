@@ -504,22 +504,27 @@ export function notaDispersion(d: CruceDatos, estado: unknown): string {
   return fecha === undefined ? base : `${base}. Se muestran los últimos datos guardados: datos del ${fecha}.`;
 }
 
-/** Coeficiente de correlación de Pearson de los pares (renta, paro); 0 si hay menos de dos pares o una variable no varía. */
+/**
+ * Coeficiente de correlación de Pearson de los pares (renta, paro); 0 si una variable no varía (también con menos de dos
+ * pares, que no varían). Las desviaciones a la media se calculan una vez y sirven a la covarianza y a las varianzas.
+ */
 export function pearson(ts: Array<{ valor_a: number; valor_b: number }>): number {
   const n = ts.length;
   const ma = ts.reduce((s, t) => s + t.valor_a, 0) / n;
   const mb = ts.reduce((s, t) => s + t.valor_b, 0) / n;
-  const cov = ts.reduce((s, t) => s + (t.valor_a - ma) * (t.valor_b - mb), 0);
-  const va = ts.reduce((s, t) => s + (t.valor_a - ma) ** 2, 0);
-  const vb = ts.reduce((s, t) => s + (t.valor_b - mb) ** 2, 0);
-  return n < 2 || va === 0 || vb === 0 ? 0 : cov / Math.sqrt(va * vb);
+  const da = ts.map((t) => t.valor_a - ma);
+  const db = ts.map((t) => t.valor_b - mb);
+  const cov = da.reduce((s, x, i) => s + x * (db[i] as number), 0);
+  const va = da.reduce((s, x) => s + x * x, 0);
+  const vb = db.reduce((s, x) => s + x * x, 0);
+  return va === 0 || vb === 0 ? 0 : cov / Math.sqrt(va * vb);
 }
 
 /** Frase de conclusión de una sola oración: el año y el sentido de la relación según el signo de la correlación de Pearson. */
 export function conclusionDispersion(d: CruceDatos): string {
-  const r = pearson(d.territorios);
-  if (r === 0) return `En ${d.periodo}, no se ve una relación clara entre la renta y el paro de las comunidades autónomas.`;
-  const sentido = r < 0 ? 'negativa: a más renta, menos paro' : 'positiva: a más renta, más paro';
+  // Va en el script de la página tal cual: el sentido según el signo de la correlación, sin nada de fuera de la función.
+  const sentido: string | undefined = { '-1': 'negativa: a más renta, menos paro', '1': 'positiva: a más renta, más paro' }[String(Math.sign(pearson(d.territorios)))];
+  if (sentido === undefined) return `En ${d.periodo}, no se ve una relación clara entre la renta y el paro de las comunidades autónomas.`;
   return `En ${d.periodo}, la relación entre la renta y el paro de las comunidades autónomas es ${sentido}.`;
 }
 
@@ -650,7 +655,7 @@ export function pintarDispersion(caja: NodoDisp, nota: NodoDisp | null, d: Cruce
 
 /**
  * Selector de año: con los años que tienen renta y paro (`aniosDe` de `datos`) y `actual` elegido, cada cambio pide el
- * año con `pedir` (la consulta «cruce») y lo pinta; una respuesta vieja no pisa a una más reciente.
+ * año con `pedir` (la consulta «cruce») y lo pinta; la respuesta de un año que ya no está elegido no se pinta.
  */
 export function conectarAnio(nodos: { control: NodoDisp; selector: NodoDisp }, datos: unknown, actual: string, pedir: (anio: string) => Promise<unknown>, pintar: (d: CruceDatos) => void): void {
   const { control, selector } = nodos;
@@ -660,12 +665,11 @@ export function conectarAnio(nodos: { control: NodoDisp; selector: NodoDisp }, d
   selector.innerHTML = opcionesAnio(anios, actual);
   selector.value = actual;
   control.hidden = false;
-  let ultimo = 0;
   selector.addEventListener?.('change', () => {
-    const turno = ++ultimo;
-    pedir(String(selector.value)).then(
+    const anio = String(selector.value);
+    pedir(anio).then(
       (r) => {
-        if (turno === ultimo) pintar(cruceDatos(r));
+        if (String(selector.value) === anio) pintar(cruceDatos(r));
       },
       () => undefined,
     );
@@ -673,14 +677,19 @@ export function conectarAnio(nodos: { control: NodoDisp; selector: NodoDisp }, d
 }
 
 /**
- * Prepara el selector de año: si la página trae su etiqueta y su selector y hay `rutas`, pide el fichero de años (sin
- * propagar un fallo) y devuelve cómo conectarlo; si falta algo, `null`. Un fichero de años que falla o no es válido hace
- * que `conectarAnio` lance antes de mostrar el selector.
+ * Prepara el selector de año: si la página trae su etiqueta y su selector y hay `rutas`, pide el fichero de años y
+ * devuelve cómo conectarlo; si falta algo o el fichero de años falla, `null` (sin propagar el fallo). Un fichero de años
+ * no válido hace que `conectarAnio` lance antes de mostrar el selector.
  */
 export async function prepararAnio(doc: DocDisp, load: (url: string) => Promise<unknown>, win: WinDisp, rutas?: RutasDisp): Promise<((actual: string, pintar: (d: CruceDatos) => void) => void) | null> {
   const [control, selector] = [doc.getElementById('rel-dispersion-control'), doc.getElementById('rel-dispersion-anio')];
   if (rutas === undefined || control === null || selector === null) return null;
-  const datos = await cargarConReintentos(load, rutas.periodos, win, 3, 5000).catch(() => null);
+  let datos: unknown;
+  try {
+    datos = await cargarConReintentos(load, rutas.periodos, win, 3, 5000);
+  } catch {
+    return null;
+  }
   return (actual, pintar) => conectarAnio({ control, selector }, datos, actual, (a) => load(`${rutas.cruce}${encodeURIComponent(a)}.json`), pintar);
 }
 
@@ -915,7 +924,8 @@ export function heatColLabels(periodos: string[], L: HeatLayout): string {
 
 /** Nombres unidos en una lista de lectura: «A», «A y B», «A, B y C». */
 export function heatNames(lista: string[]): string {
-  return lista.length < 2 ? lista.join('') : lista.slice(0, -1).join(', ') + ' y ' + (lista[lista.length - 1] as string);
+  const ultimo = lista[lista.length - 1] ?? '';
+  return lista.length < 2 ? ultimo : lista.slice(0, -1).join(', ') + ' y ' + ultimo;
 }
 
 /** Tabla de datos accesible: una fila por territorio y una columna por trimestre, con los mismos valores que la cuadrícula. */
@@ -946,7 +956,8 @@ export function heatConclusion(g: HeatGrid): string {
 
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
-  return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso">${t}</p>`).join('');
+  const [t] = avisoFallo(leerEstado(estado) ?? {});
+  return t === undefined ? '' : `<p class="notice rel-aviso">${t}</p>`;
 }
 
 /** Tasa con coma decimal, un decimal y « %»: 11.24 → «11,2 %». */
@@ -1100,8 +1111,7 @@ export function heatInteractuar(grid: HeatEl & { addEventListener(type: string, 
   });
   grid.addEventListener('keydown', (e) => {
     const caja = grid.querySelector('[data-testid="paro-grid"]');
-    const dim = (k: string): number => Number(caja === null ? 0 : caja.getAttribute(k));
-    if (!heatMover(s, e.key as string, dim('data-rows'), dim('data-cols'))) return;
+    if (caja === null || !heatMover(s, e.key as string, Number(caja.getAttribute('data-rows')), Number(caja.getAttribute('data-cols')))) return;
     (e.preventDefault as () => void)();
     heatPintar(grid, s);
   });

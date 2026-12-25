@@ -31,8 +31,12 @@ export const DISPERSION_RUTAS = {
 /** Ruta del script de la dispersión. */
 export const DISPERSION_SCRIPT_PATH = '/relaciones-dispersion.js';
 
-/** Lee el fichero de «cruce» (ruta relativa a la página) y guarda el estado de su descarga; un no-2xx es un error. */
-export const LOADER_CRUCE = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}";
+/**
+ * Lee un fichero (ruta relativa a la página); un no-2xx es un error. Solo una respuesta de «cruce» guarda el estado de su
+ * descarga: el fichero de años se pide a la vez y, si llegara entre la cabecera de «cruce» y sus datos, borraría el
+ * aviso de los datos guardados.
+ */
+export const LOADER_CRUCE = `function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);if(u!==${JSON.stringify(DISPERSION_RUTAS.periodos)})window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}`;
 
 /** Script de la dispersión (/relaciones-dispersion.js): las funciones del sistema, las propias y su arranque. */
 export const DISPERSION_SCRIPT = scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,${JSON.stringify(DISPERSION_URL)},${JSON.stringify(DISPERSION_RUTAS)});`);

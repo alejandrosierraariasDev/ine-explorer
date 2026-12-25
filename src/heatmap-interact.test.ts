@@ -131,6 +131,12 @@ describe('pintado', () => {
     cell.rect = { left: 10, top: 0, bottom: 10, width: 5 };
     heatColocar(tip, cell, caja);
     expect(tip.style.left).toBe('10px');
+    caja.rect = { left: 200, top: 300, bottom: 400, width: 100 };
+    cell.rect = { left: 230, top: 320, bottom: 330, width: 5 };
+    heatColocar(tip, cell, caja);
+    expect(tip.style).toEqual({ left: '30px', top: '34px' });
+    caja.rect = { left: 0, top: 0, bottom: 10, width: 100 };
+    cell.rect = { left: 10, top: 0, bottom: 10, width: 5 };
     const sin = { getAttribute: () => null, style: undefined } as unknown as HeatEl;
     expect(() => heatColocar(sin, cell, caja)).not.toThrow();
     expect(() => heatColocar(tip, {} as HeatEl, caja)).not.toThrow();
@@ -161,6 +167,18 @@ describe('interacción: ratón', () => {
     go('mouseleave');
     expect(hl(cells)).toEqual([]);
     expect(tip.hidden).toBe(true);
+  });
+  it('con el ratón no hay celda activa por teclado', () => {
+    const { cells, go } = setup();
+    go('mouseover', over(cells[5] as El));
+    expect(cells.some((c) => c.getAttribute('data-active') === 'true')).toBe(false);
+  });
+  it('pasar por algo que no es una celda deja señalada la última celda', () => {
+    const { cells, tip, go } = setup();
+    go('mouseover', over(cells[5] as El));
+    go('mouseover', { target: new El({ 'data-testid': 'otro' }) });
+    expect(hl(cells)).toHaveLength(6);
+    expect(tip.textContent).toBe('T2, 2024T2: 2,2 %');
   });
   it('ignora lo que no es una celda', () => {
     const { cells, tip, go } = setup();
@@ -197,7 +215,18 @@ describe('interacción: teclado', () => {
   it('sin cuadrícula las flechas no se salen', () => {
     const root = new El();
     heatInteractuar(root);
-    expect(() => root.fire('keydown', { key: 'ArrowUp', preventDefault: () => undefined })).not.toThrow();
+    let prevented = 0;
+    expect(() => root.fire('keydown', { key: 'ArrowUp', preventDefault: () => { prevented++; } })).not.toThrow();
+    expect(prevented).toBe(0);
+  });
+  it('tras salir con Tab, el ratón señala sin celda activa ni indicador', () => {
+    const { cells, ind, go } = setup();
+    go('focusin');
+    go('focusout');
+    go('mouseover', over(cells[5] as El));
+    expect(hl(cells)).toHaveLength(6);
+    expect(cells.some((c) => c.getAttribute('data-active') === 'true')).toBe(false);
+    expect(ind.getAttribute('display')).toBe('none');
   });
 });
 
