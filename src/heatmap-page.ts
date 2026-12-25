@@ -44,7 +44,7 @@ export function heatFigure(tag: 'h2' | 'h3', extras = false): string {
   const tabla = extras ? '<div id="heat-tabla"></div>' : '';
   const marca = extras ? ' data-testid="source"' : '';
   return (
-    `<div class="rel-figure"><div class="conclusion"><${tag} id="heat-titulo">${HEAT_TITLE}</${tag}></div>${filtros}` +
+    `<div class="rel-figure" data-testid="chart-figure"><div class="conclusion"><${tag} id="heat-titulo">${HEAT_TITLE}</${tag}></div>${filtros}` +
     '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div>' +
     `${frase}${tabla}` +
     '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +

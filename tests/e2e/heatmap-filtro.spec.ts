@@ -54,6 +54,7 @@ for (const width of [375, 768, 1280]) {
     const grid = page.getByTestId('heatmap-grid');
     const terr = page.getByTestId('territory-filter');
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(19);
+    await expect(page.getByTestId('chart-figure').getByTestId('heatmap')).toHaveCount(1);
     await expect(terr.getByRole('checkbox')).toHaveCount(19);
     for (const n of NOMBRES.map((x) => x.split(',')[0] as string)) if (!['Madrid', 'Ceuta', 'Melilla'].includes(n)) await terr.getByRole('checkbox', { name: n, exact: true }).uncheck();
     await page.getByTestId('quarter-start').selectOption({ index: 4 });
@@ -62,6 +63,7 @@ for (const width of [375, 768, 1280]) {
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
     await expect(grid.getByTestId('heatmap-col-label')).toHaveCount(4);
     await expect(grid.getByTestId('heatmap-cell')).toHaveCount(12);
+    await expect(page.getByTestId('chart-figure').getByTestId('heatmap')).toHaveCount(1);
     await expect(page.getByTestId('heatmap-table-row')).toHaveCount(3);
     await expect(page.getByTestId('heatmap-table-col')).toHaveCount(4);
     await expect(page.getByTestId('filter-message')).toBeHidden();
