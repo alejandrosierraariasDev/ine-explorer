@@ -52,15 +52,19 @@ for (const width of [360, 768, 1280]) {
   });
 }
 
-test('solo los controles de unidad y de leyenda: 2 opciones y 4 entradas', async ({ page }) => {
+// FACT-74 añade el selector de territorio: 1 select + 2 opciones de unidad + 4 entradas de leyenda.
+test('solo los controles de territorio, unidad y leyenda: 1 selector, 2 opciones y 4 entradas', async ({ page }) => {
   await open(page);
   // FACT-70 añade a la misma sección el filtro de la cuadrícula de calor: el resto de controles son solo los suyos.
   const seccion = page.getByTestId('seccion-relaciones');
   const controles = 'button, select, input';
-  await expect(seccion.getByTestId('relaciones-ocupados').locator(controles)).toHaveCount(6);
+  const ocupados = seccion.getByTestId('relaciones-ocupados');
+  await expect(ocupados.locator(controles)).toHaveCount(7);
+  await expect(ocupados.locator('select')).toHaveCount(1);
+  await expect(seccion.getByTestId('selector-territorio')).toHaveValue(/espana|España/i);
   await expect(seccion.getByTestId('heatmap-filters').locator(controles)).not.toHaveCount(0);
   const filtro = await seccion.getByTestId('heatmap-filters').locator(controles).count();
-  await expect(seccion.locator(controles)).toHaveCount(6 + filtro);
+  await expect(seccion.locator(controles)).toHaveCount(7 + filtro);
   await expect(page.getByTestId('grafico-ocupados-detalle')).toBeHidden();
 });
 

@@ -1,7 +1,7 @@
 /**
  * Lógica de la sección «Relaciones» de la portada que corre en el navegador: lee la consulta «ocupados-sector»
  * (ocupados por sector de la EPA, España, miles de personas) y dibuja un gráfico de áreas apiladas con su leyenda, la
- * frase de conclusión, la fuente y la tabla. Sin interacción. Nunca consulta al INE.
+ * frase de conclusión, la fuente y la tabla. Con selector de territorio: España o una comunidad autónoma, cada una con su consulta. Nunca consulta al INE.
  *
  * Cada función es autocontenida (solo usa otras funciones de la lista que publica el script): lo que se prueba aquí es
  * lo que ejecuta el navegador (por eso solo importa tipos de otros módulos y `enRelaciones`, que el script también publica).
@@ -70,7 +70,7 @@ export function unidadNombre(unidad: Unidad): string {
 /** Control de la unidad: dos opciones (radio) con la elegida marcada. */
 export function controlHtml(unidad: Unidad): string {
   const opcion = (u: Unidad): string => `<button type="button" role="radio" class="oc-opcion" data-unidad="${u}" data-testid="unidad-opcion-${u === 'pct' ? 'porcentaje' : 'miles'}" aria-checked="${String(u === unidad)}">${unidadNombre(u)}</button>`;
-  return `<div class="oc-control" role="radiogroup" aria-label="Unidad de los valores" data-testid="control-unidad">${opcion('miles')}${opcion('pct')}</div>`;
+  return `<div data-testid="selector-unidad"><div class="oc-control" role="radiogroup" aria-label="Unidad de los valores" data-testid="control-unidad">${opcion('miles')}${opcion('pct')}</div></div>`;
 }
 
 /** Quita `id` de la lista de ocultos si está, o lo añade si no. */
@@ -266,11 +266,11 @@ export function avisoHtml(texto: string, id: string): string {
 /** Cuerpo de la sección con datos: frase, gráfico (con su leyenda y el sitio del detalle), fuente y tabla. */
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
-    `<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div></div>${avisoUltimo(estado)}` +
-    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
+    `<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><div data-testid="conclusion-relaciones"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div></div></div>${avisoUltimo(estado)}` +
+    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div data-testid="grafico-relaciones"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div></div>` +
     `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div></div>` +
-    `<ul class="oc-leyenda" aria-label="Leyenda: sectores" data-testid="leyenda-ocupados-sector">${leyendaHtml(nombres)}</ul></div>` +
-    `<div data-testid="grafico-ocupados-fuente"><div data-testid="fuente-ocupados-sector">${fuenteHtml(data)}</div></div><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla"><div id="oc-tabla-datos" data-testid="tabla-ocupados-sector">${tablaAreas(filas, nombres)}</div></div>`
+    `<div data-testid="leyenda-relaciones"><ul class="oc-leyenda" aria-label="Leyenda: sectores" data-testid="leyenda-ocupados-sector">${leyendaHtml(nombres)}</ul></div></div>` +
+    `<div data-testid="grafico-ocupados-fuente"><div data-testid="fuente-ocupados-sector"><div data-testid="fuente-relaciones">${fuenteHtml(data)}</div></div></div><div data-testid="tabla-relaciones"><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla"><div id="oc-tabla-datos" data-testid="tabla-ocupados-sector">${tablaAreas(filas, nombres)}</div></div></div>`
   );
 }
 
@@ -282,6 +282,14 @@ export interface PiezasAreas {
   readonly nombres: string[];
   /** La sección «Relaciones» común de la portada, donde va el bloque (src/relaciones-portada.ts). */
   readonly seccion: MarcoRelaciones;
+  /** España y las comunidades autónomas del selector de territorio (sin ellas, no hay selector). */
+  readonly territorios?: Territorio[];
+}
+
+/** Una opción del selector de territorio: su nombre y el trozo de la ruta de su consulta (`espana`, `andalucia`…). */
+export interface Territorio {
+  nombre: string;
+  slug: string;
 }
 
 /** La ventana: además de oír el cambio de tamaño, guarda el estado de la respuesta de «ocupados-sector» y da el reloj. */
@@ -446,7 +454,7 @@ export function marcarControles(wrap: Elem, estado: EstadoAreas): void {
 }
 
 /** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad y a la leyenda. */
-export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): void {
+export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vigente: () => boolean = () => true): void {
   const caja = doc.getElementById('oc-grafico') as Nodo;
   const estado: EstadoAreas = { unidad: 'miles', ocultos: [] };
   const pintar = (): void => {
@@ -464,6 +472,7 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): v
     if (tabla !== null) tabla.innerHTML = tablaAreas(filas, nombres, estado.unidad, estado.ocultos);
   });
   win.addEventListener('resize', () => {
+    if (!vigente()) return;
     pintar();
     ocultar?.();
   });
@@ -513,25 +522,69 @@ export function cuerpoCargando(): string {
   return `<div class="oc-cuerpo" id="oc-cuerpo">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
 }
 
+/** Selector de territorio: un <select> con España (la elegida) y las comunidades autónomas. */
+export function selectorHtml(territorios: Territorio[]): string {
+  if (territorios.length === 0) return '';
+  const opciones = territorios.map((t, k) => `<option value="${t.slug}"${k === 0 ? ' selected' : ''}>${t.nombre}</option>`).join('');
+  return `<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="selector-territorio">${opciones}</select></label>`;
+}
+
+/** Ruta de la consulta de un territorio: la de España con su trozo cambiado. */
+export function urlTerritorio(url: string, slug: string): string {
+  return `${url.slice(0, url.lastIndexOf('/') + 1)}${slug}.json`;
+}
+
+/** Lo que se sabe de una consulta: la respuesta, sus trimestres (ninguno si falló) y el estado de su descarga. */
+export interface Resultado {
+  data: unknown;
+  filas: Fila[];
+  estado: string | null | undefined;
+}
+
+/** Pone en el cuerpo del bloque los datos con su gráfico, o el aviso de la capa de datos y sin gráfico. */
+export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, vigente: () => boolean): void {
+  const cuerpo = doc.getElementById('oc-cuerpo');
+  if (cuerpo === null) return;
+  const aviso = avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso');
+  cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="aviso-carga">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado);
+  if (r.filas.length > 0) dibujar(doc, r.filas, piezas.nombres, win, vigente);
+}
+
 /**
- * Sección «Relaciones» de la portada: añade enseguida la hoja a la cabecera y el bloque de los ocupados (título y aviso
- * de carga) a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está); después pide `url` (la
- * consulta «ocupados-sector», relativa a la portada; hasta 3 intentos, a 1,5 s uno de otro) y pone en el cuerpo del
- * bloque los datos con su gráfico, o el aviso de la capa de datos y sin gráfico. Sin <main> no hace nada.
+ * Sección «Relaciones» de la portada: añade enseguida la hoja a la cabecera y el bloque de los ocupados (título, selector
+ * de territorio y aviso de carga) a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está); después
+ * pide `url` (la consulta «ocupados-sector» de España, relativa a la portada; hasta 3 intentos, a 1,5 s uno de otro) y
+ * pone en el cuerpo del bloque los datos con su gráfico, o el aviso de la capa de datos y sin gráfico. Al elegir otro
+ * territorio pide la consulta de ese territorio (un intento) y repinta; al volver a España repinta lo de la carga
+ * inicial. Una respuesta que llega tarde (ya se eligió otro territorio) se descarta. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
-  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', cuerpoCargando));
-  // Sin datos tras los reintentos: se muestra el aviso.
-  const { data, filas } = await cargarConReintento(load, url, 3, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
-  const estado = win.ocupadosEstado;
-  const cuerpo = doc.getElementById('oc-cuerpo');
-  if (cuerpo === null) return;
-  cuerpo.innerHTML = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, estado);
-  if (filas.length > 0) dibujar(doc, filas, piezas.nombres, win);
+  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', () => selectorHtml(piezas.territorios ?? []) + cuerpoCargando()));
+  let version = 0;
+  const leer = async (u: string, intentos: number): Promise<Resultado> => {
+    // Sin datos tras los reintentos: se muestra el aviso.
+    const { data, filas } = await cargarConReintento(load, u, intentos, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
+    return { data, filas, estado: win.ocupadosEstado };
+  };
+  const inicial = await leer(url, 3);
+  mostrarOcupados(doc, piezas, inicial, win, () => version === 0);
+  const selector = doc.getElementById('oc-territorio') as (Partial<Nodo> & { value?: string }) | null;
+  // Sin selector que oiga cambios (documento mínimo), solo queda España.
+  if (typeof selector?.addEventListener !== 'function') return;
+  selector.addEventListener('change', () => {
+    const mio = ++version;
+    const slug = String(selector.value);
+    const cuerpo = doc.getElementById('oc-cuerpo');
+    if (cuerpo !== null) cuerpo.innerHTML = avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando');
+    const datos = slug === piezas.territorios?.[0]?.slug && inicial.filas.length > 0 ? Promise.resolve(inicial) : leer(urlTerritorio(url, slug), 1);
+    void datos.then((r) => {
+      if (version === mio) mostrarOcupados(doc, piezas, r, win, () => version === mio);
+    });
+  });
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, montarAreas];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas];

@@ -4,7 +4,7 @@ import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { AREAS_BOOT, AREAS_LOADER, AREAS_MARCO, AREAS_PATH, AREAS_SCRIPT, AREAS_STYLE, AREAS_TAG, conAreas, DISPERSION_BLOQUE, DISPERSION_STYLE, RELACIONES_MARCO, SECCION_RELACIONES } from './ocupados-page.js';
 import { AREAS_FUNCTIONS, avisoHtml, cuerpoHtml, graficoAreas } from './ocupados-view.js';
-import { OCUPADOS_PATH } from './ocupados.js';
+import { OCUPADOS_PATH, TERRITORIOS } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
 import { fuenteDe } from './relaciones-view.js';
 
@@ -78,7 +78,7 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
   it('la sección común carga al crearla el script de la dispersión con su ruta relativa', () => {
     expect(DISPERSION_SCRIPT_PATH).toBe('/relaciones-dispersion.js');
     expect(SECCION_RELACIONES).toStrictEqual({ marco: RELACIONES_MARCO, script: 'relaciones-dispersion.js' });
-    expect(AREAS_BOOT.endsWith(`,"seccion":${JSON.stringify(SECCION_RELACIONES)}},"data/ocupados-sector/espana.json",cargarOcupados,window);`)).toBe(true);
+    expect(AREAS_BOOT.endsWith(`,"seccion":${JSON.stringify(SECCION_RELACIONES)},"territorios":${JSON.stringify(TERRITORIOS)}},"data/ocupados-sector/espana.json",cargarOcupados,window);`)).toBe(true);
   });
 });
 
@@ -122,7 +122,7 @@ describe('reglas de la hoja y arranque', () => {
     expect(AREAS_STYLE).toContain('.oc-section h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}.oc-conclusion{');
   });
   it('el arranque lleva la hoja, el marco y los nombres de los 4 sectores', () => {
-    expect(AREAS_BOOT.startsWith(`montarAreas(document,{"estilo":${JSON.stringify(AREAS_STYLE)},"marco":${JSON.stringify(AREAS_MARCO)},"nombres":["Agricultura","Industria","Construcción","Servicios"],"seccion":${JSON.stringify(SECCION_RELACIONES)}},`)).toBe(true);
+    expect(AREAS_BOOT.startsWith(`montarAreas(document,{"estilo":${JSON.stringify(AREAS_STYLE)},"marco":${JSON.stringify(AREAS_MARCO)},"nombres":["Agricultura","Industria","Construcción","Servicios"],"seccion":${JSON.stringify(SECCION_RELACIONES)},"territorios":${JSON.stringify(TERRITORIOS)}},`)).toBe(true);
   });
 });
 

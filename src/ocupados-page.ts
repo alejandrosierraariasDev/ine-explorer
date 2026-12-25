@@ -7,7 +7,7 @@
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { AREAS_FUNCTIONS } from './ocupados-view.js';
-import { OCUPADOS_PATH, SECTORES } from './ocupados.js';
+import { OCUPADOS_PATH, SECTORES, TERRITORIOS } from './ocupados.js';
 import { EXPLORE_TAG } from './render.js';
 import { scriptOf } from './relaciones-view.js';
 
@@ -56,6 +56,7 @@ export const AREAS_STYLE =
   '.oc-tabla tbody th{text-align:left;font-weight:400;position:sticky;left:var(--space-0);background:var(--color-surface)}.oc-tabla thead th:first-child{position:sticky;left:var(--space-0)}' +
   '.oc-cuerpo{display:grid;gap:var(--space-4);min-width:0}.oc-cuerpo>*{margin:var(--space-0);min-width:0}.oc-aviso{max-width:var(--oc-measure)}.oc-conclusion,.oc-fuente{margin:var(--space-0)}' +
   '.oc-zona{position:relative;min-width:0}.oc-control{display:flex;flex-wrap:wrap;gap:var(--space-2)}.oc-opcion,.oc-ley-boton{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);cursor:pointer;min-height:2.75rem}.oc-ley-boton{display:flex;align-items:center;gap:var(--space-2);background:none;border-color:transparent}.oc-opcion[aria-checked=true]{font-weight:700;border-color:var(--color-text)}.oc-ley-boton[aria-pressed=false]{text-decoration:line-through;opacity:var(--oc-atenuado)}.oc-opcion:focus-visible,.oc-ley-boton:focus-visible{outline:var(--border-width) solid var(--color-text);outline-offset:var(--space-1)}' +
+  '.oc-territorio{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);font-weight:700;min-width:0}.oc-select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);min-height:2.75rem;max-width:100%;min-width:0}.oc-select:focus-visible{outline:var(--border-width) solid var(--color-text);outline-offset:var(--space-1)}' +
   '.oc-wrap{position:relative;display:grid;gap:var(--space-4);min-width:0}.oc-ley{display:flex;align-items:center;gap:var(--space-2)}' +
   '.oc-detalle{position:absolute;top:var(--space-0);left:var(--space-0);z-index:1;box-sizing:border-box;width:max-content;max-width:min(var(--oc-detalle-max),100%);pointer-events:none;background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}.oc-detalle[hidden]{display:none}' +
   '.oc-det-tit{font-weight:700}.oc-det-fila{display:flex;justify-content:space-between;gap:var(--space-4)}.oc-det-nombre{display:flex;align-items:center;gap:var(--space-2)}.oc-det-valor{text-align:right;font-variant-numeric:tabular-nums}' +
@@ -103,7 +104,7 @@ const NOMBRES = SECTORES.map((s) => s.nombre);
 export const AREAS_LOADER = 'cargarOcupados';
 
 /** Arranque: los textos van como literales JSON; con su propio cargador. */
-export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES, seccion: SECCION_RELACIONES })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window);`;
+export const AREAS_BOOT = `montarAreas(document,${JSON.stringify({ estilo: AREAS_STYLE, marco: AREAS_MARCO, nombres: NOMBRES, seccion: SECCION_RELACIONES, territorios: TERRITORIOS })},${JSON.stringify(OCUPADOS_PATH.slice(1))},${AREAS_LOADER},window);`;
 
 /** Script de la sección (/relaciones-areas.js). */
 export const AREAS_SCRIPT = scriptOf(AREAS_FUNCTIONS, AREAS_BOOT);
