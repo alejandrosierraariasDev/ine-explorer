@@ -56,10 +56,35 @@ describe('piezas', () => {
 
 const DIBUJADA = '[data-testid="piramide"], [data-testid="piramide-aviso"]';
 
-/** Espera (sondeando, sin plazo fijo corto) a que el documento tenga `sel`; si no aparece en `max` ms, sigue igualmente. */
+/**
+ * Espera (sondeando cada 5 ms) a que el documento tenga `sel`; si no aparece en unos `max` ms, sigue igualmente.
+ * Cuenta vueltas en vez de mirar `Date.now()`: el harness congela `Date` y el bucle no acabaría nunca.
+ */
 async function hasta(dom: JSDOM, sel: string, max = 1500): Promise<void> {
-  const fin = Date.now() + max;
-  while (dom.window.document.querySelector(sel) === null && Date.now() < fin) await new Promise((r) => setTimeout(r, 5));
+  for (let i = 0; i < max / 5 && dom.window.document.querySelector(sel) === null; i++) await new Promise((r) => setTimeout(r, 5));
+}
+
+type Ns = { activeMutant?: string; currentTestId?: string; mutantCoverage?: { static: Record<string, number>; perTest: Record<string, Record<string, number>> } };
+
+/**
+ * Bajo mutación (Stryker) el texto de cada función lleva llamadas a sus ayudantes (`stryMutAct_…`, `stryCov_…`), que viven
+ * en el módulo y no en la ventana de JSDOM: se las damos ahí, conectadas al mismo espacio de nombres del proceso, para que
+ * el script servido funcione igual y cada mutante se active y se cubra como en el resto de pruebas. Sin mutación, no hace nada.
+ */
+function conAyudantesDeMutacion(w: Record<string, unknown>, script: string): void {
+  const g = globalThis as unknown as Record<string, Ns | undefined>;
+  const ns = (): Ns => (g.__stryker__ ??= {});
+  const cubrir = (...ids: string[]): void => {
+    const n = ns();
+    const cov = (n.mutantCoverage ??= { static: {}, perTest: {} });
+    const c = n.currentTestId === undefined ? cov.static : (cov.perTest[n.currentTestId] ??= {});
+    for (const id of ids) c[id] = (c[id] ?? 0) + 1;
+  };
+  for (const nombre of new Set(script.match(/\bstry(?:MutAct|Cov|NS)_\w+/g) ?? [])) {
+    if (nombre.startsWith('stryMutAct')) w[nombre] = (id: string): boolean => ns().activeMutant === id;
+    else if (nombre.startsWith('stryCov')) w[nombre] = cubrir;
+    else w[nombre] = ns;
+  }
 }
 
 /** Monta el script servido en un documento y espera a que dibuje la pirámide o su aviso (`espera` = 0: solo deja correr el script). */
@@ -67,6 +92,7 @@ async function montar(html: string, respuesta: () => Promise<unknown>, espera = 
   const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
   const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
   w.fetch = respuesta;
+  conAyudantesDeMutacion(w as unknown as Record<string, unknown>, PIRAMIDE_SCRIPT);
   w.eval(PIRAMIDE_SCRIPT);
   await new Promise((r) => setTimeout(r, 20));
   await hasta(dom, DIBUJADA, espera);
@@ -110,6 +136,7 @@ describe('script de la pirámide: errores y portada', () => {
     const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
     const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
     w.fetch = resp(datos);
+    conAyudantesDeMutacion(w as unknown as Record<string, unknown>, PIRAMIDE_SCRIPT);
     w.eval(PIRAMIDE_SCRIPT);
     await new Promise((r) => setTimeout(r, 10));
     dom.window.document.querySelector('main')?.insertAdjacentHTML('beforeend', '<section id="relaciones"></section>');
