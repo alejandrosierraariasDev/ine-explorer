@@ -52,9 +52,9 @@ for (const width of [360, 768, 1280]) {
   });
 }
 
-test('sin controles junto al gráfico: la interacción es por ratón, toque y teclado', async ({ page }) => {
+test('solo los controles de unidad y de leyenda: 2 opciones y 4 entradas', async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId('seccion-relaciones').locator('button, select, input')).toHaveCount(0);
+  await expect(page.getByTestId('seccion-relaciones').locator('button, select, input')).toHaveCount(6);
   await expect(page.getByTestId('grafico-ocupados-detalle')).toBeHidden();
 });
 

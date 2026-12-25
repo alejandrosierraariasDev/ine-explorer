@@ -2,6 +2,7 @@ import { FUENTE_NOMBRE, TABLE_URL } from './ipc-data.js';
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { HEAT_SECTION } from './heatmap-page.js';
+import { AREAS_PATH } from './ocupados-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
 /** Ruta del script de la página (src/relaciones-view.ts → CLIENT_SCRIPT). */
@@ -66,6 +67,15 @@ export const DISPERSION =
   '</div></section>' +
   `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>`;
 
+/**
+ * Ocupados por sector (FACT-73): el hueco `relaciones-ocupados` donde el script de la sección (el mismo de la portada)
+ * pone su bloque (gráfico de áreas con su control de unidad, leyenda, frase, fuente y tabla), y ese script.
+ */
+export const OCUPADOS =
+  '<section class="rel-card" aria-labelledby="rel-ocupados-titulo" data-testid="relaciones-ocupados-seccion"><h2 id="rel-ocupados-titulo">Empleo por sector económico</h2>' +
+  '<div class="oc-hueco" id="relaciones-ocupados"></div></section>' +
+  `<script src="${AREAS_PATH.slice(1)}" defer></script>`;
+
 export const FIGURE =
   '<figure class="rel-figure" id="rel-figura" data-testid="chart-figure" tabindex="0" aria-labelledby="rel-frase">' +
   '<figcaption class="conclusion" data-testid="frase-conclusion"><span id="rel-frase" data-testid="chart-conclusion" aria-live="polite">Cargando los datos del IPC…</span></figcaption>' +
@@ -96,6 +106,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="relaciones-section">${DISPERSION}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;

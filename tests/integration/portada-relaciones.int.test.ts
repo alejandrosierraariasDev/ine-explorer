@@ -91,10 +91,13 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(tabla.match(/<tr data-testid="relaciones-fila"/g)).toHaveLength(19);
     expect(tabla).toContain(`data-territorio="Andalucía" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
     expect(tabla).toContain('<caption>Renta y paro por territorio, 2022</caption>');
-    // Los ocupados (que este doble del MCP no sirve) muestran su aviso; la dispersión no depende de ellos.
-    expect(p.main.html).toContain('data-testid="relaciones-aviso"');
-    // La sección reintenta los ocupados (3 intentos) antes de mostrar su aviso y cargar la dispersión.
+    // FACT-73: el bloque de los ocupados está desde el principio, con su aviso de carga; los ocupados (que este doble
+    // del MCP no sirve) acaban con su aviso tras 3 intentos. La dispersión no los espera ni depende de ellos.
+    expect(p.main.html).toContain('data-testid="relaciones-ocupados-cargando"');
+    await vi.waitFor(() => expect(p.nodo('oc-cuerpo')?.innerHTML).toContain('data-testid="relaciones-aviso"'), { timeout: 3000 });
     const ocupados = 'data/ocupados-sector/espana.json';
-    expect(pedidos).toEqual([ocupados, ocupados, ocupados, 'data/cruce/renta-neta-media-persona/tasa-paro.json']);
+    expect(pedidos[0]).toBe(ocupados);
+    expect(pedidos.filter((u) => u === ocupados)).toHaveLength(3);
+    expect(pedidos.filter((u) => u !== ocupados)).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro.json']);
   });
 });

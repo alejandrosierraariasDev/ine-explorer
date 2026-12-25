@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
-import { DISPERSION, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DISPERSION, OCUPADOS, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
@@ -170,5 +170,18 @@ describe('hoja y bloque de la dispersión de renta y paro (FACT-62)', () => {
     );
     expect(RELACIONES_STYLE).toContain(`.rel-card tbody tr:nth-child(even){background:var(--color-bg)}${DISPERSION_DETALLE_STYLE}@media`);
     expect(RELACIONES_HTML).toContain(DISPERSION);
+  });
+});
+
+describe('ocupados por sector en la página «Relaciones» (FACT-73)', () => {
+  it('es una tarjeta con su título y el hueco del bloque, y carga el script de la sección relativo a la página', () => {
+    expect(OCUPADOS).toBe(
+      '<section class="rel-card" aria-labelledby="rel-ocupados-titulo" data-testid="relaciones-ocupados-seccion"><h2 id="rel-ocupados-titulo">Empleo por sector económico</h2>' +
+        '<div class="oc-hueco" id="relaciones-ocupados"></div></section><script src="relaciones-areas.js" defer></script>',
+    );
+  });
+  it('va una sola vez, justo detrás de la dispersión y antes del gráfico del IPC', () => {
+    expect(RELACIONES_HTML.split(OCUPADOS)).toHaveLength(2);
+    expect(RELACIONES_HTML).toContain(`${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España"`);
   });
 });

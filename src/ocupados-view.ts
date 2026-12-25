@@ -23,6 +23,61 @@ export function ids(): Array<'agricultura' | 'industria' | 'construccion' | 'ser
   return ['agricultura', 'industria', 'construccion', 'servicios'];
 }
 
+/** Unidad con la que se muestran los valores: miles de personas o porcentaje del total. */
+export type Unidad = 'miles' | 'pct';
+
+/** Reparto de `pesos` en décimas enteras que suman exactamente 1000 (método del mayor resto); sin peso, todo a 0. */
+export function repartir(pesos: number[]): number[] {
+  const suma = pesos.reduce((a, p) => a + p, 0);
+  if (suma <= 0) return pesos.map(() => 0);
+  const exacto = pesos.map((p) => (p / suma) * 1000);
+  const base = exacto.map((e) => Math.floor(e));
+  const resto = 1000 - base.reduce((a, b) => a + b, 0);
+  const orden = exacto.map((e, i) => i).sort((a, b) => (exacto[b] as number) - Math.floor(exacto[b] as number) - ((exacto[a] as number) - Math.floor(exacto[a] as number)));
+  orden.slice(0, resto).forEach((i) => {
+    base[i] = (base[i] as number) + 1;
+  });
+  return base;
+}
+
+/** Fila con los valores en la unidad elegida; los sectores ocultos valen 0 y en % los visibles suman 100 (1 decimal). */
+export function vistaFila(r: Fila, unidad: Unidad, ocultos: string[]): Fila {
+  const visibles = ids().filter((id) => !ocultos.includes(id));
+  const pesos = unidad === 'pct' ? repartir(visibles.map((id) => r[id])).map((d) => d / 10) : visibles.map((id) => r[id]);
+  const out: Fila = { periodo: r.periodo, agricultura: 0, industria: 0, construccion: 0, servicios: 0 };
+  visibles.forEach((id, k) => {
+    out[id] = pesos[k] as number;
+  });
+  return out;
+}
+
+/** Filas en la unidad elegida y sin los sectores ocultos (a 0). */
+export function vista(filas: Fila[], unidad: Unidad, ocultos: string[]): Fila[] {
+  return filas.map((r) => vistaFila(r, unidad, ocultos));
+}
+
+/** Valor con su unidad: «780,3» en miles, «3,5 %» en porcentaje; un sector oculto, un guion. */
+export function valorTexto(v: number, unidad: Unidad, oculto: boolean): string {
+  if (oculto) return '–';
+  return unidad === 'pct' ? `${v.toFixed(1).replace('.', ',')} %` : cifra(v);
+}
+
+/** Nombre de la unidad tal como lo ve la persona. */
+export function unidadNombre(unidad: Unidad): string {
+  return unidad === 'pct' ? '% del total' : 'miles de personas';
+}
+
+/** Control de la unidad: dos opciones (radio) con la elegida marcada. */
+export function controlHtml(unidad: Unidad): string {
+  const opcion = (u: Unidad): string => `<button type="button" role="radio" class="oc-opcion" data-unidad="${u}" data-testid="unidad-opcion-${u === 'pct' ? 'porcentaje' : 'miles'}" aria-checked="${String(u === unidad)}">${unidadNombre(u)}</button>`;
+  return `<div class="oc-control" role="radiogroup" aria-label="Unidad de los valores" data-testid="control-unidad">${opcion('miles')}${opcion('pct')}</div>`;
+}
+
+/** Quita `id` de la lista de ocultos si está, o lo añade si no. */
+export function alternar(ocultos: string[], id: string): string[] {
+  return ocultos.includes(id) ? ocultos.filter((o) => o !== id) : [...ocultos, id];
+}
+
 /** ¿Es una fila con un trimestre AAAA-Tn y los 4 valores numéricos? */
 export function esFila(r: unknown): r is Fila {
   if (typeof r !== 'object' || r === null) return false;
@@ -123,36 +178,48 @@ export function etiquetasX(n: number, anchoInterior: number): number[] {
   return Array.from({ length: n }, (_, i) => i).filter((i) => i % salto === 0);
 }
 
+/** Marcas del eje Y: de 0 a 100 en %, o las «redondas» que cubren la pila más alta en miles. */
+export function ticksDe(unidad: Unidad, techo: number[]): number[] {
+  return unidad === 'pct' ? [0, 20, 40, 60, 80, 100] : ticksY(Math.max(1, ...techo));
+}
+
+/** Texto de una marca del eje Y: «60 %» o «5.000». */
+export function etiquetaY(t: number, unidad: Unidad): string {
+  return unidad === 'pct' ? `${t} %` : milesTexto(t);
+}
+
 /** SVG de áreas apiladas, una marca por sector, con sus nombres junto al último trimestre si hay sitio. */
-export function graficoAreas(filas: Fila[], ancho: number, nombres: string[]): string {
+export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
   const f = marco(ancho > 0 ? ancho : 640);
-  const cols = filas.length === 1 ? [filas[0] as Fila, filas[0] as Fila] : filas;
+  const datos = vista(filas, unidad, ocultos);
+  const cols = datos.length === 1 ? [datos[0] as Fila, datos[0] as Fila] : datos;
   const pilas = apilar(cols);
-  const ticks = ticksY(Math.max(...(pilas[3] as number[])));
+  const ticks = ticksDe(unidad, pilas[3] as number[]);
   const max = ticks[ticks.length - 1] as number;
   const interior = f.w - f.l - f.r;
   const x = (i: number): number => f.l + (i * interior) / (cols.length - 1);
   const y = (v: number): number => f.t + (1 - v / max) * (f.h - f.t - f.b);
   const pts = (arriba: number[]): string => arriba.map((v, i) => `${n1(x(i))},${n1(y(v))}`).join(' L');
   const area = (k: number): string => {
+    if (ocultos.includes(ids()[k] as string)) return '';
     const abajo = k === 0 ? cols.map(() => 0) : (pilas[k - 1] as number[]);
     const vuelta = abajo.map((v, i) => `${n1(x(i))},${n1(y(v))}`).reverse().join(' L');
-    return `<g class="oc-g oc-g-${ids()[k]}" data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-area-${ids()[k]}"><path class="oc-area oc-area-${ids()[k]}" data-testid="relaciones-area" data-sector="${nombres[k]}" d="M${pts(pilas[k] as number[])} L${vuelta} Z"></path></g>`;
+    return `<g class="oc-g oc-g-${ids()[k]}" data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-area-${ids()[k]}"><g data-testid="area-${ids()[k]}"><path class="oc-area oc-area-${ids()[k]}" data-testid="relaciones-area" data-sector="${nombres[k]}" d="M${pts(pilas[k] as number[])} L${vuelta} Z"></path></g></g>`;
   };
   const rejilla = ticks
-    .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" x="${f.l - 8}" y="${n1(y(t))}">${milesTexto(t)}</text>`)
+    .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" data-testid="eje-y-etiqueta" x="${f.l - 8}" y="${n1(y(t))}">${etiquetaY(t, unidad)}</text>`)
     .join('');
   const ejeX = etiquetasX(cols.length, interior)
     .map((i) => `<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="${n1(x(i))}" y="${f.h - f.b + 24}">${trimestre((cols[i] as Fila).periodo)}</text>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
-  const nombresSvg = f.nombres ? nombres.map((n, k) => `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`).join('') : '';
-  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en miles de personas, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
+  const nombresSvg = f.nombres ? nombres.map((n, k) => (ocultos.includes(ids()[k] as string) ? '' : `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`)).join('') : '';
+  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
 }
 
 /** Leyenda: una entrada por sector con el nombre visible. */
-export function leyendaHtml(nombres: string[]): string {
-  return nombres.map((n, k) => `<li data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-leyenda-${ids()[k]}"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</span></li>`).join('');
+export function leyendaHtml(nombres: string[], ocultos: string[] = []): string {
+  return nombres.map((n, k) => `<li data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-leyenda-${ids()[k]}"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><button type="button" class="oc-ley-boton" data-boton="${ids()[k]}" data-testid="leyenda-entrada-${ids()[k]}" aria-pressed="${String(!ocultos.includes(ids()[k] as string))}"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</button></span></li>`).join('');
 }
 
 /** Celda de cabecera de un sector. */
@@ -161,23 +228,23 @@ export function celdaCabecera(n: string): string {
 }
 
 /** Celda con la cifra de un sector. */
-export function celda(v: number): string {
-  return `<td>${cifra(v)}</td>`;
+export function celda(v: number, id: string, unidad: Unidad = 'miles', oculto = false): string {
+  return `<td data-testid="tabla-celda-${id}">${valorTexto(v, unidad, oculto)}</td>`;
 }
 
 /** Fila de la tabla: el trimestre y la cifra de cada sector. */
-export function filaTabla(r: Fila): string {
+export function filaTabla(r: Fila, unidad: Unidad = 'miles', ocultos: string[] = []): string {
   const celdas = ids()
-    .map((id) => celda(r[id]))
+    .map((id) => celda(r[id], id, unidad, ocultos.includes(id)))
     .join('');
   return `<tr data-periodo="${r.periodo}"><th scope="row">${trimestre(r.periodo)}</th>${celdas}</tr>`;
 }
 
 /** Tabla de datos: una fila por trimestre y una columna por sector. */
-export function tablaAreas(filas: Fila[], nombres: string[]): string {
+export function tablaAreas(filas: Fila[], nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
   const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map(celdaCabecera).join('')}</tr>`;
-  const cuerpo = filas.map(filaTabla).join('');
-  return `<table data-testid="ocupados-tabla"><caption>Ocupados por sector y trimestre, España (miles de personas)</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
+  const cuerpo = vista(filas, unidad, ocultos).map((r) => filaTabla(r, unidad, ocultos)).join('');
+  return `<table data-testid="ocupados-tabla"><caption>Ocupados por sector y trimestre, España (${unidadNombre(unidad)})</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
 }
 
 /** Dirección de la fuente: la que trae la respuesta si es del INE; si no, la web del INE. */
@@ -188,7 +255,7 @@ export function enlaceFuente(data: unknown): string {
 
 /** Fuente: cita la EPA del INE con el enlace a su tabla. */
 export function fuenteHtml(data: unknown): string {
-  return `<p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, miles de personas, un dato por trimestre.</p>`;
+  return `<p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="${enlaceFuente(data)}">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, un dato por trimestre.</p>`;
 }
 
 /** Aviso de la capa de datos (sin datos, o último dato bueno si la última actualización falló). */
@@ -199,11 +266,11 @@ export function avisoHtml(texto: string, id: string): string {
 /** Cuerpo de la sección con datos: frase, gráfico (con su leyenda y el sitio del detalle), fuente y tabla. */
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
-    `<div data-testid="grafico-ocupados-conclusion"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div>${avisoUltimo(estado)}` +
-    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
-    `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div>` +
-    `<ul class="oc-leyenda" aria-label="Leyenda: sectores">${leyendaHtml(nombres)}</ul></div>` +
-    `<div data-testid="grafico-ocupados-fuente">${fuenteHtml(data)}</div><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla">${tablaAreas(filas, nombres)}</div>`
+    `<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div></div>${avisoUltimo(estado)}` +
+    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
+    `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div></div>` +
+    `<ul class="oc-leyenda" aria-label="Leyenda: sectores" data-testid="leyenda-ocupados-sector">${leyendaHtml(nombres)}</ul></div>` +
+    `<div data-testid="grafico-ocupados-fuente"><div data-testid="fuente-ocupados-sector">${fuenteHtml(data)}</div></div><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla"><div id="oc-tabla-datos" data-testid="tabla-ocupados-sector">${tablaAreas(filas, nombres)}</div></div>`
   );
 }
 
@@ -240,12 +307,13 @@ export function totalCifra(r: Fila): string {
 }
 
 /** Detalle de un trimestre: su nombre, una fila por sector (con la misma cifra que la tabla) y la del total. */
-export function detalleHtml(r: Fila, nombres: string[]): string {
+export function detalleHtml(raw: Fila, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
+  const r = vistaFila(raw, unidad, ocultos);
   const filas = ids()
-    .map((id, k) => `<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-${id}" aria-hidden="true"></span>${nombres[k]}</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-${id}">${cifra(r[id])}</span></div>`)
+    .map((id, k) => `<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-${id}" aria-hidden="true"></span>${nombres[k]}</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-${id}"><span data-testid="detalle-valor-${id}">${valorTexto(r[id], unidad, ocultos.includes(id))}</span></span></div>`)
     .join('');
-  const suma = `<div class="oc-det-fila oc-det-total" data-testid="grafico-ocupados-detalle-fila-total"><span>Total</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-total">${totalCifra(r)}</span></div>`;
-  return `<div class="oc-det-tit" data-testid="grafico-ocupados-detalle-trimestre">${trimestre(r.periodo)}</div>${filas}${suma}`;
+  const suma = `<div class="oc-det-fila oc-det-total" data-testid="grafico-ocupados-detalle-fila-total"><span>Total</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-total">${unidad === 'pct' ? valorTexto(Number(total(r).toFixed(1)), unidad, false) : totalCifra(r)}</span></div>`;
+  return `<div data-testid="detalle-trimestre"><div class="oc-det-tit" data-testid="grafico-ocupados-detalle-trimestre">${trimestre(r.periodo)}</div>${filas}${suma}</div>`;
 }
 
 /** Posición x (unidades del SVG) del trimestre `i` de `n` en un gráfico de ancho `w`. */
@@ -292,6 +360,12 @@ export interface Elem {
   addEventListener(type: string, listener: (e: Evento) => void): void;
 }
 
+/** Lo que elige la persona: la unidad y los sectores ocultos. */
+export interface EstadoAreas {
+  unidad: Unidad;
+  ocultos: string[];
+}
+
 /** Coloca la guía vertical del trimestre activo en la abscisa `x` y la hace visible. */
 function moverGuia(wrap: Elem, x: number): void {
   const guia = wrap.querySelector('.oc-guia') as Elem;
@@ -305,7 +379,7 @@ function moverGuia(wrap: Elem, x: number): void {
  * o las flechas (Inicio y Fin también), y resalte del sector bajo el ratón (área o leyenda). Devuelve la función que
  * oculta el detalle (hay que llamarla al redibujar el gráfico).
  */
-export function conectar(wrap: Elem, filas: Fila[], nombres: string[]): () => void {
+export function conectar(wrap: Elem, filas: Fila[], nombres: string[], estado: EstadoAreas = { unidad: 'miles', ocultos: [] }): () => void {
   const det = wrap.querySelector('#oc-detalle') as Elem;
   let actual = -1;
   const ocultar = (): void => {
@@ -317,7 +391,7 @@ export function conectar(wrap: Elem, filas: Fila[], nombres: string[]): () => vo
     const svg = wrap.querySelector('svg') as Elem;
     const x = xDe(i, filas.length, Number(svg.getAttribute('width')));
     actual = i;
-    det.innerHTML = detalleHtml(filas[i] as Fila, nombres);
+    det.innerHTML = detalleHtml(filas[i] as Fila, nombres, estado.unidad, estado.ocultos);
     det.hidden = false;
     det.style.left = `${Math.max(0, Math.min(x - det.offsetWidth / 2, wrap.clientWidth - det.offsetWidth))}px`;
     moverGuia(wrap, x);
@@ -354,15 +428,41 @@ export function conectar(wrap: Elem, filas: Fila[], nombres: string[]): () => vo
   return ocultar;
 }
 
-/** Dibuja el gráfico al ancho de su caja y lo redibuja si cambia la ventana. */
+/** Cambia la unidad o un sector oculto según el elemento pulsado (control o leyenda); false si no era ninguno. */
+export function pulsar(e: Evento, estado: EstadoAreas): boolean {
+  const t = e.target as Elem;
+  const u = t.closest('[data-unidad]')?.getAttribute('data-unidad');
+  const s = t.closest('[data-boton]')?.getAttribute('data-boton');
+  if (u === 'miles' || u === 'pct') estado.unidad = u;
+  else if (typeof s === 'string') estado.ocultos = alternar(estado.ocultos, s);
+  else return false;
+  return true;
+}
+
+/** Refleja el estado en el control y en la leyenda (atributos, sin rehacerlos para no perder el foco). */
+export function marcarControles(wrap: Elem, estado: EstadoAreas): void {
+  ids().forEach((id) => wrap.querySelector(`[data-boton="${id}"]`)?.setAttribute('aria-pressed', String(!estado.ocultos.includes(id))));
+  (['miles', 'pct'] as const).forEach((u) => wrap.querySelector(`[data-unidad="${u}"]`)?.setAttribute('aria-checked', String(u === estado.unidad)));
+}
+
+/** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad y a la leyenda. */
 export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): void {
   const caja = doc.getElementById('oc-grafico') as Nodo;
+  const estado: EstadoAreas = { unidad: 'miles', ocultos: [] };
   const pintar = (): void => {
-    caja.innerHTML = graficoAreas(filas, caja.clientWidth, nombres);
+    caja.innerHTML = graficoAreas(filas, caja.clientWidth, nombres, estado.unidad, estado.ocultos);
   };
   pintar();
   const wrap = doc.getElementById('oc-wrap') as unknown as Elem | null;
-  const ocultar = wrap === null ? undefined : conectar(wrap, filas, nombres);
+  const ocultar = wrap === null ? undefined : conectar(wrap, filas, nombres, estado);
+  wrap?.addEventListener('click', (e) => {
+    if (!pulsar(e, estado)) return;
+    pintar();
+    ocultar?.();
+    marcarControles(wrap, estado);
+    const tabla = doc.getElementById('oc-tabla-datos');
+    if (tabla !== null) tabla.innerHTML = tablaAreas(filas, nombres, estado.unidad, estado.ocultos);
+  });
   win.addEventListener('resize', () => {
     pintar();
     ocultar?.();
@@ -371,12 +471,18 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): v
 
 declare const window: WinAreas;
 
-/** Lee la consulta (ruta relativa a la portada), guarda su estado en `window.ocupadosEstado` y falla si no es 2xx. */
-export async function cargarOcupados(u: string): Promise<unknown> {
-  const r = await fetch(u);
+/**
+ * Lee la consulta (ruta relativa a la portada) con un tiempo máximo de `ms` por intento (por defecto 20 s: la app
+ * puede tardar hasta 30 s en descargar del INE, y el siguiente intento se une a esa misma descarga) y falla si no es 2xx; guarda su
+ * estado en `window.ocupadosEstado` justo antes de devolver el cuerpo (ninguna otra respuesta se cuela entre medias).
+ */
+export async function cargarOcupados(u: string, ms = 20_000): Promise<unknown> {
+  const r = await fetch(u, { signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`HTTP ${String(r.status)}`);
-  window.ocupadosEstado = r.headers.get('x-ipc-estado');
-  return r.json();
+  return r.json().then((body: unknown) => {
+    window.ocupadosEstado = r.headers.get('x-ipc-estado');
+    return body;
+  });
 }
 
 /** Pausa de `ms` con el reloj de la ventana; sin reloj, ninguna. */
@@ -402,22 +508,30 @@ export async function cargarConReintento(load: (url: string) => Promise<unknown>
   return cargarConReintento(load, url, intentos - 1, esperar);
 }
 
+/** Hueco del cuerpo del bloque: primero el aviso de carga; al llegar la respuesta, los datos o el aviso de error. */
+export function cuerpoCargando(): string {
+  return `<div class="oc-cuerpo" id="oc-cuerpo">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
+}
+
 /**
- * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
- * la respuesta (buena o mala; hasta 3 intentos, a 1,5 s uno de otro), añade la hoja a la cabecera y el bloque de los
- * ocupados a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está): con los datos, o con el aviso
- * de la capa de datos y sin gráfico. Sin <main> no hace nada.
+ * Sección «Relaciones» de la portada: añade enseguida la hoja a la cabecera y el bloque de los ocupados (título y aviso
+ * de carga) a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está); después pide `url` (la
+ * consulta «ocupados-sector», relativa a la portada; hasta 3 intentos, a 1,5 s uno de otro) y pone en el cuerpo del
+ * bloque los datos con su gráfico, o el aviso de la capa de datos y sin gráfico. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', cuerpoCargando));
   // Sin datos tras los reintentos: se muestra el aviso.
   const { data, filas } = await cargarConReintento(load, url, 3, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
-  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
-  const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
-  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', () => cuerpo));
+  const estado = win.ocupadosEstado;
+  const cuerpo = doc.getElementById('oc-cuerpo');
+  if (cuerpo === null) return;
+  cuerpo.innerHTML = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, estado);
   if (filas.length > 0) dibujar(doc, filas, piezas.nombres, win);
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, montarAreas];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, montarAreas];
