@@ -52,9 +52,13 @@ for (const width of [360, 768, 1280]) {
   });
 }
 
-test('solo los controles de unidad y de leyenda: 2 opciones y 4 entradas', async ({ page }) => {
+// FACT-74 añade el selector de territorio: 1 select + 2 opciones de unidad + 4 entradas de leyenda.
+test('solo los controles de territorio, unidad y leyenda: 1 selector, 2 opciones y 4 entradas', async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId('seccion-relaciones').locator('button, select, input')).toHaveCount(6);
+  const seccion = page.getByTestId('seccion-relaciones');
+  await expect(seccion.locator('button, select, input')).toHaveCount(7);
+  await expect(seccion.locator('select')).toHaveCount(1);
+  await expect(seccion.getByTestId('selector-territorio')).toHaveValue(/espana|España/i);
   await expect(page.getByTestId('grafico-ocupados-detalle')).toBeHidden();
 });
 
