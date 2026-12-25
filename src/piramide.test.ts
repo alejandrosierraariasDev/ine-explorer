@@ -25,6 +25,13 @@ describe('edadDe y sexoDe', () => {
     expect(edadDe('Total Nacional. 85 y más años. Hombres.')).toEqual({ inicio: 85, fin: undefined });
     expect(edadDe('Hombres. 100 y más años. Total Nacional.')).toEqual({ inicio: 100, fin: undefined });
     expect(edadDe('X. 100 Y MAS años')).toEqual({ inicio: 100, fin: undefined });
+    expect(edadDe('X. 100 años y más')).toEqual({ inicio: 100, fin: undefined });
+    expect(edadDe('X. 100 año y más')).toEqual({ inicio: 100, fin: undefined });
+    expect(edadDe('X. 100 y másx')).toBeUndefined();
+    expect(edadDe('X. 100 menos y más')).toBeUndefined();
+    expect(edadDe('X. 100 años y más gente')).toEqual({ inicio: 100, fin: undefined });
+    expect(edadDe('X. 100 y mas años')).toEqual({ inicio: 100, fin: undefined });
+    expect(edadDe('X. 100 y menos')).toBeUndefined();
     expect(edadDe('Total Nacional. Mujeres. De 0 a 4 años. ')).toEqual({ inicio: 0, fin: 4 });
     expect(edadDe('X. 5-9 años')).toEqual({ inicio: 5, fin: 9 });
     expect(edadDe('X. 5 - 9 años')).toEqual({ inicio: 5, fin: 9 });

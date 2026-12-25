@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMcp } from '../tests/fake.js';
-import { ETIQUETAS_GRABADAS, poblacionFixtures } from '../tests/fake-poblacion.js';
-import { choose, downloadPiramide, entradasDe, esNacionalSexoEdad, extra, fetchPiramide, fuenteDe, peticionesDatos, peticionesDe, pickOperation, pickTable, tvOf, type DataResp, type TablaPoblacion } from './piramide-data.js';
+import { ETIQUETAS_GRABADAS, ETIQUETAS_QUINQUENALES, poblacionFixtures, quinquenalFixtures, valorQuinquenal } from '../tests/fake-poblacion.js';
+import { choose, downloadPiramide, entradasDe, esNacional, esNacionalSexoEdad, esQuinquenal, extra, fetchPiramide, fuenteDe, peticionesDatos, peticionesDe, pickOperation, pickTable, tvOf, type DataResp, type TablaPoblacion } from './piramide-data.js';
 import { connect } from './session.js';
 import type { GroupsResp, Value, ValuesResp } from './steps.js';
 
@@ -27,9 +27,27 @@ describe('pickTable', () => {
     ];
     expect(pickTable(t)?.Id).toBe(4);
     expect(pickTable(t.slice(0, 3))?.Id).toBe(3);
-    expect(pickTable([{ Id: 6, Nombre: 'Población por sexo y grupo quinquenal de edad', FK_Periodicidad: 3, Codigo: 'NAC' }, table(7, 'Población por sexo y edad', 'NAC', '1990')])?.Id).toBe(7);
+    expect(pickTable([{ Id: 6, Nombre: 'Población por sexo y grupo de edad', FK_Periodicidad: 3, Codigo: 'NAC' }, table(7, 'Población por sexo y edad', 'NAC', '1990')])?.Id).toBe(7);
     expect(pickTable([{ Id: 6, Nombre: 'Población por sexo y grupo quinquenal de edad', FK_Periodicidad: 3, Codigo: 'NAC' }])?.Id).toBe(6);
     expect(pickTable(t.slice(0, 2))).toBeUndefined();
+  });
+  it('prefiere la que publica los grupos quinquenales, aunque empiece más tarde, y entre ellas la más larga', () => {
+    const q = (Id: number, anio: string): TablaPoblacion => table(Id, 'Población residente por fecha, sexo y grupo quinquenal de edad. Total nacional', 'ECP_SEXO_EDADQ', anio);
+    expect(pickTable([table(1, 'Población por sexo y edad', 'NAC', '1971'), q(2, '2002')])?.Id).toBe(2);
+    expect(pickTable([q(2, '2002'), table(1, 'Población por sexo y edad', 'NAC', '1971')])?.Id).toBe(2);
+    expect(pickTable([q(2, '2002'), q(3, '1998'), q(4, '2010')])?.Id).toBe(3);
+    expect(esQuinquenal(q(2, '2002'))).toBe(true);
+    expect(esQuinquenal(table(1, 'Población por sexo y grupo de edad'))).toBe(false);
+  });
+  it('esNacional: código NAC… o «nacional» en el nombre (no «nacionalidad»)', () => {
+    expect(esNacional(table(1, 'Población. Total nacional', 'ECP_SEXO_EDADQ'))).toBe(true);
+    expect(esNacional(table(1, 'Población nacional por sexo', 'X'))).toBe(true);
+    expect(esNacional(table(1, 'Población por nacionalidad', 'X'))).toBe(false);
+    expect(esNacional(table(1, 'Población internacional', 'X'))).toBe(false);
+    expect(esNacional(table(1, 'Población', 'NAC_SDET'))).toBe(true);
+    expect(esNacional(table(1, 'Población', 'PROV_SDET'))).toBe(false);
+    expect(esNacionalSexoEdad(table(1, 'Población residente por fecha, sexo y grupo quinquenal de edad. Total nacional', 'ECP_SEXO_EDADQ'))).toBe(true);
+    expect(esNacionalSexoEdad(table(1, 'Población residente por fecha, sexo y grupo quinquenal de edad', 'ECP_SEXO_EDADQ'))).toBe(false);
   });
   it('esNacionalSexoEdad: nombre «sexo y (grupo de) edad», sin otras dimensiones, y código nacional', () => {
     expect(esNacionalSexoEdad(table(1, 'Población por sexo y grupo de edad'))).toBe(true);
@@ -51,11 +69,12 @@ describe('peticionesDatos', () => {
       { table_id: '56934', tv: ['18:452'], date: '19710101:19711231' },
     ]);
   });
-  it('lanza si la tabla no dice su primer año', () => {
-    expect(() => peticionesDatos({ Id: 1, Nombre: 'x', FK_Periodicidad: 3 }, [])).toThrow('primer año');
-    expect(() => peticionesDatos(table(1, 'x', 'NAC', '71'), [])).toThrow('primer año');
-    expect(() => peticionesDatos(table(1, 'x', 'NAC', '19711'), [])).toThrow('primer año');
-    expect(() => peticionesDatos(table(1, 'x', 'NAC', 'a1971'), [])).toThrow('primer año');
+  it('si la tabla no dice bien su primer año pide toda la serie', () => {
+    const toda = [{ table_id: '1', tv: [], nult: 1 }, { table_id: '1', tv: [], date: '19000101:' }];
+    expect(peticionesDatos({ Id: 1, Nombre: 'x', FK_Periodicidad: 3 }, [])).toEqual(toda);
+    expect(peticionesDatos(table(1, 'x', 'NAC', '71'), [])).toEqual(toda);
+    expect(peticionesDatos(table(1, 'x', 'NAC', '19711'), [])).toEqual(toda);
+    expect(peticionesDatos(table(1, 'x', 'NAC', 'a1971'), [])).toEqual(toda);
   });
 });
 
@@ -110,6 +129,19 @@ describe('descarga completa contra las respuestas grabadas del MCP', () => {
     expect(datos[0]?.tv).not.toContain('18:451');
     expect(datos[0]?.tv).toContain('357:15100');
     expect(datos[0]?.tv).not.toContain('356:15668');
+  });
+  it('con la tabla quinquenal nacional del INE: sus 21 grupos (0-4 … 100+) y su primer y último año', async () => {
+    const fake = fakeMcp(quinquenalFixtures);
+    const p = await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
+    expect(fake.args[2]).toEqual({ requests: [{ table_id: '31304' }] });
+    expect(p.anios).toEqual([2002, 2025]);
+    expect(p.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_QUINQUENALES);
+    expect(p.grupos[20]).toEqual({ grupo: '100+', hombres: [valorQuinquenal(20, 0, 2002), valorQuinquenal(20, 0, 2025)], mujeres: [valorQuinquenal(20, 1, 2002), valorQuinquenal(20, 1, 2025)] });
+    expect(p.grupos[3]).toEqual({ grupo: '15-19', hombres: [valorQuinquenal(3, 0, 2002), valorQuinquenal(3, 0, 2025)], mujeres: [valorQuinquenal(3, 1, 2002), valorQuinquenal(3, 1, 2025)] });
+    expect(p.fuente).toBe('INE – Población residente por fecha, sexo y grupo quinquenal de edad. Total nacional');
+    const datos = fake.args[4]?.requests as Array<{ tv: string[]; date?: string }>;
+    expect(datos[1]?.date).toBe('20020101:20021231');
+    expect(datos[0]?.tv).toEqual(['18:11', '18:12', ...Array.from({ length: 21 }, (_, i) => `20:${String(500 + i)}`)]);
   });
   it('downloadPiramide abre la sesión', async () => {
     const fake = fakeMcp(poblacionFixtures);

@@ -17,15 +17,25 @@ export type TablaPoblacion = Table & { Codigo?: string; Anyo_Periodo_ini?: strin
 
 const OTRAS_DIMENSIONES = /comunidad|provincia|municipio|nacionalidad|país|extranjer|autónom|islas|viviendas|generación/i;
 
-/** ¿Es una tabla nacional (código NAC…) solo por sexo y edad (simple o por grupos)? */
+/** ¿Es de ámbito nacional? Su código empieza por NAC o su nombre lo dice («… Total nacional»). */
+export const esNacional = (t: TablaPoblacion): boolean => /^NAC/i.test(String(t.Codigo)) || /\bnacional\b/i.test(t.Nombre);
+
+/** ¿Es una tabla nacional solo por sexo y edad (simple o por grupos)? */
 export function esNacionalSexoEdad(t: TablaPoblacion): boolean {
-  return /sexo y (grupo (quinquenal )?de )?edad/i.test(t.Nombre) && !OTRAS_DIMENSIONES.test(t.Nombre) && /^NAC/i.test(String(t.Codigo));
+  return /sexo y (grupo (quinquenal )?de )?edad/i.test(t.Nombre) && !OTRAS_DIMENSIONES.test(t.Nombre) && esNacional(t);
 }
 
-/** Tabla nacional de población por sexo y edad con la serie más larga (el primer año más antiguo). */
+/** ¿Publica el INE en ella los grupos quinquenales de edad tal cual? */
+export const esQuinquenal = (t: TablaPoblacion): boolean => /quinquenal/i.test(t.Nombre);
+
+/**
+ * Tabla nacional de población por sexo y edad: la que publica los grupos quinquenales si la hay (sus grupos son los del
+ * INE) y, entre las del mismo tipo, la de la serie más larga (el primer año más antiguo).
+ */
 export function pickTable(tables: TablaPoblacion[]): TablaPoblacion | undefined {
   const inicio = (t: TablaPoblacion): number => Number(t.Anyo_Periodo_ini ?? Infinity);
-  return tables.filter(esNacionalSexoEdad).sort((a, b) => inicio(a) - inicio(b))[0];
+  const orden = (t: TablaPoblacion): number => (esQuinquenal(t) ? 0 : 1);
+  return tables.filter(esNacionalSexoEdad).sort((a, b) => orden(a) - orden(b) || inicio(a) - inicio(b))[0];
 }
 
 /** Valores que se quedan de cada grupo (variable) de la tabla: hombres y mujeres, los grupos quinquenales y un total en el resto. */
@@ -61,13 +71,13 @@ async function tablaDe(opts: McpOptions, id: string): Promise<TablaPoblacion> {
 
 /**
  * Peticiones del paso 5: el último periodo publicado (nult=1) y el primer año de la tabla (su Anyo_Periodo_ini del paso
- * 2, como rango de fechas de ese año). Lanza si la tabla no dice su primer año.
+ * 2, como rango de fechas de ese año). Si la tabla no dice su primer año, toda la serie (desde 1900, sin fin).
  */
 export function peticionesDatos(table: TablaPoblacion, tv: string[]): Array<Record<string, unknown>> {
   const anio = table.Anyo_Periodo_ini ?? '';
-  if (!/^\d{4}$/.test(anio)) throw new Error('La tabla de población no dice su primer año');
+  const date = /^\d{4}$/.test(anio) ? `${anio}0101:${anio}1231` : '19000101:';
   const table_id = String(table.Id);
-  return [{ table_id, tv, nult: 1 }, { table_id, tv, date: `${anio}0101:${anio}1231` }];
+  return [{ table_id, tv, nult: 1 }, { table_id, tv, date }];
 }
 
 /** Peticiones del paso 4: todos los grupos (variables) de la tabla, con todos sus valores. */

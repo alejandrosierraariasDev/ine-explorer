@@ -38,12 +38,15 @@ type Sexo = 'hombres' | 'mujeres';
 /** Número entero de una palabra («85»); undefined si no lo es. */
 const numero = (palabra: string | undefined): number | undefined => (/^\d+$/.test(String(palabra)) ? Number(palabra) : undefined);
 
-/** Edad de un trozo del nombre ya en palabras: «0 años», «1 año», «0 a 4 años» o «85 y más años». */
+/** ¿Nombran las palabras tras la edad un grupo abierto («y más años» o «años y más»)? */
+const esAbierto = (resto: string[]): boolean => /^(años? )?y m[aá]s( |$)/.test(resto.join(' '));
+
+/** Edad de un trozo del nombre ya en palabras: «0 años», «1 año», «0 a 4 años», «85 y más años» o «100 años y más». */
 function edadDePalabras(palabras: string[]): Edad | undefined {
   const [primera, segunda, tercera] = palabras;
   const inicio = numero(primera);
   if (inicio === undefined) return undefined;
-  if (segunda === 'y' && (tercera === 'más' || tercera === 'mas')) return { inicio, fin: undefined };
+  if (esAbierto(palabras.slice(1))) return { inicio, fin: undefined };
   const fin = segunda === 'a' ? numero(tercera) : undefined;
   if (fin !== undefined) return { inicio, fin };
   return segunda === 'año' || segunda === 'años' ? { inicio, fin: inicio } : undefined;

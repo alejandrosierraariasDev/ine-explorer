@@ -5,7 +5,7 @@ import { createPiramideCache, refreshPiramide } from '../../src/piramide-route.j
 import { PIRAMIDE_PATH, type Piramide } from '../../src/piramide.js';
 import { createApp } from '../../src/server.js';
 import { fakeMcp } from '../fake.js';
-import { poblacionFixtures } from '../fake-poblacion.js';
+import { ETIQUETAS_QUINQUENALES, poblacionFixtures, quinquenalFixtures, valorQuinquenal } from '../fake-poblacion.js';
 
 // FACT-76: la consulta «piramide» servida por la app de verdad, con un doble del MCP que sirve la población por sexo y edad.
 let app: Server;
@@ -34,6 +34,13 @@ describe('consulta piramide', () => {
     expect(body.grupos).toHaveLength(18);
     expect(body.grupos[17]).toEqual({ grupo: '85+', hombres: [61628, 554888], mujeres: [126724, 1070251] });
     expect(body.grupos[0]?.grupo).toBe('0-4');
+  });
+  it('con la tabla quinquenal nacional del INE sirve sus 21 grupos (0-4 … 100+) de 2002 y 2025', async () => {
+    start(fakeMcp(quinquenalFixtures).fetcher);
+    const body = (await (await fetch(base() + PIRAMIDE_PATH)).json()) as Piramide;
+    expect(body.anios).toEqual([2002, 2025]);
+    expect(body.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_QUINQUENALES);
+    expect(body.grupos[0]?.hombres).toEqual([valorQuinquenal(0, 0, 2002), valorQuinquenal(0, 0, 2025)]);
   });
   it('sin datos anteriores responde 503', async () => {
     start(fakeMcp(() => [{}, {}, {}, {}, {}] as never).fetcher);
