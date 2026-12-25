@@ -20,7 +20,7 @@ async function pintar(estadoAnios: string | null): Promise<{ nota: string; contr
   const fetchFalso = (u: string): Promise<unknown> => {
     pedidos.push(u);
     if (u === DISPERSION_URL) return Promise.resolve(respuesta(FALLO, () => aniosLeidos.then(() => CRUCE)));
-    return new Promise((r) => setTimeout(() => r(respuesta(estadoAnios, () => (soltar(), Promise.resolve({ periodos: ['2021', '2022'] }))), 0)));
+    return new Promise((r) => setTimeout(() => r(respuesta(estadoAnios, () => (soltar(), Promise.resolve({ periodos: ['2021', '2022'] })))), 0));
   };
   const doc = { getElementById: (id: string) => nodos[id] ?? null };
   await runServed(DISPERSION_SCRIPT, doc, fetchFalso, { addEventListener: () => undefined, setTimeout });
