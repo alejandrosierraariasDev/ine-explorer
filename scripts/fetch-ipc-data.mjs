@@ -4,6 +4,7 @@ import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
 import { downloadOcupados, downloadOcupadosTerritorio } from '../dist/ocupados-data.js';
 import { comunidadDe, rutaOcupados, TERRITORIOS } from '../dist/ocupados.js';
+import { downloadPiramide } from '../dist/piramide-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
@@ -95,4 +96,17 @@ if (url) {
       (e) => console.warn(`dist${rutaOcupados(slug)} no generado: ${e.message}`),
     );
   }
+}
+
+// Pirámide de población (ECP, España): con INE_MCP_URL se escribe la descarga; si el INE no la da, no se publica (nunca se
+// inventa) y la página dice que no se han podido cargar los datos.
+if (url) {
+  await downloadPiramide({ url }).then(
+    (piramide) => {
+      mkdirSync('dist/data/piramide', { recursive: true });
+      writeFileSync('dist/data/piramide/espana.json', `${JSON.stringify(piramide, null, 2)}\n`);
+      console.log(`dist/data/piramide/espana.json: ${piramide.grupos.length} grupos, ${piramide.anios.join(' y ')}`);
+    },
+    (e) => console.warn(`dist/data/piramide/espana.json no generado: ${e.message}`),
+  );
 }

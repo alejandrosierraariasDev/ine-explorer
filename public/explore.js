@@ -123,3 +123,10 @@
   s.src = 'relaciones-areas.js';
   document.head.appendChild(s);
 })();
+
+// Pirámide de población de la sección «Relaciones» de la portada (FACT-76): su script la añade a la sección con la consulta «piramide».
+(function () {
+  var s = document.createElement('script');
+  s.src = 'relaciones-piramide.js';
+  document.head.appendChild(s);
+})();

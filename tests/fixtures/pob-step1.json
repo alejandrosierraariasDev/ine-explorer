@@ -1,0 +1,14 @@
+{
+ "operations": [
+  {
+   "Id": 25,
+   "Nombre": "Índice de Precios de Consumo (IPC)",
+   "Codigo": "IPC"
+  },
+  {
+   "Id": 22,
+   "Nombre": "Estadística Continua de Población (ECP)",
+   "Codigo": "ECP"
+  }
+ ]
+}

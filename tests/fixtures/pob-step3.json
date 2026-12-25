@@ -1,0 +1,21 @@
+{
+ "results_by_table": [
+  {
+   "table_id": "56934",
+   "selected_variables": [
+    {
+     "Id": 1,
+     "Nombre": "Totales Territoriales"
+    },
+    {
+     "Id": 2,
+     "Nombre": "Sexo"
+    },
+    {
+     "Id": 3,
+     "Nombre": "Edad (grupos quinquenales)"
+    }
+   ]
+  }
+ ]
+}

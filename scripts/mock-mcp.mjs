@@ -4,6 +4,7 @@
 // - Renta (ECV, tabla 9947) y paro (EPA, tabla 65334) por comunidad autónoma: DATOS DE PRUEBA, no cifras del INE
 //   (tests/fixtures/rp-step1..5.json, generadas con el doble tests/renta-paro-mcp.ts: renta 2021-2023, paro 2021-2022).
 // - Tasa de paro (EPA, tabla 14506): respuestas grabadas del MCP real (tests/fixtures/epa-grabada).
+// - Población por sexo y grupo quinquenal de edad (ECP, tabla 56934): DATOS DE PRUEBA (tests/fixtures/pob-step1..5.json).
 // El flujo de cada llamada se elige por sus argumentos: primero renta y paro («ECV» en el paso 1, o su operación 155 o
 // sus tablas), después la tasa de paro («EPA» en el paso 1, o la operación 293 o la tabla 14506).
 import http from 'node:http';
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 export const TOOLS = ['ine_select_operation', 'ine_select_multiple_tables', 'ine_select_multiple_table_groups', 'ine_select_multiple_values', 'ine_select_multiple_table_data'];
 const RP_OPERATIONS = ['155'];
 const RP_TABLES = ['9947', '65334'];
+const POB = { operation: '22', table: '56934' };
 const EPA = { operation: '293', table: '14506' };
 const fixture = (name) => readFileSync(new URL(`../tests/fixtures/${name}.json`, import.meta.url), 'utf8');
 
@@ -21,6 +23,13 @@ export function isRentaParo(step, params = {}) {
   if (step === 0) return (params.queries ?? []).includes('ECV');
   const items = [...(params.operations ?? []), ...(params.requests ?? [])];
   return items.some((r) => RP_OPERATIONS.includes(String(r.operation_id)) || RP_TABLES.includes(String(r.table_id)));
+}
+
+/** ¿Es una llamada del flujo de población por sexo y edad (pirámide)? Paso 1 por su término; pasos 2-5 por operación o tabla. */
+export function isPoblacion(step, params = {}) {
+  if (step === 0) return (params.queries ?? []).includes('estadística continua de población');
+  const items = [...(params.operations ?? []), ...(params.requests ?? [])];
+  return items.some((r) => String(r.operation_id) === POB.operation || String(r.table_id) === POB.table);
 }
 
 /** ¿Pide la llamada la tasa de paro (EPA)? */
@@ -34,6 +43,7 @@ export function isEpa(params = {}) {
 export function fixtureOf(tool, params) {
   const step = TOOLS.indexOf(tool);
   if (step < 0) return undefined;
+  if (isPoblacion(step, params)) return `pob-step${step + 1}`;
   if (isRentaParo(step, params)) return `rp-step${step + 1}`;
   return `${isEpa(params) ? 'epa-grabada/' : ''}step${step + 1}`;
 }
