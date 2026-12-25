@@ -773,3 +773,16 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - An e2e test that goes from the home page, clicks the header link, and uses the controls.
    - In Chromium (if libraries are missing, unpack the .deb packages and set LD_LIBRARY_PATH; if HOME has no space, use PLAYWRIGHT_BROWSERS_PATH and TMPDIR on the work disk and a custom FONTCONFIG_FILE): screenshots at 360, 768 and 1280 px, with no 4xx responses and no page errors.
    - Run the full e2e suite against the served dist.
+
+## FACT-70
+1. Cómo reconocerlo: la gate de lint o de complejidad falla con una lista concreta de reglas en los tests, como `unbound-method`, `max-lines-per-function` en un describe, `void-use`, `prefer-specific-assertions` o `prefer-regexp-exec`. También puede fallar en el código, con `complexity` > 10 o `different-types-comparison`. A menudo se suma un trinquete de ramas que señala un `?? 0` repetido.
+2. Causa de fondo: el ESLint del arnés es más estricto que el del proyecto y se ejecuta con `--no-inline-config`. Además, cuenta como funciones los describe y las funciones flecha de los tests. Cada `??` o `||` repetido es una rama nueva que hay que cubrir.
+3. Cómo se resuelve:
+   (a) Declara como propiedades flecha (`f: (x) => void`) los miembros de las interfaces que los tests simulan con vi.fn, no como métodos.
+   (b) Sube los ayudantes de montaje al nivel del módulo y parte los describe largos en varios.
+   (c) Saca a una función auxiliar la rama de reserva que hace pasar la complejidad de 10.
+   (d) Si una comprobación es imposible según los tipos pero sirve en tiempo de ejecución, exprésala con `'prop' in obj`.
+   (e) Calcula una sola vez los valores con `??` que se usan dos veces.
+   (f) Para contar apariciones, usa `split(x).length - 1` en vez de `match(/g/)`.
+   (g) Si las funciones se serializan para el navegador, no añadas funciones nuevas sin añadirlas también a la lista que se publica.
+4. Cómo comprobarlo antes de entregar: instala las versiones del arnés (lib.sh, `QA_V_*`) en un directorio temporal. Ejecuta `node …/eslint/bin/eslint.js --config qa/phases/typescript/eslint.qa.config.mjs --no-inline-config` sobre src y tests, y después `tsc --noEmit` y vitest con `--sequence.shuffle` y `--no-isolate --maxWorkers=1`.
