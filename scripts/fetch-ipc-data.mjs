@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
-import { downloadOcupados } from '../dist/ocupados-data.js';
+import { downloadOcupados, downloadOcupadosTerritorio } from '../dist/ocupados-data.js';
+import { comunidadDe, rutaOcupados, TERRITORIOS } from '../dist/ocupados.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
@@ -81,4 +82,17 @@ if (url) {
     },
     (e) => console.warn(`dist/data/ocupados-sector/espana.json con la muestra grabada: ${e.message}`),
   );
+}
+
+// Ocupados por sector de cada comunidad autónoma (selector de territorio), con la misma descarga que hace la app; la
+// que falle no se publica (la sección muestra entonces el aviso de la capa de datos).
+if (url) {
+  for (const { slug } of TERRITORIOS) {
+    const comunidad = comunidadDe(slug);
+    if (comunidad === undefined) continue;
+    await downloadOcupadosTerritorio({ url }, comunidad).then(
+      (ocupados) => writeDist(rutaOcupados(slug), `${JSON.stringify(ocupados, null, 2)}\n`),
+      (e) => console.warn(`dist${rutaOcupados(slug)} no generado: ${e.message}`),
+    );
+  }
 }

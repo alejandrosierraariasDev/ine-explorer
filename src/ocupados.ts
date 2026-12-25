@@ -13,7 +13,7 @@ export type SectorId = (typeof SECTORES)[number]['id'];
 /** Ocupados (miles de personas) de cada sector en un trimestre (AAAA-Tn). */
 export type OcupadosDato = { periodo: string } & Record<SectorId, number>;
 
-/** Respuesta de la consulta «ocupados-sector» (España, miles de personas), del trimestre más antiguo al más reciente. */
+/** Respuesta de la consulta «ocupados-sector» (España o una comunidad, miles de personas), del trimestre más antiguo al más reciente. */
 export interface Ocupados {
   indicador: string;
   territorio: string;
@@ -25,6 +25,66 @@ export interface Ocupados {
   hasta: string;
   datos: OcupadosDato[];
 }
+
+/** España y las 17 comunidades autónomas del selector de territorio, con el trozo de ruta de su consulta. */
+export const TERRITORIOS: ReadonlyArray<{ nombre: string; slug: string }> = [
+  ['España', 'espana'],
+  ['Andalucía', 'andalucia'],
+  ['Aragón', 'aragon'],
+  ['Asturias', 'asturias'],
+  ['Baleares', 'baleares'],
+  ['Canarias', 'canarias'],
+  ['Cantabria', 'cantabria'],
+  ['Castilla y León', 'castilla-y-leon'],
+  ['Castilla-La Mancha', 'castilla-la-mancha'],
+  ['Cataluña', 'cataluna'],
+  ['Comunidad Valenciana', 'comunidad-valenciana'],
+  ['Extremadura', 'extremadura'],
+  ['Galicia', 'galicia'],
+  ['Madrid', 'madrid'],
+  ['Murcia', 'murcia'],
+  ['Navarra', 'navarra'],
+  ['País Vasco', 'pais-vasco'],
+  ['La Rioja', 'la-rioja'],
+].map(([nombre, slug]) => ({ nombre: nombre as string, slug: slug as string }));
+
+/**
+ * Cómo llama el INE a cada comunidad autónoma (por su trozo de ruta), comparando sin tildes ni mayúsculas: acepta los
+ * nombres oficiales («Balears, Illes», «Rioja, La», «Castilla - La Mancha»…) y los usuales.
+ */
+export const TERRITORIO_INE: Readonly<Record<string, RegExp>> = {
+  andalucia: /^andalucia$/,
+  aragon: /^aragon$/,
+  asturias: /^(asturias(, principado de)?|principado de asturias)$/,
+  baleares: /^(balears, illes|illes balears|islas baleares|baleares)$/,
+  canarias: /^canarias$/,
+  cantabria: /^cantabria$/,
+  'castilla-y-leon': /^castilla y leon$/,
+  'castilla-la-mancha': /^castilla[ -]*la mancha$/,
+  cataluna: /^(cataluna|catalunya)$/,
+  'comunidad-valenciana': /^(comunitat valenciana|comunidad valenciana)$/,
+  extremadura: /^extremadura$/,
+  galicia: /^galicia$/,
+  madrid: /^(madrid(, comunidad de)?|comunidad de madrid)$/,
+  murcia: /^(murcia(, region de)?|region de murcia)$/,
+  navarra: /^(navarra(, comunidad foral de)?|comunidad foral de navarra)$/,
+  'pais-vasco': /^(pais vasco|euskadi)$/,
+  'la-rioja': /^(rioja, la|la rioja)$/,
+};
+
+/** Texto sin tildes, en minúsculas, sin espacios de sobra y sin el código delante («01 Andalucía»), para comparar nombres de territorios. */
+export function sinTildes(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^\d+ /, '');
+}
+
+/** Comunidad autónoma de un trozo de ruta (nunca España); undefined si no es ninguna. */
+export function comunidadDe(slug: string): { nombre: string; slug: string; ine: RegExp } | undefined {
+  const t = TERRITORIOS.find((x) => x.slug === slug && TERRITORIO_INE[slug] !== undefined);
+  return t === undefined ? undefined : { ...t, ine: TERRITORIO_INE[slug] as RegExp };
+}
+
+/** Ruta de la consulta «ocupados-sector» de un territorio. */
+export const rutaOcupados = (slug: string): string => `/data/ocupados-sector/${slug}.json`;
 
 export const OCUPADOS_PATH = '/data/ocupados-sector/espana.json';
 export const INDICADOR = 'Ocupados por sector económico. Valores absolutos';
@@ -72,10 +132,10 @@ export function datosOf(series: Map<SectorId, Obs[]>): OcupadosDato[] {
 }
 
 /** Los datos con sus metadatos (fuente, día de descarga y primer y último trimestre). */
-export function ocupadosOf(datos: OcupadosDato[], fuenteUrl: string, fecha: string): Ocupados {
+export function ocupadosOf(datos: OcupadosDato[], fuenteUrl: string, fecha: string, territorio: string = TERRITORIO): Ocupados {
   return {
     indicador: INDICADOR,
-    territorio: TERRITORIO,
+    territorio,
     unidad: UNIDAD,
     fuente: `${FUENTE_NOMBRE} (${fuenteUrl})`,
     fuente_url: fuenteUrl,

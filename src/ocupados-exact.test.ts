@@ -61,12 +61,12 @@ describe('leyenda, tabla y cuerpo: salida exacta', () => {
   });
   it('cuerpo en orden: frase, gráfico, leyenda, fuente y tabla', () => {
     expect(cuerpoHtml(DOS, {}, NOMBRES, null)).toBe(
-      '<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">En el T2 2026, los servicios concentran el 40,0 % de los ocupados en España.</p></div></div>' +
-        `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
+      '<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><div data-testid="conclusion-relaciones"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">En el T2 2026, los servicios concentran el 40,0 % de los ocupados en España.</p></div></div></div>' +
+        `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div data-testid="grafico-relaciones"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div></div>` +
         '<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div></div>' +
-        `<ul class="oc-leyenda" aria-label="Leyenda: sectores" data-testid="leyenda-ocupados-sector">${LEYENDA}</ul></div>` +
-        '<div data-testid="grafico-ocupados-fuente"><div data-testid="fuente-ocupados-sector"><p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="https://www.ine.es/">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, un dato por trimestre.</p></div></div>' +
-        `<div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla"><div id="oc-tabla-datos" data-testid="tabla-ocupados-sector">${TABLA}</div></div>`,
+        `<div data-testid="leyenda-relaciones"><ul class="oc-leyenda" aria-label="Leyenda: sectores" data-testid="leyenda-ocupados-sector">${LEYENDA}</ul></div></div>` +
+        '<div data-testid="grafico-ocupados-fuente"><div data-testid="fuente-ocupados-sector"><div data-testid="fuente-relaciones"><p class="oc-fuente" data-testid="ocupados-fuente">Fuente: <a href="https://www.ine.es/">INE – Encuesta de Población Activa (EPA)</a>. Ocupados por sector, España, un dato por trimestre.</p></div></div></div>' +
+        `<div data-testid="tabla-relaciones"><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla"><div id="oc-tabla-datos" data-testid="tabla-ocupados-sector">${TABLA}</div></div></div>`,
     );
   });
 });
@@ -94,7 +94,7 @@ describe('graficoAreas: tres trimestres de tamaños muy distintos, salida exacta
 
 describe('script y hoja de la sección', () => {
   it('el script publica todas las funciones de la sección, en orden', () => {
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas']);
   });
   it('la tarjeta de la sección tiene fondo de superficie, borde fino y relleno', () => {
     expect(AREAS_STYLE).toContain('.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}.oc-section h2{');
