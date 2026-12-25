@@ -771,13 +771,18 @@ export interface HeatNodo {
   innerHTML: string;
   clientWidth?: number;
   hidden?: boolean;
-  addEventListener?(type: string, listener: () => void): void;
+  addEventListener?(type: string, listener: (ev?: HeatEvento) => void): void;
   querySelectorAll?(selector: string): ArrayLike<{ checked?: boolean; value: string }>;
+}
+
+/** Lo que se usa de un evento de los controles: el elemento que lo recibió. */
+export interface HeatEvento {
+  target?: { tagName?: string } | null;
 }
 
 /** Un elemento de la página con los controles del filtro: se escuchan sus cambios y se leen sus casillas y listas. */
 export interface HeatFiltros extends HeatNodo {
-  addEventListener(type: string, listener: () => void): void;
+  addEventListener(type: string, listener: (ev?: HeatEvento) => void): void;
   querySelectorAll(selector: string): ArrayLike<{ checked?: boolean; value: string }>;
 }
 
@@ -966,6 +971,18 @@ export function heatAvisos(estado: unknown): string {
   return avisoFallo(leerEstado(estado) ?? {}).map((t) => `<p class="notice rel-aviso" data-testid="heatmap-aviso">${t}</p>`).join('');
 }
 
+/**
+ * Aviso de dato no disponible: los territorios que no traen la tasa de algún trimestre mostrado, con esos trimestres
+ * («Madrid (T4 2026)»); si no falta ninguno, nada.
+ */
+export function heatHuecos(g: HeatGrid): string {
+  const faltan = g.filas.flatMap((f) => {
+    const qs = g.periodos.filter((_, j) => f.valores[j] === undefined).map((p) => p.slice(4) + ' ' + p.slice(0, 4));
+    return qs.length === 0 ? [] : [heatEsc(shortName(f.nombre)) + ' (' + qs.join(', ') + ')'];
+  });
+  return faltan.length === 0 ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso">Dato no disponible en el INE: ${faltan.join('; ')}.</p>`;
+}
+
 /** Cuadrícula con solo los territorios `idx` (posiciones) y los trimestres de la posición `i` a la `j`; mínimo y máximo de lo mostrado. */
 export function heatFilter(g: HeatGrid, idx: number[], i: number, j: number): HeatGrid {
   const filas = g.filas.filter((_, k) => idx.includes(k)).map((f) => ({ nombre: f.nombre, valores: f.valores.slice(i, j + 1) }));
@@ -986,7 +1003,8 @@ export function heatControls(g: HeatGrid, desde: number, hasta: number): string 
   return (
     `<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
     `<div class="heat-rango"><label>Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
-    `<label>Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label></div>`
+    `<label>Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
+    '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>'
   );
 }
 
@@ -998,6 +1016,33 @@ export function heatLeerSel(filtros: HeatFiltros): HeatSel {
   });
   const listas = Array.from(filtros.querySelectorAll('select'));
   return { idx, desde: Number((listas[0] as { value: string }).value), hasta: Number((listas[1] as { value: string }).value) };
+}
+
+/**
+ * Pone los controles del filtro (si la página tiene su hueco) con los últimos 12 trimestres elegidos: al cambiarlos solo
+ * se explica lo que no vale; el botón «Aplicar filtro» llama a `aplica` con lo elegido si vale (si no, se conserva la
+ * última cuadrícula aplicada).
+ */
+export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void): void {
+  const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
+  if (filtros === null || filtros.addEventListener === undefined) return;
+  const hasta = full.periodos.length - 1;
+  filtros.innerHTML = heatControls(full, Math.max(0, hasta - 11), hasta);
+  const mensaje = doc.getElementById('heat-mensaje');
+  const revisa = (): HeatSel | null => {
+    const sel = heatLeerSel(filtros);
+    const texto = heatMensaje(sel);
+    if (mensaje !== null) {
+      mensaje.innerHTML = texto;
+      mensaje.hidden = texto === '';
+    }
+    return texto === '' ? sel : null;
+  };
+  filtros.addEventListener('change', revisa);
+  filtros.addEventListener('click', (ev) => {
+    const sel = ev?.target?.tagName === 'BUTTON' ? revisa() : null;
+    if (sel !== null) aplica(sel);
+  });
 }
 
 /**
@@ -1024,24 +1069,11 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
       if (frase !== null) frase.innerHTML = heatConclusion(g);
     };
     pinta();
-    if (avisos !== null) avisos.innerHTML = heatAvisos(estado());
-    const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
-    const mensaje = doc.getElementById('heat-mensaje');
-    if (filtros !== null && filtros.addEventListener !== undefined) {
-      filtros.innerHTML = heatControls(full, desde0, hasta0);
-      filtros.addEventListener('change', () => {
-        const sel = heatLeerSel(filtros);
-        const texto = heatMensaje(sel);
-        if (mensaje !== null) {
-          mensaje.innerHTML = texto;
-          mensaje.hidden = texto === '';
-        }
-        if (texto === '') {
-          g = heatFilter(full, sel.idx, sel.desde, sel.hasta);
-          pinta();
-        }
-      });
-    }
+    if (avisos !== null) avisos.innerHTML = heatAvisos(estado()) + heatHuecos(g);
+    heatConectar(doc, full, (sel) => {
+      g = heatFilter(full, sel.idx, sel.desde, sel.hasta);
+      pinta();
+    });
     win.addEventListener('resize', draw);
   } catch {
     grid.innerHTML = '<p class="notice">No se han podido cargar los datos de la tasa de paro. Vuelve a intentarlo más tarde.</p>';

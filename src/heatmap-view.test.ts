@@ -264,7 +264,7 @@ describe('mountHeatmap: dirección y errores', () => {
 
 describe('script', () => {
   it('publica las piezas del sistema de gráficos y las del mapa de calor, con un lector propio del estado', () => {
-    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'heatFilter', 'heatMensaje', 'heatControls', 'heatLeerSel', 'mountHeatmap']);
+    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'heatHuecos', 'heatFilter', 'heatMensaje', 'heatControls', 'heatLeerSel', 'heatConectar', 'mountHeatmap']);
     expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
     expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
     expect(HEAT_LOADER).not.toContain('ipcEstado');

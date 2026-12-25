@@ -30,6 +30,22 @@ async function open(page: Page, width: number): Promise<void> {
   await expect(page).toHaveURL(/relaciones/);
 }
 
+async function aplicar(page: Page): Promise<void> {
+  await page.getByTestId('heatmap-filters').getByRole('button', { name: 'Aplicar filtro' }).click();
+}
+
+test('si falta un dato avisa al cargar y el aviso sigue tras filtrar', async ({ page }) => {
+  const hueco = { territorios: DATA.territorios.map((t) => (t.nombre.startsWith('Madrid') ? { ...t, datos: t.datos.slice(0, -1) } : t)) };
+  await page.route('**/comparar/paro-ccaa.json', (route) => route.fulfill({ json: hueco }));
+  await page.goto(`${origin}/relaciones.html`);
+  const aviso = page.getByTestId('heatmap-aviso');
+  await expect(aviso).toContainText('Madrid (T4 2026)');
+  await page.getByTestId('territory-filter').getByRole('checkbox', { name: 'Andalucía', exact: true }).uncheck();
+  await aplicar(page);
+  await expect(page.getByTestId('heatmap-grid').getByTestId('heatmap-row')).toHaveCount(18);
+  await expect(aviso).toBeVisible();
+});
+
 for (const width of [375, 768, 1280]) {
   test(`a ${width} px el filtro deja 3 filas × 4 columnas, avisa si no vale y vuelve a 19 × 12`, async ({ page }) => {
     const errores: string[] = [];
@@ -42,6 +58,7 @@ for (const width of [375, 768, 1280]) {
     for (const n of NOMBRES.map((x) => x.split(',')[0] as string)) if (!['Madrid', 'Ceuta', 'Melilla'].includes(n)) await terr.getByRole('checkbox', { name: n, exact: true }).uncheck();
     await page.getByTestId('quarter-start').selectOption({ index: 4 });
     await page.getByTestId('quarter-end').selectOption({ index: 7 });
+    await aplicar(page);
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
     await expect(grid.getByTestId('heatmap-col-label')).toHaveCount(4);
     await expect(grid.getByTestId('heatmap-cell')).toHaveCount(12);
@@ -50,13 +67,18 @@ for (const width of [375, 768, 1280]) {
     await expect(page.getByTestId('filter-message')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.getByTestId('quarter-start').selectOption({ index: 9 });
+    await aplicar(page);
     await expect(page.getByTestId('filter-message')).toContainText('no válido');
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
     await page.getByTestId('quarter-start').selectOption({ index: 0 });
     for (const n of ['Madrid', 'Ceuta', 'Melilla']) await terr.getByRole('checkbox', { name: n, exact: true }).uncheck();
     await expect(page.getByTestId('filter-message')).toContainText('al menos 1 territorio');
+    await aplicar(page);
+    await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
+    await expect(grid.getByTestId('heatmap-cell')).toHaveCount(12);
     for (const n of NOMBRES.map((x) => x.split(',')[0] as string)) await terr.getByRole('checkbox', { name: n, exact: true }).check();
     await page.getByTestId('quarter-end').selectOption({ index: 11 });
+    await aplicar(page);
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(19);
     await expect(grid.getByTestId('heatmap-col-label')).toHaveCount(12);
     expect(errores).toEqual([]);

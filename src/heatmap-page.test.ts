@@ -51,7 +51,7 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
         '.heat-filtros{display:flex;flex-wrap:wrap;gap:var(--space-3)}' +
         '.heat-campo{flex:1 1 100%;min-width:0;margin:var(--space-0);padding:var(--space-2);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}' +
         '.heat-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:var(--space-1) var(--space-3)}' +
-        '.heat-rango{display:flex;flex-wrap:wrap;gap:var(--space-3)}.heat-filtros label{display:flex;align-items:center;gap:var(--space-1)}' +
+        '.heat-rango{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-3)}.heat-filtros label{display:flex;align-items:center;gap:var(--space-1)}' +
         '.heat-filtros select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2)}' +
         '.heat-mensaje{margin:var(--space-0)}.heat-mensaje[hidden]{display:none}' +
         '.heat-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
