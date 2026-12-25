@@ -311,7 +311,7 @@ describe('montarAreas', () => {
     await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('x')), { addEventListener: vi.fn() });
     expect(antesIpc).toEqual([]);
     expect(main).toEqual([`<section>(${CARGANDO})</section>`]);
-    expect(cuerpo.innerHTML.startsWith('<p class="notice oc-aviso"')).toBe(true);
+    expect(cuerpo.innerHTML.startsWith('<div data-testid="aviso-carga"><p class="notice oc-aviso"')).toBe(true);
   });
 });
 
@@ -329,7 +329,7 @@ describe('montarAreas con estado', () => {
     await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('HTTP 503')), win);
     expect(head).toEqual(['<style>x</style>']);
     expect(main).toEqual([`<section>(${CARGANDO})</section>`]);
-    expect(cuerpo.innerHTML).toBe('<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p>');
+    expect(cuerpo.innerHTML).toBe('<div data-testid="aviso-carga"><p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p></div>');
     expect(caja.innerHTML).toBe('');
     expect(addEventListener).not.toHaveBeenCalled();
   });
@@ -486,6 +486,6 @@ describe('graficoAreas: escala y posiciones exactas', () => {
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas']);
   });
 });

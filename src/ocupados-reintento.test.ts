@@ -109,7 +109,7 @@ describe('montarAreas reintenta la consulta', () => {
     expect(pausas).toEqual([1500, 1500]);
     expect(main).toHaveLength(1);
     expect(main[0]).toContain('data-testid="relaciones-ocupados-cargando"');
-    expect(cuerpo.innerHTML).toBe('<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p>');
+    expect(cuerpo.innerHTML).toBe('<div data-testid="aviso-carga"><p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p></div>');
     expect(caja.innerHTML).toBe('');
   });
 });

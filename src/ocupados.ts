@@ -26,6 +26,28 @@ export interface Ocupados {
   datos: OcupadosDato[];
 }
 
+/** España y las 17 comunidades autónomas del selector de territorio, con el trozo de ruta de su consulta. */
+export const TERRITORIOS: ReadonlyArray<{ nombre: string; slug: string }> = [
+  ['España', 'espana'],
+  ['Andalucía', 'andalucia'],
+  ['Aragón', 'aragon'],
+  ['Asturias', 'asturias'],
+  ['Baleares', 'baleares'],
+  ['Canarias', 'canarias'],
+  ['Cantabria', 'cantabria'],
+  ['Castilla y León', 'castilla-y-leon'],
+  ['Castilla-La Mancha', 'castilla-la-mancha'],
+  ['Cataluña', 'cataluna'],
+  ['Comunidad Valenciana', 'comunidad-valenciana'],
+  ['Extremadura', 'extremadura'],
+  ['Galicia', 'galicia'],
+  ['Madrid', 'madrid'],
+  ['Murcia', 'murcia'],
+  ['Navarra', 'navarra'],
+  ['País Vasco', 'pais-vasco'],
+  ['La Rioja', 'la-rioja'],
+].map(([nombre, slug]) => ({ nombre: nombre as string, slug: slug as string }));
+
 export const OCUPADOS_PATH = '/data/ocupados-sector/espana.json';
 export const INDICADOR = 'Ocupados por sector económico. Valores absolutos';
 export const TERRITORIO = 'España';
