@@ -78,7 +78,7 @@ test('la portada publicada tiene el diseño de FACT-30 (marca, gráfico de IPC f
   await expect(page.getByRole('heading', { level: 1, name: 'IPC frente a salarios' })).toBeVisible();
   await expect(page.getByTestId('marca')).toBeVisible();
   const grafico = page.getByTestId('seccion-grafico');
-  await expect(grafico.getByTestId('chart')).toBeVisible();
+  await expect(grafico.getByTestId('chart-ipc')).toBeVisible();
   await expect(grafico.getByTestId('serie-ipc')).toBeAttached();
   await expect(grafico.getByTestId('serie-salarios')).toBeAttached();
   await expect(page.getByTestId('tabla-datos')).toBeAttached();

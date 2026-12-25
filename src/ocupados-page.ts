@@ -38,7 +38,7 @@ export const DISPERSION_STYLE =
  * cifras): si no cabe en móvil se desplaza dentro de su caja, con la columna del trimestre fija.
  */
 export const AREAS_STYLE =
-  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem;--oc-detalle-max:16rem;--oc-atenuado:.3}' +
+  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem;--oc-detalle-max:16rem;--oc-atenuado:.3;--oc-anim:.3s}' +
   '.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}' +
   '.oc-section h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
   '.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}' +
@@ -62,7 +62,13 @@ export const AREAS_STYLE =
   '.oc-det-tit{font-weight:700}.oc-det-fila{display:flex;justify-content:space-between;gap:var(--space-4)}.oc-det-nombre{display:flex;align-items:center;gap:var(--space-2)}.oc-det-valor{text-align:right;font-variant-numeric:tabular-nums}' +
   '.oc-det-total{font-weight:700;border-top:var(--border-width) solid var(--color-border)}.oc-guia{stroke:var(--color-text-muted);stroke-width:var(--border-width);pointer-events:none}' +
   '.oc-wrap[data-resalta] .oc-g{opacity:var(--oc-atenuado)}.oc-wrap[data-resalta=agricultura] .oc-g-agricultura,.oc-wrap[data-resalta=industria] .oc-g-industria,.oc-wrap[data-resalta=construccion] .oc-g-construccion,.oc-wrap[data-resalta=servicios] .oc-g-servicios{opacity:1}' +
-  '@media (prefers-reduced-motion:no-preference){.oc-g{transition:opacity .2s}}.oc-hueco{display:contents}' +
+  '.oc-chart{display:grid;gap:var(--space-2);min-width:0}.oc-pista-caja{min-width:0}' +
+  '.oc-pista{position:relative;box-sizing:border-box;height:2.75rem;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;cursor:ew-resize;background:var(--color-surface);border:var(--border-width) dashed var(--color-border);border-radius:var(--radius-md)}' +
+  '.oc-pista-sel{position:absolute;top:var(--space-0);bottom:var(--space-0);left:var(--space-0);width:var(--space-0);background:var(--color-border);opacity:var(--oc-atenuado)}.oc-pista-texto{position:relative;pointer-events:none;color:var(--color-text-muted)}' +
+  '.oc-tramo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.oc-asa{display:flex;align-items:center;box-sizing:border-box;min-height:2.75rem;padding:var(--space-2) var(--space-3);font-variant-numeric:tabular-nums;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}.oc-asa:focus-visible{outline:var(--border-width) solid var(--color-text);outline-offset:var(--space-1)}' +
+  '@keyframes oc-entra{from{opacity:0}to{opacity:1}}' +
+  '@media (prefers-reduced-motion:no-preference){.oc-g{transition:opacity .2s}}@media (prefers-reduced-motion:no-preference){.oc-svg.oc-anim{animation:oc-entra var(--oc-anim) ease-out 1}}' +
+  '@media (prefers-reduced-motion:reduce){.oc-svg,.oc-g{animation:none;transition:none}}.oc-hueco{display:contents}' +
   DISPERSION_STYLE +
   '</style>';
 

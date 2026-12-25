@@ -60,11 +60,11 @@ async function yearX(page: Page, year: string): Promise<{ x: number; y: number }
 }
 
 const isActive = (page: Page): Promise<boolean> =>
-  page.locator('svg.chart').evaluate((e) => e === document.activeElement && e.getAttribute('data-testid') === 'chart');
+  page.locator('svg.chart').evaluate((e) => e === document.activeElement && e.getAttribute('data-testid') === 'chart-ipc');
 
 async function tabToChart(page: Page): Promise<void> {
   for (let i = 0; i < 30 && !(await isActive(page)); i++) await page.keyboard.press('Tab');
-  await expect(page.getByTestId('chart')).toBeFocused();
+  await expect(page.getByTestId('chart-ipc')).toBeFocused();
   expect(await isActive(page)).toBe(true);
 }
 

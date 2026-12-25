@@ -129,9 +129,10 @@ describe('marco y ejes', () => {
   });
   it('rotula un trimestre de cada tantos como hagan falta para no pisarse', () => {
     expect(etiquetasX(5, 400)).toEqual([0, 1, 2, 3, 4]);
-    expect(etiquetasX(40, 200)).toEqual([0, 13, 26, 39]);
+    expect(etiquetasX(40, 200)).toEqual([0, 11, 22, 33]);
     expect(etiquetasX(1, 200)).toEqual([0]);
-    expect(etiquetasX(3, 120)).toEqual([0, 2]);
+    expect(etiquetasX(3, 100)).toEqual([0, 2]);
+    expect(etiquetasX(3, 104)).toEqual([0, 1, 2]);
   });
 });
 
@@ -164,7 +165,7 @@ describe('graficoAreas', () => {
   it('pone las marcas del eje Y con puntos de millar y las del X con el trimestre, y los nombres a la derecha', () => {
     expect(svg).toContain('>20.000<');
     expect(svg).toContain('>0<');
-    expect(svg).toContain('>T1 2026<');
+    expect(svg).toContain('>2026T1<');
     expect(NOMBRES.every((n) => svg.includes(`class="oc-nombre"`) && svg.includes(`>${n}</text>`))).toBe(true);
     expect(svg.match(/class="oc-nombre"/g)).toHaveLength(4);
   });
@@ -484,9 +485,9 @@ describe('graficoAreas: escala y posiciones exactas', () => {
     expect(svg).not.toContain('>40</text>');
   });
   it('los trimestres se reparten por el ancho interior', () => {
-    expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="56" y="232">T1 2026</text>');
-    expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="174" y="232">T2 2026</text>');
-    expect(svg).toContain('<text class="oc-axis oc-axis-x" data-testid="grafico-ocupados-eje-trimestre" x="292" y="232">T3 2026</text>');
+    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="56" y="232">2026T1</text></g>');
+    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="174" y="232">2026T2</text></g>');
+    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="292" y="232">2026T3</text></g>');
   });
   it('en estrecho el SVG acaba con la última área y la guía oculta', () => {
     expect(svg.endsWith('</path></g></g><line class="oc-guia" x1="0" x2="0" y1="16" y2="208" visibility="hidden"/></svg>')).toBe(true);
@@ -496,6 +497,6 @@ describe('graficoAreas: escala y posiciones exactas', () => {
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas', 'trimestreEje', 'recorte', 'tramoEntre', 'normalizarTramo', 'moverAsa', 'pasoTecla', 'indiceEnPista', 'pistaEstilo', 'asaHtml', 'tramoHtml', 'resetHtml', 'actualizarTramo', 'arrastrar', 'conectarTramo']);
   });
 });

@@ -353,7 +353,7 @@ export function renderChart(data: ChartData, sources = '', trend: Trend = trendO
    *    exactamente la caja de la tarjeta. `grafico` va en el grupo que reúne todo lo que se pinta en el <svg>.
    */
   const drawn = `<g data-testid="grafico">${INFO}${back}${renderSeries(data, x, xs, y)}${renderAnnotation(span, x, y, data)}</g>`;
-  const svg = `<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" class="chart" data-testid="chart">${STYLE}${drawn}</svg>`;
+  const svg = `<svg role="group" aria-label="IPC frente a salarios, base 100 en ${data.years[0]}" viewBox="${-LEFT} 0 ${LEFT + W + GUTTER} ${H}" class="chart" data-testid="chart-ipc">${STYLE}${drawn}</svg>`;
   const card = `<figure class="chart-card" data-testid="chart-card">${title}${svg}</figure>`;
   return `<figure role="none" data-testid="tarjeta-grafico">${card}</figure>${sources}${renderTable(data)}${SCRIPT}`;
 }
