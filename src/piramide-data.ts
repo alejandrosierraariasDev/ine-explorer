@@ -74,7 +74,7 @@ async function tablaDe(opts: McpOptions, id: string): Promise<TablaPoblacion> {
  * 2, como rango de fechas de ese año). Si la tabla no dice su primer año, toda la serie (desde 1900, sin fin).
  */
 export function peticionesDatos(table: TablaPoblacion, tv: string[]): Array<Record<string, unknown>> {
-  const anio = table.Anyo_Periodo_ini ?? '';
+  const anio = String(table.Anyo_Periodo_ini);
   const date = /^\d{4}$/.test(anio) ? `${anio}0101:${anio}1231` : '19000101:';
   const table_id = String(table.Id);
   return [{ table_id, tv, nult: 1 }, { table_id, tv, date }];

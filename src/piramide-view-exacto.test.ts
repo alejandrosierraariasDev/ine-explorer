@@ -1,0 +1,110 @@
+import { JSDOM } from 'jsdom';
+import { describe, expect, it } from 'vitest';
+import { montarPiramide, pirEsperar, pirError, pirFila, pirHtml, pirLado, pirLeyenda, type PirDoc, type PirObservador, type PirWin } from './piramide-view.js';
+import type { Piramide } from './piramide.js';
+
+const datos: Piramide = {
+  territorio: 'España',
+  unidad: 'personas',
+  fuente: 'INE – Tabla',
+  fuente_url: 'https://www.ine.es/t',
+  fecha_descarga: '2026-01-02',
+  anios: [2002, 2024],
+  grupos: [
+    { grupo: '0-4', hombres: [100, 50], mujeres: [90, 40] },
+    { grupo: '100+', hombres: [10, 20], mujeres: [12, 200] },
+  ],
+};
+
+const LADO_H =
+  '<div class="pir-lado pir-izq">' +
+  '<span class="pir-contorno" data-testid="piramide-contorno-hombres" style="width:50.000%"></span>' +
+  '<span class="pir-barra" data-testid="piramide-barra-hombres" style="width:25.000%" role="img" aria-label="Hombres, 0-4: 50 personas"></span></div>';
+const LADO_M =
+  '<div class="pir-lado pir-der">' +
+  '<span class="pir-contorno" data-testid="piramide-contorno-mujeres" style="width:45.000%"></span>' +
+  '<span class="pir-barra" data-testid="piramide-barra-mujeres" style="width:20.000%" role="img" aria-label="Mujeres, 0-4: 40 personas"></span></div>';
+const FILA_0 = `<div class="pir-fila">${LADO_H}<span class="pir-edad" data-testid="piramide-etiqueta-edad">0-4</span>${LADO_M}</div>`;
+const FILA_100 =
+  '<div class="pir-fila">' +
+  '<div class="pir-lado pir-izq"><span class="pir-contorno" data-testid="piramide-contorno-hombres" style="width:5.000%"></span>' +
+  '<span class="pir-barra" data-testid="piramide-barra-hombres" style="width:10.000%" role="img" aria-label="Hombres, 100+: 20 personas"></span></div>' +
+  '<span class="pir-edad" data-testid="piramide-etiqueta-edad">100+</span>' +
+  '<div class="pir-lado pir-der"><span class="pir-contorno" data-testid="piramide-contorno-mujeres" style="width:6.000%"></span>' +
+  '<span class="pir-barra" data-testid="piramide-barra-mujeres" style="width:100.000%" role="img" aria-label="Mujeres, 100+: 200 personas"></span></div>' +
+  '</div>';
+const LEYENDA =
+  '<ul class="pir-leyenda" data-testid="piramide-leyenda">' +
+  '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>2024</li>' +
+  '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>2002</li></ul>';
+const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span></div>';
+const html = (notas: string): string =>
+  '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
+  '<p class="oc-sub">Personas por grupo de edad de 5 años: 2024 en barras y 2002 como contorno.</p>' +
+  `<div class="pir" data-testid="piramide">${LADOS}${FILA_100}${FILA_0}${LEYENDA}</div>${notas}` +
+  '<p class="pir-fuente">Fuente: <a href="https://www.ine.es/t">INE – Tabla</a>.</p></div>';
+const ERROR = '<p class="pir-aviso notice" role="status" data-testid="piramide-aviso">No se han podido cargar los datos de población.</p>';
+
+describe('marcado exacto de la pirámide', () => {
+  it('cada lado lleva su clase, sus marcas de prueba, sus anchos y su etiqueta accesible', () => {
+    expect(pirLado({ grupo: '0-4', valores: [100, 50] }, { sexo: 'hombres', max: 200, clase: 'pir-izq' })).toBe(LADO_H);
+    expect(pirLado({ grupo: '0-4', valores: [90, 40] }, { sexo: 'mujeres', max: 200, clase: 'pir-der' })).toBe(LADO_M);
+  });
+  it('la fila: hombres, etiqueta y mujeres', () => {
+    expect(pirFila(datos.grupos[0] as Piramide['grupos'][number], 200)).toBe(FILA_0);
+  });
+  it('la leyenda: el último año con barra y el primero con contorno', () => {
+    expect(pirLeyenda([2002, 2024])).toBe(LEYENDA);
+  });
+  it('el bloque: título, entradilla, títulos de lado, filas de la edad mayor a la menor, leyenda, avisos y fuente', () => {
+    expect(pirHtml(datos, [])).toBe(html(''));
+    expect(pirHtml(datos, ['uno', 'dos'])).toBe(html('<p class="pir-aviso notice" role="status">uno</p><p class="pir-aviso notice" role="status">dos</p>'));
+    expect(datos.grupos.map((g) => g.grupo)).toEqual(['0-4', '100+']);
+  });
+  it('el aviso de error', () => {
+    expect(pirError()).toBe(ERROR);
+  });
+});
+
+function fakeWin(): { win: PirWin; opciones: () => unknown } {
+  let opts: unknown;
+  class Obs implements PirObservador {
+    observe(_t: unknown, o: { childList: boolean; subtree: boolean }): void {
+      opts = o;
+    }
+    disconnect(): void {
+      opts = 'fuera';
+    }
+  }
+  return { win: { MutationObserver: Obs }, opciones: () => opts };
+}
+
+describe('montaje exacto', () => {
+  const piezas = { estilo: '<style>.pir{}</style>', url: '/d.json' };
+  const montar = (): { dom: JSDOM; doc: PirDoc } => {
+    const dom = new JSDOM('<head><title>t</title></head><body><div id="relaciones-piramide"><p>antes</p></div></body>');
+    return { dom, doc: dom.window.document };
+  };
+  it('añade la hoja al final de la cabecera y el bloque al final de su hueco', async () => {
+    const { dom, doc } = montar();
+    await montarPiramide(doc, piezas, () => Promise.resolve({ datos, estado: null }), fakeWin().win);
+    expect(dom.window.document.head.innerHTML).toBe('<title>t</title><style>.pir{}</style>');
+    expect(dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(`<p>antes</p>${html('')}`);
+  });
+  it('con el fallo marcado añade el aviso; si la carga falla, solo el error', async () => {
+    const a = montar();
+    await montarPiramide(a.doc, piezas, () => Promise.resolve({ datos, estado: JSON.stringify({ ultima_descarga: '2026-01-02', fallo: true }) }), fakeWin().win);
+    expect(a.dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(
+      `<p>antes</p>${html('<p class="pir-aviso notice" role="status">Mostrando el último dato disponible del 02/01/2026: no se pudo actualizar desde el INE</p>')}`,
+    );
+    const b = montar();
+    await montarPiramide(b.doc, piezas, () => Promise.reject(new Error('x')), fakeWin().win);
+    expect(b.dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(`<p>antes</p>${ERROR}`);
+  });
+  it('espera observando todo el árbol del documento', () => {
+    const dom = new JSDOM('<body></body>');
+    const f = fakeWin();
+    void pirEsperar(dom.window.document, f.win);
+    expect(f.opciones()).toEqual({ childList: true, subtree: true });
+  });
+});
