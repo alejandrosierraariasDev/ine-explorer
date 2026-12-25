@@ -183,7 +183,7 @@ describe('reintentos y script', () => {
     expect(SISTEMA_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'decimal', 'niceStep', 'ticksIn', 'yTicks', 'tickText', 'eurosText', 'frame', 'dmy', 'leerEstado']);
     expect(DISPERSION_FUNCTIONS.map((f) => f.name)).toEqual(['isTerritorio', 'cruceDatos', 'puntoSlug', 'puntoTitulo', 'escalas', 'ejesDispersion', 'recorteSemiplano', 'celdaPunto', 'puntoMarcado', 'puntosDispersion', 'dispersion', 'territorioDe', 'posicionTip', 'activarPuntos', 'seleccionarPuntos', 'pearson', 'conclusionDispersion', 'paroText', 'tablaDispersion', 'notaDispersion', 'cargarConReintentos', 'puntosDe', 'posiciones', 'desplazamiento', 'animarPuntos', 'opcionesAnio', 'aniosDe', 'pintarDispersion', 'conectarAnio', 'prepararAnio', 'remarcadorDe', 'montarDispersion']);
     expect(DISPERSION_SCRIPT).toBe(scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,"${DISPERSION_URL}",${JSON.stringify(DISPERSION_RUTAS)});`));
-    expect(LOADER_CRUCE).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}");
+    expect(LOADER_CRUCE).toBe(`function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){if(u!=="${DISPERSION_RUTAS.periodos}")window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}`);
   });
 });
 
