@@ -44,7 +44,7 @@ export const AREAS_STYLE =
   '.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}' +
   '.oc-conclusion{font-weight:700;max-width:var(--oc-measure)}.oc-sub,.oc-fuente{color:var(--color-text-muted);max-width:var(--oc-measure)}' +
   '.oc-grafico{min-width:0;max-width:100%}.oc-svg{display:block;width:100%;max-width:100%;height:auto;font-size:var(--oc-font-size-chart)}' +
-  '.oc-grid{stroke:var(--color-grid);stroke-width:var(--border-width)}.oc-axis{fill:var(--color-text-muted);font-size:inherit}.oc-axis-y{text-anchor:end;dominant-baseline:central}.oc-axis-x{text-anchor:middle}' +
+  '.oc-grid{stroke:var(--color-grid);stroke-width:var(--border-width)}.oc-axis{fill:var(--color-text-muted);font-size:inherit}.oc-axis-y{text-anchor:end;dominant-baseline:central}.oc-axis-x{text-anchor:middle}.oc-axis-xv{text-anchor:end;dominant-baseline:central}' +
   '.oc-nombre{fill:var(--color-text);font-size:inherit;dominant-baseline:central}' +
   '.oc-area{stroke:var(--color-bg);stroke-width:var(--border-width);stroke-linejoin:round}' +
   '.oc-area-agricultura{fill:var(--oc-agricultura)}.oc-area-industria{fill:var(--oc-industria)}.oc-area-construccion{fill:var(--oc-construccion)}.oc-area-servicios{fill:var(--oc-servicios)}' +

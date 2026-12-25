@@ -96,11 +96,11 @@ describe('funciones del tramo: extremos y zona', () => {
     const html = asaHtml('ini', 4, FILAS);
     expect(html).toContain('role="slider"');
     expect(html).toContain('tabindex="0"');
-    expect(html).toContain('data-testid="tramo-inicio"');
+    expect(html).toContain('data-testid="tramo-desde"');
     expect(html).toContain('aria-valuemin="0" aria-valuemax="11" aria-valuenow="4" aria-valuetext="2022T1"');
     expect(html).toContain('>Desde 2022T1<');
     const fin = asaHtml('fin', 11, FILAS);
-    expect(fin).toContain('data-testid="tramo-fin"');
+    expect(fin).toContain('data-testid="tramo-hasta"');
     expect(fin).toContain('aria-valuetext="2023T4"');
     expect(fin).toContain('>Hasta 2023T4<');
     expect(tramoHtml(FILAS)).toContain('id="oc-reset-hueco"');

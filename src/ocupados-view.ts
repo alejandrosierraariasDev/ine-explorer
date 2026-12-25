@@ -177,9 +177,9 @@ export function milesTexto(v: number): string {
   return out;
 }
 
-/** Índices con etiqueta en el eje X: uno de cada `salto` trimestres, para que no se pisen (≥ 52 px). */
-export function etiquetasX(n: number, anchoInterior: number): number[] {
-  const salto = Math.max(1, Math.ceil(52 / (anchoInterior / Math.max(1, n - 1))));
+/** Índices con etiqueta en el eje X: uno de cada `salto` trimestres, para que no se pisen (≥ `minimo` px; 52 en horizontal). */
+export function etiquetasX(n: number, anchoInterior: number, minimo = 52): number[] {
+  const salto = Math.max(1, Math.ceil(minimo / (anchoInterior / Math.max(1, n - 1))));
   return Array.from({ length: n }, (_, i) => i).filter((i) => i % salto === 0);
 }
 
@@ -214,12 +214,23 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
   const rejilla = ticks
     .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" data-testid="eje-y-etiqueta" x="${f.l - 8}" y="${n1(y(t))}">${etiquetaY(t, unidad)}</text>`)
     .join('');
-  const ejeX = etiquetasX(cols.length, interior)
-    .map((i) => `<g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="${n1(x(i))}" y="${f.h - f.b + 24}">${trimestreEje((cols[i] as Fila).periodo)}</text></g></g>`)
+  // Si en horizontal no caben todos los trimestres, las etiquetas se giran (en vertical caben con 13 px cada una).
+  const horizontal = etiquetasX(cols.length, interior);
+  const vertical = horizontal.length < cols.length;
+  // Alto que se añade debajo con las etiquetas giradas: cabe «2022T1» en vertical.
+  const extra = vertical ? 32 : 0;
+  const texto = (i: number): string => {
+    const xi = n1(x(i));
+    const yi = f.h - f.b + (vertical ? 8 : 24);
+    const giro = vertical ? ` oc-axis-xv" transform="rotate(-90 ${xi} ${yi})` : '';
+    return `<text class="oc-axis oc-axis-x${giro}" data-testid="chart-x-tick" x="${xi}" y="${yi}">${trimestreEje((cols[i] as Fila).periodo)}</text>`;
+  };
+  const ejeX = (vertical ? etiquetasX(cols.length, interior, 13) : horizontal)
+    .map((i) => `<g data-testid="eje-x-etiqueta"><g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre">${texto(i)}</g></g></g>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
   const nombresSvg = f.nombres ? nombres.map((n, k) => (ocultos.includes(ids()[k] as string) ? '' : `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`)).join('') : '';
-  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
+  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h + extra}" width="${f.w}" height="${f.h + extra}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
 }
 
 /** El SVG del gráfico con la clase que lo anima al aparecer (solo los cambios de la persona y la aparición se animan). */
@@ -516,7 +527,7 @@ export function fijarAsa(t: [number, number], cual: string, i: number, n: number
 export function asaHtml(cual: 'ini' | 'fin', valor: number, filas: Fila[]): string {
   const nombre = cual === 'ini' ? 'Desde' : 'Hasta';
   const texto = trimestreEje((filas[valor] as Fila).periodo);
-  return `<div class="oc-asa" role="slider" tabindex="0" id="oc-asa-${cual}" data-asa="${cual}" data-testid="tramo-${cual === 'ini' ? 'inicio' : 'fin'}" aria-label="${nombre}" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="${filas.length - 1}" aria-valuenow="${valor}" aria-valuetext="${texto}">${nombre} ${texto}</div>`;
+  return `<div class="oc-asa" role="slider" tabindex="0" id="oc-asa-${cual}" data-asa="${cual}" data-testid="tramo-${cual === 'ini' ? 'desde' : 'hasta'}" aria-label="${nombre}" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="${filas.length - 1}" aria-valuenow="${valor}" aria-valuetext="${texto}">${nombre} ${texto}</div>`;
 }
 
 /** Controles del tramo: sus dos extremos (con el teclado) y, debajo, el sitio de la opción de volver a ver todo. */
