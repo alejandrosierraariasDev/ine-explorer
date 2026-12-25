@@ -194,7 +194,7 @@ export function etiquetaY(t: number, unidad: Unidad): string {
 }
 
 /** SVG de áreas apiladas, una marca por sector, con sus nombres junto al último trimestre si hay sitio. */
-export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = [], animar = false): string {
+export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
   const f = marco(ancho > 0 ? ancho : 640);
   const datos = vista(filas, unidad, ocultos);
   const cols = datos.length === 1 ? [datos[0] as Fila, datos[0] as Fila] : datos;
@@ -215,16 +215,22 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
     .map((t) => `<line class="oc-grid" x1="${f.l}" x2="${f.w - f.r}" y1="${n1(y(t))}" y2="${n1(y(t))}"/><text class="oc-axis oc-axis-y" data-testid="eje-y-etiqueta" x="${f.l - 8}" y="${n1(y(t))}">${etiquetaY(t, unidad)}</text>`)
     .join('');
   const ejeX = etiquetasX(cols.length, interior)
-    .map((i) => `<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="${n1(x(i))}" y="${f.h - f.b + 24}">${trimestreEje((cols[i] as Fila).periodo)}</text></g>`)
+    .map((i) => `<g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="${n1(x(i))}" y="${f.h - f.b + 24}">${trimestreEje((cols[i] as Fila).periodo)}</text></g></g>`)
     .join('');
   const medio = (k: number): number => ((pilas[k] as number[])[cols.length - 1] as number) / 2 + (k === 0 ? 0 : ((pilas[k - 1] as number[])[cols.length - 1] as number) / 2);
   const nombresSvg = f.nombres ? nombres.map((n, k) => (ocultos.includes(ids()[k] as string) ? '' : `<text class="oc-nombre" x="${n1(f.w - f.r + 8)}" y="${n1(y(medio(k)))}">${n}</text>`)).join('') : '';
-  return `<svg class="oc-svg${animar ? ' oc-anim' : ''}" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
+  return `<svg class="oc-svg" viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" role="img" tabindex="0" aria-label="Ocupados por sector en España por trimestre, en ${unidad === 'pct' ? 'porcentaje del total' : 'miles de personas'}, áreas apiladas" aria-describedby="oc-frase">${rejilla}${ejeX}${[0, 1, 2, 3].map(area).join('')}<line class="oc-guia" x1="0" x2="0" y1="${f.t}" y2="${f.h - f.b}" visibility="hidden"/>${nombresSvg}</svg>`;
+}
+
+/** El SVG del gráfico con la clase que lo anima al aparecer (solo los cambios de la persona y la aparición se animan). */
+export function conAnimacion(svg: string, animar: boolean): string {
+  // La clase va una vez si se anima y ninguna si no.
+  return svg.replace('<svg class="oc-svg"', `<svg class="oc-svg${' oc-anim'.repeat(Number(animar))}"`);
 }
 
 /** Leyenda: una entrada por sector con el nombre visible. */
 export function leyendaHtml(nombres: string[], ocultos: string[] = []): string {
-  return nombres.map((n, k) => `<li data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-leyenda-${ids()[k]}"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><button type="button" class="oc-ley-boton" data-boton="${ids()[k]}" data-testid="leyenda-entrada-${ids()[k]}" aria-pressed="${String(!ocultos.includes(ids()[k] as string))}"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</button></span></li>`).join('');
+  return nombres.map((n, k) => `<li data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-leyenda-${ids()[k]}"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><span class="oc-ley-in" data-testid="sector-conmutador"><button type="button" class="oc-ley-boton" data-boton="${ids()[k]}" data-testid="leyenda-entrada-${ids()[k]}" aria-pressed="${String(!ocultos.includes(ids()[k] as string))}"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</button></span></span></li>`).join('');
 }
 
 /** Celda de cabecera de un sector. */
@@ -272,8 +278,9 @@ export function avisoHtml(texto: string, id: string): string {
 export function cuerpoHtml(filas: Fila[], data: unknown, nombres: string[], estado: unknown): string {
   return (
     `<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><div data-testid="conclusion-relaciones"><p class="oc-conclusion" id="oc-frase" data-testid="ocupados-conclusion">${conclusionAreas(filas)}</p></div></div></div>${avisoUltimo(estado)}` +
-    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div class="oc-chart" data-testid="chart"><div data-testid="grafico-relaciones"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div></div>` +
-    `<div class="oc-pista-caja"><div class="oc-pista" id="oc-pista" data-testid="range-brush" aria-hidden="true"><span class="oc-pista-sel" id="oc-pista-sel"></span><span class="oc-pista-texto">Arrastra para elegir un tramo</span></div></div></div>` +
+    `<div class="oc-wrap" id="oc-wrap" data-testid="grafico-ocupados">${controlHtml('miles')}<div class="oc-zona" data-testid="grafico-ocupados-sector"><div class="oc-chart" data-testid="chart"><div class="oc-arrastre" id="oc-arrastre" data-testid="grafico-relaciones"><div class="oc-grafico" id="oc-grafico" data-testid="relaciones-areas-grafico"></div>` +
+    `<div class="oc-pista" id="oc-pista" data-testid="tramo-zona" aria-hidden="true"><div class="oc-pista-in" data-testid="range-brush"><span class="oc-pista-sel" id="oc-pista-sel"></span></div></div></div>` +
+    `<p class="oc-pista-texto">Arrastra sobre el gráfico para elegir un tramo de trimestres, o usa «Desde» y «Hasta».</p></div>` +
     `<div class="oc-detalle" id="oc-detalle" role="status" data-testid="grafico-ocupados-detalle" hidden></div></div>` +
     `<div data-testid="leyenda-relaciones"><ul class="oc-leyenda" aria-label="Leyenda: sectores" data-testid="leyenda-ocupados-sector">${leyendaHtml(nombres)}</ul></div></div>` +
     `${tramoHtml(filas)}<div data-testid="grafico-ocupados-fuente"><div data-testid="fuente-ocupados-sector"><div data-testid="fuente-relaciones">${fuenteHtml(data)}</div></div></div><div data-testid="tabla-relaciones"><div class="oc-tabla" role="region" aria-label="Tabla de ocupados por sector" tabindex="0" data-testid="grafico-ocupados-tabla"><div id="oc-tabla-datos" data-testid="tabla-ocupados-sector">${tablaAreas(filas, nombres)}</div></div></div>`
@@ -357,6 +364,7 @@ export interface Evento {
   pointerId?: number;
   key?: string;
   preventDefault?(): void;
+  stopPropagation?(): void;
 }
 
 /** Elemento sobre el que se conecta la interacción (lo cumple cualquier elemento del navegador). */
@@ -492,23 +500,23 @@ export function pasoTecla(tecla: string | undefined): number | undefined {
   return Object.hasOwn(pasos, String(tecla)) ? pasos[String(tecla)] : undefined;
 }
 
-/** Trimestre (0..n-1) más cercano al punto `x` de una pista que empieza en `r.left` y mide `r.width` de lado a lado. */
-export function indiceEnPista(x: number, r: { left: number; width: number }, n: number): number {
-  const i = Math.round(((x - r.left) / Math.max(1, r.width)) * (n - 1));
-  return Math.min(n - 1, Math.max(0, i));
-}
-
-/** Estilo de la pista de selección: la misma franja horizontal que el eje del gráfico de ancho `w`. */
+/** Estilo de la zona de selección: encima del gráfico de ancho `w`, del primer al último trimestre y de arriba abajo del área. */
 export function pistaEstilo(w: number): string {
   const f = marco(w);
-  return `margin-left:${f.l}px;width:${f.w - f.l - f.r}px`;
+  return `left:${f.l}px;top:${f.t}px;width:${f.w - f.l - f.r}px;height:${f.h - f.t - f.b}px`;
+}
+
+/** Fija el extremo `cual` del tramo en el trimestre `i`; el inicial queda siempre antes del final y ambos dentro de la serie. */
+export function fijarAsa(t: [number, number], cual: string, i: number, n: number): [number, number] {
+  if (cual === 'ini') return [Math.max(0, Math.min(i, t[1] - 1)), t[1]];
+  return [t[0], Math.min(n - 1, Math.max(i, t[0] + 1))];
 }
 
 /** Control de teclado de un extremo del tramo (`ini` o `fin`) en el trimestre `valor`. */
 export function asaHtml(cual: 'ini' | 'fin', valor: number, filas: Fila[]): string {
   const nombre = cual === 'ini' ? 'Desde' : 'Hasta';
   const texto = trimestreEje((filas[valor] as Fila).periodo);
-  return `<div class="oc-asa" role="slider" tabindex="0" id="oc-asa-${cual}" data-asa="${cual}" data-testid="range-${cual === 'ini' ? 'start' : 'end'}-handle" aria-label="${nombre}" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="${filas.length - 1}" aria-valuenow="${valor}" aria-valuetext="${texto}">${nombre} ${texto}</div>`;
+  return `<div class="oc-asa" role="slider" tabindex="0" id="oc-asa-${cual}" data-asa="${cual}" data-testid="tramo-${cual === 'ini' ? 'inicio' : 'fin'}" aria-label="${nombre}" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="${filas.length - 1}" aria-valuenow="${valor}" aria-valuetext="${texto}">${nombre} ${texto}</div>`;
 }
 
 /** Controles del tramo: sus dos extremos (con el teclado) y, debajo, el sitio de la opción de volver a ver todo. */
@@ -518,12 +526,11 @@ export function tramoHtml(filas: Fila[]): string {
 
 /** Botón para volver a ver todos los trimestres (solo existe con un tramo elegido). */
 export function resetHtml(): string {
-  return '<button type="button" class="oc-opcion" data-reset="1" data-testid="range-reset">Ver todos los trimestres</button>';
+  return '<button type="button" class="oc-opcion" data-reset="1" data-testid="tramo-ver-todos">Ver todos los trimestres</button>';
 }
 
-/** Refleja el tramo en los controles: valor y texto de cada extremo, y el botón de volver a ver todo solo con tramo. */
-export function actualizarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas): void {
-  const t = estado.tramo ?? [0, filas.length - 1];
+/** Refleja el tramo `t` en los dos extremos: su valor, su texto anunciado y su rótulo. */
+export function marcarAsas(doc: Doc, filas: Fila[], t: [number, number]): void {
   (['ini', 'fin'] as const).forEach((cual, k) => {
     const asa = doc.getElementById(`oc-asa-${cual}`);
     if (asa === null) return;
@@ -532,65 +539,128 @@ export function actualizarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas): v
     asa.setAttribute('aria-valuetext', texto);
     asa.innerHTML = `${cual === 'ini' ? 'Desde' : 'Hasta'} ${texto}`;
   });
+}
+
+/** Refleja el tramo en los controles: los dos extremos y el botón de volver a ver todo, solo con tramo. */
+export function actualizarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas): void {
+  marcarAsas(doc, filas, estado.tramo ?? [0, filas.length - 1]);
   const hueco = doc.getElementById('oc-reset-hueco');
   const boton = estado.tramo === undefined || estado.tramo === null ? '' : resetHtml();
   if (hueco !== null && hueco.innerHTML !== boton) hueco.innerHTML = boton;
 }
 
-/** Arrastre sobre la pista (ratón o dedo): al soltar llama a `fin` con el trimestre de salida y el de llegada. */
-export function arrastrar(pista: Elem, sel: Elem | null, total: () => number, fin: (a: number, b: number) => void): void {
-  let inicio = -1;
-  const indice = (e: Evento): number => indiceEnPista(e.clientX ?? 0, pista.getBoundingClientRect(), total());
+/** Trimestre (0..n-1) bajo el puntero en el gráfico de `sup`, con la misma escala que las marcas del eje; -1 sin gráfico. */
+export function indiceEnGrafico(sup: Elem, x: number, n: number): number {
+  const svg = sup.querySelector('svg');
+  if (svg === null) return -1;
+  const r = svg.getBoundingClientRect();
+  const w = Number(svg.getAttribute('width'));
+  return indiceDe(((x - r.left) * w) / (r.width > 0 ? r.width : w), n, w);
+}
+
+/**
+ * Arrastre sobre el gráfico (ratón o dedo): al soltar llama a `fin` con el trimestre de salida y el de llegada. El puntero
+ * solo se captura cuando ya es un arrastre (al pasar a otro trimestre): un clic o un toque sin moverse sigue abriendo el
+ * detalle del trimestre, y el clic que llega tras un arrastre no lo abre.
+ */
+export function arrastrar(sup: Elem, sel: Elem | null, total: () => number, fin: (a: number, b: number) => void): void {
+  const g = { inicio: -1, movido: false, hecho: false };
+  const indice = (e: Evento): number => indiceEnGrafico(sup, e.clientX ?? 0, total());
   const marcar = (a: number, b: number): void => {
     const [lo, hi] = tramoEntre(a, b, total());
     const n = Math.max(1, total() - 1);
     sel?.setAttribute('style', `left:${(lo / n) * 100}%;width:${((hi - lo) / n) * 100}%`);
   };
   const limpiar = (): void => {
-    inicio = -1;
+    g.inicio = -1;
     sel?.setAttribute('style', 'width:0');
   };
-  pista.addEventListener('pointerdown', (e) => {
-    inicio = indice(e);
-    if (e.pointerId !== undefined) pista.setPointerCapture?.(e.pointerId);
-    marcar(inicio, inicio);
+  const mover = (e: Evento): void => {
+    const i = indice(e);
+    if (!g.movido && i !== g.inicio && e.pointerId !== undefined) sup.setPointerCapture?.(e.pointerId);
+    g.movido = g.movido || i !== g.inicio;
+    if (g.movido) marcar(g.inicio, i);
+  };
+  sup.addEventListener('pointerdown', (e) => {
+    g.inicio = indice(e);
+    g.movido = false;
+    g.hecho = false;
   });
-  pista.addEventListener('pointermove', (e) => {
-    if (inicio >= 0) marcar(inicio, indice(e));
+  sup.addEventListener('pointermove', (e) => {
+    if (g.inicio >= 0) mover(e);
   });
-  pista.addEventListener('pointerup', (e) => {
-    if (inicio < 0) return;
-    const a = inicio;
+  sup.addEventListener('pointerup', (e) => {
+    if (g.inicio < 0) return;
+    const a = g.inicio;
+    g.hecho = g.movido;
     limpiar();
     fin(a, indice(e));
   });
-  pista.addEventListener('pointercancel', limpiar);
+  sup.addEventListener('pointercancel', limpiar);
+  sup.addEventListener('click', (e) => {
+    if (!g.hecho) return;
+    g.hecho = false;
+    e.stopPropagation?.();
+  });
 }
 
-/** Conecta la selección del tramo: arrastre en la pista, flechas en los extremos y el botón de volver a ver todo. */
+/** Arrastre de un extremo del tramo (ratón o dedo): cada `paso` px es un trimestre; se ve al moverse y se aplica al soltar. */
+export function arrastrarAsas(doc: Doc, barra: Elem, filas: Fila[], estado: EstadoAreas, poner: (t: [number, number]) => void): void {
+  const n = filas.length;
+  const g = { cual: '', x0: 0, v0: 0, t: [0, n - 1] as [number, number] };
+  const paso = (): number => Math.max(1, ((doc.getElementById('oc-pista') as unknown as Elem | null)?.getBoundingClientRect().width ?? 0) / Math.max(1, n - 1));
+  barra.addEventListener('pointerdown', (e) => {
+    const asa = (e.target as Elem).closest('[data-asa]');
+    if (asa === null) return;
+    g.cual = String(asa.getAttribute('data-asa'));
+    g.t = estado.tramo ?? [0, n - 1];
+    g.x0 = e.clientX ?? 0;
+    g.v0 = g.t[g.cual === 'ini' ? 0 : 1];
+    if (e.pointerId !== undefined) asa.setPointerCapture?.(e.pointerId);
+  });
+  barra.addEventListener('pointermove', (e) => {
+    if (g.cual === '') return;
+    const base = estado.tramo ?? [0, n - 1];
+    g.t = fijarAsa(base, g.cual, g.v0 + Math.round(((e.clientX ?? 0) - g.x0) / paso()), n);
+    marcarAsas(doc, filas, g.t);
+  });
+  const soltar = (aplicar: boolean): void => {
+    if (g.cual === '') return;
+    const antes = estado.tramo ?? [0, n - 1];
+    g.cual = '';
+    if (aplicar && (g.t[0] !== antes[0] || g.t[1] !== antes[1])) poner(g.t);
+    else marcarAsas(doc, filas, antes);
+  };
+  barra.addEventListener('pointerup', () => soltar(true));
+  barra.addEventListener('pointercancel', () => soltar(false));
+}
+
+/** Conecta la selección del tramo: arrastre sobre el gráfico o de sus extremos, flechas en los extremos y el botón de volver a ver todo. */
 export function conectarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas, aplicar: () => void): void {
-  const pista = doc.getElementById('oc-pista') as unknown as Elem | null;
+  const sup = doc.getElementById('oc-arrastre') as unknown as Elem | null;
   const sel = doc.getElementById('oc-pista-sel') as unknown as Elem | null;
   const poner = (t: [number, number]): void => {
     estado.tramo = normalizarTramo(t, filas.length);
     aplicar();
   };
-  if (pista !== null) {
-    arrastrar(pista, sel, () => recorte(filas, estado.tramo).length, (a, b) => {
+  if (sup !== null) {
+    arrastrar(sup, sel, () => recorte(filas, estado.tramo).length, (a, b) => {
       const [lo, hi] = tramoEntre(a, b, recorte(filas, estado.tramo).length);
       const base = estado.tramo?.[0] ?? 0;
       if (hi > lo) poner([base + lo, base + hi]);
     });
   }
   const barra = doc.getElementById('oc-tramo') as unknown as Elem | null;
-  barra?.addEventListener('keydown', (e) => {
+  if (barra === null) return;
+  arrastrarAsas(doc, barra, filas, estado, poner);
+  barra.addEventListener('keydown', (e) => {
     const cual = (e.target as Elem).closest('[data-asa]')?.getAttribute('data-asa');
     const paso = pasoTecla(e.key);
     if (typeof cual !== 'string' || paso === undefined) return;
     e.preventDefault?.();
     poner(moverAsa(estado.tramo ?? [0, filas.length - 1], cual, paso, filas.length));
   });
-  barra?.addEventListener('click', (e) => {
+  barra.addEventListener('click', (e) => {
     if ((e.target as Elem).closest('[data-reset]') === null) return;
     poner([0, filas.length - 1]);
     (doc.getElementById('oc-asa-ini') as unknown as Elem | null)?.focus?.();
@@ -603,7 +673,7 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vi
   const estado: EstadoAreas = { unidad: 'miles', ocultos: [], tramo: null };
   // Solo los cambios de la persona (y la aparición) se animan; al cambiar el tamaño de la ventana se redibuja sin animación.
   const pintar = (animar: boolean): void => {
-    caja.innerHTML = graficoAreas(recorte(filas, estado.tramo), caja.clientWidth, nombres, estado.unidad, estado.ocultos, animar);
+    caja.innerHTML = conAnimacion(graficoAreas(recorte(filas, estado.tramo), caja.clientWidth, nombres, estado.unidad, estado.ocultos), animar);
     doc.getElementById('oc-pista')?.setAttribute('style', pistaEstilo(caja.clientWidth > 0 ? caja.clientWidth : 640));
   };
   pintar(true);
@@ -738,4 +808,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, indiceEnPista, pistaEstilo, asaHtml, tramoHtml, resetHtml, actualizarTramo, arrastrar, conectarTramo];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo];

@@ -197,8 +197,9 @@ describe('leyenda, tabla y fuente', () => {
   it('la leyenda tiene una entrada por sector con su nombre visible', () => {
     const html = leyendaHtml(NOMBRES);
     expect(html.match(/<span class="oc-ley" data-testid="relaciones-leyenda-entrada">/g)).toHaveLength(4);
-    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</button></span></li>');
-    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</button></span></li>');
+    expect(html).toContain('oc-muestra-agricultura" aria-hidden="true"></span>Agricultura</button></span></span></li>');
+    expect(html).toContain('oc-muestra-servicios" aria-hidden="true"></span>Servicios</button></span></span></li>');
+    expect(html.match(/<span class="oc-ley-in" data-testid="sector-conmutador"><button/g)).toHaveLength(4);
     expect(html).toContain('oc-muestra-construccion');
     expect(html).toContain('oc-muestra-industria');
   });
@@ -485,9 +486,9 @@ describe('graficoAreas: escala y posiciones exactas', () => {
     expect(svg).not.toContain('>40</text>');
   });
   it('los trimestres se reparten por el ancho interior', () => {
-    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="56" y="232">2026T1</text></g>');
-    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="174" y="232">2026T2</text></g>');
-    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="292" y="232">2026T3</text></g>');
+    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="56" y="232">2026T1</text></g></g>');
+    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="174" y="232">2026T2</text></g></g>');
+    expect(svg).toContain('<g data-testid="grafico-ocupados-eje-trimestre"><g data-testid="eje-x-trimestre"><text class="oc-axis oc-axis-x" data-testid="chart-x-tick" x="292" y="232">2026T3</text></g></g>');
   });
   it('en estrecho el SVG acaba con la última área y la guía oculta', () => {
     expect(svg.endsWith('</path></g></g><line class="oc-guia" x1="0" x2="0" y1="16" y2="208" visibility="hidden"/></svg>')).toBe(true);
@@ -497,6 +498,6 @@ describe('graficoAreas: escala y posiciones exactas', () => {
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas', 'trimestreEje', 'recorte', 'tramoEntre', 'normalizarTramo', 'moverAsa', 'pasoTecla', 'indiceEnPista', 'pistaEstilo', 'asaHtml', 'tramoHtml', 'resetHtml', 'actualizarTramo', 'arrastrar', 'conectarTramo']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'conAnimacion', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas', 'trimestreEje', 'recorte', 'tramoEntre', 'normalizarTramo', 'moverAsa', 'pasoTecla', 'pistaEstilo', 'fijarAsa', 'asaHtml', 'tramoHtml', 'resetHtml', 'marcarAsas', 'actualizarTramo', 'indiceEnGrafico', 'arrastrar', 'arrastrarAsas', 'conectarTramo']);
   });
 });

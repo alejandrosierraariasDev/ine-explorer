@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AREAS_STYLE } from './ocupados-page.js';
 import {
   actualizarTramo,
   asaHtml,
+  conAnimacion,
   cuerpoHtml,
   dibujar,
-  indiceEnPista,
+  fijarAsa,
+  indiceEnGrafico,
+  marcarAsas,
   moverAsa,
   normalizarTramo,
   pasoTecla,
@@ -16,6 +19,8 @@ import {
   tramoEntre,
   tramoHtml,
   trimestreEje,
+  xDe as xSvg,
+  type Elem,
   type Fila,
 } from './ocupados-view.js';
 
@@ -64,30 +69,43 @@ describe('funciones del tramo', () => {
     expect(pasoTecla('a')).toBeUndefined();
     expect(pasoTecla(undefined)).toBeUndefined();
   });
-  it('indiceEnPista reparte la pista entre los trimestres y se queda dentro', () => {
-    const r = { left: 100, width: 700 };
-    expect([100, 200, 450, 800].map((x) => indiceEnPista(x, r, 8))).toEqual([0, 1, 4, 7]);
-    expect(indiceEnPista(-50, r, 8)).toBe(0);
-    expect(indiceEnPista(5000, r, 8)).toBe(7);
-    expect(indiceEnPista(10, { left: 0, width: 0 }, 8)).toBe(7);
+});
+
+describe('funciones del tramo: extremos y zona', () => {
+  it('fijarAsa pone un extremo en un trimestre sin cruzar el otro ni salirse', () => {
+    expect(fijarAsa([2, 6], 'ini', 4, 12)).toEqual([4, 6]);
+    expect(fijarAsa([2, 6], 'ini', 6, 12)).toEqual([5, 6]);
+    expect(fijarAsa([2, 6], 'ini', -3, 12)).toEqual([0, 6]);
+    expect(fijarAsa([2, 6], 'fin', 9, 12)).toEqual([2, 9]);
+    expect(fijarAsa([2, 6], 'fin', 2, 12)).toEqual([2, 3]);
+    expect(fijarAsa([2, 6], 'fin', 40, 12)).toEqual([2, 11]);
   });
-  it('la pista ocupa la misma franja que el eje', () => {
-    expect(pistaEstilo(600)).toBe('margin-left:56px;width:440px');
+  it('indiceEnGrafico usa la escala del eje del SVG y sin SVG da -1', () => {
+    const svg = { getBoundingClientRect: () => ({ left: 10, width: 450 }), getAttribute: () => '900' } as unknown as Elem;
+    const sup = { querySelector: () => svg } as unknown as Elem;
+    expect(indiceEnGrafico(sup, 10 + xSvg(4, 12, 900) / 2, 12)).toBe(4);
+    expect(indiceEnGrafico(sup, 10 + xSvg(11, 12, 900) / 2, 12)).toBe(11);
+    const plano = { getBoundingClientRect: () => ({ left: 0, width: 0 }), getAttribute: () => '900' } as unknown as Elem;
+    expect(indiceEnGrafico({ querySelector: () => plano } as unknown as Elem, xSvg(3, 12, 900), 12)).toBe(3);
+    expect(indiceEnGrafico({ querySelector: () => null } as unknown as Elem, 100, 12)).toBe(-1);
+  });
+  it('la zona de selección cubre el área del gráfico, del primer al último trimestre', () => {
+    expect(pistaEstilo(600)).toBe('left:56px;top:16px;width:440px;height:282px');
   });
   it('los extremos son controles deslizantes con su trimestre', () => {
     const html = asaHtml('ini', 4, FILAS);
     expect(html).toContain('role="slider"');
     expect(html).toContain('tabindex="0"');
-    expect(html).toContain('data-testid="range-start-handle"');
+    expect(html).toContain('data-testid="tramo-inicio"');
     expect(html).toContain('aria-valuemin="0" aria-valuemax="11" aria-valuenow="4" aria-valuetext="2022T1"');
     expect(html).toContain('>Desde 2022T1<');
     const fin = asaHtml('fin', 11, FILAS);
-    expect(fin).toContain('data-testid="range-end-handle"');
+    expect(fin).toContain('data-testid="tramo-fin"');
     expect(fin).toContain('aria-valuetext="2023T4"');
     expect(fin).toContain('>Hasta 2023T4<');
     expect(tramoHtml(FILAS)).toContain('id="oc-reset-hueco"');
-    expect(tramoHtml(FILAS)).not.toContain('range-reset');
-    expect(resetHtml()).toContain('data-testid="range-reset"');
+    expect(tramoHtml(FILAS)).not.toContain('tramo-ver-todos');
+    expect(resetHtml()).toContain('data-testid="tramo-ver-todos"');
     expect(resetHtml()).toContain('<button type="button"');
   });
 });
@@ -109,14 +127,16 @@ function montar(filas: Fila[] = FILAS): Montaje {
   Object.defineProperty(caja, 'clientWidth', { value: 900 });
   const pista = document.getElementById('oc-pista') as HTMLElement;
   pista.getBoundingClientRect = () => ({ left: 100, width: 700 }) as DOMRect;
+  // El SVG mide en pantalla lo mismo que su ancho (900): una unidad del SVG es un px desde el borde izquierdo (10).
+  SVGElement.prototype.getBoundingClientRect = () => ({ left: 10, width: 900 }) as DOMRect;
   let resize = (): void => undefined;
   dibujar(document, filas, NOMBRES, { addEventListener: (_t: string, l: () => void) => (resize = l) });
   return {
-    ticks: () => [...document.querySelectorAll('[data-testid="chart-x-tick"]')].map((e) => e.textContent ?? ''),
-    pista,
+    ticks: () => [...document.querySelectorAll('[data-testid="eje-x-trimestre"]')].map((e) => e.textContent ?? ''),
+    pista: document.getElementById('oc-arrastre') as HTMLElement,
     ini: document.getElementById('oc-asa-ini') as HTMLElement,
     fin: document.getElementById('oc-asa-fin') as HTMLElement,
-    reset: () => document.querySelector<HTMLElement>('[data-testid="range-reset"]'),
+    reset: () => document.querySelector<HTMLElement>('[data-testid="tramo-ver-todos"]'),
     resize: () => resize(),
     caja,
     wrap: document.getElementById('oc-wrap') as HTMLElement,
@@ -128,7 +148,7 @@ function puntero(el: Element, tipo: string, x: number, id?: number): void {
   Object.assign(e, { clientX: x, pointerId: id });
   el.dispatchEvent(e);
 }
-const xDe = (i: number, n: number): number => 100 + (700 * i) / (n - 1);
+const xDe = (i: number, n: number): number => 10 + xSvg(i, n, 900);
 
 function arrastre(m: Montaje, de: number, a: number, n = 12): void {
   puntero(m.pista, 'pointerdown', xDe(de, n), 1);
@@ -169,11 +189,106 @@ describe('selección con ratón o dedo (arrastre sobre la pista)', () => {
     const m = montar();
     const sel = document.getElementById('oc-pista-sel') as HTMLElement;
     puntero(m.pista, 'pointerdown', xDe(0, 12), 1);
-    expect(sel.getAttribute('style')).toBe('left:0%;width:0%');
+    expect(sel.getAttribute('style')).toBeNull();
+    puntero(m.pista, 'pointermove', xDe(0, 12), 1);
+    expect(sel.getAttribute('style')).toBeNull();
     puntero(m.pista, 'pointermove', xDe(11, 12), 1);
     expect(sel.getAttribute('style')).toBe('left:0%;width:100%');
+    puntero(m.pista, 'pointermove', xDe(4, 12), 1);
+    expect(sel.getAttribute('style')).toBe(`left:0%;width:${(4 / 11) * 100}%`);
     puntero(m.pista, 'pointerup', xDe(5, 12), 1);
     expect(sel.getAttribute('style')).toBe('width:0');
+  });
+});
+
+describe('arrastre sobre el gráfico: captura y detalle', () => {
+  it('el puntero solo se captura cuando ya es un arrastre, una vez', () => {
+    const m = montar();
+    const captura = vi.fn();
+    m.pista.setPointerCapture = captura;
+    puntero(m.pista, 'pointerdown', xDe(2, 12), 7);
+    puntero(m.pista, 'pointermove', xDe(2, 12), 7);
+    expect(captura).not.toHaveBeenCalled();
+    puntero(m.pista, 'pointermove', xDe(3, 12), 7);
+    puntero(m.pista, 'pointermove', xDe(6, 12), 7);
+    expect(captura).toHaveBeenCalledTimes(1);
+    expect(captura).toHaveBeenCalledWith(7);
+    puntero(m.pista, 'pointerup', xDe(6, 12), 7);
+    expect(m.ticks()).toEqual(TODOS.slice(2, 7));
+    puntero(m.pista, 'pointerdown', xDe(0, 5));
+    puntero(m.pista, 'pointermove', xDe(3, 5));
+    puntero(m.pista, 'pointerup', xDe(3, 5));
+    expect(captura).toHaveBeenCalledTimes(1);
+    expect(m.ticks()).toEqual(TODOS.slice(2, 6));
+  });
+  it('tras un arrastre solo se descarta el primer clic', () => {
+    const m = montar();
+    const det = document.getElementById('oc-detalle') as HTMLElement;
+    arrastre(m, 4, 11);
+    const svg = (): SVGElement => m.caja.querySelector('svg') as SVGElement;
+    puntero(svg(), 'click', xDe(2, 8), 1);
+    expect(det.hidden).toBe(true);
+    puntero(svg(), 'click', xDe(2, 8), 1);
+    expect(det.hidden).toBe(false);
+    expect(det.textContent).toContain('T3 2022');
+  });
+});
+
+describe('arrastre sobre el gráfico: el detalle sigue', () => {
+  it('un clic o un toque sin moverse no fija tramo y sigue abriendo el detalle', () => {
+    const m = montar();
+    const captura = vi.fn();
+    m.pista.setPointerCapture = captura;
+    const svg = m.caja.querySelector('svg') as SVGElement;
+    puntero(svg, 'pointerdown', xDe(5, 12), 1);
+    puntero(svg, 'pointerup', xDe(5, 12), 1);
+    puntero(svg, 'click', xDe(5, 12), 1);
+    expect(captura).not.toHaveBeenCalled();
+    expect(m.ticks()).toEqual(TODOS);
+    const det = document.getElementById('oc-detalle') as HTMLElement;
+    expect(det.hidden).toBe(false);
+    expect(det.textContent).toContain('T2 2022');
+  });
+  it('el clic que llega tras un arrastre no abre el detalle, y el siguiente sí', () => {
+    const m = montar();
+    const det = document.getElementById('oc-detalle') as HTMLElement;
+    arrastre(m, 4, 11);
+    puntero(m.caja.querySelector('svg') as SVGElement, 'click', xDe(7, 8), 1);
+    expect(det.hidden).toBe(true);
+    const svg = m.caja.querySelector('svg') as SVGElement;
+    puntero(svg, 'pointerdown', xDe(1, 8), 1);
+    puntero(svg, 'pointerup', xDe(1, 8), 1);
+    puntero(svg, 'click', xDe(1, 8), 1);
+    expect(det.hidden).toBe(false);
+    expect(det.textContent).toContain('T2 2022');
+  });
+});
+
+describe('arrastre sobre el gráfico: dónde y cuánto', () => {
+  it('arrastrar sobre una marca del eje también selecciona', () => {
+    const m = montar();
+    const marca = m.caja.querySelector('[data-testid="eje-x-trimestre"]') as Element;
+    puntero(marca, 'pointerdown', xDe(4, 12), 1);
+    puntero(marca, 'pointermove', xDe(11, 12), 1);
+    puntero(marca, 'pointerup', xDe(11, 12), 1);
+    expect(m.ticks()).toEqual(TODOS.slice(4));
+  });
+  it('un evento en la zona de selección llega al arrastre del gráfico', () => {
+    const m = montar();
+    const zona = document.querySelector('[data-testid="tramo-zona"]') as Element;
+    puntero(zona, 'pointerdown', xDe(4, 12), 1);
+    puntero(zona, 'pointermove', xDe(11, 12), 1);
+    puntero(zona, 'pointerup', xDe(11, 12), 1);
+    expect(m.ticks()).toEqual(['2022T1', '2022T2', '2022T3', '2022T4', '2023T1', '2023T2', '2023T3', '2023T4']);
+    expect(m.reset()).not.toBeNull();
+  });
+  it('arrastrar dentro de un tramo ya elegido lo acota sobre la serie entera', () => {
+    const m = montar();
+    arrastre(m, 2, 9);
+    arrastre(m, 5, 2, 8);
+    expect(m.ticks()).toEqual(TODOS.slice(4, 8));
+    expect(m.ini.getAttribute('aria-valuetext')).toBe('2022T1');
+    expect(m.fin.getAttribute('aria-valuetext')).toBe('2022T4');
   });
   it('un segundo arrastre se mide sobre los trimestres que se ven', () => {
     const m = montar();
@@ -188,6 +303,9 @@ describe('selección con ratón o dedo (arrastre sobre la pista)', () => {
     puntero(m.pista, 'pointerup', xDe(9, 12), 1);
     expect(m.ticks()).toEqual(TODOS);
   });
+});
+
+describe('arrastre sobre el gráfico: gestos que no cambian nada', () => {
   it('cancelar el gesto no cambia nada', () => {
     const m = montar();
     puntero(m.pista, 'pointerdown', xDe(2, 12), 1);
@@ -207,9 +325,113 @@ describe('selección con ratón o dedo (arrastre sobre la pista)', () => {
     puntero(m.pista, 'pointerup', xDe(6, 12));
     expect(m.ticks()).toEqual(['2022T1', '2022T2', '2022T3']);
   });
-  it('la pista se alinea con el eje', () => {
+  it('la zona de selección se alinea con el eje', () => {
+    montar();
+    expect(document.getElementById('oc-pista')?.getAttribute('style')).toBe(pistaEstilo(900));
+  });
+  it('sin gráfico dibujado el gesto no hace nada', () => {
     const m = montar();
-    expect(m.pista.getAttribute('style')).toBe(pistaEstilo(900));
+    m.caja.innerHTML = '';
+    puntero(m.pista, 'pointerdown', xDe(4, 12), 1);
+    puntero(m.pista, 'pointermove', xDe(9, 12), 1);
+    puntero(m.pista, 'pointerup', xDe(9, 12), 1);
+    expect(m.reset()).toBeNull();
+  });
+});
+
+describe('gestos sin coordenada', () => {
+  it('un puntero sin clientX cuenta como el borde izquierdo', () => {
+    const m = montar();
+    const sinX = (el: Element, tipo: string): void => {
+      el.dispatchEvent(new Event(tipo, { bubbles: true }));
+    };
+    puntero(m.pista, 'pointerdown', xDe(6, 12), 1);
+    sinX(m.pista, 'pointermove');
+    sinX(m.pista, 'pointerup');
+    expect(m.ticks()).toEqual(TODOS.slice(0, 7));
+    sinX(m.ini, 'pointerdown');
+    sinX(m.ini, 'pointermove');
+    sinX(m.ini, 'pointerup');
+    expect(m.ticks()).toEqual(TODOS.slice(0, 7));
+  });
+  it('los extremos con un trimestre que no existe muestran el primero', () => {
+    const m = montar();
+    marcarAsas(document, FILAS, [40, 50]);
+    expect(m.ini.getAttribute('aria-valuetext')).toBe('2021T1');
+    expect(m.fin.getAttribute('aria-valuenow')).toBe('50');
+  });
+});
+
+// La zona mide 700 px: con 12 trimestres, cada 700 / 11 px es un trimestre.
+const PASO = 700 / 11;
+
+describe('selección arrastrando los extremos (ratón o dedo)', () => {
+  it('arrastrar «Desde» y «Hasta» fija el tramo al soltar, con su texto mientras se mueve', () => {
+    const m = montar();
+    const captura = vi.fn();
+    m.ini.setPointerCapture = captura;
+    puntero(m.ini, 'pointerdown', 200, 3);
+    expect(captura).toHaveBeenCalledWith(3);
+    puntero(m.ini, 'pointermove', 200 + 4 * PASO, 3);
+    expect(m.ini.getAttribute('aria-valuetext')).toBe('2022T1');
+    expect(m.ticks()).toEqual(TODOS);
+    puntero(m.ini, 'pointerup', 200 + 4 * PASO, 3);
+    expect(m.ticks()).toEqual(TODOS.slice(4));
+    const sinId = vi.fn();
+    m.fin.setPointerCapture = sinId;
+    puntero(m.fin, 'pointerdown', 500);
+    expect(sinId).not.toHaveBeenCalled();
+    puntero(m.fin, 'pointermove', 500 - 2 * PASO);
+    puntero(m.fin, 'pointerup', 500 - 2 * PASO);
+    expect(m.fin.getAttribute('aria-valuetext')).toBe('2023T2');
+    expect(m.ticks()).toEqual(TODOS.slice(4, 10));
+  });
+  it('un extremo no cruza el otro ni sale de la serie', () => {
+    const m = montar();
+    puntero(m.ini, 'pointerdown', 300);
+    puntero(m.ini, 'pointermove', 300 + 40 * PASO);
+    puntero(m.ini, 'pointerup', 300 + 40 * PASO);
+    expect(m.ticks()).toEqual(TODOS.slice(10));
+    puntero(m.fin, 'pointerdown', 300);
+    puntero(m.fin, 'pointermove', 300 - 40 * PASO);
+    puntero(m.fin, 'pointerup', 300 - 40 * PASO);
+    expect(m.ticks()).toEqual(TODOS.slice(10));
+  });
+});
+
+describe('arrastre de los extremos: sin cambios', () => {
+  it('pulsar un extremo sin moverlo no redibuja; cancelar devuelve su texto', () => {
+    const m = montar();
+    const antes = m.caja.querySelector('svg');
+    puntero(m.ini, 'pointerdown', 300);
+    puntero(m.ini, 'pointerup', 300);
+    expect(m.caja.querySelector('svg')).toBe(antes);
+    puntero(m.fin, 'pointerdown', 300);
+    puntero(m.fin, 'pointermove', 300 - 3 * PASO);
+    expect(m.fin.getAttribute('aria-valuetext')).toBe('2023T1');
+    puntero(m.fin, 'pointercancel', 300 - 3 * PASO);
+    expect(m.fin.getAttribute('aria-valuetext')).toBe('2023T4');
+    puntero(m.fin, 'pointerup', 300 - 3 * PASO);
+    expect(m.ticks()).toEqual(TODOS);
+    expect(m.caja.querySelector('svg')).toBe(antes);
+  });
+  it('mover o soltar sin haber pulsado un extremo no hace nada', () => {
+    const m = montar();
+    const barra = document.getElementById('oc-tramo') as HTMLElement;
+    puntero(barra, 'pointerdown', 300);
+    puntero(barra, 'pointermove', 600);
+    puntero(barra, 'pointerup', 600);
+    puntero(barra, 'pointercancel', 600);
+    expect(m.ini.getAttribute('aria-valuetext')).toBe('2021T1');
+    expect(m.ticks()).toEqual(TODOS);
+  });
+  it('sin zona de selección cada px es un trimestre', () => {
+    const m = montar();
+    document.getElementById('oc-pista')?.remove();
+    puntero(m.ini, 'pointerdown', 300);
+    puntero(m.ini, 'pointermove', 303);
+    puntero(m.ini, 'pointerup', 303);
+    expect(m.ticks()).toEqual(TODOS.slice(3));
   });
 });
 
@@ -336,6 +558,10 @@ describe('animación', () => {
     (document.querySelector('[data-unidad="pct"]') as HTMLElement).click();
     expect(anim()).toBe(true);
   });
+  it('conAnimacion añade la clase de animación solo si se pide', () => {
+    expect(conAnimacion('<svg class="oc-svg" x="1"></svg>', true)).toBe('<svg class="oc-svg oc-anim" x="1"></svg>');
+    expect(conAnimacion('<svg class="oc-svg" x="1"></svg>', false)).toBe('<svg class="oc-svg" x="1"></svg>');
+  });
   it('la hoja anima solo con movimiento permitido, una vez, en 400 ms o menos, y sin animación con reduce', () => {
     const solo = /@media \(prefers-reduced-motion:no-preference\)\{\.oc-svg\.oc-anim\{animation:oc-entra var\(--oc-anim\) ease-out 1\}\}/;
     expect(AREAS_STYLE).toMatch(solo);
@@ -345,7 +571,8 @@ describe('animación', () => {
     expect(AREAS_STYLE).not.toMatch(/infinite/);
   });
   it('las transiciones de la hoja duran 400 ms o menos', () => {
-    const tiempos = [...AREAS_STYLE.matchAll(/transition:[^;}]*?(\d*\.?\d+)(ms|s)/g)].map((m) => Number(m[1]) * (m[2] === 's' ? 1000 : 1));
+    const valores = AREAS_STYLE.split('transition:').slice(1).map((v) => v.split(/[;}]/)[0] ?? '');
+    const tiempos = valores.flatMap((v) => v.split(/[\s,]+/)).filter((t) => /^\.?\d[\d.]*m?s$/.test(t)).map((t) => (t.endsWith('ms') ? Number(t.slice(0, -2)) : Number(t.slice(0, -1)) * 1000));
     expect(tiempos.length).toBeGreaterThan(0);
     expect(Math.max(...tiempos)).toBeLessThanOrEqual(400);
   });

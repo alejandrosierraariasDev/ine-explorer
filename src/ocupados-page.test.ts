@@ -61,9 +61,9 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
         '</div></section>',
     );
     expect(AREAS_MARCO).toBe(
-      '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
+      '<div class="oc-bloque" data-testid="relaciones-ocupados"><div class="oc-bloque" data-testid="grafico-trimestres"><h3>Ocupados por sector</h3>' +
         '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas o como % del total.</p>' +
-        '<!--cuerpo--></div>',
+        '<!--cuerpo--></div></div>',
     );
     for (const hook of ['relaciones-grafico', 'relaciones-conclusion', 'relaciones-fuente', 'relaciones-tabla']) expect(RELACIONES_MARCO.split(`data-testid="${hook}"`)).toHaveLength(2);
   });

@@ -1,76 +1,120 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // FACT-75: tramo de trimestres del gráfico de ocupados (ratón, dedo, teclado) y animación breve.
-async function open(page: Page, width = 1280): Promise<void> {
+async function open(page: Page, width = 1280, ruta = './'): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto('./');
-  await expect(page.getByTestId('chart')).toBeVisible();
-  await expect(page.getByTestId('chart-x-tick').first()).toBeVisible();
+  await page.goto(ruta);
+  await expect(page.getByTestId('grafico-trimestres').locator('svg')).toBeVisible();
+  await expect(page.getByTestId('eje-x-trimestre').first()).toBeVisible();
 }
 
-const ticks = (page: Page): Promise<string[]> => page.getByTestId('chart-x-tick').allTextContents();
+const ticks = (page: Page): Promise<string[]> => page.getByTestId('eje-x-trimestre').allTextContents();
 
-async function xDe(page: Page, i: number): Promise<number> {
-  const caja = await page.getByTestId('chart-x-tick').nth(i).boundingBox();
-  return (caja?.x ?? 0) + (caja?.width ?? 0) / 2;
+/** Trimestres de la serie completa, en el formato del eje («2022T1»), leídos de la tabla («T1 2022»). */
+async function serie(page: Page): Promise<string[]> {
+  const filas = await page.getByTestId('grafico-ocupados-tabla').locator('tbody th').allTextContents();
+  return filas.map((t) => t.trim().replace(/^(T\d) (\d{4})$/, '$2$1'));
 }
+
+/** Punto de la zona de selección donde cae el trimestre `i` de `n` (la zona va del primero al último). */
+async function punto(page: Page, i: number, n: number): Promise<{ x: number; y: number }> {
+  await page.getByTestId('tramo-zona').scrollIntoViewIfNeeded();
+  const zona = (await page.getByTestId('tramo-zona').boundingBox()) as { x: number; y: number; width: number; height: number };
+  return { x: zona.x + (zona.width * i) / (n - 1), y: zona.y + zona.height / 2 };
+}
+
+const TRAMO = ['2022T1', '2022T2', '2022T3', '2022T4', '2023T1', '2023T2', '2023T3', '2023T4'];
 
 test('hay un solo gráfico y sus marcas del eje se escriben AAAATn', async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId('chart')).toHaveCount(1);
+  await expect(page.getByTestId('grafico-trimestres')).toHaveCount(1);
+  await expect(page.getByTestId('grafico-trimestres').locator('svg')).toHaveCount(1);
   for (const t of await ticks(page)) expect(t).toMatch(/^\d{4}T[1-4]$/);
+  await expect(page.getByTestId('sector-conmutador')).toHaveCount(4);
 });
 
-test('con el ratón: arrastrar de un trimestre a otro deja ese tramo con sus dos extremos y se puede volver', async ({ page }) => {
+test('con el ratón: arrastrar sobre el gráfico de 2022T1 a 2023T4 deja ese tramo y se puede volver', async ({ page }) => {
   await open(page);
-  const todos = await ticks(page);
-  expect(todos.length).toBeGreaterThan(4);
-  const brush = (await page.getByTestId('range-brush').boundingBox()) as { y: number; height: number };
-  const y = brush.y + brush.height / 2;
-  const a = await xDe(page, 1);
-  const b = await xDe(page, 3);
-  await page.mouse.move(a, y);
+  const todos = await serie(page);
+  const a = await punto(page, todos.indexOf('2022T1'), todos.length);
+  const b = await punto(page, todos.indexOf('2023T4'), todos.length);
+  await page.mouse.move(a.x, a.y);
   await page.mouse.down();
-  await page.mouse.move((a + b) / 2, y, { steps: 4 });
-  await page.mouse.move(b, y, { steps: 4 });
+  await page.mouse.move(b.x, b.y, { steps: 10 });
   await page.mouse.up();
-  await expect(page.getByTestId('chart-x-tick')).toHaveText(todos.slice(1, 4));
-  await expect(page.getByTestId('range-reset')).toBeVisible();
-  await page.getByTestId('range-reset').click();
-  await expect(page.getByTestId('chart-x-tick')).toHaveText(todos);
+  await expect(page.getByTestId('eje-x-trimestre')).toHaveText(TRAMO);
+  await expect(page.getByTestId('tramo-inicio')).toHaveAttribute('aria-valuetext', '2022T1');
+  await expect(page.getByTestId('tramo-fin')).toHaveAttribute('aria-valuetext', '2023T4');
+  await expect(page.getByTestId('grafico-ocupados-detalle')).toBeHidden();
+  await page.getByTestId('tramo-ver-todos').click();
+  await expect(page.getByTestId('tramo-ver-todos')).toHaveCount(0);
+  expect((await ticks(page)).length).toBeGreaterThan(TRAMO.length);
 });
 
-test('con el teclado: las flechas de los extremos acortan el tramo y se aplica al momento', async ({ page }) => {
+test('con el ratón: arrastrar los extremos «Desde» y «Hasta» también elige el tramo', async ({ page }) => {
   await open(page);
-  const todos = await ticks(page);
-  const ini = page.getByTestId('range-start-handle');
-  const fin = page.getByTestId('range-end-handle');
+  const todos = await serie(page);
+  const arrastrar = async (id: string, objetivo: string): Promise<void> => {
+    const asa = page.getByTestId(id);
+    for (let k = 0; k < 6; k++) {
+      const actual = todos.indexOf((await asa.getAttribute('aria-valuetext')) ?? '');
+      const falta = (await punto(page, todos.indexOf(objetivo), todos.length)).x - (await punto(page, actual, todos.length)).x;
+      if (Math.abs(falta) < 1) return;
+      await asa.scrollIntoViewIfNeeded();
+      const caja = (await asa.boundingBox()) as { x: number; y: number; width: number; height: number };
+      await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(caja.x + caja.width / 2 + falta, caja.y + caja.height / 2, { steps: 8 });
+      await page.mouse.up();
+    }
+  };
+  await arrastrar('tramo-inicio', '2022T1');
+  await arrastrar('tramo-fin', '2023T4');
+  await expect(page.getByTestId('tramo-inicio')).toHaveAttribute('aria-valuetext', '2022T1');
+  await expect(page.getByTestId('eje-x-trimestre')).toHaveText(TRAMO);
+});
+
+test('un clic sobre el gráfico sigue mostrando el detalle del trimestre y no elige tramo', async ({ page }) => {
+  await open(page);
+  const todos = await serie(page);
+  const p = await punto(page, todos.indexOf('2022T1'), todos.length);
+  await page.mouse.click(p.x, p.y);
+  await expect(page.getByTestId('grafico-ocupados-detalle-trimestre')).toHaveText('T1 2022');
+  await expect(page.getByTestId('tramo-ver-todos')).toHaveCount(0);
+});
+
+test('con el teclado: las flechas de los extremos llegan a 2022T1–2023T4 y se aplica al momento', async ({ page }) => {
+  await open(page);
+  const todos = await serie(page);
+  const ini = page.getByTestId('tramo-inicio');
+  const fin = page.getByTestId('tramo-fin');
   await expect(ini).toHaveAttribute('aria-valuetext', todos[0] as string);
   await expect(fin).toHaveAttribute('aria-valuetext', todos[todos.length - 1] as string);
   await ini.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(ini).toHaveAttribute('aria-valuetext', todos[1] as string);
+  for (let k = 0; k < todos.indexOf('2022T1'); k++) await page.keyboard.press('ArrowRight');
   await fin.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.getByTestId('chart-x-tick')).toHaveText(todos.slice(1, todos.length - 1));
+  for (let k = todos.length - 1; k > todos.indexOf('2023T4'); k--) await page.keyboard.press('ArrowLeft');
+  await expect(page.getByTestId('eje-x-trimestre')).toHaveText(TRAMO);
+  await page.getByTestId('tramo-ver-todos').press('Enter');
+  await expect(ini).toHaveAttribute('aria-valuetext', todos[0] as string);
 });
 
-test('con el dedo: arrastrar sobre la pista selecciona el tramo', async ({ browser }) => {
-  const contexto = await browser.newContext({ viewport: { width: 768, height: 900 }, hasTouch: true });
+test('con el dedo: deslizar sobre el gráfico de 2022T1 a 2023T4 selecciona el tramo', async ({ browser }) => {
+  const contexto = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
   const page = await contexto.newPage();
   await page.goto('./');
-  await expect(page.getByTestId('chart-x-tick').first()).toBeVisible();
-  const todos = await ticks(page);
-  const caja = (await page.getByTestId('range-brush').boundingBox()) as { x: number; y: number; width: number; height: number };
-  const y = caja.y + caja.height / 2;
+  await expect(page.getByTestId('eje-x-trimestre').first()).toBeVisible();
+  await page.getByTestId('tramo-zona').scrollIntoViewIfNeeded();
+  const todos = await serie(page);
+  const a = await punto(page, todos.indexOf('2022T1'), todos.length);
+  const b = await punto(page, todos.indexOf('2023T4'), todos.length);
   const sesion = await contexto.newCDPSession(page);
-  const toque = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number): Promise<unknown> => sesion.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  await toque('touchStart', caja.x + 1);
-  await toque('touchMove', caja.x + caja.width / 4);
-  await toque('touchMove', caja.x + caja.width / 2);
-  await toque('touchEnd', caja.x + caja.width / 2);
-  await expect(page.getByTestId('range-reset')).toBeVisible();
-  expect((await ticks(page)).length).toBeLessThan(todos.length);
+  const toque = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number): Promise<unknown> => sesion.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: a.y }] });
+  await toque('touchStart', a.x);
+  for (let k = 1; k <= 8; k++) await toque('touchMove', a.x + ((b.x - a.x) * k) / 8);
+  await toque('touchEnd', b.x);
+  await expect(page.getByTestId('eje-x-trimestre')).toHaveText(TRAMO);
+  await expect(page.getByTestId('tramo-ver-todos')).toBeVisible();
   await contexto.close();
 });
 
@@ -78,13 +122,12 @@ test('la transición es de 400 ms o menos, única, y con prefers-reduced-motion:
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
   const duraciones = (): Promise<number[]> =>
-    page.getByTestId('chart').evaluate((e) => e.getAnimations({ subtree: true }).map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0)));
+    page.getByTestId('grafico-trimestres').evaluate((e) => e.getAnimations({ subtree: true }).map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0)));
   expect(Math.max(0, ...(await duraciones()))).toBeLessThanOrEqual(400);
-  await page.getByTestId('range-start-handle').focus();
+  await page.getByTestId('tramo-inicio').focus();
   await page.keyboard.press('ArrowRight');
   expect(Math.max(0, ...(await duraciones()))).toBeLessThanOrEqual(400);
-  await page.waitForTimeout(500);
-  expect(await duraciones()).toEqual([]);
+  await expect.poll(duraciones, { timeout: 500 }).toEqual([]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.keyboard.press('ArrowRight');
   expect(await duraciones()).toEqual([]);
