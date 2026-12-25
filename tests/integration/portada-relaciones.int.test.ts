@@ -78,8 +78,8 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(html.match(/data-testid="scatter-point-/g)).toHaveLength(19);
     expect(html).toContain(`data-codigo="andalucia" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
     expect(html).toContain('data-testid="relaciones-eje-x" ');
-    expect(html).toContain('>Renta neta media por persona (€)</text>');
-    expect(html).toContain('>Tasa de paro (%)</text>');
+    expect(html).toContain('>Renta neta media por persona (€)</tspan></text>');
+    expect(html).toContain('>Tasa de paro (%)</tspan></text>');
     expect(html).toContain('data-periodo="2022"');
     expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022');
     // FACT-63: junto al gráfico, la frase (año y sentido de la correlación), la fuente con la ECV y la EPA y la tabla.
