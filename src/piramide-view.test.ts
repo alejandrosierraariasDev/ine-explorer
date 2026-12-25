@@ -120,7 +120,7 @@ describe('script de la pirámide: errores y portada', () => {
 
 const docDe = (html: string): { dom: JSDOM; doc: PirDoc } => {
   const dom = new JSDOM(html);
-  return { dom, doc: dom.window.document as unknown as PirDoc };
+  return { dom, doc: dom.window.document };
 };
 
 /** MutationObserver de prueba: guarda la función y si se desconectó. */

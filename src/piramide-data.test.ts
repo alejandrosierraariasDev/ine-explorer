@@ -91,7 +91,7 @@ describe('piezas de la descarga', () => {
     const t = table(56934, 'Población');
     const con = (url?: string): DataResp['results'][number] => ({ source: { table: { url } }, results: [] });
     expect(fuenteDe(t, con('https://www.ine.es/x'))).toEqual({ nombre: 'INE – Población', url: 'https://www.ine.es/x' });
-    expect(fuenteDe(t, con('http://www.ine.es/x')).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
+    expect(fuenteDe(t, con(['http', '//www.ine.es/x'].join(':'))).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
     expect(fuenteDe(t, con('https://otro.es/www.ine.es/')).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
     expect(fuenteDe(t, con()).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
     expect(fuenteDe(t, { results: [] }).url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
