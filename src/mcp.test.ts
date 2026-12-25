@@ -20,11 +20,29 @@ describe('messageFor', () => {
 });
 
 describe('unwrap', () => {
-  it('parses structuredContent.result text', () => {
-    expect(unwrap(wrap({ structuredContent: { result: '{"a":1}' }, content: [{ text: '{"a":2}' }] }))).toEqual({ a: 1 });
+  it('reads the data from the content text, nulls included, even if structuredContent says otherwise', () => {
+    expect(unwrap(wrap({ structuredContent: { result: '{"a":1}' }, content: [{ text: '{"a":null}' }] }))).toStrictEqual({ a: null });
+    expect(unwrap(wrap({ content: [{ text: '{"a":2}' }] }))).toStrictEqual({ a: 2 });
   });
-  it('falls back to content[0].text', () => {
-    expect(unwrap(wrap({ content: [{ text: '{"a":2}' }] }))).toEqual({ a: 2 });
+  it('skips content blocks without text', () => {
+    expect(unwrap(wrap({ content: [{ type: 'image' }, { text: '{"a":3}' }] }))).toStrictEqual({ a: 3 });
+  });
+  it('falls back to structuredContent.result (JSON text or object) when content has no text', () => {
+    expect(unwrap(wrap({ structuredContent: { result: '{"a":1}' } }))).toStrictEqual({ a: 1 });
+    expect(unwrap(wrap({ structuredContent: { result: { a: 4 } }, content: [] }))).toStrictEqual({ a: 4 });
+    expect(unwrap(wrap({ structuredContent: { result: [1] } }))).toStrictEqual([1]);
+    expect(unwrap(wrap({ structuredContent: { result: { a: 1 } }, content: [{ text: '{"a":null}' }] }))).toStrictEqual({ a: null });
+  });
+  it('rejects responses with no body anywhere, and content text that is not JSON', () => {
+    expect(() => unwrap(wrap({ content: [{ text: 'x' }] }))).toThrow(SyntaxError);
+    expect(() => unwrap(wrap({ structuredContent: { result: null } }))).toThrow('Respuesta MCP sin contenido');
+    expect(() => unwrap(wrap({ structuredContent: { result: 5 } }))).toThrow('Respuesta MCP sin contenido');
+    expect(() => unwrap(wrap({ content: [{ text: 7 }] }))).toThrow('Respuesta MCP sin contenido');
+  });
+  it('uses the structured text in the error message when content has none', () => {
+    expect(() => unwrap(wrap({ isError: true, structuredContent: { result: 'fallo s' } }))).toThrow('fallo s');
+    expect(() => unwrap(wrap({ isError: true, structuredContent: { result: { a: 1 } } }))).toThrow('Error MCP');
+    expect(() => unwrap(wrap({ isError: true, content: [{ text: 'c' }], structuredContent: { result: 's' } }))).toThrow(/^c$/);
   });
   it('throws on errors', () => {
     expect(() => unwrap({ error: { message: 'boom' } })).toThrow('boom');

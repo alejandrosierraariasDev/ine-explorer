@@ -774,6 +774,18 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - In Chromium (if libraries are missing, unpack the .deb packages and set LD_LIBRARY_PATH; if HOME has no space, use PLAYWRIGHT_BROWSERS_PATH and TMPDIR on the work disk and a custom FONTCONFIG_FILE): screenshots at 360, 768 and 1280 px, with no 4xx responses and no page errors.
    - Run the full e2e suite against the served dist.
 
+## FACT-70
+1. Cómo reconocerlo: la gate de lint o de complejidad falla con una lista concreta de reglas en los tests, como `unbound-method`, `max-lines-per-function` en un describe, `void-use`, `prefer-specific-assertions` o `prefer-regexp-exec`. También puede fallar en el código, con `complexity` > 10 o `different-types-comparison`. A menudo se suma un trinquete de ramas que señala un `?? 0` repetido.
+2. Causa de fondo: el ESLint del arnés es más estricto que el del proyecto y se ejecuta con `--no-inline-config`. Además, cuenta como funciones los describe y las funciones flecha de los tests. Cada `??` o `||` repetido es una rama nueva que hay que cubrir.
+3. Cómo se resuelve:
+   (a) Declara como propiedades flecha (`f: (x) => void`) los miembros de las interfaces que los tests simulan con vi.fn, no como métodos.
+   (b) Sube los ayudantes de montaje al nivel del módulo y parte los describe largos en varios.
+   (c) Saca a una función auxiliar la rama de reserva que hace pasar la complejidad de 10.
+   (d) Si una comprobación es imposible según los tipos pero sirve en tiempo de ejecución, exprésala con `'prop' in obj`.
+   (e) Calcula una sola vez los valores con `??` que se usan dos veces.
+   (f) Para contar apariciones, usa `split(x).length - 1` en vez de `match(/g/)`.
+   (g) Si las funciones se serializan para el navegador, no añadas funciones nuevas sin añadirlas también a la lista que se publica.
+4. Cómo comprobarlo antes de entregar: instala las versiones del arnés (lib.sh, `QA_V_*`) en un directorio temporal. Ejecuta `node …/eslint/bin/eslint.js --config qa/phases/typescript/eslint.qa.config.mjs --no-inline-config` sobre src y tests, y después `tsc --noEmit` y vitest con `--sequence.shuffle` y `--no-isolate --maxWorkers=1`.
 ## FACT-74
 1. How to recognise it: the regression gate fails on an e2e test from an earlier story that counts the controls in a section exactly («Expected: N, Received: N+1») after your story adds a control that the spec asks for. The new feature works; only that count is off.
 2. Root cause: the earlier test pinned exactly which controls the section had at the time («no other interaction»). The new spec changes that on purpose, so the old count is now wrong. The code is not.
@@ -785,3 +797,24 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: the linter also checks tests. A test that deliberately uses a negative example (an insecure URL), or a leftover cast from an earlier version of a type, gets reported even though it is correct.
 3. How to fix it: (a) build the negative literal at runtime so it is not a plain string in the code, e.g. ['http', '//host/x'].join(':'). Keep the same input and the same assertion, and don't weaken the test. (b) Delete the cast and let tsc confirm the type is compatible. If tsc complains, the cast was needed; otherwise it was extra. (c) Check that the imported types are still used, so you don't create an unused-import warning.
 4. How to check before delivering: run `npx tsc --noEmit -p tsconfig.json`, the affected test with `npx vitest run <file>`, and ESLint on the changed files if it is available. When writing new tests, avoid insecure literal URLs and defensive casts from the start.
+## FACT-70
+1. How to spot it: the UI regression fails because of things your feature does not touch directly. (a) A test that collects console errors gets «Failed to load resource: 503». (b) An older test counts the controls (`button, select, input`) of a container and gets more than it expects. (c) A typography test finds an extra family (usually «Arial») among the computed fonts of `body *`.
+2. Root cause: (a) the e2e test starts the app with a partial MCP double that only knows one flow. Any other data the page asks for (other blocks on the same page) answers 503, and the browser logs it as a console error. (b) The new feature adds legitimate controls inside a container whose earlier test froze the exact count. (c) Chromium does not inherit the font into form controls (input, button, select, textarea). They show its default font unless CSS sets `font: inherit`.
+3. How to fix it: (a) In e2e tests that load full pages, use the full INE double (the one that opens a session per download and picks fixtures by the step 1 search), not the single-flow one. Check which double the neighbouring tests that also watch the console use. (b) Do not move the feature out of the place the spec gives it. Scope the old test to its own block (its data-testid) with the same count, and add that the container has exactly «old + new controls». Declare the test as modified. (c) For every new control, add `font: inherit` to its rule (`.block input, .block button, .block select { font: inherit }`). If a unit test pins the stylesheet text, update it.
+4. How to check before delivering: without a browser, start createApp with each double inside a temporary Playwright test that only uses the `request` fixture. Request every data route the page reads and confirm they all answer 200. Delete the temporary file afterwards. With a browser, run the affected e2e specs and list the `fontFamily` values of `body *`. Then run vitest, `tsc --noEmit -p tsconfig.json` and the harness ESLint. Install it in a temporary directory that has its own package.json: without one, npm climbs up and writes the dependencies into the project's package.json and lock. Finally, `git status` must show only the declared files.
+
+## FACT-70
+1. How to spot it: the mutation ratchet (`mutation_score_global` or `_new_code`) fails with a list of survivors in files your story didn't touch. Typical ones are `ArrayDeclaration ["Stryker was here"]` on a default parameter `= []`, `UpdateOperator --x` on a version counter, `ConditionalExpression true/false … no test covers it` on a callback that is only called on resize, `StringLiteral ""` on an event type or an element id, and `MethodExpression` that removes a `.sort(...)`.
+2. Root cause: there are two kinds of survivors.
+   (a) Equivalent mutants: the code can't tell them apart. A list that is only queried with `includes(realId)` works the same whether it holds `[]` or `["Stryker was here"]`. A counter that is only compared for equality works the same going up or down.
+   (b) Weak tests: they never call the callback, the test double ignores the event type or the id, or the data never reaches the case that tells the branches apart (remainders out of index order, totals with more than one decimal).
+   Also, Stryker's incremental cache can carry over stale survivors from tests that already kill them.
+3. How to fix it:
+   (a) Equivalents: rewrite the code so the mutant can't exist. Write "empty list" as `Array.of<T>()` instead of `[]`. Replace a counter with an object token (`const mio = {}; token = mio; … token === mio`).
+   (b) For every survivor, write a test that shows the visible difference:
+      - Make doubles strict: store the event type, and return nodes only for the right id.
+      - Call the stored callbacks (resize listeners) before and after the change, and check that the stale one does nothing while the current one does.
+      - Use data where the mutation shows: unsorted remainders, three or more decimals, a hidden sector at position 0.
+      - Use exact comparisons (`toBe` on the full HTML, `toEqual` on the full list) instead of `toContain` on a fragment.
+   (c) Put these tests in a new file, so the incremental cache runs those mutants again.
+4. How to check before delivering: you can't run Stryker, so apply each mutation by hand with a small script that does the replace, runs `npx vitest run <new file>`, checks that it fails, and restores the source. Then run the full suite with the harness config (`QA_VITEST_SUITE=unit QA_VITEST_SEED=n`), `tsc --noEmit` on each tsconfig, and the harness ESLint run with `node …/eslint/bin/eslint.js --no-inline-config`. Install that ESLint in /tmp with its own package.json and `--cache /tmp/…` if HOME is full. Finally, `git status` must show only the declared files.

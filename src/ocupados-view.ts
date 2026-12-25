@@ -189,7 +189,7 @@ export function etiquetaY(t: number, unidad: Unidad): string {
 }
 
 /** SVG de áreas apiladas, una marca por sector, con sus nombres junto al último trimestre si hay sitio. */
-export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
+export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = Array.of<string>()): string {
   const f = marco(ancho > 0 ? ancho : 640);
   const datos = vista(filas, unidad, ocultos);
   const cols = datos.length === 1 ? [datos[0] as Fila, datos[0] as Fila] : datos;
@@ -218,7 +218,7 @@ export function graficoAreas(filas: Fila[], ancho: number, nombres: string[], un
 }
 
 /** Leyenda: una entrada por sector con el nombre visible. */
-export function leyendaHtml(nombres: string[], ocultos: string[] = []): string {
+export function leyendaHtml(nombres: string[], ocultos: string[] = Array.of<string>()): string {
   return nombres.map((n, k) => `<li data-sector-id="${ids()[k]}" data-testid="grafico-ocupados-leyenda-${ids()[k]}"><span class="oc-ley" data-testid="relaciones-leyenda-entrada"><button type="button" class="oc-ley-boton" data-boton="${ids()[k]}" data-testid="leyenda-entrada-${ids()[k]}" aria-pressed="${String(!ocultos.includes(ids()[k] as string))}"><span class="oc-muestra oc-muestra-${ids()[k]}" aria-hidden="true"></span>${n}</button></span></li>`).join('');
 }
 
@@ -233,7 +233,7 @@ export function celda(v: number, id: string, unidad: Unidad = 'miles', oculto = 
 }
 
 /** Fila de la tabla: el trimestre y la cifra de cada sector. */
-export function filaTabla(r: Fila, unidad: Unidad = 'miles', ocultos: string[] = []): string {
+export function filaTabla(r: Fila, unidad: Unidad = 'miles', ocultos: string[] = Array.of<string>()): string {
   const celdas = ids()
     .map((id) => celda(r[id], id, unidad, ocultos.includes(id)))
     .join('');
@@ -241,7 +241,7 @@ export function filaTabla(r: Fila, unidad: Unidad = 'miles', ocultos: string[] =
 }
 
 /** Tabla de datos: una fila por trimestre y una columna por sector. */
-export function tablaAreas(filas: Fila[], nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
+export function tablaAreas(filas: Fila[], nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = Array.of<string>()): string {
   const cabecera = `<tr><th scope="col">Trimestre</th>${nombres.map(celdaCabecera).join('')}</tr>`;
   const cuerpo = vista(filas, unidad, ocultos).map((r) => filaTabla(r, unidad, ocultos)).join('');
   return `<table data-testid="ocupados-tabla"><caption>Ocupados por sector y trimestre, España (${unidadNombre(unidad)})</caption><thead>${cabecera}</thead><tbody>${cuerpo}</tbody></table>`;
@@ -315,7 +315,7 @@ export function totalCifra(r: Fila): string {
 }
 
 /** Detalle de un trimestre: su nombre, una fila por sector (con la misma cifra que la tabla) y la del total. */
-export function detalleHtml(raw: Fila, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = []): string {
+export function detalleHtml(raw: Fila, nombres: string[], unidad: Unidad = 'miles', ocultos: string[] = Array.of<string>()): string {
   const r = vistaFila(raw, unidad, ocultos);
   const filas = ids()
     .map((id, k) => `<div class="oc-det-fila" data-testid="grafico-ocupados-detalle-fila-sector"><span class="oc-det-nombre"><span class="oc-muestra oc-muestra-${id}" aria-hidden="true"></span>${nombres[k]}</span><span class="oc-det-valor" data-testid="grafico-ocupados-detalle-valor-${id}"><span data-testid="detalle-valor-${id}">${valorTexto(r[id], unidad, ocultos.includes(id))}</span></span></div>`)
@@ -387,7 +387,7 @@ function moverGuia(wrap: Elem, x: number): void {
  * o las flechas (Inicio y Fin también), y resalte del sector bajo el ratón (área o leyenda). Devuelve la función que
  * oculta el detalle (hay que llamarla al redibujar el gráfico).
  */
-export function conectar(wrap: Elem, filas: Fila[], nombres: string[], estado: EstadoAreas = { unidad: 'miles', ocultos: [] }): () => void {
+export function conectar(wrap: Elem, filas: Fila[], nombres: string[], estado: EstadoAreas = { unidad: 'miles', ocultos: Array.of<string>() }): () => void {
   const det = wrap.querySelector('#oc-detalle') as Elem;
   let actual = -1;
   const ocultar = (): void => {
@@ -456,7 +456,7 @@ export function marcarControles(wrap: Elem, estado: EstadoAreas): void {
 /** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad y a la leyenda. */
 export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vigente: () => boolean = () => true): void {
   const caja = doc.getElementById('oc-grafico') as Nodo;
-  const estado: EstadoAreas = { unidad: 'miles', ocultos: [] };
+  const estado: EstadoAreas = { unidad: 'miles', ocultos: Array.of<string>() };
   const pintar = (): void => {
     caja.innerHTML = graficoAreas(filas, caja.clientWidth, nombres, estado.unidad, estado.ocultos);
   };
@@ -563,25 +563,28 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
   if (main === null) return;
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', () => selectorHtml(piezas.territorios ?? []) + cuerpoCargando()));
-  let version = 0;
+  // Testigo de la última elección: una respuesta solo se pinta (y su gráfico se redibuja) si su testigo sigue vigente.
+  const inicialTestigo: object = {};
+  let testigo: object = inicialTestigo;
   const leer = async (u: string, intentos: number): Promise<Resultado> => {
     // Sin datos tras los reintentos: se muestra el aviso.
     const { data, filas } = await cargarConReintento(load, u, intentos, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
     return { data, filas, estado: win.ocupadosEstado };
   };
   const inicial = await leer(url, 3);
-  mostrarOcupados(doc, piezas, inicial, win, () => version === 0);
+  mostrarOcupados(doc, piezas, inicial, win, () => testigo === inicialTestigo);
   const selector = doc.getElementById('oc-territorio') as (Partial<Nodo> & { value?: string }) | null;
   // Sin selector que oiga cambios (documento mínimo), solo queda España.
   if (typeof selector?.addEventListener !== 'function') return;
   selector.addEventListener('change', () => {
-    const mio = ++version;
+    const mio: object = {};
+    testigo = mio;
     const slug = String(selector.value);
     const cuerpo = doc.getElementById('oc-cuerpo');
     if (cuerpo !== null) cuerpo.innerHTML = avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando');
     const datos = slug === piezas.territorios?.[0]?.slug && inicial.filas.length > 0 ? Promise.resolve(inicial) : leer(urlTerritorio(url, slug), 1);
     void datos.then((r) => {
-      if (version === mio) mostrarOcupados(doc, piezas, r, win, () => version === mio);
+      if (testigo === mio) mostrarOcupados(doc, piezas, r, win, () => testigo === mio);
     });
   });
 }

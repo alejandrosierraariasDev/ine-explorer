@@ -29,9 +29,10 @@ afterEach(() => {
 type Runner = { default: (document: unknown, fetch: unknown, window: unknown) => Promise<void> };
 
 /** Ejecuta el script servido y devuelve las peticiones, el HTML añadido a <main> y el dibujo de la cuadrícula. */
-async function openPortada(): Promise<{ requested: string[]; main: string[]; grid: { innerHTML: string; clientWidth: number }; scripts: string[] }> {
+async function openPortada(): Promise<{ requested: string[]; main: string[]; grid: { innerHTML: string; clientWidth: number }; leyenda: { innerHTML: string }; scripts: string[] }> {
   const script = await (await fetch(new URL('heatmap-portada.js', base))).text();
   const grid = { innerHTML: '', clientWidth: 390 };
+  const leyenda = { innerHTML: '', clientWidth: 390 };
   const main: string[] = [];
   const requested: string[] = [];
   const scripts: string[] = [];
@@ -39,7 +40,7 @@ async function openPortada(): Promise<{ requested: string[]; main: string[]; gri
     head: { insertAdjacentHTML: () => undefined, appendChild: (s: { src: string }) => scripts.push(s.src) },
     createElement: () => ({ src: '' }),
     querySelector: (s: string) => (s === 'main' ? { insertAdjacentHTML: (_: string, html: string) => main.push(html) } : null),
-    getElementById: (id: string) => (id === 'heat-grid' ? grid : null),
+    getElementById: (id: string) => ({ 'heat-grid': grid, 'heat-leyenda': leyenda })[id] ?? null,
   };
   const browserFetch = (u: string): Promise<Response> => {
     requested.push(u);
@@ -49,7 +50,7 @@ async function openPortada(): Promise<{ requested: string[]; main: string[]; gri
   await writeFile(file, `export default function (document, fetch, window) {\n${script.replace('montarCalor(document,', 'return montarCalor(document,').replace('(function(){', 'return (function(){')}\n}\n`);
   const runner = (await import(pathToFileURL(file).href)) as Runner;
   await runner.default(document, browserFetch, { addEventListener: () => undefined });
-  return { requested, main, grid, scripts };
+  return { requested, main, grid, leyenda, scripts };
 }
 
 describe('cuadrícula de calor en la portada servida', () => {
@@ -62,7 +63,7 @@ describe('cuadrícula de calor en la portada servida', () => {
     expect(await res.text()).toBe(HEAT_PORTADA_SCRIPT);
   });
   it('añade la sección «Relaciones» y dibuja 19 filas por 12 trimestres pidiendo solo «comparar territorios»', async () => {
-    const { requested, main, grid, scripts } = await openPortada();
+    const { requested, main, grid, leyenda, scripts } = await openPortada();
     expect(requested).toEqual(['data/comparar/paro-ccaa.json']);
     expect(main).toHaveLength(1);
     expect(main[0]).toContain('id="relaciones"');
@@ -73,7 +74,8 @@ describe('cuadrícula de calor en la portada servida', () => {
     expect(scripts).toEqual(['relaciones-dispersion.js']);
     expect(grid.innerHTML.match(/data-testid="heatmap-row"/g)).toHaveLength(19);
     expect(grid.innerHTML.match(/data-testid="heatmap-cell"/g)).toHaveLength(228);
-    expect(grid.innerHTML).toContain('data-testid="heatmap-legend-min"');
+    expect(grid.innerHTML).not.toContain('data-testid="heatmap-legend"');
+    expect(leyenda.innerHTML).toContain('data-testid="heatmap-legend-min"');
     expect(grid.innerHTML).not.toContain('Total Nacional');
   });
   it('la portada sin el gráfico de salarios (sin explore.js) carga igualmente la cuadrícula', async () => {
