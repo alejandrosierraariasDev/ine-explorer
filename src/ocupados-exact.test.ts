@@ -94,9 +94,12 @@ describe('graficoAreas: tres trimestres de tamaños muy distintos, salida exacta
 
 describe('script y hoja de la sección', () => {
   it('el script publica todas las funciones de la sección, en orden', () => {
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'montarAreas']);
   });
   it('la tarjeta de la sección tiene fondo de superficie, borde fino y relleno', () => {
     expect(AREAS_STYLE).toContain('.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}.oc-section h2{');
+  });
+  it('el cuerpo del bloque (aviso de carga, datos o aviso de error) reparte sus piezas con el mismo hueco que el bloque', () => {
+    expect(AREAS_STYLE).toContain('.oc-cuerpo{display:grid;gap:var(--space-4);min-width:0}.oc-cuerpo>*{margin:var(--space-0);min-width:0}.oc-aviso{max-width:var(--oc-measure)}');
   });
 });

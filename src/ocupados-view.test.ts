@@ -248,7 +248,10 @@ interface Nodos {
   head: string[];
   main: string[];
   antesIpc: string[];
+  cuerpo: { innerHTML: string };
 }
+
+const CARGANDO = '<div class="oc-cuerpo" id="oc-cuerpo"><p class="notice oc-aviso" role="status" data-testid="relaciones-ocupados-cargando">Cargando los datos de ocupados por sector…</p></div>';
 
 function entorno(mainExiste = true, ipcExiste = false): Nodos {
   const head: string[] = [];
@@ -257,13 +260,14 @@ function entorno(mainExiste = true, ipcExiste = false): Nodos {
   const hueco = (lista: string[], donde: string) => ({ insertAdjacentHTML: (p: string, h: string) => lista.push(p === donde ? h : `${p}:${h}`) });
   const nodos: Record<string, unknown> = { main: mainExiste ? hueco(main, 'beforeend') : null, '#ipc': ipcExiste ? hueco(antesIpc, 'beforebegin') : null };
   const caja = { innerHTML: '', textContent: '', hidden: false, clientWidth: 700, ancho: 700, setAttribute: () => undefined, addEventListener: () => undefined };
+  const cuerpo = { innerHTML: '' };
   const doc = {
     head: { insertAdjacentHTML: (_: string, h: string) => head.push(h), appendChild: () => undefined },
     createElement: () => ({ src: '' }),
     querySelector: (selector: string) => nodos[selector] ?? null,
-    getElementById: (id: string) => (id === 'oc-grafico' ? caja : null),
+    getElementById: (id: string) => ({ 'oc-grafico': caja, 'oc-cuerpo': cuerpo })[id] ?? null,
   } as unknown as DocAreas;
-  return { caja, doc, head, main, antesIpc };
+  return { caja, doc, head, main, antesIpc, cuerpo };
 }
 
 const PIEZAS = { estilo: '<style>x</style>', marco: '<section>(<!--cuerpo-->)</section>', nombres: NOMBRES, seccion: { marco: '<!--relaciones-ocupados-->', script: 'd.js' } };
@@ -282,16 +286,16 @@ describe('dibujar', () => {
 
 describe('montarAreas', () => {
   it('con datos añade la hoja y la sección, y dibuja el gráfico', async () => {
-    const { doc, head, main, caja } = entorno();
+    const { doc, head, main, caja, cuerpo } = entorno();
     const addEventListener = vi.fn();
     const win: WinAreas = { addEventListener };
     const load = vi.fn().mockResolvedValue({ datos: FILAS, fuente_url: 'https://www.ine.es/t' });
     await montarAreas(doc, PIEZAS, 'data/ocupados-sector/espana.json', load, win);
     expect(load).toHaveBeenCalledWith('data/ocupados-sector/espana.json');
     expect(head).toEqual(['<style>x</style>']);
-    expect(main).toHaveLength(1);
-    expect(main[0]).toContain('data-testid="ocupados-tabla"');
-    expect(main[0]?.startsWith('<section>(')).toBe(true);
+    expect(main).toEqual([`<section>(${CARGANDO})</section>`]);
+    expect(cuerpo.innerHTML).toContain('data-testid="ocupados-tabla"');
+    expect(cuerpo.innerHTML.startsWith('<div data-testid="grafico-ocupados-conclusion">')).toBe(true);
     expect(caja.innerHTML.split('data-testid="relaciones-area"')).toHaveLength(5);
     expect(addEventListener).toHaveBeenCalledWith('resize', expect.any(Function));
   });
@@ -299,46 +303,46 @@ describe('montarAreas', () => {
     const { doc, main, antesIpc, caja } = entorno(true, true);
     await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), { addEventListener: vi.fn() });
     expect(main).toEqual([]);
-    expect(antesIpc).toHaveLength(1);
-    expect(antesIpc[0]?.startsWith('<section>(<div data-testid="grafico-ocupados-conclusion"><div data-testid="conclusion-ocupados-sector"><p class="oc-conclusion"')).toBe(true);
+    expect(antesIpc).toEqual([`<section>(${CARGANDO})</section>`]);
     expect(caja.innerHTML).toContain('data-testid="relaciones-area"');
   });
   it('sin la sección del IPC, la sección va al final de <main>', async () => {
-    const { doc, main, antesIpc } = entorno(true, false);
+    const { doc, main, antesIpc, cuerpo } = entorno(true, false);
     await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('x')), { addEventListener: vi.fn() });
     expect(antesIpc).toEqual([]);
-    expect(main).toHaveLength(1);
-    expect(main[0]?.startsWith('<section>(<p class="notice oc-aviso"')).toBe(true);
+    expect(main).toEqual([`<section>(${CARGANDO})</section>`]);
+    expect(cuerpo.innerHTML.startsWith('<p class="notice oc-aviso"')).toBe(true);
   });
 });
 
 describe('montarAreas con estado', () => {
   it('con el estado de la respuesta, avisa del último dato bueno', async () => {
-    const { doc, main } = entorno();
+    const { doc, cuerpo } = entorno();
     const win: WinAreas = { addEventListener: vi.fn(), ocupadosEstado: JSON.stringify({ ultima_descarga: '2026-12-18', fallo: true }) };
     await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), win);
-    expect(main[0]).toContain('relaciones-aviso-ultimo-dato');
+    expect(cuerpo.innerHTML).toContain('relaciones-aviso-ultimo-dato');
   });
   it('si la consulta falla muestra el aviso de la capa de datos y ningún gráfico', async () => {
-    const { doc, head, main, caja } = entorno();
+    const { doc, head, main, caja, cuerpo } = entorno();
     const addEventListener = vi.fn();
     const win: WinAreas = { addEventListener };
     await montarAreas(doc, PIEZAS, 'u', () => Promise.reject(new Error('HTTP 503')), win);
     expect(head).toEqual(['<style>x</style>']);
-    expect(main[0]).toBe('<section>(<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p>)</section>');
+    expect(main).toEqual([`<section>(${CARGANDO})</section>`]);
+    expect(cuerpo.innerHTML).toBe('<p class="notice oc-aviso" role="status" data-testid="relaciones-aviso">No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.</p>');
     expect(caja.innerHTML).toBe('');
     expect(addEventListener).not.toHaveBeenCalled();
   });
   it('si no trae trimestres también muestra el aviso', async () => {
-    const { doc, main } = entorno();
+    const { doc, cuerpo } = entorno();
     await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: [] }), { addEventListener: vi.fn() });
-    expect(main[0]).toContain('relaciones-aviso');
-    expect(main[0]).not.toContain('relaciones-area');
+    expect(cuerpo.innerHTML).toContain('relaciones-aviso');
+    expect(cuerpo.innerHTML).not.toContain('relaciones-area');
   });
   it('el texto del cuerpo se inserta tal cual, aunque lleve «$&»', async () => {
-    const { doc, main } = entorno();
+    const { doc, cuerpo } = entorno();
     await montarAreas(doc, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS, fuente_url: 'https://www.ine.es/$&' }), { addEventListener: vi.fn() });
-    expect(main[0]).toContain('https://www.ine.es/$&');
+    expect(cuerpo.innerHTML).toContain('https://www.ine.es/$&');
   });
   it('sin <main> no hace nada, ni pide los datos', async () => {
     const { doc, head } = entorno(false);
@@ -374,11 +378,83 @@ describe('cargarOcupados', () => {
     expect(win.ocupadosEstado).toBeUndefined();
   });
   it('montarAreas con cargarOcupados: si la consulta falla, pinta el aviso', async () => {
-    const { doc, main } = entorno();
+    const { doc, cuerpo } = entorno();
     vi.stubGlobal('window', {});
     vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 500 }));
     await montarAreas(doc, PIEZAS, 'data/ocupados-sector/espana.json', cargarOcupados, { addEventListener: vi.fn() });
-    expect(main[0]).toContain('data-testid="relaciones-aviso"');
+    expect(cuerpo.innerHTML).toContain('data-testid="relaciones-aviso"');
+  });
+});
+
+// FACT-73: el bloque aparece enseguida con su aviso de carga y se rellena al llegar la respuesta.
+describe('montarAreas: antes y después de la respuesta', () => {
+  it('el bloque y el aviso de carga están antes de que llegue la respuesta', async () => {
+    const { doc, head, main, cuerpo } = entorno();
+    let soltar: ((v: unknown) => void) | undefined;
+    const pendiente = montarAreas(doc, PIEZAS, 'u', () => new Promise((r) => (soltar = r)), { addEventListener: vi.fn() });
+    expect(head).toEqual(['<style>x</style>']);
+    expect(main).toEqual([`<section>(${CARGANDO})</section>`]);
+    expect(cuerpo.innerHTML).toBe('');
+    soltar?.({ datos: FILAS });
+    await pendiente;
+    expect(cuerpo.innerHTML).toContain('data-testid="ocupados-tabla"');
+  });
+  it('usa el estado de la respuesta que llega, aunque otra lo cambie después de dibujar', async () => {
+    const { doc, cuerpo } = entorno();
+    const win: WinAreas = { addEventListener: vi.fn() };
+    const load = (): Promise<unknown> => {
+      win.ocupadosEstado = JSON.stringify({ ultima_descarga: '2026-12-18', fallo: true });
+      return Promise.resolve({ datos: FILAS });
+    };
+    await montarAreas(doc, PIEZAS, 'u', load, win);
+    win.ocupadosEstado = null;
+    expect(cuerpo.innerHTML).toContain('relaciones-aviso-ultimo-dato');
+  });
+  it('si el cuerpo del bloque ya no está, no pinta nada ni dibuja', async () => {
+    const { doc, caja } = entorno();
+    const sinCuerpo = { ...doc, getElementById: (id: string) => (id === 'oc-grafico' ? caja : null) } as unknown as DocAreas;
+    const addEventListener = vi.fn();
+    await montarAreas(sinCuerpo, PIEZAS, 'u', () => Promise.resolve({ datos: FILAS }), { addEventListener });
+    expect(caja.innerHTML).toBe('');
+    expect(addEventListener).not.toHaveBeenCalled();
+  });
+});
+
+describe('cargarOcupados: plazo de cada intento y estado de la respuesta', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('cada intento lleva su tiempo máximo: si la app no responde a tiempo, rechaza sin tocar la ventana', async () => {
+    const win: WinAreas = { addEventListener: vi.fn() };
+    vi.stubGlobal('window', win);
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal('fetch', (_: string, init: { signal: AbortSignal }) => {
+      signals.push(init.signal);
+      return new Promise((_ok, ko) => init.signal.addEventListener('abort', () => ko(new Error('abortado'))));
+    });
+    await expect(cargarOcupados('u', 5)).rejects.toThrow('abortado');
+    expect(signals[0]?.aborted).toBe(true);
+    expect(win.ocupadosEstado).toBeUndefined();
+  });
+  it('por defecto espera 20 s por intento', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 500 }));
+    await expect(cargarOcupados('u')).rejects.toThrow('HTTP 500');
+    expect(timeout).toHaveBeenCalledWith(20_000);
+    timeout.mockRestore();
+  });
+  it('guarda el estado cuando ya tiene el cuerpo, no al recibir las cabeceras', async () => {
+    const win: WinAreas = { addEventListener: vi.fn() };
+    vi.stubGlobal('window', win);
+    let soltar: ((v: unknown) => void) | undefined;
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, status: 200, headers: { get: () => 'e' }, json: () => new Promise((r) => (soltar = r)) }));
+    const p = cargarOcupados('u');
+    await vi.waitFor(() => expect(soltar).toBeDefined());
+    expect(win.ocupadosEstado).toBeUndefined();
+    soltar?.({ datos: [] });
+    await expect(p).resolves.toEqual({ datos: [] });
+    expect(win.ocupadosEstado).toBe('e');
   });
 });
 
@@ -410,6 +486,6 @@ describe('graficoAreas: escala y posiciones exactas', () => {
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'montarAreas']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'montarAreas']);
   });
 });

@@ -471,12 +471,18 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win): v
 
 declare const window: WinAreas;
 
-/** Lee la consulta (ruta relativa a la portada), guarda su estado en `window.ocupadosEstado` y falla si no es 2xx. */
-export async function cargarOcupados(u: string): Promise<unknown> {
-  const r = await fetch(u);
+/**
+ * Lee la consulta (ruta relativa a la portada) con un tiempo máximo de `ms` por intento (por defecto 20 s: la app
+ * puede tardar hasta 30 s en descargar del INE, y el siguiente intento se une a esa misma descarga) y falla si no es 2xx; guarda su
+ * estado en `window.ocupadosEstado` justo antes de devolver el cuerpo (ninguna otra respuesta se cuela entre medias).
+ */
+export async function cargarOcupados(u: string, ms = 20_000): Promise<unknown> {
+  const r = await fetch(u, { signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`HTTP ${String(r.status)}`);
-  window.ocupadosEstado = r.headers.get('x-ipc-estado');
-  return r.json();
+  return r.json().then((body: unknown) => {
+    window.ocupadosEstado = r.headers.get('x-ipc-estado');
+    return body;
+  });
 }
 
 /** Pausa de `ms` con el reloj de la ventana; sin reloj, ninguna. */
@@ -502,22 +508,30 @@ export async function cargarConReintento(load: (url: string) => Promise<unknown>
   return cargarConReintento(load, url, intentos - 1, esperar);
 }
 
+/** Hueco del cuerpo del bloque: primero el aviso de carga; al llegar la respuesta, los datos o el aviso de error. */
+export function cuerpoCargando(): string {
+  return `<div class="oc-cuerpo" id="oc-cuerpo">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
+}
+
 /**
- * Sección «Relaciones» de la portada: pide `url` (la consulta «ocupados-sector», relativa a la portada) y, cuando llega
- * la respuesta (buena o mala; hasta 3 intentos, a 1,5 s uno de otro), añade la hoja a la cabecera y el bloque de los
- * ocupados a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está): con los datos, o con el aviso
- * de la capa de datos y sin gráfico. Sin <main> no hace nada.
+ * Sección «Relaciones» de la portada: añade enseguida la hoja a la cabecera y el bloque de los ocupados (título y aviso
+ * de carga) a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está); después pide `url` (la
+ * consulta «ocupados-sector», relativa a la portada; hasta 3 intentos, a 1,5 s uno de otro) y pone en el cuerpo del
+ * bloque los datos con su gráfico, o el aviso de la capa de datos y sin gráfico. Sin <main> no hace nada.
  */
 export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: string, load: (url: string) => Promise<unknown>, win: WinAreas): Promise<void> {
   const main = doc.querySelector('main');
   if (main === null) return;
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', cuerpoCargando));
   // Sin datos tras los reintentos: se muestra el aviso.
   const { data, filas } = await cargarConReintento(load, url, 3, () => esperarEn(win, 1500)).catch(() => ({ data: undefined, filas: [] as Fila[] }));
-  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
-  const cuerpo = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, win.ocupadosEstado);
-  enRelaciones(doc, piezas.seccion, 'relaciones-ocupados', piezas.marco.replace('<!--cuerpo-->', () => cuerpo));
+  const estado = win.ocupadosEstado;
+  const cuerpo = doc.getElementById('oc-cuerpo');
+  if (cuerpo === null) return;
+  cuerpo.innerHTML = filas.length === 0 ? avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso') : cuerpoHtml(filas, data, piezas.nombres, estado);
   if (filas.length > 0) dibujar(doc, filas, piezas.nombres, win);
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, montarAreas];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, montarAreas];
