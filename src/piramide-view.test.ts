@@ -71,13 +71,19 @@ type Ns = { activeMutant?: string; currentTestId?: string; mutantCoverage?: { st
  * en el módulo y no en la ventana de JSDOM: se las damos ahí, conectadas al mismo espacio de nombres del proceso, para que
  * el script servido funcione igual y cada mutante se active y se cubra como en el resto de pruebas. Sin mutación, no hace nada.
  */
+function porPrueba(perTest: Record<string, Record<string, number>>, id: string): Record<string, number> {
+  const actual = perTest[id] ?? {};
+  perTest[id] = actual;
+  return actual;
+}
+
 function conAyudantesDeMutacion(w: Record<string, unknown>, script: string): void {
   const g = globalThis as unknown as Record<string, Ns | undefined>;
   const ns = (): Ns => (g.__stryker__ ??= {});
   const cubrir = (...ids: string[]): void => {
     const n = ns();
     const cov = (n.mutantCoverage ??= { static: {}, perTest: {} });
-    const c = n.currentTestId === undefined ? cov.static : (cov.perTest[n.currentTestId] ??= {});
+    const c = n.currentTestId === undefined ? cov.static : porPrueba(cov.perTest, n.currentTestId);
     for (const id of ids) c[id] = (c[id] ?? 0) + 1;
   };
   for (const nombre of new Set(script.match(/\bstry(?:MutAct|Cov|NS)_\w+/g) ?? [])) {
@@ -92,7 +98,7 @@ async function montar(html: string, respuesta: () => Promise<unknown>, espera = 
   const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
   const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
   w.fetch = respuesta;
-  conAyudantesDeMutacion(w as unknown as Record<string, unknown>, PIRAMIDE_SCRIPT);
+  conAyudantesDeMutacion(w, PIRAMIDE_SCRIPT);
   w.eval(PIRAMIDE_SCRIPT);
   await new Promise((r) => setTimeout(r, 20));
   await hasta(dom, DIBUJADA, espera);
@@ -136,7 +142,7 @@ describe('script de la pirámide: errores y portada', () => {
     const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
     const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
     w.fetch = resp(datos);
-    conAyudantesDeMutacion(w as unknown as Record<string, unknown>, PIRAMIDE_SCRIPT);
+    conAyudantesDeMutacion(w, PIRAMIDE_SCRIPT);
     w.eval(PIRAMIDE_SCRIPT);
     await new Promise((r) => setTimeout(r, 10));
     dom.window.document.querySelector('main')?.insertAdjacentHTML('beforeend', '<section id="relaciones"></section>');
