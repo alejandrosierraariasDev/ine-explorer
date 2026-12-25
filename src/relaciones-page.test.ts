@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
-import { DISPERSION, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DISPERSION, OCUPADOS, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
@@ -165,10 +165,23 @@ describe('hoja y bloque de la dispersión de renta y paro (FACT-62)', () => {
   it('el bloque es una tarjeta con título, la figura del sistema de gráficos y su script relativo a la página', () => {
     expect(DISPERSION).toBe(
       '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2><div class="rel-card" data-testid="seccion-relaciones">' +
-        dispersionDetalle('<div data-testid="dispersion-renta-paro"><label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label><div class="rel-figure" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>') +
+        dispersionDetalle('<div data-testid="dispersion-renta-paro"><label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label><div class="rel-figure" id="rel-dispersion-figura" data-testid="chart-figure"><div class="rel-chart" id="rel-dispersion" data-testid="relaciones-grafico"></div><div class="rel-disp-tip" id="rel-dispersion-tip" data-testid="chart-tooltip" role="status" hidden></div><p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div></div>') +
         '</div></section><script src="relaciones-dispersion.js" defer></script>',
     );
     expect(RELACIONES_STYLE).toContain(`.rel-card tbody tr:nth-child(even){background:var(--color-bg)}${DISPERSION_DETALLE_STYLE}@media`);
     expect(RELACIONES_HTML).toContain(DISPERSION);
+  });
+});
+
+describe('ocupados por sector en la página «Relaciones» (FACT-73)', () => {
+  it('es una tarjeta con su título y el hueco del bloque, y carga el script de la sección relativo a la página', () => {
+    expect(OCUPADOS).toBe(
+      '<section class="rel-card" aria-labelledby="rel-ocupados-titulo" data-testid="relaciones-ocupados-seccion"><h2 id="rel-ocupados-titulo">Empleo por sector económico</h2>' +
+        '<div class="oc-hueco" id="relaciones-ocupados"></div></section><script src="relaciones-areas.js" defer></script>',
+    );
+  });
+  it('va una sola vez, justo detrás de la dispersión y antes del gráfico del IPC', () => {
+    expect(RELACIONES_HTML.split(OCUPADOS)).toHaveLength(2);
+    expect(RELACIONES_HTML).toContain(`${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España"`);
   });
 });

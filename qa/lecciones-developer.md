@@ -731,3 +731,45 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
    - Integration test that runs the served scripts in BOTH orders on a single mock document. Assert one id, one title, one hook, the blocks in order, and the dependent script loaded once.
    - In Chromium: count `#id` and `[data-testid=…]`, and take screenshots at 360, 768 and 1280.
    - Run the harness ESLint (including tests/) and tsc, and check coverage of the changed files.
+
+## FACT-64
+1. How to spot it: the QE reports a "value doesn't match the data" failure, but the "actual" text it quotes is the correct served value, only with a typographic separator (a no-break space `\u00a0` or narrow no-break space `\u202f` as the thousands separator). Often the report itself says the test normalises spaces.
+2. Root cause: the test normalises text with `\s+`. In JavaScript, `\s` also matches `\u00a0` and `\u202f`, so a pattern that only allows those characters as separators can no longer find the number. The product is right; the test is internally inconsistent.
+3. How to resolve it: (a) Find the formatting function in the code and use `git show <base>:<file>` to check whether that format comes from before your story. (b) Check whether existing tests already assert that exact format (axes, labels). (c) If they do, don't change the format: changing it breaks those tests and the rule that existing tests pass unmodified. (d) Don't touch the code; file a `test_defect` dispute, citing the line of the formatter and the existing tests that pin it.
+4. How to check before delivering: grep for the separator in `src` (`grep -rn "00a0" src`), compare against the base commit, and confirm that `git status` shows no changes at all if you deliver nothing.
+
+## FACT-64
+1. How to spot it: the lint gate fails with sonarjs/void-use, usually inside a test double such as `(x) => void lista.push(x)`. 2. Root cause: `void` is being used to throw away the return value of an expression in a short arrow function. The harness's sonarjs rules forbid it, including in tests. 3. How to fix it: give the arrow function a block body, `(x) => { lista.push(x); }`. It returns undefined the same way and needs no operator. Don't silence the rule. 4. How to check before delivering: run the harness's ESLint (qa/phases/typescript/eslint.qa.config.mjs) over src and tests, grep for `void ` in your test files (`grep -rn "=> void" src tests`), and run tsc --noEmit plus the module's tests.
+
+## FACT-64
+1. How to spot it: an e2e test expects a notice or state that comes from a response header (e.g. «datos guardados», a failed download). The page shows the data correctly but without the notice, as if the header had not arrived. It happens after the page starts making a second request at the same time (a selector, an auxiliary file).
+2. Root cause: the browser loader saves the header in a shared global (window.xEstado = r.headers.get(...)). Every request made with that loader overwrites it. A secondary request that finishes later, or between the headers and the body of the main one, overwrites the state. The page reads it when drawing (or redrawing on resize) and gets the wrong one.
+3. How to fix it: (a) grep where the global is written and read, and list every request that uses the same loader. (b) In the loader, save the state inside the r.json().then(...), right before returning the body: from there to the caller's await there are only microtasks, and no other response gets in. (c) In the mount, copy the state into a local variable as soon as the data arrive. Pass that copy to the draw function, not the window. Renew it only when a new response for that same data is drawn (e.g. a year change). (d) Keep the draw function's signature compatible (Pick<Win,'campo'>) so existing callers don't break, and update the test that pins the exact text of the loader, declaring it as modified.
+4. How to check it before delivering: a unit test with a load double that writes the global per URL and holds the secondary request back with a promise you release after the first draw. Assert that the notice survives the release and a resize, and that a year change uses its own state. Undo each part of the fix by hand (sed) and check that some test fails. Then run the full vitest suite and tsc.
+
+## FACT-69
+1. How to spot it: the lint gate fails with a tsc error such as TS2554 «Expected N arguments, but got M» in a test file. The tests themselves pass, because vitest strips the types without checking them. The column in the error usually points near the end of a line full of nested parentheses.
+2. Root cause: in long one-liners with nested arrow functions (`setTimeout(() => r(f(a, () => (x(), g()))), 0)`), one missing or extra closing parenthesis passes an argument to the wrong function. JavaScript runs it anyway, since it ignores extra arguments, but tsc in strict mode rejects it.
+3. How to fix it: (a) Use the column tsc reports to find the exact argument, for example with `sed -n Lp file | cut -cX-`. (b) Count the open and closed parentheses of each call from the inside out. (c) Move the parenthesis so each argument goes to its own function. Better still, split the expression into named constants so the problem cannot come back.
+4. How to check before delivering: run `npx tsc --noEmit -p tsconfig.json` (it includes tests/), not just vitest. Also run the affected test and `git status` to confirm that only the declared file changed.
+
+## FACT-69
+1. How to spot it: the lint gate fails with a tsc error such as TS2554 «Expected N arguments, but got M» in a test file. The tests themselves pass, because vitest strips the types without checking them. The column in the error usually points near the end of a line full of nested parentheses.
+2. Root cause: in long one-liners with nested arrow functions (`setTimeout(() => r(f(a, () => (x(), g()))), 0)`), one missing or extra closing parenthesis passes an argument to the wrong function. JavaScript runs it anyway, since it ignores extra arguments, but tsc in strict mode rejects it.
+3. How to fix it: (a) Use the column tsc reports to find the exact argument, for example with `sed -n Lp file | cut -cX-`. (b) Count the open and closed parentheses of each call from the inside out. (c) Move the parenthesis so each argument goes to its own function. Better still, split the expression into named constants so the problem cannot come back.
+4. How to check before delivering: run `npx tsc --noEmit -p tsconfig.json` (it includes tests/), not just vitest. Also run the affected test and `git status` to confirm that only the declared file changed.
+
+## FACT-73
+1. How to recognise it: the QE says a block «doesn't appear in section X», even after a long wait, and describes what that page shows instead: other blocks that do exist in the product. But the block does appear on the home page, in jsdom, in Chromium, in the static site and with real data. The developer keeps changing the loading logic (timeouts, inserting the block earlier) without fixing it, because the code isn't the problem: the QE is looking at a different page.
+2. Root cause: «section X» is ambiguous in the product. The home page has a section with id X, and the header also has a link with the visible text «X» that goes to a separate page (x.html), which has its own blocks. A person, or the QE's test, «goes to the X section» by clicking the header link and lands on that page, where the new block was never included.
+3. How to fix it:
+   (a) Before touching the logic, open the real app in a browser and list the header links: text and href, e.g. `[...document.querySelectorAll('header a')].map(a => a.textContent + ' -> ' + a.href)`. Compare the text quoted in the failure with what each destination shows.
+   (b) If a page with that name exists, also mount the block there, reusing the same script. Leave an empty slot in that page's markup with the id the script already looks for («if my slot exists, insert my block there»), and add the `<script src=… defer>` with a relative path. Don't let the script create a second frame, and don't load other blocks' scripts again.
+   (c) Don't change markup that existing tests pin exactly. Add the new piece as its own constant next to it, and insert it into the page template.
+   (d) If an existing test lists every data request a page makes, add the new file to its allowed list and declare the test as modified.
+4. How to check before delivering:
+   - A unit test on the page constant: the slot, the script, and its position in the template.
+   - An integration test that fetches the page from the app, runs the served script on that document (jsdom), and checks that the block lands in the slot without creating another section.
+   - An e2e test that goes from the home page, clicks the header link, and uses the controls.
+   - In Chromium (if libraries are missing, unpack the .deb packages and set LD_LIBRARY_PATH; if HOME has no space, use PLAYWRIGHT_BROWSERS_PATH and TMPDIR on the work disk and a custom FONTCONFIG_FILE): screenshots at 360, 768 and 1280 px, with no 4xx responses and no page errors.
+   - Run the full e2e suite against the served dist.

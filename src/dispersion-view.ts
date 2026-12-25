@@ -1,6 +1,6 @@
 import { cruceAnioPath, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
-import { cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, puntosDispersion, puntoTitulo, tickText, ticksIn, yTicks } from './chart.js';
-import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conectarAnio, desplazamiento, dmy, leerEstado, montarDispersion, notaDispersion, opcionesAnio, paroText, pearson, pintarDispersion, posiciones, prepararAnio, puntosDe, scriptOf, tablaDispersion } from './relaciones-view.js';
+import { activarPuntos, celdaPunto, puntoMarcado, seleccionarPuntos, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, recorteSemiplano, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
+import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conectarAnio, desplazamiento, dmy, leerEstado, montarDispersion, remarcadorDe, notaDispersion, opcionesAnio, paroText, pearson, pintarDispersion, posiciones, prepararAnio, puntosDe, scriptOf, tablaDispersion } from './relaciones-view.js';
 
 /**
  * Script del gráfico de dispersión de «Relaciones» (renta neta media por persona frente a tasa de paro): se monta con el
@@ -13,7 +13,7 @@ import { animarPuntos, aniosDe, cargarConReintentos, conclusionDispersion, conec
 export const DISPERSION_URL = CRUCE_RENTA_PARO_PATH.slice(1);
 
 /** Funciones del gráfico de dispersión, en orden: el componente del sistema de gráficos y su nota y montaje en la página. */
-export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoTitulo, escalas, ejesDispersion, puntosDispersion, dispersion, pearson, conclusionDispersion, paroText, tablaDispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, desplazamiento, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, prepararAnio, montarDispersion];
+export const DISPERSION_FUNCTIONS = [isTerritorio, cruceDatos, puntoSlug, puntoTitulo, escalas, ejesDispersion, recorteSemiplano, celdaPunto, puntoMarcado, puntosDispersion, dispersion, territorioDe, posicionTip, activarPuntos, seleccionarPuntos, pearson, conclusionDispersion, paroText, tablaDispersion, notaDispersion, cargarConReintentos, puntosDe, posiciones, desplazamiento, animarPuntos, opcionesAnio, aniosDe, pintarDispersion, conectarAnio, prepararAnio, remarcadorDe, montarDispersion];
 
 /** Piezas comunes del sistema de gráficos (src/chart.ts) y avisos de la página: van en el script tal cual, sin copias. */
 export const SISTEMA_FUNCTIONS = [n1, decimal, niceStep, ticksIn, yTicks, tickText, eurosText, frame, dmy, leerEstado];
@@ -31,8 +31,12 @@ export const DISPERSION_RUTAS = {
 /** Ruta del script de la dispersión. */
 export const DISPERSION_SCRIPT_PATH = '/relaciones-dispersion.js';
 
-/** Lee el fichero de «cruce» (ruta relativa a la página) y guarda el estado de su descarga; un no-2xx es un error. */
-export const LOADER_CRUCE = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);window.cruceEstado=r.headers.get('x-cruce-estado');return r.json()})}";
+/**
+ * Lee un fichero (ruta relativa a la página); un no-2xx es un error. Solo una respuesta de «cruce» guarda el estado de su
+ * descarga, y lo hace al tener ya el cuerpo, justo antes de entregarlo: el fichero de años se pide a la vez y no lo
+ * toca, así que ninguna otra respuesta lo pisa antes de que la página lo copie.
+ */
+export const LOADER_CRUCE = `function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){if(u!==${JSON.stringify(DISPERSION_RUTAS.periodos)})window.cruceEstado=r.headers.get('x-cruce-estado');return j})})}`;
 
 /** Script de la dispersión (/relaciones-dispersion.js): las funciones del sistema, las propias y su arranque. */
 export const DISPERSION_SCRIPT = scriptOf([...SISTEMA_FUNCTIONS, ...DISPERSION_FUNCTIONS], `montarDispersion(document,${LOADER_CRUCE},window,${JSON.stringify(DISPERSION_URL)},${JSON.stringify(DISPERSION_RUTAS)});`);
@@ -43,6 +47,12 @@ export const EPA_URL = 'https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadis
 
 /** Frase de conclusión de la dispersión: vacía hasta que el script la calcula con la respuesta de «cruce». */
 export const DISPERSION_CONCLUSION = '<p class="rel-disp-conclusion" id="rel-conclusion" data-testid="relaciones-conclusion" aria-live="polite"></p>';
+
+/** Territorio seleccionado: nombre, renta y paro; vacío hasta que se elige un punto. */
+export const DISPERSION_SELECCION =
+  '<dl class="rel-disp-sel" data-testid="scatter-selected" aria-live="polite"><dt>Territorio seleccionado</dt><dd id="rel-sel-nombre" data-testid="scatter-selected-name"></dd>' +
+  '<dt>Renta neta media por persona</dt><dd id="rel-sel-renta" data-testid="scatter-selected-renta"></dd>' +
+  '<dt>Tasa de paro (media anual)</dt><dd id="rel-sel-paro" data-testid="scatter-selected-paro"></dd></dl>';
 
 /** Fuente de la dispersión: cita la ECV y la EPA del INE, con un enlace a cada operación. */
 export const DISPERSION_FUENTE =
@@ -72,5 +82,5 @@ export const DISPERSION_DETALLE_STYLE =
 
 /** Frase, gráfico (la figura que se le pasa), fuente y tabla de la dispersión, en este orden. */
 export function dispersionDetalle(figura: string): string {
-  return DISPERSION_CONCLUSION + figura + DISPERSION_FUENTE + DISPERSION_TABLA;
+  return DISPERSION_CONCLUSION + figura + DISPERSION_SELECCION + DISPERSION_FUENTE + DISPERSION_TABLA;
 }

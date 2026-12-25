@@ -75,11 +75,11 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(p.scripts).toEqual(['relaciones-dispersion.js']);
     await vi.waitFor(() => expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022'), { timeout: 3000 });
     const html = String(p.nodo('rel-dispersion')?.innerHTML);
-    expect(html.match(/data-testid="relaciones-punto"/g)).toHaveLength(19);
+    expect(html.match(/data-testid="scatter-point-/g)).toHaveLength(19);
     expect(html).toContain(`data-codigo="andalucia" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
     expect(html).toContain('data-testid="relaciones-eje-x" ');
-    expect(html).toContain('>Renta neta media por persona (€)</text>');
-    expect(html).toContain('>Tasa de paro (%)</text>');
+    expect(html).toContain('>Renta neta media por persona (€)</tspan></text>');
+    expect(html).toContain('>Tasa de paro (%)</tspan></text>');
     expect(html).toContain('data-periodo="2022"');
     expect(p.nodo('rel-dispersion-aviso')?.textContent).toBe('19 territorios, año 2022');
     // FACT-63: junto al gráfico, la frase (año y sentido de la correlación), la fuente con la ECV y la EPA y la tabla.
@@ -91,10 +91,13 @@ describe('portada: sección «Relaciones» con la dispersión de renta y paro', 
     expect(tabla.match(/<tr data-testid="relaciones-fila"/g)).toHaveLength(19);
     expect(tabla).toContain(`data-territorio="Andalucía" data-renta="${rentaDe(0, 2022)}" data-paro="${paroDe(0, 2022)}"`);
     expect(tabla).toContain('<caption>Renta y paro por territorio, 2022</caption>');
-    // Los ocupados (que este doble del MCP no sirve) muestran su aviso; la dispersión no depende de ellos.
-    expect(p.main.html).toContain('data-testid="relaciones-aviso"');
-    // La sección reintenta los ocupados (3 intentos) antes de mostrar su aviso y cargar la dispersión.
+    // FACT-73: el bloque de los ocupados está desde el principio, con su aviso de carga; los ocupados (que este doble
+    // del MCP no sirve) acaban con su aviso tras 3 intentos. La dispersión no los espera ni depende de ellos.
+    expect(p.main.html).toContain('data-testid="relaciones-ocupados-cargando"');
+    await vi.waitFor(() => expect(p.nodo('oc-cuerpo')?.innerHTML).toContain('data-testid="relaciones-aviso"'), { timeout: 3000 });
     const ocupados = 'data/ocupados-sector/espana.json';
-    expect(pedidos).toEqual([ocupados, ocupados, ocupados, 'data/cruce/renta-neta-media-persona/tasa-paro.json']);
+    expect(pedidos[0]).toBe(ocupados);
+    expect(pedidos.filter((u) => u === ocupados)).toHaveLength(3);
+    expect(pedidos.filter((u) => u !== ocupados)).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro.json']);
   });
 });

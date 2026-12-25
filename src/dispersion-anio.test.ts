@@ -220,3 +220,46 @@ describe('hoja de la dispersión con selector de año', () => {
     expect(RELACIONES_STYLE).not.toMatch(/transition:[^}]*\bc[xy]\b/);
   });
 });
+
+describe('estado de la descarga que lleva la nota de la dispersión', () => {
+  const FALLO = '{"ultima_descarga":"2026-11-15","fallo":true}';
+  const GUARDADOS = '1 territorios, año 2021. Se muestran los últimos datos guardados: datos del 15/11/2026.';
+  const preparar = () => {
+    const { control, selector, change } = nodos();
+    const [c, n] = [cajaQueMira(control), { innerHTML: '', textContent: null, clientWidth: 0 } as NodoDisp];
+    const ids: Record<string, NodoDisp> = { 'rel-dispersion': c, 'rel-dispersion-aviso': n, 'rel-dispersion-control': control, 'rel-dispersion-anio': selector };
+    const oyentes = new Map<string, () => void>();
+    const win: WinDisp = { cruceEstado: null, addEventListener: (t, f) => { oyentes.set(t, f); }, setTimeout: (f) => { f(); return 0; } };
+    let soltarAnios = (): void => undefined;
+    const anios = new Promise<void>((r) => { soltarAnios = r; });
+    const estados: Record<string, string | null> = { 'f.json': FALLO, [DISPERSION_RUTAS.periodos]: null, [`${DISPERSION_RUTAS.cruce}2020.json`]: '{"ultima_descarga":"2026-12-01","fallo":false}' };
+    const load = async (u: string): Promise<unknown> => {
+      if (u === DISPERSION_RUTAS.periodos) await anios;
+      win.cruceEstado = estados[u] ?? null;
+      return BIEN[u];
+    };
+    const fin = montarDispersion({ getElementById: (i) => ids[i] ?? null }, load, win, 'f.json', DISPERSION_RUTAS);
+    return { fin, n, win, oyentes, soltarAnios, selector, change };
+  };
+  it('los años del selector, que llegan después, no borran el aviso de datos guardados (ni al redibujar)', async () => {
+    const { fin, n, win, oyentes, soltarAnios } = preparar();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(n.textContent).toBe(GUARDADOS);
+    soltarAnios();
+    await fin;
+    expect(win.cruceEstado).toBeNull();
+    oyentes.get('resize')?.();
+    expect(n.textContent).toBe(GUARDADOS);
+  });
+  it('al cambiar de año la nota usa el estado de la respuesta de ese año', async () => {
+    const { fin, n, soltarAnios, selector, change } = preparar();
+    await new Promise((r) => setTimeout(r, 0));
+    soltarAnios();
+    await fin;
+    expect(n.textContent).toBe(GUARDADOS);
+    selector.value = '2020';
+    change();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(n.textContent).toBe('1 territorios, año 2020');
+  });
+});

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SCATTER_STYLE, scatterBox } from './chart.js';
+import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { AREAS_BOOT, AREAS_LOADER, AREAS_MARCO, AREAS_PATH, AREAS_SCRIPT, AREAS_STYLE, AREAS_TAG, conAreas, DISPERSION_BLOQUE, DISPERSION_STYLE, RELACIONES_MARCO, SECCION_RELACIONES } from './ocupados-page.js';
 import { AREAS_FUNCTIONS, avisoHtml, cuerpoHtml, graficoAreas } from './ocupados-view.js';
@@ -35,13 +35,12 @@ describe('hoja y marco', () => {
     ]);
     expect(AREAS_STYLE.indexOf('.oc-section .rel-axis,.oc-section .rel-axis-title{font-size:inherit}')).toBeGreaterThan(AREAS_STYLE.indexOf(SCATTER_STYLE));
   });
-  it('el marco lleva el título «Relaciones», la marca de la sección y el sitio del cuerpo, sin controles', () => {
+  it('el marco lleva el título «Relaciones», la marca de la sección y el sitio del cuerpo', () => {
     expect(RELACIONES_MARCO).toContain('data-testid="seccion-relaciones"');
     expect(RELACIONES_MARCO).toContain('<h2 id="relaciones-titulo">Relaciones</h2>');
     expect(RELACIONES_MARCO).not.toMatch(/<button|<select|<input/);
     expect(AREAS_MARCO).toContain('<!--cuerpo-->');
     expect(AREAS_MARCO).toContain('miles de personas');
-    expect(AREAS_MARCO).not.toMatch(/<button|<select|<input/);
   });
 });
 
@@ -50,7 +49,7 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
     expect(DISPERSION_BLOQUE).toBe(
       '<div class="oc-bloque" data-testid="relaciones-dispersion"><h3>Renta neta media por persona y tasa de paro, por comunidad autónoma</h3>' +
         '<p class="oc-sub">Un punto por territorio (las 17 comunidades autónomas, Ceuta y Melilla), con el último año que tienen las dos series.</p>' +
-        dispersionDetalle('<div class="rel-figure" data-testid="chart-figure">' + scatterBox('rel-dispersion') + '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p></div>') +
+        dispersionDetalle(scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>')) +
         '</div>',
     );
     expect(RELACIONES_MARCO).toBe(
@@ -63,7 +62,7 @@ describe('dispersión de renta y paro en la sección (FACT-62)', () => {
     );
     expect(AREAS_MARCO).toBe(
       '<div class="oc-bloque" data-testid="relaciones-ocupados"><h3>Ocupados por sector</h3>' +
-        '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas.</p>' +
+        '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas o como % del total.</p>' +
         '<!--cuerpo--></div>',
     );
     for (const hook of ['relaciones-grafico', 'relaciones-conclusion', 'relaciones-fuente', 'relaciones-tabla']) expect(RELACIONES_MARCO.split(`data-testid="${hook}"`)).toHaveLength(2);
