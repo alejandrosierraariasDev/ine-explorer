@@ -18,7 +18,7 @@ import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
 import { createCruceCache, refreshCruce, serveCruce, servePeriodos, serveRentaParo, serveRentaParoAnio, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
-import { paroGrabadoEstado } from './grabado.js';
+import { paroGrabadoEstado, piramideGrabada } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
@@ -323,7 +323,7 @@ function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig[
   const ocupados = config.ocupados ?? createOcupadosCache();
   const territorios = config.ocupadosTerritorios ?? createOcupadosTerritorios();
   const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
-  return { paro, paroSeed, ocupados, territorios, piramide: config.piramide ?? createPiramideCache(), ipc };
+  return { paro, paroSeed, ocupados, territorios, piramide: config.piramide ?? createPiramideCache(undefined, undefined, () => piramideGrabada()), ipc };
 }
 
 /**
@@ -432,7 +432,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const paro = createDataCache(serieTtlOf(env));
   const ocupados = createOcupadosCache(serieTtlOf(env));
   const ocupadosTerritorios = createOcupadosTerritorios(serieTtlOf(env));
-  const piramide = createPiramideCache(serieTtlOf(env));
+  const piramide = createPiramideCache(serieTtlOf(env), undefined, () => piramideGrabada());
   const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios, piramide }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;

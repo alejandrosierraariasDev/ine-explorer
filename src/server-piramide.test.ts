@@ -45,7 +45,17 @@ describe('la app y la pirámide', () => {
   it('GET sirve la pirámide', async () => {
     const { res } = await pedir('GET', PIRAMIDE_PATH);
     expect(res.status).toBe(200);
-    expect(((await res.json()) as { grupos: unknown[] }).grupos).toHaveLength(21);
+    expect(((await res.json()) as { grupos: unknown[] }).grupos).toHaveLength(18);
+  });
+  it('sin caché propia, si el INE no da la población sirve la de las respuestas grabadas marcada como no actualizada', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('caído')) }).listen(0);
+    servers.push(app);
+    const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${PIRAMIDE_PATH}`);
+    expect(res.status).toBe(200);
+    expect((JSON.parse(String(res.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(true);
+    expect(((await res.json()) as { anios: number[] }).anios).toEqual([1971, 2026]);
+    vi.restoreAllMocks();
   });
   it('POST no la sirve ni llama al INE', async () => {
     const { res, calls } = await pedir('POST', PIRAMIDE_PATH);

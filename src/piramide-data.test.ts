@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMcp } from '../tests/fake.js';
-import { ETIQUETAS_PRUEBA, poblacionFixtures, valorPrueba } from '../tests/fake-poblacion.js';
-import { choose, downloadPiramide, entradaDe, extra, fetchPiramide, fuenteDe, peticionesDe, pickOperation, pickTable, tvOf, type DataResp } from './piramide-data.js';
+import { ETIQUETAS_GRABADAS, poblacionFixtures } from '../tests/fake-poblacion.js';
+import { choose, downloadPiramide, entradasDe, esNacionalSexoEdad, extra, fetchPiramide, fuenteDe, peticionesDatos, peticionesDe, pickOperation, pickTable, tvOf, type DataResp, type TablaPoblacion } from './piramide-data.js';
 import { connect } from './session.js';
-import type { GroupsResp, Table, Value, ValuesResp } from './steps.js';
+import type { GroupsResp, Value, ValuesResp } from './steps.js';
 
-const table = (Id: number, Nombre: string): Table => ({ Id, Nombre, FK_Periodicidad: 6 });
+const table = (Id: number, Nombre: string, Codigo = 'NAC_SDET', Anyo_Periodo_ini = '1971'): TablaPoblacion => ({ Id, Nombre, FK_Periodicidad: 3, Codigo, Anyo_Periodo_ini });
 const value = (Id: number, Nombre: string): Value => ({ Id, Nombre, FK_Variable: 9 });
 
 describe('pickOperation', () => {
@@ -17,11 +17,45 @@ describe('pickOperation', () => {
 });
 
 describe('pickTable', () => {
-  it('elige la nacional por sexo y grupos quinquenales', () => {
-    const t = [table(1, 'Población por comunidad autónoma, sexo y edad (grupos quinquenales)'), table(2, 'Población por sexo y edad (grupos quinquenales)'), table(3, 'Población por sexo y edad')];
-    expect(pickTable(t)?.Id).toBe(2);
-    expect(pickTable(t.slice(0, 1))?.Id).toBe(1);
-    expect(pickTable(t.slice(2))).toBeUndefined();
+  it('elige la nacional solo por sexo y edad con la serie más larga', () => {
+    const t = [
+      table(1, 'Población residente por fecha, sexo y edad (desde 1971)', 'CCAA_SDET'),
+      table(2, 'Población residente por fecha, sexo, grupo de edad y nacionalidad'),
+      table(3, 'Población residente por fecha, sexo y edad', 'NAC_SDET', '2002'),
+      table(4, 'Población residente por fecha, sexo y edad (desde 1971)'),
+      table(5, 'Población residente por fecha, sexo y edad'),
+    ];
+    expect(pickTable(t)?.Id).toBe(4);
+    expect(pickTable(t.slice(0, 3))?.Id).toBe(3);
+    expect(pickTable([{ Id: 6, Nombre: 'Población por sexo y grupo quinquenal de edad', FK_Periodicidad: 3, Codigo: 'NAC' }, table(7, 'Población por sexo y edad', 'NAC', '1990')])?.Id).toBe(7);
+    expect(pickTable([{ Id: 6, Nombre: 'Población por sexo y grupo quinquenal de edad', FK_Periodicidad: 3, Codigo: 'NAC' }])?.Id).toBe(6);
+    expect(pickTable(t.slice(0, 2))).toBeUndefined();
+  });
+  it('esNacionalSexoEdad: nombre «sexo y (grupo de) edad», sin otras dimensiones, y código nacional', () => {
+    expect(esNacionalSexoEdad(table(1, 'Población por sexo y grupo de edad'))).toBe(true);
+    expect(esNacionalSexoEdad(table(1, 'Población por SEXO Y EDAD'))).toBe(true);
+    expect(esNacionalSexoEdad(table(1, 'Población por sexo y grandes grupos de edad'))).toBe(false);
+    expect(esNacionalSexoEdad(table(1, 'Población en islas por fecha, sexo y grupo de edad'))).toBe(false);
+    expect(esNacionalSexoEdad(table(1, 'Población por sexo y edad', 'PROV_SDET'))).toBe(false);
+    expect(esNacionalSexoEdad(table(1, 'Población por sexo y edad', 'nac'))).toBe(true);
+    expect(esNacionalSexoEdad(table(1, 'Población por sexo y edad', 'PROVNAC'))).toBe(false);
+    expect(esNacionalSexoEdad(table(1, 'Población por comunidad, sexo y edad'))).toBe(false);
+    expect(esNacionalSexoEdad({ Id: 1, Nombre: 'Población por sexo y edad', FK_Periodicidad: 3 })).toBe(false);
+  });
+});
+
+describe('peticionesDatos', () => {
+  it('pide el último periodo y el primer año de la tabla', () => {
+    expect(peticionesDatos(table(56934, 'x', 'NAC', '1971'), ['18:452'])).toEqual([
+      { table_id: '56934', tv: ['18:452'], nult: 1 },
+      { table_id: '56934', tv: ['18:452'], date: '19710101:19711231' },
+    ]);
+  });
+  it('lanza si la tabla no dice su primer año', () => {
+    expect(() => peticionesDatos({ Id: 1, Nombre: 'x', FK_Periodicidad: 3 }, [])).toThrow('primer año');
+    expect(() => peticionesDatos(table(1, 'x', 'NAC', '71'), [])).toThrow('primer año');
+    expect(() => peticionesDatos(table(1, 'x', 'NAC', '19711'), [])).toThrow('primer año');
+    expect(() => peticionesDatos(table(1, 'x', 'NAC', 'a1971'), [])).toThrow('primer año');
   });
 });
 
@@ -29,8 +63,7 @@ describe('choose', () => {
   it('sexo: solo hombres y mujeres; edad: solo grupos; resto: un total', () => {
     expect(choose('Sexo', [value(1, 'Hombres'), value(2, 'Total'), value(3, 'Mujeres')]).map((v) => v.Id)).toEqual([1, 3]);
     expect(choose('Edad', [value(1, 'Todas las edades'), value(2, '0-4 años')]).map((v) => v.Id)).toEqual([2]);
-    const edades = [value(1, 'Todas las edades'), ...Array.from({ length: 21 }, (_, i) => value(10 + i, i === 20 ? '100 y más años' : `De ${i * 5} a ${i * 5 + 4} años`)), value(40, 'De 0 a 9 años')];
-    expect(choose('Edad (grupos quinquenales)', edades).map((v) => v.Id)).toEqual(Array.from({ length: 21 }, (_, i) => 10 + i));
+    expect(choose('Edad simple', [value(1, 'Todas las edades'), value(2, '0 años'), value(3, '1 año'), value(4, '85 y más años')]).map((v) => v.Id)).toEqual([2, 3, 4]);
     expect(choose('Territorio', [value(1, 'Madrid'), value(2, 'Total Nacional')]).map((v) => v.Id)).toEqual([2]);
     expect(choose('Territorio', [value(1, 'Variación'), value(2, 'Madrid')]).map((v) => v.Id)).toEqual([2]);
     expect(choose('Territorio', [value(1, 'Variación')])).toEqual([]);
@@ -42,7 +75,7 @@ describe('tvOf', () => {
   const values = (sexo: Value[], edad: Value[]): ValuesResp => ({ results: [{ table_id: '5', group_id: '1', selected_values: sexo }, { table_id: '5', group_id: '2', selected_values: edad }, { table_id: '9', group_id: '2', selected_values: [] }] });
   const hm = [value(1, 'Hombres'), value(2, 'Mujeres')];
   it('construye FK:Id con los objetos del paso 4', () => {
-    expect(tvOf(groups, values(hm, [value(3, '0-4 años')]), '5')).toEqual(['9:1', '9:2', '9:3']);
+    expect(tvOf(groups, values(hm, [value(3, '0 años')]), '5')).toEqual(['9:1', '9:2', '9:3']);
   });
   it('lanza si falta hombres, mujeres o los grupos', () => {
     expect(() => tvOf(groups, values(hm.slice(1), [value(3, '0-4 años')]), '5')).toThrow('sexo y grupos');
@@ -52,22 +85,35 @@ describe('tvOf', () => {
   });
 });
 
-describe('descarga completa contra el doble del MCP', () => {
+describe('descarga completa contra las respuestas grabadas del MCP', () => {
   it('hace los 5 pasos en una sesión y devuelve primer y último año', async () => {
     const fake = fakeMcp(poblacionFixtures);
     const p = await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
-    expect(p.anios).toEqual([2021, 2024]);
-    expect(p.grupos).toHaveLength(21);
-    expect(p.grupos[0]).toEqual({ grupo: '0-4', hombres: [valorPrueba(0, 0, 2021) + 1, valorPrueba(0, 0, 2024) + 1], mujeres: [valorPrueba(1, 0, 2021) + 1, valorPrueba(1, 0, 2024) + 1] });
-    expect(p.grupos[20]?.grupo).toBe('100+');
-    expect(p.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_PRUEBA);
+    expect(p.anios).toEqual([1971, 2026]);
+    expect(p.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_GRABADAS);
+    expect(p.grupos[1]).toEqual({ grupo: '5-9', hombres: [1656530, 1066735], mujeres: [1580364, 1011039] });
+    expect(p.fuente).toBe('INE – Población residente por fecha, sexo y edad (desde 1971)');
     expect(p.fuente_url).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=56934');
     expect(p.fecha_descarga).toBe('2026-12-25');
     expect(extra()).toEqual({ top_n: 300 });
   });
+  it('pide al MCP la tabla elegida, todas sus edades y sexos y los dos periodos', async () => {
+    const fake = fakeMcp(poblacionFixtures);
+    await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }));
+    const datos = fake.args[4]?.requests as Array<{ tv: string[]; nult?: number; date?: string; table_id: string }>;
+    expect(fake.calls[4]).toBe('ine_select_multiple_table_data');
+    expect(fake.args[1]).toEqual({ operations: [{ operation_id: '450', queries: ['sexo y edad', 'grupo quinquenal de edad', 'sexo', 'edad'] }], top_n: 500 });
+    expect(fake.args[2]).toEqual({ requests: [{ table_id: '56934' }] });
+    expect(datos.map((r) => [r.table_id, r.nult, r.date])).toEqual([['56934', 1, undefined], ['56934', undefined, '19710101:19711231']]);
+    expect(datos[0]?.tv).toContain('18:452');
+    expect(datos[0]?.tv).toContain('18:453');
+    expect(datos[0]?.tv).not.toContain('18:451');
+    expect(datos[0]?.tv).toContain('357:15100');
+    expect(datos[0]?.tv).not.toContain('356:15668');
+  });
   it('downloadPiramide abre la sesión', async () => {
     const fake = fakeMcp(poblacionFixtures);
-    expect((await downloadPiramide({ url: 'u', fetcher: fake.fetcher })).grupos).toHaveLength(21);
+    expect((await downloadPiramide({ url: 'u', fetcher: fake.fetcher })).grupos).toHaveLength(18);
   });
 });
 
@@ -80,12 +126,14 @@ describe('piezas de la descarga', () => {
     ]);
     expect(peticionesDe(groups, '7')).toEqual([]);
   });
-  it('entradaDe toma la de la tabla, o la primera, y lanza si no hay ninguna', () => {
+  it('entradasDe toma las de la tabla y lanza si no hay ninguna', () => {
     const a = { table_id: '9', results: [] };
     const b = { table_id: '5', results: [] };
-    expect(entradaDe({ results: [a, b] }, '5')).toBe(b);
-    expect(entradaDe({ results: [a] }, '5')).toBe(a);
-    expect(() => entradaDe({ results: [] }, '5')).toThrow('incompleta');
+    const c = { table_id: '5', results: [] };
+    expect(entradasDe({ results: [a, b, c] }, '5')).toEqual([b, c]);
+    expect(entradasDe({ results: [a, b, c] }, '5')[0]).toBe(b);
+    expect(() => entradasDe({ results: [a] }, '5')).toThrow('incompleta');
+    expect(() => entradasDe({ results: [] }, '5')).toThrow('incompleta');
   });
   it('fuenteDe conserva la URL del INE y si no usa la de la tabla', () => {
     const t = table(56934, 'Población');

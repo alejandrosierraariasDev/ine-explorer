@@ -24,14 +24,15 @@ const start = (fetcher: ReturnType<typeof fakeMcp>['fetcher'], cache = createPir
 };
 
 describe('consulta piramide', () => {
-  it('sirve 21 grupos con el primer y el último año y su estado', async () => {
+  it('sirve 18 grupos (0-4 … 85+) con el primer y el último año grabados y su estado', async () => {
     start(fakeMcp(poblacionFixtures).fetcher);
     const res = await fetch(base() + PIRAMIDE_PATH);
     const body = (await res.json()) as Piramide;
     expect(res.status).toBe(200);
     expect((JSON.parse(String(res.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(false);
-    expect(body.anios).toEqual([2021, 2024]);
-    expect(body.grupos).toHaveLength(21);
+    expect(body.anios).toEqual([1971, 2026]);
+    expect(body.grupos).toHaveLength(18);
+    expect(body.grupos[17]).toEqual({ grupo: '85+', hombres: [61628, 554888], mujeres: [126724, 1070251] });
     expect(body.grupos[0]?.grupo).toBe('0-4');
   });
   it('sin datos anteriores responde 503', async () => {

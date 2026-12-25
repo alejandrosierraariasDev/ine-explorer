@@ -1,0 +1,1314 @@
+{
+ "total_requests_processed": 2,
+ "results": [
+  {
+   "table_id": "56934",
+   "group_id": "113325",
+   "queries": null,
+   "total_values": 109,
+   "filter_mode": "no_filter",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 15668,
+     "FK_Variable": 356,
+     "Nombre": "Todas las edades"
+    },
+    {
+     "Id": 15319,
+     "FK_Variable": 355,
+     "Nombre": "0 años",
+     "Codigo": "Y0",
+     "FK_JerarquiaPadres": [
+      10563,
+      15073
+     ]
+    },
+    {
+     "Id": 15320,
+     "FK_Variable": 355,
+     "Nombre": "1 año",
+     "Codigo": "Y1",
+     "FK_JerarquiaPadres": [
+      10563,
+      15073,
+      15659
+     ]
+    },
+    {
+     "Id": 15321,
+     "FK_Variable": 355,
+     "Nombre": "2 años",
+     "Codigo": "Y2",
+     "FK_JerarquiaPadres": [
+      10563,
+      15073,
+      15659
+     ]
+    },
+    {
+     "Id": 15322,
+     "FK_Variable": 355,
+     "Nombre": "3 años",
+     "Codigo": "Y3",
+     "FK_JerarquiaPadres": [
+      10563,
+      15073,
+      15659
+     ]
+    },
+    {
+     "Id": 15323,
+     "FK_Variable": 355,
+     "Nombre": "4 años",
+     "Codigo": "Y4",
+     "FK_JerarquiaPadres": [
+      10563,
+      15073,
+      15659
+     ]
+    },
+    {
+     "Id": 15324,
+     "FK_Variable": 355,
+     "Nombre": "5 años",
+     "Codigo": "Y5",
+     "FK_JerarquiaPadres": [
+      10563,
+      15664
+     ]
+    },
+    {
+     "Id": 15325,
+     "FK_Variable": 355,
+     "Nombre": "6 años",
+     "Codigo": "Y6",
+     "FK_JerarquiaPadres": [
+      10563,
+      15664
+     ]
+    },
+    {
+     "Id": 15326,
+     "FK_Variable": 355,
+     "Nombre": "7 años",
+     "Codigo": "Y7",
+     "FK_JerarquiaPadres": [
+      10563,
+      15664
+     ]
+    },
+    {
+     "Id": 15327,
+     "FK_Variable": 355,
+     "Nombre": "8 años",
+     "Codigo": "Y8",
+     "FK_JerarquiaPadres": [
+      10563,
+      15664
+     ]
+    },
+    {
+     "Id": 15328,
+     "FK_Variable": 355,
+     "Nombre": "9 años",
+     "Codigo": "Y9",
+     "FK_JerarquiaPadres": [
+      10563,
+      15664
+     ]
+    },
+    {
+     "Id": 15329,
+     "FK_Variable": 355,
+     "Nombre": "10 años",
+     "Codigo": "Y10",
+     "FK_JerarquiaPadres": [
+      10552,
+      10563,
+      15660
+     ]
+    },
+    {
+     "Id": 15330,
+     "FK_Variable": 355,
+     "Nombre": "11 años",
+     "Codigo": "Y11",
+     "FK_JerarquiaPadres": [
+      10563,
+      10563,
+      15660
+     ]
+    },
+    {
+     "Id": 15331,
+     "FK_Variable": 355,
+     "Nombre": "12 años",
+     "Codigo": "Y12",
+     "FK_JerarquiaPadres": [
+      10552,
+      10563,
+      15660
+     ]
+    },
+    {
+     "Id": 15332,
+     "FK_Variable": 355,
+     "Nombre": "13 años",
+     "Codigo": "Y13",
+     "FK_JerarquiaPadres": [
+      10552,
+      10563,
+      15660
+     ]
+    },
+    {
+     "Id": 15333,
+     "FK_Variable": 355,
+     "Nombre": "14 años",
+     "Codigo": "Y14",
+     "FK_JerarquiaPadres": [
+      10552,
+      10563,
+      15660
+     ]
+    },
+    {
+     "Id": 15334,
+     "FK_Variable": 355,
+     "Nombre": "15 años",
+     "Codigo": "Y15",
+     "FK_JerarquiaPadres": [
+      10552,
+      10563,
+      15665
+     ]
+    },
+    {
+     "Id": 15335,
+     "FK_Variable": 355,
+     "Nombre": "16 años",
+     "Codigo": "Y16",
+     "FK_JerarquiaPadres": [
+      9571,
+      10553,
+      10562,
+      15665
+     ]
+    },
+    {
+     "Id": 15336,
+     "FK_Variable": 355,
+     "Nombre": "17 años",
+     "Codigo": "Y17",
+     "FK_JerarquiaPadres": [
+      9571,
+      10553,
+      10562,
+      15665
+     ]
+    },
+    {
+     "Id": 15337,
+     "FK_Variable": 355,
+     "Nombre": "18 años",
+     "Codigo": "Y18",
+     "FK_JerarquiaPadres": [
+      9571,
+      10553,
+      10562,
+      15665
+     ]
+    },
+    {
+     "Id": 15338,
+     "FK_Variable": 355,
+     "Nombre": "19 años",
+     "Codigo": "Y19",
+     "FK_JerarquiaPadres": [
+      9571,
+      10553,
+      10562,
+      15665
+     ]
+    },
+    {
+     "Id": 15339,
+     "FK_Variable": 355,
+     "Nombre": "20 años",
+     "Codigo": "Y20",
+     "FK_JerarquiaPadres": [
+      9571,
+      10562,
+      10588,
+      15661
+     ]
+    },
+    {
+     "Id": 15340,
+     "FK_Variable": 355,
+     "Nombre": "21 años",
+     "Codigo": "Y21",
+     "FK_JerarquiaPadres": [
+      9571,
+      10562,
+      10588,
+      15661
+     ]
+    },
+    {
+     "Id": 15341,
+     "FK_Variable": 355,
+     "Nombre": "22 años",
+     "Codigo": "Y22",
+     "FK_JerarquiaPadres": [
+      9571,
+      10562,
+      10588,
+      15661
+     ]
+    },
+    {
+     "Id": 15342,
+     "FK_Variable": 355,
+     "Nombre": "23 años",
+     "Codigo": "Y23",
+     "FK_JerarquiaPadres": [
+      9571,
+      10562,
+      10588,
+      15661
+     ]
+    },
+    {
+     "Id": 15343,
+     "FK_Variable": 355,
+     "Nombre": "24 años",
+     "Codigo": "Y24",
+     "FK_JerarquiaPadres": [
+      9571,
+      10562,
+      10588,
+      15661
+     ]
+    },
+    {
+     "Id": 15344,
+     "FK_Variable": 355,
+     "Nombre": "25 años",
+     "Codigo": "Y25",
+     "FK_JerarquiaPadres": [
+      9571,
+      10561,
+      10566,
+      10574,
+      10588,
+      10589,
+      15666
+     ]
+    },
+    {
+     "Id": 15345,
+     "FK_Variable": 355,
+     "Nombre": "26 años",
+     "Codigo": "Y26",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10588,
+      10589,
+      15666
+     ]
+    },
+    {
+     "Id": 15346,
+     "FK_Variable": 355,
+     "Nombre": "27 años",
+     "Codigo": "Y27",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10588,
+      10589,
+      15666
+     ]
+    },
+    {
+     "Id": 15347,
+     "FK_Variable": 355,
+     "Nombre": "28 años",
+     "Codigo": "Y28",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10588,
+      10589,
+      15666
+     ]
+    },
+    {
+     "Id": 15348,
+     "FK_Variable": 355,
+     "Nombre": "29 años",
+     "Codigo": "Y29",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10588,
+      10589,
+      15666
+     ]
+    },
+    {
+     "Id": 15349,
+     "FK_Variable": 355,
+     "Nombre": "30 años",
+     "Codigo": "Y30",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10581,
+      10587,
+      10589,
+      15662
+     ]
+    },
+    {
+     "Id": 15350,
+     "FK_Variable": 355,
+     "Nombre": "31 años",
+     "Codigo": "Y31",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10581,
+      10587,
+      10589,
+      15662
+     ]
+    },
+    {
+     "Id": 15351,
+     "FK_Variable": 355,
+     "Nombre": "32 años",
+     "Codigo": "Y32",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10581,
+      10587,
+      10589,
+      15662
+     ]
+    },
+    {
+     "Id": 15352,
+     "FK_Variable": 355,
+     "Nombre": "33 años",
+     "Codigo": "Y33",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10581,
+      10587,
+      10589,
+      15662
+     ]
+    },
+    {
+     "Id": 15353,
+     "FK_Variable": 355,
+     "Nombre": "34 años",
+     "Codigo": "Y34",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10574,
+      10581,
+      10587,
+      10589,
+      15662
+     ]
+    },
+    {
+     "Id": 15354,
+     "FK_Variable": 355,
+     "Nombre": "35 años",
+     "Codigo": "Y35",
+     "FK_JerarquiaPadres": [
+      8791,
+      9571,
+      10561,
+      10566,
+      10571,
+      10581,
+      10587,
+      10589,
+      15658
+     ]
+    },
+    {
+     "Id": 15355,
+     "FK_Variable": 355,
+     "Nombre": "36 años",
+     "Codigo": "Y36",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10566,
+      10571,
+      10581,
+      10587,
+      10589,
+      15658
+     ]
+    },
+    {
+     "Id": 15356,
+     "FK_Variable": 355,
+     "Nombre": "37 años",
+     "Codigo": "Y37",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10566,
+      10571,
+      10581,
+      10587,
+      10589,
+      15658
+     ]
+    },
+    {
+     "Id": 15357,
+     "FK_Variable": 355,
+     "Nombre": "38 años",
+     "Codigo": "Y38",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10566,
+      10571,
+      10581,
+      10587,
+      10589,
+      15658
+     ]
+    },
+    {
+     "Id": 15358,
+     "FK_Variable": 355,
+     "Nombre": "39 años",
+     "Codigo": "Y39",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10566,
+      10571,
+      10581,
+      10587,
+      10589,
+      15658
+     ]
+    },
+    {
+     "Id": 15359,
+     "FK_Variable": 355,
+     "Nombre": "40 años",
+     "Codigo": "Y40",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10567,
+      10571,
+      10581,
+      10586,
+      10589,
+      15663
+     ]
+    },
+    {
+     "Id": 15360,
+     "FK_Variable": 355,
+     "Nombre": "41 años",
+     "Codigo": "Y41",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10567,
+      10571,
+      10581,
+      10586,
+      10589,
+      15663
+     ]
+    },
+    {
+     "Id": 15361,
+     "FK_Variable": 355,
+     "Nombre": "42 años",
+     "Codigo": "Y42",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10567,
+      10571,
+      10581,
+      10586,
+      10589,
+      15663
+     ]
+    },
+    {
+     "Id": 15362,
+     "FK_Variable": 355,
+     "Nombre": "43 años",
+     "Codigo": "Y43",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10567,
+      10571,
+      10581,
+      10586,
+      10589,
+      15663
+     ]
+    },
+    {
+     "Id": 15363,
+     "FK_Variable": 355,
+     "Nombre": "44 años",
+     "Codigo": "Y44",
+     "FK_JerarquiaPadres": [
+      8792,
+      9571,
+      10561,
+      10567,
+      10571,
+      10581,
+      10586,
+      10589,
+      15663
+     ]
+    },
+    {
+     "Id": 15364,
+     "FK_Variable": 355,
+     "Nombre": "45 años",
+     "Codigo": "Y45",
+     "FK_JerarquiaPadres": [
+      8792,
+      9572,
+      10561,
+      10567,
+      10573,
+      10586,
+      10589,
+      15667
+     ]
+    },
+    {
+     "Id": 15365,
+     "FK_Variable": 355,
+     "Nombre": "46 años",
+     "Codigo": "Y46",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10586,
+      10589,
+      15667
+     ]
+    },
+    {
+     "Id": 15366,
+     "FK_Variable": 355,
+     "Nombre": "47 años",
+     "Codigo": "Y47",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10586,
+      10589,
+      15667
+     ]
+    },
+    {
+     "Id": 15367,
+     "FK_Variable": 355,
+     "Nombre": "48 años",
+     "Codigo": "Y48",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10586,
+      10589,
+      15667
+     ]
+    },
+    {
+     "Id": 15368,
+     "FK_Variable": 355,
+     "Nombre": "49 años",
+     "Codigo": "Y49",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10586,
+      10589,
+      15667
+     ]
+    },
+    {
+     "Id": 15369,
+     "FK_Variable": 355,
+     "Nombre": "50 años",
+     "Codigo": "Y50",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10585,
+      15648
+     ]
+    },
+    {
+     "Id": 15370,
+     "FK_Variable": 355,
+     "Nombre": "51 años",
+     "Codigo": "Y51",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10585,
+      15648
+     ]
+    },
+    {
+     "Id": 15371,
+     "FK_Variable": 355,
+     "Nombre": "52 años",
+     "Codigo": "Y52",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10585,
+      15648
+     ]
+    },
+    {
+     "Id": 15372,
+     "FK_Variable": 355,
+     "Nombre": "53 años",
+     "Codigo": "Y53",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10585,
+      15648
+     ]
+    },
+    {
+     "Id": 15373,
+     "FK_Variable": 355,
+     "Nombre": "54 años",
+     "Codigo": "Y54",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10561,
+      10567,
+      10573,
+      10585,
+      15648
+     ]
+    },
+    {
+     "Id": 15374,
+     "FK_Variable": 355,
+     "Nombre": "55 años",
+     "Codigo": "Y55",
+     "FK_JerarquiaPadres": [
+      8793,
+      9572,
+      10583,
+      10585,
+      15649
+     ]
+    },
+    {
+     "Id": 15375,
+     "FK_Variable": 355,
+     "Nombre": "56 años",
+     "Codigo": "Y56",
+     "FK_JerarquiaPadres": [
+      8794,
+      9572,
+      10583,
+      10585,
+      15649
+     ]
+    },
+    {
+     "Id": 15376,
+     "FK_Variable": 355,
+     "Nombre": "57 años",
+     "Codigo": "Y57",
+     "FK_JerarquiaPadres": [
+      8794,
+      9572,
+      10583,
+      10585,
+      15649
+     ]
+    },
+    {
+     "Id": 15377,
+     "FK_Variable": 355,
+     "Nombre": "58 años",
+     "Codigo": "Y58",
+     "FK_JerarquiaPadres": [
+      8794,
+      9572,
+      10583,
+      10585,
+      15649
+     ]
+    },
+    {
+     "Id": 15378,
+     "FK_Variable": 355,
+     "Nombre": "59 años",
+     "Codigo": "Y59",
+     "FK_JerarquiaPadres": [
+      8794,
+      9572,
+      10583,
+      10585,
+      15649
+     ]
+    },
+    {
+     "Id": 15379,
+     "FK_Variable": 355,
+     "Nombre": "60 años",
+     "Codigo": "Y60",
+     "FK_JerarquiaPadres": [
+      8794,
+      9572,
+      10570,
+      10583,
+      15650
+     ]
+    },
+    {
+     "Id": 15380,
+     "FK_Variable": 355,
+     "Nombre": "61 años",
+     "Codigo": "Y61",
+     "FK_JerarquiaPadres": [
+      8795,
+      9572,
+      10570,
+      10583,
+      15650
+     ]
+    },
+    {
+     "Id": 15381,
+     "FK_Variable": 355,
+     "Nombre": "62 años",
+     "Codigo": "Y62",
+     "FK_JerarquiaPadres": [
+      8795,
+      9572,
+      10570,
+      10583,
+      15650
+     ]
+    },
+    {
+     "Id": 15382,
+     "FK_Variable": 355,
+     "Nombre": "63 años",
+     "Codigo": "Y63",
+     "FK_JerarquiaPadres": [
+      8795,
+      9572,
+      10570,
+      10583,
+      15650
+     ]
+    },
+    {
+     "Id": 15383,
+     "FK_Variable": 355,
+     "Nombre": "64 años",
+     "Codigo": "Y64",
+     "FK_JerarquiaPadres": [
+      8795,
+      9572,
+      10570,
+      10583,
+      15650
+     ]
+    },
+    {
+     "Id": 15384,
+     "FK_Variable": 355,
+     "Nombre": "65 años",
+     "Codigo": "Y65",
+     "FK_JerarquiaPadres": [
+      8795,
+      10570,
+      15651
+     ]
+    },
+    {
+     "Id": 15385,
+     "FK_Variable": 355,
+     "Nombre": "66 años",
+     "Codigo": "Y66",
+     "FK_JerarquiaPadres": [
+      10570,
+      15651
+     ]
+    },
+    {
+     "Id": 15386,
+     "FK_Variable": 355,
+     "Nombre": "67 años",
+     "Codigo": "Y67",
+     "FK_JerarquiaPadres": [
+      10570,
+      15651
+     ]
+    },
+    {
+     "Id": 15387,
+     "FK_Variable": 355,
+     "Nombre": "68 años",
+     "Codigo": "Y68",
+     "FK_JerarquiaPadres": [
+      10570,
+      15651
+     ]
+    },
+    {
+     "Id": 15388,
+     "FK_Variable": 355,
+     "Nombre": "69 años",
+     "Codigo": "Y69",
+     "FK_JerarquiaPadres": [
+      10570,
+      15651
+     ]
+    },
+    {
+     "Id": 15389,
+     "FK_Variable": 355,
+     "Nombre": "70 años",
+     "Codigo": "Y70",
+     "FK_JerarquiaPadres": [
+      15652
+     ]
+    },
+    {
+     "Id": 15390,
+     "FK_Variable": 355,
+     "Nombre": "71 años",
+     "Codigo": "Y71",
+     "FK_JerarquiaPadres": [
+      15652
+     ]
+    },
+    {
+     "Id": 15391,
+     "FK_Variable": 355,
+     "Nombre": "72 años",
+     "Codigo": "Y72",
+     "FK_JerarquiaPadres": [
+      15652
+     ]
+    },
+    {
+     "Id": 15392,
+     "FK_Variable": 355,
+     "Nombre": "73 años",
+     "Codigo": "Y73",
+     "FK_JerarquiaPadres": [
+      15652
+     ]
+    },
+    {
+     "Id": 15393,
+     "FK_Variable": 355,
+     "Nombre": "74 años",
+     "Codigo": "Y74",
+     "FK_JerarquiaPadres": [
+      15652
+     ]
+    },
+    {
+     "Id": 15394,
+     "FK_Variable": 355,
+     "Nombre": "75 años",
+     "Codigo": "Y75",
+     "FK_JerarquiaPadres": [
+      15653
+     ]
+    },
+    {
+     "Id": 15395,
+     "FK_Variable": 355,
+     "Nombre": "76 años",
+     "Codigo": "Y76",
+     "FK_JerarquiaPadres": [
+      15653
+     ]
+    },
+    {
+     "Id": 15396,
+     "FK_Variable": 355,
+     "Nombre": "77 años",
+     "Codigo": "Y77",
+     "FK_JerarquiaPadres": [
+      15653
+     ]
+    },
+    {
+     "Id": 15397,
+     "FK_Variable": 355,
+     "Nombre": "78 años",
+     "Codigo": "Y78",
+     "FK_JerarquiaPadres": [
+      15653
+     ]
+    },
+    {
+     "Id": 15398,
+     "FK_Variable": 355,
+     "Nombre": "79 años",
+     "Codigo": "Y79",
+     "FK_JerarquiaPadres": [
+      15653
+     ]
+    },
+    {
+     "Id": 15399,
+     "FK_Variable": 355,
+     "Nombre": "80 años",
+     "Codigo": "Y80",
+     "FK_JerarquiaPadres": [
+      15654
+     ]
+    },
+    {
+     "Id": 15400,
+     "FK_Variable": 355,
+     "Nombre": "81 años",
+     "Codigo": "Y81",
+     "FK_JerarquiaPadres": [
+      15654
+     ]
+    },
+    {
+     "Id": 15401,
+     "FK_Variable": 355,
+     "Nombre": "82 años",
+     "Codigo": "Y82",
+     "FK_JerarquiaPadres": [
+      15654
+     ]
+    },
+    {
+     "Id": 15402,
+     "FK_Variable": 355,
+     "Nombre": "83 años",
+     "Codigo": "Y83",
+     "FK_JerarquiaPadres": [
+      15654
+     ]
+    },
+    {
+     "Id": 15403,
+     "FK_Variable": 355,
+     "Nombre": "84 años",
+     "Codigo": "Y84",
+     "FK_JerarquiaPadres": [
+      15654
+     ]
+    },
+    {
+     "Id": 15404,
+     "FK_Variable": 355,
+     "Nombre": "85 años",
+     "Codigo": "Y85",
+     "FK_JerarquiaPadres": [
+      15655
+     ]
+    },
+    {
+     "Id": 15100,
+     "FK_Variable": 357,
+     "Nombre": "85 y más años",
+     "Codigo": "Y-GE85"
+    },
+    {
+     "Id": 15405,
+     "FK_Variable": 355,
+     "Nombre": "86 años",
+     "Codigo": "Y86",
+     "FK_JerarquiaPadres": [
+      15655
+     ]
+    },
+    {
+     "Id": 15406,
+     "FK_Variable": 355,
+     "Nombre": "87 años",
+     "Codigo": "Y87",
+     "FK_JerarquiaPadres": [
+      15655
+     ]
+    },
+    {
+     "Id": 15407,
+     "FK_Variable": 355,
+     "Nombre": "88 años",
+     "Codigo": "Y88",
+     "FK_JerarquiaPadres": [
+      15655
+     ]
+    },
+    {
+     "Id": 15408,
+     "FK_Variable": 355,
+     "Nombre": "89 años",
+     "Codigo": "Y89",
+     "FK_JerarquiaPadres": [
+      15655
+     ]
+    },
+    {
+     "Id": 15409,
+     "FK_Variable": 355,
+     "Nombre": "90 años",
+     "Codigo": "Y90",
+     "FK_JerarquiaPadres": [
+      15656
+     ]
+    },
+    {
+     "Id": 15410,
+     "FK_Variable": 355,
+     "Nombre": "91 años",
+     "Codigo": "Y91",
+     "FK_JerarquiaPadres": [
+      15656
+     ]
+    },
+    {
+     "Id": 15411,
+     "FK_Variable": 355,
+     "Nombre": "92 años",
+     "Codigo": "Y92",
+     "FK_JerarquiaPadres": [
+      15656
+     ]
+    },
+    {
+     "Id": 15412,
+     "FK_Variable": 355,
+     "Nombre": "93 años",
+     "Codigo": "Y93",
+     "FK_JerarquiaPadres": [
+      15656
+     ]
+    },
+    {
+     "Id": 15413,
+     "FK_Variable": 355,
+     "Nombre": "94 años",
+     "Codigo": "Y94",
+     "FK_JerarquiaPadres": [
+      15656
+     ]
+    },
+    {
+     "Id": 15414,
+     "FK_Variable": 355,
+     "Nombre": "95 años",
+     "Codigo": "Y95",
+     "FK_JerarquiaPadres": [
+      15070
+     ]
+    },
+    {
+     "Id": 15415,
+     "FK_Variable": 355,
+     "Nombre": "96 años",
+     "Codigo": "Y96",
+     "FK_JerarquiaPadres": [
+      15070
+     ]
+    },
+    {
+     "Id": 15416,
+     "FK_Variable": 355,
+     "Nombre": "97 años",
+     "Codigo": "Y97",
+     "FK_JerarquiaPadres": [
+      15070
+     ]
+    },
+    {
+     "Id": 15417,
+     "FK_Variable": 355,
+     "Nombre": "98 años",
+     "Codigo": "Y98",
+     "FK_JerarquiaPadres": [
+      15070
+     ]
+    },
+    {
+     "Id": 15418,
+     "FK_Variable": 355,
+     "Nombre": "99 años",
+     "Codigo": "Y99",
+     "FK_JerarquiaPadres": [
+      15070
+     ]
+    },
+    {
+     "Id": 292884,
+     "FK_Variable": 355,
+     "Nombre": "100 años",
+     "Codigo": "Y100"
+    },
+    {
+     "Id": 15071,
+     "FK_Variable": 357,
+     "Nombre": "100 y más años",
+     "Codigo": "Y-GE100"
+    },
+    {
+     "Id": 292885,
+     "FK_Variable": 355,
+     "Nombre": "101 años",
+     "Codigo": "Y101"
+    },
+    {
+     "Id": 292886,
+     "FK_Variable": 355,
+     "Nombre": "102 años",
+     "Codigo": "Y102"
+    },
+    {
+     "Id": 292887,
+     "FK_Variable": 355,
+     "Nombre": "103 años",
+     "Codigo": "Y103"
+    },
+    {
+     "Id": 292888,
+     "FK_Variable": 355,
+     "Nombre": "104 años",
+     "Codigo": "Y104"
+    },
+    {
+     "Id": 311059,
+     "FK_Variable": 357,
+     "Nombre": "105 y más años",
+     "Codigo": "Y-GE105"
+    }
+   ]
+  },
+  {
+   "table_id": "56934",
+   "group_id": "113326",
+   "queries": null,
+   "total_values": 3,
+   "filter_mode": "no_filter",
+   "truncated": false,
+   "selected_values": [
+    {
+     "Id": 451,
+     "FK_Variable": 18,
+     "Nombre": "Total"
+    },
+    {
+     "Id": 452,
+     "FK_Variable": 18,
+     "Nombre": "Hombres",
+     "Codigo": "1"
+    },
+    {
+     "Id": 453,
+     "FK_Variable": 18,
+     "Nombre": "Mujeres",
+     "Codigo": "6"
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 5: Call ine_select_multiple_table_data with 'tv' filters in 'FK_Variable:Id' format taken from returned values. If user specifies no period, latest data (nult=1) will be used."
+}

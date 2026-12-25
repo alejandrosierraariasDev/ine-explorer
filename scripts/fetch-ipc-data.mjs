@@ -98,8 +98,8 @@ if (url) {
   }
 }
 
-// Pirámide de población (ECP, España): con INE_MCP_URL se escribe la descarga; si el INE no la da, no se publica (nunca se
-// inventa) y la página dice que no se han podido cargar los datos.
+// Pirámide de población (ECP, España): con INE_MCP_URL se escribe la descarga; si el INE no la da, se queda la calculada
+// por copy-static.mjs con las respuestas grabadas del MCP real (nunca se inventa).
 if (url) {
   await downloadPiramide({ url }).then(
     (piramide) => {

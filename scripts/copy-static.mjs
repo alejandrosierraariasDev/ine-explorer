@@ -1,4 +1,5 @@
-import { cpSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { FAVICON_SVG } from '../dist/render.js';
 import { RELACIONES_HTML } from '../dist/relaciones-page.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
@@ -13,6 +14,8 @@ import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
 import { PIRAMIDE_SCRIPT } from '../dist/piramide-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
+import { piramideGrabada } from '../dist/grabado.js';
+import { PIRAMIDE_PATH } from '../dist/piramide.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { writeParo } from './paro-files.mjs';
@@ -44,8 +47,11 @@ await paroGrabado().then(
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
 // Sección «Relaciones» de la portada (la carga ipc-portada.js): lee data/ocupados-sector/espana.json.
 writeFileSync('dist/relaciones-areas.js', AREAS_SCRIPT);
-// Pirámide de población de «Relaciones» y de la portada: lee data/piramide/espana.json (lo escribe fetch-ipc-data.mjs con INE_MCP_URL).
+// Pirámide de población de «Relaciones» y de la portada: lee data/piramide/espana.json, calculado aquí con las respuestas
+// grabadas del MCP real del INE (tests/fixtures/pob-grabada); fetch-ipc-data.mjs lo rehace con INE_MCP_URL.
 writeFileSync('dist/relaciones-piramide.js', PIRAMIDE_SCRIPT);
+mkdirSync(dirname(`dist${PIRAMIDE_PATH}`), { recursive: true });
+writeFileSync(`dist${PIRAMIDE_PATH}`, `${JSON.stringify(await piramideGrabada(), null, 2)}\n`);
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).
 writeFileSync('dist/serie.html', renderSerieDoc([]));
 // Contrato de las tres consultas, con el ejemplo precalculado de public/data/comparar (ya copiado a dist).

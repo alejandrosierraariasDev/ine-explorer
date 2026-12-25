@@ -11,7 +11,7 @@ export const PIRAMIDE_SCRIPT_PATH = '/relaciones-piramide.js';
  * ancho en % de su mitad: la pirámide siempre ocupa el ancho de su caja, sin scroll horizontal.
  */
 export const PIRAMIDE_STYLE =
-  '<style>:root{--pir-etiqueta:3.25rem;--pir-fila:1.125rem;--pir-font:.75rem;--pir-contorno:2px;--pir-barra:var(--color-accent)}' +
+  '<style>:root{--pir-etiqueta:3.25rem;--pir-fila:1.5rem;--pir-font:var(--font-size-base);--pir-contorno:2px;--pir-barra:var(--color-accent)}' +
   '.pir{display:grid;gap:var(--space-0);min-width:0;font-size:var(--pir-font);font-variant-numeric:tabular-nums}' +
   '.pir-lados,.pir-fila{display:grid;grid-template-columns:minmax(0,1fr) var(--pir-etiqueta) minmax(0,1fr);align-items:stretch;min-width:0}' +
   '.pir-lados{font-weight:700;color:var(--color-text);padding-bottom:var(--space-2)}.pir-lados .pir-izq{text-align:right;padding-right:var(--space-2)}.pir-lados .pir-der{text-align:left;padding-left:var(--space-2)}' +

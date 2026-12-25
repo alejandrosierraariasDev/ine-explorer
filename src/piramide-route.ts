@@ -12,21 +12,35 @@ export interface PiramideState {
   fallo: boolean;
 }
 
-export type PiramideCache = Cache<PiramideState> & { store: { last?: PiramideState } };
-
-export function createPiramideCache(ttlMs: number = DEFAULT_TTL_MS, clock?: () => number): PiramideCache {
-  return { ...createCache<PiramideState>(ttlMs, clock), store: {} };
+/** Lo guardado de «piramide»: los últimos datos buenos y, si se da, el dato de partida (las respuestas grabadas del INE). */
+export interface PiramideStore {
+  last?: PiramideState;
+  seed?: () => Promise<Piramide>;
 }
 
-/** Descarga la pirámide: si sale bien sustituye lo publicado; si falla conserva los últimos datos buenos y los marca. */
-export async function refreshPiramide(opts: McpOptions, store: PiramideCache['store'], now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<{ value: PiramideState; cacheable: boolean }> {
+export type PiramideCache = Cache<PiramideState> & { store: PiramideStore };
+
+export function createPiramideCache(ttlMs: number = DEFAULT_TTL_MS, clock?: () => number, seed?: () => Promise<Piramide>): PiramideCache {
+  return { ...createCache<PiramideState>(ttlMs, clock), store: { seed } };
+}
+
+/** Sin datos buenos anteriores: el dato de partida, marcado como no actualizado; lanza `e` si no hay dato de partida. */
+async function dePartida(store: PiramideStore, e: unknown): Promise<PiramideState> {
+  if (store.seed === undefined) throw e;
+  return { data: await store.seed(), fallo: true };
+}
+
+/**
+ * Descarga la pirámide: si sale bien sustituye lo publicado; si falla conserva los últimos datos buenos (o, si aún no hay,
+ * el dato de partida) y los marca.
+ */
+export async function refreshPiramide(opts: McpOptions, store: PiramideStore, now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<{ value: PiramideState; cacheable: boolean }> {
   try {
     store.last = { data: await withDeadline(downloadPiramide(opts, now), deadlineMs), fallo: false };
     return { value: store.last, cacheable: true };
   } catch (e) {
-    if (store.last === undefined) throw e;
+    store.last = store.last === undefined ? await dePartida(store, e) : { ...store.last, fallo: true };
     console.error('piramide-data', e);
-    store.last = { ...store.last, fallo: true };
     return { value: store.last, cacheable: false };
   }
 }

@@ -45,6 +45,21 @@ describe('refreshPiramide', () => {
     expect(cache.store.last).toBe(r.value);
     expect(console.error).toHaveBeenCalledWith('piramide-data', expect.any(Error));
   });
+  it('si falla sin datos anteriores y hay dato de partida, lo sirve marcado y sin cachear', async () => {
+    const semilla = (await refreshPiramide(bueno(), createPiramideCache().store, NOW)).value.data;
+    const cache = createPiramideCache(1000, undefined, () => Promise.resolve(semilla));
+    const r = await refreshPiramide(caido, cache.store, NOW);
+    expect(r).toEqual({ value: { data: semilla, fallo: true }, cacheable: false });
+    expect(cache.store.last).toBe(r.value);
+    expect(console.error).toHaveBeenCalledWith('piramide-data', expect.any(Error));
+    const otra = await refreshPiramide(caido, cache.store, NOW);
+    expect(otra.value).toEqual({ data: semilla, fallo: true });
+  });
+  it('si el dato de partida también falla, propaga ese error', async () => {
+    const cache = createPiramideCache(1000, undefined, () => Promise.reject(new Error('sin semilla')));
+    await expect(refreshPiramide(caido, cache.store, NOW)).rejects.toThrow('sin semilla');
+    expect(cache.store.last).toBeUndefined();
+  });
   it('si pasa el plazo cuenta como fallo', async () => {
     const lento = { url: 'u', fetcher: () => new Promise<Response>(() => undefined) };
     await expect(refreshPiramide(lento, createPiramideCache().store, NOW, 5)).rejects.toThrow('no responde a tiempo');
@@ -68,7 +83,7 @@ describe('servePiramide', () => {
     expect(out.headers?.['cache-control']).toBe('no-store');
     expect(String(out.headers?.['x-ipc-estado'])).toContain('"fallo":false');
     expect(out.headers?.['content-length']).toBe(Buffer.byteLength(String(out.body)));
-    expect((JSON.parse(String(out.body)) as { grupos: unknown[] }).grupos).toHaveLength(21);
+    expect((JSON.parse(String(out.body)) as { grupos: unknown[] }).grupos).toHaveLength(18);
     expect(String(out.body)).toContain('\n  "territorio"');
   });
   it('responde 503 si el INE falla y no hay datos anteriores', async () => {

@@ -155,6 +155,30 @@ describe('serieTtlOf', () => {
   });
 });
 
+describe('start: pirámide de partida', () => {
+  it('si el INE no da la población, sirve la pirámide de las respuestas grabadas marcada como no actualizada', async () => {
+    const realFetch = globalThis.fetch;
+    const { fetcher } = fakeIneSplit();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === 'https://mcp' ? fetcher(url, init) : realFetch(url, init)));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const s = start({ INE_MCP_URL: 'https://mcp', PORT: '0' }, 1);
+      servers.push(s);
+      const res = await realFetch(`${await ready(s, realFetch)}/data/piramide/espana.json`);
+      expect(res.status).toBe(200);
+      expect((JSON.parse(String(res.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(true);
+      const body = (await res.json()) as { anios: number[]; grupos: unknown[] };
+      expect(body.anios).toEqual([1971, 2026]);
+      expect(body.grupos).toHaveLength(18);
+    } finally {
+      log.mockRestore();
+      err.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('ttlOf disabled cache', () => {
   it('with ttl 0 every visit asks the MCP again', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

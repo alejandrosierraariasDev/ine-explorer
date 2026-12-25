@@ -4,7 +4,7 @@ import { PIRAMIDE_SCRIPT, PIRAMIDE_STYLE } from './piramide-page.js';
 import { montarPiramide, pirEsperar, pirError, pirFila, pirHtml, pirLeyenda, pirMax, pirNum, pirPct, pirSitio, pirTexto, type PirDoc, type PirObservador, type PirWin } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
 import { fakeMcp } from '../tests/fake.js';
-import { ETIQUETAS_PRUEBA, poblacionFixtures } from '../tests/fake-poblacion.js';
+import { ETIQUETAS_GRABADAS, poblacionFixtures } from '../tests/fake-poblacion.js';
 import { fetchPiramide } from './piramide-data.js';
 import { connect } from './session.js';
 
@@ -73,14 +73,14 @@ describe('script de la pirámide', () => {
     expect(d.head.innerHTML).toContain('--pir-etiqueta');
     expect(d.querySelectorAll('.pir-aviso')).toHaveLength(0);
   });
-  it('con los 21 grupos «De N a M años» del INE dibuja 21 filas y dos entradas de leyenda', async () => {
+  it('con las respuestas grabadas del INE (edades simples) dibuja 18 filas, de 0-4 a 85+, y dos entradas de leyenda', async () => {
     const fake = fakeMcp(poblacionFixtures);
     const completa = await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
     const d = (await montar('<body><div id="relaciones-piramide"></div></body>', resp(completa))).window.document;
-    expect([...d.querySelectorAll('[data-testid="piramide-etiqueta-edad"]')].map((e) => e.textContent)).toEqual([...ETIQUETAS_PRUEBA].reverse());
-    expect(d.querySelectorAll('[data-testid="piramide-barra-hombres"]')).toHaveLength(21);
-    expect(d.querySelectorAll('[data-testid="piramide-contorno-mujeres"]')).toHaveLength(21);
-    expect([...d.querySelectorAll('[data-testid="piramide-leyenda-entrada"]')].map((e) => e.textContent)).toEqual(['2024', '2021']);
+    expect([...d.querySelectorAll('[data-testid="piramide-etiqueta-edad"]')].map((e) => e.textContent)).toEqual([...ETIQUETAS_GRABADAS].reverse());
+    expect(d.querySelectorAll('[data-testid="piramide-barra-hombres"]')).toHaveLength(18);
+    expect(d.querySelectorAll('[data-testid="piramide-contorno-mujeres"]')).toHaveLength(18);
+    expect([...d.querySelectorAll('[data-testid="piramide-leyenda-entrada"]')].map((e) => e.textContent)).toEqual(['2026', '1971']);
   });
   it('avisa con el último dato bueno cuando la descarga falló', async () => {
     const dom = await montar('<body><div id="relaciones-piramide"></div></body>', resp(datos, JSON.stringify({ ultima_descarga: '2026-01-02', fallo: true })));

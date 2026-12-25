@@ -11,6 +11,8 @@ import type { Obs } from './points.js';
 import type { Comparar } from './comparar.js';
 import { downloadParo, paroCompararOf } from './paro-data.js';
 import { serieOf, type Serie } from './serie.js';
+import { downloadPiramide } from './piramide-data.js';
+import type { Piramide } from './piramide.js';
 
 /** Día en que se grabaron las respuestas (fecha de descarga de lo que se publica con ellas). */
 export const FECHA_GRABACION = new Date('2026-12-18T00:00:00Z');
@@ -27,6 +29,15 @@ export const FICHEROS_EPA = ['epa-grabada/step1.json', 'epa-grabada/step2.json',
 /** Día en que se grabaron las respuestas de la tasa de paro. */
 export const FECHA_GRABACION_EPA = new Date('2026-12-23T00:00:00Z');
 
+/**
+ * Respuestas grabadas del MCP real del INE (servidor oficial, commit 36cba9cd) para la población residente por sexo y
+ * edad simple (Estadística Continua de Población, tabla 56934): el último periodo (1-1-2026) y el primer año (1971).
+ */
+export const FICHEROS_POB = ['pob-grabada/step1.json', 'pob-grabada/step2.json', 'pob-grabada/step3.json', 'pob-grabada/step4.json', 'pob-grabada/step5.json'] as const;
+
+/** Día en que se grabaron las respuestas de la población. */
+export const FECHA_GRABACION_POB = new Date('2026-12-25T00:00:00Z');
+
 /** Herramientas del MCP del INE, en el orden en que se llaman. */
 export const HERRAMIENTAS = ['ine_select_operation', 'ine_select_multiple_tables', 'ine_select_multiple_table_groups', 'ine_select_multiple_values', 'ine_select_multiple_table_data'] as const;
 
@@ -37,6 +48,9 @@ export const grabadas = (): unknown[] => FICHEROS.map(leer);
 
 /** Las cinco respuestas grabadas de la tasa de paro por comunidad autónoma (EPA), en el orden de los pasos. */
 export const grabadasEpa = (): unknown[] => FICHEROS_EPA.map(leer);
+
+/** Las cinco respuestas grabadas de la población por sexo y edad, en el orden de los pasos. */
+export const grabadasPob = (): unknown[] => FICHEROS_POB.map(leer);
 
 /** Sesión del MCP grabado. */
 export const SESION = 'grabado';
@@ -125,4 +139,12 @@ let estadoEpa: Promise<IpcState> | undefined;
 export function paroGrabadoEstado(): Promise<IpcState> {
   estadoEpa ??= (async () => succeed(undefined, await paroRegistrosGrabados(grabadasEpa()), dayOf(FECHA_GRABACION_EPA)))();
   return estadoEpa;
+}
+
+/**
+ * Respuesta de «piramide» de las respuestas grabadas: la misma descarga de la app, contra el MCP grabado. La publica la
+ * web sin INE_MCP_URL y es el dato de partida de la app si el INE no da la población.
+ */
+export function piramideGrabada(respuestas: readonly unknown[] = grabadasPob()): Promise<Piramide> {
+  return downloadPiramide({ url: URL_GRABADO, fetcher: mcpGrabado(respuestas) }, FECHA_GRABACION_POB);
 }
