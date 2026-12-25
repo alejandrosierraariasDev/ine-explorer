@@ -164,8 +164,8 @@ export function ejesDispersion(e: Escalas): string {
     .filter((_, i) => i % cada === 0)
     .map((v) => `<text class="rel-axis rel-axis-x" x="${n1(x(v))}" y="${g.h - g.b + 18}">${eurosText(v)}</text>`)
     .join('');
-  const ejeX = `<text class="rel-axis-title" data-testid="relaciones-eje-x" x="${n1((g.l + g.w - g.r) / 2)}" y="${g.h - 6}" text-anchor="middle">Renta neta media por persona (€)</text>`;
-  const ejeY = `<text class="rel-axis-title" data-testid="relaciones-eje-y" x="${n1(-(g.t + (g.h - g.t - g.b) / 2))}" y="14" text-anchor="middle" transform="rotate(-90)">Tasa de paro (%)</text>`;
+  const ejeX = `<text class="rel-axis-title" data-testid="relaciones-eje-x" x="${n1((g.l + g.w - g.r) / 2)}" y="${g.h - 6}" text-anchor="middle"><tspan data-testid="scatter-axis-x-label">Renta neta media por persona (€)</tspan></text>`;
+  const ejeY = `<text class="rel-axis-title" data-testid="relaciones-eje-y" x="${n1(-(g.t + (g.h - g.t - g.b) / 2))}" y="14" text-anchor="middle" transform="rotate(-90)"><tspan data-testid="scatter-axis-y-label">Tasa de paro (%)</tspan></text>`;
   return `${filas}${columnas}${ejeX}${ejeY}`;
 }
 
@@ -209,6 +209,18 @@ export function celdaPunto(i: number, centros: Pt[], radio: number): string {
 }
 
 /**
+ * Un territorio: el grupo seleccionable (objetivo táctil de 24 px por 24 px centrado en el punto, con el foco, el nombre
+ * accesible y `aria-pressed`) con el círculo dibujado y, debajo, la zona transparente que le da el tamaño.
+ */
+export function puntoMarcado(q: Territorio, c: Pt, periodo: string): string {
+  const [slug, x, y] = [puntoSlug(q.nombre), n1(c.x), n1(c.y)];
+  const datos = `data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}"`;
+  const zona = `<circle class="punto-zona" cx="${x}" cy="${y}" r="12" fill="transparent" clip-path="url(#scatter-clip-${slug})"></circle>`;
+  const punto = `<circle data-testid="scatter-point-${slug}" class="punto punto-disp" tabindex="-1" cx="${x}" cy="${y}" r="6" clip-path="url(#scatter-clip-${slug})" ${datos} data-anio="${periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle>`;
+  return `<g data-testid="dispersion-point" data-territorio="${q.nombre}" data-renta="${q.valor_a}" data-paro="${q.valor_b}"><g data-testid="scatter-point" tabindex="0" role="button" aria-pressed="false" aria-label="${q.nombre}" ${datos}>${zona}${punto}</g></g>`;
+}
+
+/**
  * Un círculo por territorio, en (renta, paro), con su nombre accesible y sus dos valores exactos. Cada círculo se recorta
  * a su celda (`celdaPunto`, radio 12 > el r activo de 10): ningún vecino le tapa el centro al puntero, al dedo ni al foco.
  */
@@ -216,9 +228,9 @@ export function puntosDispersion(d: CruceDatos, e: Escalas): string {
   const centros = d.territorios.map((q) => ({ x: Number(n1(e.x(q.valor_a))), y: Number(n1(e.y(q.valor_b))) }));
   const celdas = d.territorios.map((q, i) => `<clipPath id="scatter-clip-${puntoSlug(q.nombre)}"><polygon points="${celdaPunto(i, centros, 12)}"/></clipPath>`).join('');
   const puntos = d.territorios
-    .map((q, i) => `<g data-testid="dispersion-point" data-territorio="${q.nombre}" data-renta="${q.valor_a}" data-paro="${q.valor_b}"><circle data-testid="scatter-point-${puntoSlug(q.nombre)}" tabindex="0" class="punto punto-disp" cx="${n1((centros[i] as Pt).x)}" cy="${n1((centros[i] as Pt).y)}" r="6" clip-path="url(#scatter-clip-${puntoSlug(q.nombre)})" data-codigo="${q.codigo}" data-renta="${q.valor_a}" data-paro="${q.valor_b}" data-territorio="${q.nombre}" data-anio="${d.periodo}" role="graphics-symbol" aria-label="${q.nombre}"></circle></g>`)
+    .map((q, i) => puntoMarcado(q, centros[i] as Pt, d.periodo))
     .join('');
-  return `<defs>${celdas}</defs>${puntos}`;
+  return `<defs>${celdas}</defs><g data-testid="scatter-chart" role="group" aria-label="Territorios">${puntos}</g>`;
 }
 
 /** SVG de dispersión: X = renta (€), Y = paro (%), un punto por territorio y los rótulos de los ejes. */
@@ -285,8 +297,10 @@ export function posicionTip(centro: number, ancho: number, caja: number): number
 export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { getBoundingClientRect(): { left: number; top: number; width: number } }, tip: TipDisp): void {
   let activo: ReturnType<PuntoDisp['closest']> = null;
   const puntoDe = (t: unknown): ReturnType<PuntoDisp['closest']> => {
-    const el = t as Partial<PuntoDisp>;
-    return typeof el.closest === 'function' ? el.closest('.punto-disp') : null;
+    const el = t as Partial<PuntoDisp> & { querySelector?(selector: string): unknown };
+    const grupo = typeof el.getAttribute === 'function' && el.getAttribute('data-testid') === 'scatter-point';
+    const propio = typeof el.closest === 'function' ? el.closest('.punto-disp') : null;
+    return propio ?? ((grupo && typeof el.querySelector === 'function' ? el.querySelector('.punto-disp') : null) as ReturnType<PuntoDisp['closest']>);
   };
   const quitar = (): void => {
     if (activo !== null) {
@@ -328,6 +342,77 @@ export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { ge
   });
 }
 
+/** Lo que la selección usa de un punto seleccionable. */
+export interface PuntoSel extends PuntoDisp {
+  focus(): void;
+}
+
+/** Un suceso de teclado o de clic sobre la caja del gráfico. */
+export interface SucesoSel extends SucesoDisp {
+  key?: string;
+  preventDefault?(): void;
+}
+
+/** Lo que la selección usa de la caja del gráfico. */
+export interface CajaSel {
+  addEventListener(type: string, listener: (e: SucesoSel) => void): void;
+  querySelectorAll(selector: string): ArrayLike<PuntoSel>;
+}
+
+/** Los tres textos donde se muestra el territorio seleccionado. */
+export interface TextosSel {
+  nombre: { textContent: string | null };
+  renta: { textContent: string | null };
+  paro: { textContent: string | null };
+}
+
+/**
+ * Selección de un punto de la dispersión con el ratón, el dedo (clic) o el teclado (Enter o espacio; las flechas pasan
+ * al punto anterior o siguiente). El punto elegido queda con `aria-pressed="true"` y su nombre, renta y paro en `textos`.
+ * Devuelve cómo volver a marcar la selección tras redibujar el gráfico.
+ */
+export function seleccionarPuntos(caja: CajaSel, textos: TextosSel): () => void {
+  let codigo: string | null = null;
+  const lista = (): PuntoSel[] => Array.from(caja.querySelectorAll('[data-testid="scatter-point"]'));
+  const puntoDe = (t: unknown): PuntoSel | null => {
+    const el = t as Partial<PuntoSel>;
+    return typeof el.closest === 'function' ? (el.closest('[data-testid="scatter-point"]') as PuntoSel | null) : null;
+  };
+  const marcar = (): void => {
+    let elegido: PuntoSel | undefined;
+    for (const p of lista()) {
+      const es = p.getAttribute('data-codigo') === codigo;
+      p.setAttribute('aria-pressed', String(es));
+      if (es) elegido = p;
+    }
+    if (elegido === undefined) return;
+    const t = territorioDe(elegido);
+    textos.nombre.textContent = t.nombre;
+    textos.renta.textContent = eurosText(t.valor_a);
+    textos.paro.textContent = `${String(t.valor_b).replace('.', ',')} %`;
+  };
+  const elegir = (p: PuntoSel | null): void => {
+    if (p === null) return;
+    codigo = String(p.getAttribute('data-codigo'));
+    marcar();
+  };
+  const mover = (p: PuntoSel, paso: number): void => {
+    const puntos = lista();
+    puntos[(puntos.indexOf(p) + paso + puntos.length) % puntos.length]?.focus();
+  };
+  caja.addEventListener('click', (e) => elegir(puntoDe(e.target)));
+  caja.addEventListener('keydown', (e) => {
+    const p = puntoDe(e.target);
+    const paso = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number | undefined>)[String(e.key)];
+    if (p === null) return;
+    if (paso !== undefined) mover(p, paso);
+    else if (e.key === 'Enter' || e.key === ' ') elegir(p);
+    else return;
+    e.preventDefault?.();
+  });
+  return marcar;
+}
+
 /**
  * Hoja del componente de dispersión: puntos con el color de la primera serie y un borde del fondo (se distinguen aunque
  * se solapen) y rótulos de los ejes. Solo usa tokens.
@@ -335,7 +420,9 @@ export function activarPuntos(raiz: EscuchaDisp, caja: EscuchaDisp, figura: { ge
 export const SCATTER_STYLE =
   '.punto-disp{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}' +
   '.hay-activo .punto-disp{fill:var(--color-series-wages);fill-opacity:1}.hay-activo .punto-activo{fill:var(--color-text);stroke:var(--color-accent);stroke-width:calc(var(--border-width) * 2)}' +
-  '.punto-disp:focus-visible{outline:var(--space-1) solid var(--color-accent);outline-offset:var(--space-1)}' +
+  '[data-testid="scatter-point"]{cursor:pointer;outline:none}[data-testid="scatter-point"]:focus-visible .punto-disp{outline:var(--space-1) solid var(--color-accent);outline-offset:var(--space-1)}' +
+  '[data-testid="scatter-point"][aria-pressed="true"] .punto-disp{fill:var(--color-text);stroke:var(--color-accent);stroke-width:calc(var(--border-width) * 2)}' +
+  '.rel-disp-sel{margin:var(--space-0);font-variant-numeric:tabular-nums;color:var(--color-text)}.rel-disp-sel dt{font-weight:700}' +
   '.rel-figure{position:relative}.rel-disp-tip{position:absolute;z-index:1;pointer-events:none;width:max-content;max-width:100%;background:var(--color-text);color:var(--color-bg);font-variant-numeric:tabular-nums;font-weight:700;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.rel-disp-tip[hidden]{display:none}' +
   '.rel-axis-title{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}';
 

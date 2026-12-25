@@ -8,7 +8,7 @@
  * código que se prueba aquí es el que ejecuta el navegador.
  */
 import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
-import { activarPuntos, cruceDatos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
+import { activarPuntos, cruceDatos, seleccionarPuntos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
 /** Piezas del sistema de gráficos (src/chart.ts) que usa esta página, publicadas también desde aquí. */
 export { activarPuntos, cruceDatos, decimal, dispersion, ejesDispersion, escalas, eurosText, frame, isTerritorio, n1, niceStep, posicionTip, puntosDispersion, puntoSlug, puntoTitulo, territorioDe, tickText, ticksIn, yTicks } from './chart.js';
@@ -698,6 +698,16 @@ export async function prepararAnio(doc: DocDisp, load: (url: string) => Promise<
 }
 
 /**
+ * Conecta la selección de puntos de la dispersión si la página trae la ficha (nombre, renta y paro) y la caja permite
+ * buscar sus puntos; devuelve cómo volver a marcar la selección tras redibujar (o una función vacía si no hay ficha).
+ */
+export function remarcadorDe(doc: DocDisp, caja: NodoDisp): () => void {
+  const [nombre, renta, paro] = [doc.getElementById('rel-sel-nombre'), doc.getElementById('rel-sel-renta'), doc.getElementById('rel-sel-paro')];
+  if (nombre === null || renta === null || paro === null || caja.querySelectorAll === undefined) return (): void => undefined;
+  return seleccionarPuntos(caja as unknown as Parameters<typeof seleccionarPuntos>[0], { nombre, renta, paro });
+}
+
+/**
  * Dibuja el gráfico con la respuesta de «cruce» de `url` (si la página trae su caja); si falla, lo dice en la nota.
  * Con selector de año y `rutas`, ofrece solo los años con renta y paro y, al elegir uno, pide sus datos a «cruce».
  * El año por defecto se dibuja en cuanto llegan sus datos, sin esperar a los años del selector, que se piden a la vez;
@@ -725,8 +735,10 @@ export async function montarDispersion(doc: DocDisp, load: (url: string) => Prom
     if (frase !== null) frase.textContent = conclusionDispersion(d);
     if (tabla !== null) tabla.innerHTML = tablaDispersion(d);
   };
+  const remarcar = remarcadorDe(doc, caja);
   const draw = (): void => {
     pintarDispersion(caja, nota, d, estado);
+    remarcar();
     if (tip !== null) tip.hidden = true;
   };
   draw();
