@@ -33,9 +33,17 @@ import {
   heatTable,
   heatColor,
   heatEsc,
+  heatControls,
+  heatConectar,
+  heatHuecos,
+  heatFilter,
+  heatNum,
+  heatLeerSel,
+  heatMensaje,
   heatGrid,
   heatLayout,
   heatLegend,
+  heatLegendSvg,
   heatRow,
   heatSvg,
   heatValue,
@@ -70,9 +78,17 @@ export {
   heatTable,
   heatColor,
   heatEsc,
+  heatControls,
+  heatConectar,
+  heatHuecos,
+  heatFilter,
+  heatNum,
+  heatLeerSel,
+  heatMensaje,
   heatGrid,
   heatLayout,
   heatLegend,
+  heatLegendSvg,
   heatRow,
   heatSvg,
   heatValue,
@@ -82,9 +98,9 @@ export {
   mountHeatmap,
   shortName,
 };
-export type { HeatEl, HeatEstado, HeatEvento, HeatDoc, HeatGrid, HeatLayout, HeatNodo, HeatRow, HeatWin } from './relaciones-view.js';
+export type { HeatDoc, HeatEl, HeatEstado, HeatEvento, HeatFiltros, HeatSel, HeatGrid, HeatLayout, HeatNodo, HeatRow, HeatWin } from './relaciones-view.js';
 
-export const HEAT_FUNCTIONS = [n1, frame, ejeX, etiquetaY, ejeY, leyenda, dmy, leerEstado, avisoFallo, isQuarter, heatEsc, lastQuarters, heatGrid, heatColor, heatValue, shortName, heatLayout, heatCell, heatRow, heatXMarks, heatLegend, heatSvg, heatAvisos, heatMark, heatColLabels, heatNames, heatTable, heatConclusion, heatComa, heatCapas, heatFoco, heatTexto, heatMarcar, heatColocar, heatIndicador, heatMostrar, heatPintar, heatMover, heatInteractuar, mountHeatmap];
+export const HEAT_FUNCTIONS = [n1, frame, ejeX, etiquetaY, ejeY, leyenda, dmy, leerEstado, avisoFallo, heatNum, isQuarter, heatEsc, lastQuarters, heatGrid, heatColor, heatValue, shortName, heatLayout, heatCell, heatRow, heatXMarks, heatLegend, heatLegendSvg, heatSvg, heatAvisos, heatMark, heatColLabels, heatNames, heatTable, heatConclusion, heatHuecos, heatFilter, heatMensaje, heatControls, heatLeerSel, heatConectar, heatComa, heatCapas, heatFoco, heatTexto, heatMarcar, heatColocar, heatIndicador, heatMostrar, heatPintar, heatMover, heatInteractuar, mountHeatmap];
 
 /** Lector de ficheros del mismo sitio: guarda el estado de la descarga en `heatEstado` (no toca el del IPC). */
 export const HEAT_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}";

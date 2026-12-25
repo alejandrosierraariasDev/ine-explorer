@@ -12,6 +12,7 @@ import {
   heatGrid,
   heatLayout,
   heatLegend,
+  heatLegendSvg,
   heatRow,
   heatSvg,
   heatValue,
@@ -123,18 +124,18 @@ describe('piezas de la cuadrícula', () => {
 
 describe('geometría', () => {
   it('reparte el ancho del sistema de gráficos entre las columnas, con celdas de 16 a 28 px de alto', () => {
-    expect(heatLayout(390, 19, 12)).toEqual({ w: frame(390).w, l: 136, t: 4, cw: 250 / 12, ch: 16, gridH: 304, modo: 1, ax: 62, h: 406 });
-    expect(heatLayout(0, 19, 12)).toEqual({ w: 640, l: 136, t: 4, cw: 500 / 12, ch: 25, gridH: 475, modo: 1, ax: 62, h: 577 });
+    expect(heatLayout(390, 19, 12)).toEqual({ w: frame(390).w, l: 136, t: 4, cw: 250 / 12, ch: 16, gridH: 304, modo: 1, ax: 62, h: 378 });
+    expect(heatLayout(0, 19, 12)).toEqual({ w: 640, l: 136, t: 4, cw: 500 / 12, ch: 25, gridH: 475, modo: 1, ax: 62, h: 549 });
     expect(heatLayout(-5, 19, 12).w).toBe(640);
-    expect(heatLayout(1280, 19, 12)).toEqual({ w: 1280, l: 136, t: 4, cw: 95, ch: 28, gridH: 532, modo: 0, ax: 22, h: 594 });
+    expect(heatLayout(1280, 19, 12)).toEqual({ w: 1280, l: 136, t: 4, cw: 95, ch: 28, gridH: 532, modo: 0, ax: 22, h: 566 });
     expect(heatLayout(640, 2, 0)).toMatchObject({ cw: 500, ch: 28 });
     expect(heatLayout(100, 1, 12)).toMatchObject({ cw: 1, ch: 16 });
   });
   it('las etiquetas van en horizontal desde columnas de 52 px, giradas desde 18 y alternadas con menos, con su eje', () => {
-    expect(heatLayout(192, 1, 1)).toMatchObject({ cw: 52, modo: 0, ax: 22, h: 90 });
-    expect(heatLayout(191, 1, 1)).toMatchObject({ cw: 51, modo: 1, ax: 62, h: 130 });
-    expect(heatLayout(158, 1, 1)).toMatchObject({ cw: 18, modo: 1, ax: 62, h: 118 });
-    expect(heatLayout(157, 1, 1)).toMatchObject({ cw: 17, modo: 2, ax: 118, h: 174 });
+    expect(heatLayout(192, 1, 1)).toMatchObject({ cw: 52, modo: 0, ax: 22, h: 62 });
+    expect(heatLayout(191, 1, 1)).toMatchObject({ cw: 51, modo: 1, ax: 62, h: 102 });
+    expect(heatLayout(158, 1, 1)).toMatchObject({ cw: 18, modo: 1, ax: 62, h: 90 });
+    expect(heatLayout(157, 1, 1)).toMatchObject({ cw: 17, modo: 2, ax: 118, h: 146 });
   });
   it('el eje X lleva cada trimestre en el centro de su columna, a la altura pedida', () => {
     const periodos = ['2025T3', '2025T4', '2026T1', '2026T2'];
@@ -150,10 +151,14 @@ describe('leyenda', () => {
   it('es la leyenda del sistema con el mínimo, una rampa de 6 tonos y el máximo', () => {
     const L = heatLayout(390, 19, 12);
     const l = heatLegend(g, L);
-    const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${52 + k * 40}" y="382" width="40" height="12" style="fill:${heatColor(4 + k, 4, 9)}"/>`).join('');
-    const min = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-min" x="0" y="388">4 %</text>';
-    const max = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-max" x="344" y="388" text-anchor="end">9 %</text>';
+    const ramp = [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${52 + k * 40}" y="6" width="40" height="12" style="fill:${heatColor(4 + k, 4, 9)}"/>`).join('');
+    const min = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-min" x="0" y="12">4 %</text>';
+    const max = '<text class="rel-axis heat-legend-text" data-testid="heatmap-legend-max" x="344" y="12" text-anchor="end">9 %</text>';
     expect(l).toBe(leyenda(`${min}<g aria-hidden="true">${ramp}</g>${max}`, 'heatmap-legend'));
+  });
+  it('va en su propio SVG, fuera de la caja de la cuadrícula, con su nombre accesible', () => {
+    expect(heatLegendSvg(g, 390)).toBe(`<svg class="heat-svg heat-legend-svg" viewBox="0 0 390 24" width="390" height="24" role="img" aria-label="Leyenda: de 4 % a 9 %">${heatLegend(g, heatLayout(390, 0, 1))}</svg>`);
+    expect(heatLegendSvg(g, 0)).toContain('viewBox="0 0 640 24" width="640"');
   });
   it('la rampa se estrecha con la caja, entre 48 y 240 px', () => {
     expect(heatLegend(g, heatLayout(320, 19, 12))).toContain('data-testid="heatmap-legend-max" x="320"');
@@ -170,7 +175,8 @@ describe('SVG de la cuadrícula', () => {
     const svg = heatSvg(g, 390);
     const L = heatLayout(390, 19, 12);
     expect(svg.startsWith(`<svg class="heat-svg" viewBox="0 0 390 ${L.h}" width="390" height="${L.h}" role="graphics-document" aria-roledescription="mapa de calor" aria-label="Tasa de paro por comunidad autónoma, del 2024T2 al 2027T1" data-testid="heatmap">`)).toBe(true);
-    expect(svg.endsWith(`${heatLegend(g, L)}${heatCapas(g, L)}</svg>`)).toBe(true);
+    expect(svg.endsWith(`${heatColLabels(g.periodos, L)}${heatCapas(g, L)}</svg>`)).toBe(true);
+    expect(svg).not.toContain('heatmap-legend');
     expect(svg).toContain(heatColLabels(g.periodos, L));
     expect(svg).toContain(ejeY(g.filas.map((f, i) => heatMark(etiquetaY(128, 4 + i * 16 + 7, shortName(f.nombre)), 'heatmap-row-label')).join(''), 'heatmap-axis-y'));
     expect(svg).toContain('<text data-testid="heatmap-row-label" class="rel-axis rel-axis-y" x="128" y="11">Madrid</text>');
@@ -188,15 +194,16 @@ describe('SVG de la cuadrícula', () => {
     expect(cells).toHaveLength(228);
     for (const [, value, text] of cells) expect(text!.match(/-?\d+(?:\.\d+)?/g)).toEqual([value]);
     const shown = cells.map(([, , text]) => parseFloat(text!));
-    expect(svg).toContain(`data-testid="heatmap-legend-min" x="0" y="${n1(heatLayout(768, 19, 12).h - 18)}">${Math.min(...shown)} %</text>`);
-    expect(svg).toContain(`>${Math.max(...shown)} %</text>`);
+    const ley = heatLegendSvg(g, 768);
+    expect(ley).toContain(`data-testid="heatmap-legend-min" x="0" y="12">${Math.min(...shown)} %</text>`);
+    expect(ley).toContain(`>${Math.max(...shown)} %</text>`);
   });
 });
 
 describe('avisos de la descarga', () => {
   it('avisa del último dato bueno si la descarga falló; si no, nada', () => {
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: true, cambios: [] }))).toBe(
-      '<p class="notice rel-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
+      '<p class="notice rel-aviso" data-testid="heatmap-aviso">Mostrando el último dato disponible del 20/12/2026: no se pudo actualizar desde el INE</p>',
     );
     expect(heatAvisos(JSON.stringify({ ultima_descarga: '2026-12-20', fallo: false, cambios: [{ tipo: 'nuevo', periodo: '2026T3' }] }))).toBe('');
     expect(heatAvisos(null)).toBe('');
@@ -275,7 +282,7 @@ describe('mountHeatmap: dirección y errores', () => {
 
 describe('script', () => {
   it('publica las piezas del sistema de gráficos y las del mapa de calor, con un lector propio del estado', () => {
-    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'heatComa', 'heatCapas', 'heatFoco', 'heatTexto', 'heatMarcar', 'heatColocar', 'heatIndicador', 'heatMostrar', 'heatPintar', 'heatMover', 'heatInteractuar', 'mountHeatmap']);
+    expect(HEAT_FUNCTIONS.map((f) => f.name)).toEqual(['n1', 'frame', 'ejeX', 'etiquetaY', 'ejeY', 'leyenda', 'dmy', 'leerEstado', 'avisoFallo', 'heatNum', 'isQuarter', 'heatEsc', 'lastQuarters', 'heatGrid', 'heatColor', 'heatValue', 'shortName', 'heatLayout', 'heatCell', 'heatRow', 'heatXMarks', 'heatLegend', 'heatLegendSvg', 'heatSvg', 'heatAvisos', 'heatMark', 'heatColLabels', 'heatNames', 'heatTable', 'heatConclusion', 'heatHuecos', 'heatFilter', 'heatMensaje', 'heatControls', 'heatLeerSel', 'heatConectar', 'heatComa', 'heatCapas', 'heatFoco', 'heatTexto', 'heatMarcar', 'heatColocar', 'heatIndicador', 'heatMostrar', 'heatPintar', 'heatMover', 'heatInteractuar', 'mountHeatmap']);
     expect(HEAT_LOADER).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}");
     expect(HEAT_BOOT).toBe(`var heatEstado=null;mountHeatmap(document,${HEAT_LOADER},window,function(){return heatEstado});`);
     expect(HEAT_LOADER).not.toContain('ipcEstado');
@@ -301,13 +308,13 @@ describe('tabla y conclusión', () => {
   });
   it('la tabla tiene encabezados de fila y columna y los mismos valores', () => {
     const t = heatTable(g);
-    expect(t).toContain('<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>');
-    expect(t).toContain('<thead><tr><th scope="col">Territorio</th><th scope="col">T1 2026</th><th scope="col">T2 2026</th></tr></thead>');
-    expect(t).toContain('<tr><th scope="row">A</th><td>1 %</td><td>2 %</td></tr>');
-    expect(t).toContain('<tr><th scope="row">D&lt;</th><td>5 %</td><td>9.5 %</td></tr>');
-    expect(t.startsWith('<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">')).toBe(true);
+    expect(t).toContain('<table class="heat-tabla" data-testid="heatmap-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>');
+    expect(t).toContain('<thead><tr><th scope="col">Territorio</th><th scope="col" data-testid="heatmap-table-col">T1 2026</th><th scope="col" data-testid="heatmap-table-col">T2 2026</th></tr></thead>');
+    expect(t).toContain('<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">A</th><td data-testid="heatmap-table-cell">1 %</td><td data-testid="heatmap-table-cell">2 %</td></tr>');
+    expect(t).toContain('<tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">D&lt;</th><td data-testid="heatmap-table-cell">5 %</td><td data-testid="heatmap-table-cell">9.5 %</td></tr>');
+    expect(t.startsWith('<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">')).toBe(true);
     const vacio = heatTable({ ...g, filas: [{ nombre: 'Z', valores: [undefined, 1] }] });
-    expect(vacio).toContain('<th scope="row">Z</th><td>sin dato</td><td>1 %</td>');
+    expect(vacio).toContain('<th scope="row" data-testid="heatmap-table-row-label">Z</th><td data-testid="heatmap-table-cell">sin dato</td><td data-testid="heatmap-table-cell">1 %</td>');
   });
   it('la conclusión nombra a todos los empatados del último trimestre', () => {
     expect(heatConclusion(g)).toBe(
@@ -393,10 +400,10 @@ describe('montaje exacto de filas, SVG y etiquetas', () => {
   it('la tabla completa, con su caja, título, encabezados y valores', () => {
     const t = heatGrid({ territorios: [{ nombre: 'A, x', datos: [{ periodo: '2026T1', valor: 1 }, { periodo: '2026T2', valor: 2.5 }] }, { nombre: 'B', datos: [{ periodo: '2026T2', valor: 3 }] }] }, 2);
     expect(heatTable(t)).toBe(
-      '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0">' +
-        '<table class="heat-tabla" data-testid="unemployment-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>' +
-        '<thead><tr><th scope="col">Territorio</th><th scope="col">T1 2026</th><th scope="col">T2 2026</th></tr></thead>' +
-        '<tbody><tr><th scope="row">A</th><td>1 %</td><td>2.5 %</td></tr><tr><th scope="row">B</th><td>sin dato</td><td>3 %</td></tr></tbody></table></div>',
+      '<div class="heat-tabla-caja" role="region" aria-label="Tabla de datos de la tasa de paro" tabindex="0" data-testid="unemployment-table">' +
+        '<table class="heat-tabla" data-testid="heatmap-table"><caption>Tasa de paro por comunidad autónoma y trimestre, en %</caption>' +
+        '<thead><tr><th scope="col">Territorio</th><th scope="col" data-testid="heatmap-table-col">T1 2026</th><th scope="col" data-testid="heatmap-table-col">T2 2026</th></tr></thead>' +
+        '<tbody><tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">A</th><td data-testid="heatmap-table-cell">1 %</td><td data-testid="heatmap-table-cell">2.5 %</td></tr><tr data-testid="heatmap-table-row"><th scope="row" data-testid="heatmap-table-row-label">B</th><td data-testid="heatmap-table-cell">sin dato</td><td data-testid="heatmap-table-cell">3 %</td></tr></tbody></table></div>',
     );
   });
   it('la conclusión con tres empatados y nombres acortados', () => {
