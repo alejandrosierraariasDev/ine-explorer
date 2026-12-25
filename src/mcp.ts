@@ -47,10 +47,14 @@ export function unwrap(msg: unknown): unknown {
   const result = m.result ?? {};
   const text = textOf(result);
   if (result.isError === true) throw new Error(text ?? 'Error MCP');
+  return text === undefined ? structuredBody(result) : JSON.parse(text);
+}
+
+/** `structuredContent.result` como objeto, cuando la respuesta no trae texto. */
+function structuredBody(result: ToolResult): unknown {
   const structured = result.structuredContent?.result;
-  if (text === undefined && structured !== null && typeof structured === 'object') return structured;
-  if (text === undefined) throw new Error('Respuesta MCP sin contenido');
-  return JSON.parse(text);
+  if (structured !== null && typeof structured === 'object') return structured;
+  throw new Error('Respuesta MCP sin contenido');
 }
 
 let nextId = 1;

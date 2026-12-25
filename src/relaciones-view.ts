@@ -783,8 +783,8 @@ export interface HeatEvento {
 
 /** Un elemento de la página con los controles del filtro: se escuchan sus cambios y se leen sus casillas y listas. */
 export interface HeatFiltros extends HeatNodo {
-  addEventListener(type: string, listener: (ev?: HeatEvento) => void): void;
-  querySelectorAll(selector: string): ArrayLike<{ checked?: boolean; value: string }>;
+  addEventListener: (type: string, listener: (ev?: HeatEvento) => void) => void;
+  querySelectorAll: (selector: string) => ArrayLike<{ checked?: boolean; value: string }>;
 }
 
 /** Lo elegido en el filtro: posiciones de los territorios marcados y de los trimestres de inicio y fin. */
@@ -1039,7 +1039,7 @@ export function heatLeerSel(filtros: HeatFiltros): HeatSel {
  */
 export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void): void {
   const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
-  if (filtros === null || filtros.addEventListener === undefined) return;
+  if (filtros === null || !('addEventListener' in filtros)) return;
   const hasta = full.periodos.length - 1;
   filtros.innerHTML = heatControls(full, Math.max(0, hasta - 11), hasta);
   const mensaje = doc.getElementById('heat-mensaje');
@@ -1074,8 +1074,9 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
     let g = heatFilter(full, full.filas.map((_, k) => k), desde0, hasta0);
     const caja = doc.getElementById('heat-leyenda');
     const draw = (): void => {
-      grid.innerHTML = heatSvg(g, grid.clientWidth ?? 0);
-      if (caja !== null) caja.innerHTML = heatLegendSvg(g, grid.clientWidth ?? 0);
+      const ancho = grid.clientWidth ?? 0;
+      grid.innerHTML = heatSvg(g, ancho);
+      if (caja !== null) caja.innerHTML = heatLegendSvg(g, ancho);
     };
     const tabla = doc.getElementById('heat-tabla');
     const frase = doc.getElementById('heat-conclusion');

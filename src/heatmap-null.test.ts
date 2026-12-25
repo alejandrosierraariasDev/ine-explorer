@@ -62,7 +62,9 @@ describe('mountHeatmap con valor null', () => {
     const sel = { marcadas: [false, true, true], desde: '2', hasta: '3' };
     const filtros = {
       ...nodo(),
-      addEventListener: (tipo: string, f: Escucha): void => void escuchas.set(tipo, f),
+      addEventListener: (tipo: string, f: Escucha): void => {
+        escuchas.set(tipo, f);
+      },
       querySelectorAll: (s: string) => (s === 'select' ? [{ value: sel.desde }, { value: sel.hasta }] : sel.marcadas.map((checked) => ({ checked, value: '' }))),
     };
     const nodes: Record<string, HeatNodo> = { 'heat-grid': nodo(), 'heat-avisos': nodo(), 'heat-tabla': nodo(), 'heat-filtros': filtros };
@@ -72,7 +74,7 @@ describe('mountHeatmap con valor null', () => {
     expect(nodes['heat-avisos']?.innerHTML).toContain(aviso);
     expect(nodes['heat-tabla']?.innerHTML).toContain('sin dato');
     (escuchas.get('click') as Escucha)({ target: { tagName: 'BUTTON' } });
-    expect((nodes['heat-grid']?.innerHTML.match(/data-testid="heatmap-row"/g) ?? []).length).toBe(2);
+    expect(nodes['heat-grid']?.innerHTML.match(/data-testid="heatmap-row"/g) ?? []).toHaveLength(2);
     expect(nodes['heat-avisos']?.innerHTML).toContain(aviso);
   });
 });

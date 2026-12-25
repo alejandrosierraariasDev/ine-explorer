@@ -75,23 +75,23 @@ type Escucha = (ev?: HeatEvento) => void;
 const escucha = (f: HeatFiltros, tipo: string): Escucha => (vi.mocked(f.addEventListener).mock.calls.find((c) => c[0] === tipo) as [string, Escucha])[1];
 const BOTON: HeatEvento = { target: { tagName: 'BUTTON' } };
 
+const montar = async (conFiltros = true, datos: unknown = data) => {
+  const grid: HeatNodo = { innerHTML: '', clientWidth: 600 };
+  const tabla: HeatNodo = { innerHTML: '' };
+  const frase: HeatNodo = { innerHTML: '' };
+  const avisos: HeatNodo = { innerHTML: '' };
+  const mensaje: HeatNodo = { innerHTML: '', hidden: true };
+  let estado = [true, true, true];
+  let rango = ['2', '13'];
+  const filtros: HeatFiltros = { ...caja([], '', ''), querySelectorAll: (sel: string) => (sel === 'select' ? rango.map((value) => ({ value })) : estado.map((c) => ({ checked: c, value: '' }))) };
+  const nodes: Record<string, HeatNodo | null> = { 'heat-grid': grid, 'heat-tabla': tabla, 'heat-conclusion': frase, 'heat-avisos': avisos, 'heat-mensaje': mensaje, 'heat-filtros': conFiltros ? filtros : null };
+  await mountHeatmap({ getElementById: (id: string) => nodes[id] ?? null }, () => Promise.resolve(datos), { addEventListener: vi.fn() }, () => null);
+  const cambiar = (): void => escucha(filtros, 'change')();
+  const aplicar = (ev: HeatEvento | undefined = BOTON): void => escucha(filtros, 'click')(ev);
+  return { grid, tabla, frase, avisos, mensaje, filtros, cambiar, aplicar, set: (e: boolean[], r: string[]) => ((estado = e), (rango = r)) };
+};
+const filas = (html: string): number => (html.match(/data-testid="heatmap-row"/g) ?? []).length;
 describe('mountHeatmap con filtro', () => {
-  const montar = async (conFiltros = true, datos: unknown = data) => {
-    const grid: HeatNodo = { innerHTML: '', clientWidth: 600 };
-    const tabla: HeatNodo = { innerHTML: '' };
-    const frase: HeatNodo = { innerHTML: '' };
-    const avisos: HeatNodo = { innerHTML: '' };
-    const mensaje: HeatNodo = { innerHTML: '', hidden: true };
-    let estado = [true, true, true];
-    let rango = ['2', '13'];
-    const filtros: HeatFiltros = { ...caja([], '', ''), querySelectorAll: (sel: string) => (sel === 'select' ? rango.map((value) => ({ value })) : estado.map((c) => ({ checked: c, value: '' }))) };
-    const nodes: Record<string, HeatNodo | null> = { 'heat-grid': grid, 'heat-tabla': tabla, 'heat-conclusion': frase, 'heat-avisos': avisos, 'heat-mensaje': mensaje, 'heat-filtros': conFiltros ? filtros : null };
-    await mountHeatmap({ getElementById: (id: string) => nodes[id] ?? null }, () => Promise.resolve(datos), { addEventListener: vi.fn() }, () => null);
-    const cambiar = (): void => escucha(filtros, 'change')();
-    const aplicar = (ev: HeatEvento | undefined = BOTON): void => escucha(filtros, 'click')(ev);
-    return { grid, tabla, frase, avisos, mensaje, filtros, cambiar, aplicar, set: (e: boolean[], r: string[]) => ((estado = e), (rango = r)) };
-  };
-  const filas = (html: string): number => (html.match(/data-testid="heatmap-row"/g) ?? []).length;
   it('pinta los controles con los últimos 12 trimestres elegidos', async () => {
     const { filtros, grid, avisos } = await montar();
     expect(filtros.innerHTML).toBe(heatControls(full, 2, 13));
@@ -128,6 +128,9 @@ describe('mountHeatmap con filtro', () => {
     expect(m.frase.innerHTML).toBe(heatConclusion(heatFilter(full, [1, 2], 4, 7)));
     expect(m.mensaje).toMatchObject({ innerHTML: '', hidden: true });
   });
+});
+
+describe('mountHeatmap con filtro no válido', () => {
   it('desmarcar uno a uno hasta 0 avisa al momento y conserva la última cuadrícula aplicada', async () => {
     const m = await montar();
     m.set([false, true, true], ['4', '7']);

@@ -25,6 +25,9 @@ describe('sección de la cuadrícula en «Relaciones»', () => {
     expect(HEAT_SECTION).toContain('Encuesta de Población Activa');
     expect(HEAT_SECTION.split('data-testid="chart-figure"')).toHaveLength(2);
   });
+});
+
+describe('marcado y hoja de la cuadrícula', () => {
   it('es exactamente la sección publicada', () => {
     expect(HEAT_SECTION).toBe(
       HEAT_STYLE +

@@ -30,7 +30,7 @@ function pagina() {
   return { doc, html, sel, fire, mensaje: nodes['heat-mensaje'] as { innerHTML: string; hidden: boolean } };
 }
 
-const cuenta = (html: string, id: string): number => (html.match(new RegExp(`data-testid="${id}"`, 'g')) ?? []).length;
+const cuenta = (html: string, id: string): number => html.split(`data-testid="${id}"`).length - 1;
 
 async function montar() {
   const p = pagina();
