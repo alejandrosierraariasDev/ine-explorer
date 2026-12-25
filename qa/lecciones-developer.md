@@ -758,3 +758,18 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2. Root cause: in long one-liners with nested arrow functions (`setTimeout(() => r(f(a, () => (x(), g()))), 0)`), one missing or extra closing parenthesis passes an argument to the wrong function. JavaScript runs it anyway, since it ignores extra arguments, but tsc in strict mode rejects it.
 3. How to fix it: (a) Use the column tsc reports to find the exact argument, for example with `sed -n Lp file | cut -cX-`. (b) Count the open and closed parentheses of each call from the inside out. (c) Move the parenthesis so each argument goes to its own function. Better still, split the expression into named constants so the problem cannot come back.
 4. How to check before delivering: run `npx tsc --noEmit -p tsconfig.json` (it includes tests/), not just vitest. Also run the affected test and `git status` to confirm that only the declared file changed.
+
+## FACT-73
+1. How to recognise it: the QE says a block «doesn't appear in section X», even after a long wait, and describes what that page shows instead: other blocks that do exist in the product. But the block does appear on the home page, in jsdom, in Chromium, in the static site and with real data. The developer keeps changing the loading logic (timeouts, inserting the block earlier) without fixing it, because the code isn't the problem: the QE is looking at a different page.
+2. Root cause: «section X» is ambiguous in the product. The home page has a section with id X, and the header also has a link with the visible text «X» that goes to a separate page (x.html), which has its own blocks. A person, or the QE's test, «goes to the X section» by clicking the header link and lands on that page, where the new block was never included.
+3. How to fix it:
+   (a) Before touching the logic, open the real app in a browser and list the header links: text and href, e.g. `[...document.querySelectorAll('header a')].map(a => a.textContent + ' -> ' + a.href)`. Compare the text quoted in the failure with what each destination shows.
+   (b) If a page with that name exists, also mount the block there, reusing the same script. Leave an empty slot in that page's markup with the id the script already looks for («if my slot exists, insert my block there»), and add the `<script src=… defer>` with a relative path. Don't let the script create a second frame, and don't load other blocks' scripts again.
+   (c) Don't change markup that existing tests pin exactly. Add the new piece as its own constant next to it, and insert it into the page template.
+   (d) If an existing test lists every data request a page makes, add the new file to its allowed list and declare the test as modified.
+4. How to check before delivering:
+   - A unit test on the page constant: the slot, the script, and its position in the template.
+   - An integration test that fetches the page from the app, runs the served script on that document (jsdom), and checks that the block lands in the slot without creating another section.
+   - An e2e test that goes from the home page, clicks the header link, and uses the controls.
+   - In Chromium (if libraries are missing, unpack the .deb packages and set LD_LIBRARY_PATH; if HOME has no space, use PLAYWRIGHT_BROWSERS_PATH and TMPDIR on the work disk and a custom FONTCONFIG_FILE): screenshots at 360, 768 and 1280 px, with no 4xx responses and no page errors.
+   - Run the full e2e suite against the served dist.
