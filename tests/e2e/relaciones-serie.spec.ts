@@ -33,9 +33,10 @@ test('«Relaciones» publicada pide la consulta «serie» al propio sitio y ning
   expect(requests.filter((u) => new URL(u).origin !== origin)).toEqual([]);
   expect(requests.filter((u) => u.endsWith('/data/serie/ipc-general/espana.json'))).toHaveLength(1);
   // Los únicos otros ficheros de datos son los del gráfico de dispersión (FACT-62: su último año; FACT-65: los años de su
-  // selector y los datos de cada año), que no alimentan el gráfico del IPC.
+  // selector y los datos de cada año) y el de los ocupados por sector (FACT-73), que no alimentan el gráfico del IPC.
   const dispersion = (u: string): boolean => u.endsWith('/data/cruce/renta-neta-media-persona/tasa-paro.json') || /\/data\/cruce\/renta-neta-media-persona\/tasa-paro\/(periodos|\d{4})\.json$/.test(u);
-  expect(requests.filter((u) => u.includes('/data/') && !u.includes('/data/serie/') && !dispersion(u))).toEqual([]);
+  const ocupados = (u: string): boolean => u.endsWith('/data/ocupados-sector/espana.json');
+  expect(requests.filter((u) => u.includes('/data/') && !u.includes('/data/serie/') && !dispersion(u) && !ocupados(u))).toEqual([]);
   await expect(page.getByTestId('tabla-ipc').locator('tbody tr').first()).toBeAttached();
 });
 
