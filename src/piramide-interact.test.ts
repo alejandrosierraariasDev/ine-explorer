@@ -72,7 +72,7 @@ describe('contenido del recuadro', () => {
     );
   });
   it('cuatro valores: hombres y mujeres del primer año y del último, con el nombre del grupo sin marcado', () => {
-    const g = { grupo: '<5>', hombres: [1, 2], mujeres: [3, 4] } as Piramide['grupos'][number];
+    const g: Piramide['grupos'][number] = { grupo: '<5>', hombres: [1, 2], mujeres: [3, 4] };
     expect(pirValoresHtml(g, [2002, 2024])).toBe(
       '<strong class="pir-valores-grupo" data-testid="piramide-valores-grupo">5</strong><ul class="pir-valores-lista">' +
         pirValor('Hombres', 2002, 1) + pirValor('Mujeres', 2002, 3) + pirValor('Hombres', 2024, 2) + pirValor('Mujeres', 2024, 4) + '</ul>',
@@ -83,14 +83,15 @@ describe('contenido del recuadro', () => {
 describe('pirItems', () => {
   it('une cada grupo con su fila y se salta los que no tienen', () => {
     const { raiz } = montar();
-    const sin = { ...datos, grupos: [...datos.grupos, { grupo: '99', hombres: [1, 1], mujeres: [1, 1] } as Piramide['grupos'][number]] };
+    const extra: Piramide['grupos'][number] = { grupo: '99', hombres: [1, 1], mujeres: [1, 1] };
+    const sin = { ...datos, grupos: [...datos.grupos, extra] };
     const items = pirItems(sin, raiz.querySelectorAll('.pir-fila'));
     expect(items.map((i) => i.g.grupo)).toEqual(['0-4', '5-9', '10-14']);
     expect(items[0]?.fila).toBe(fila(raiz, '0-4'));
   });
 });
 
-describe('activación', () => {
+describe('activación: tabulación', () => {
   it('un único punto de tabulación, marcas por grupo y hoja añadida', () => {
     const { doc, raiz } = montar();
     expect((raiz as unknown as Element).getAttribute('tabindex')).toBe('0');
@@ -99,6 +100,9 @@ describe('activación', () => {
     expect(Array.from(raiz.querySelectorAll('[data-testid="piramide-grupo"]'))).toHaveLength(3);
     expect((doc as unknown as Document).head.innerHTML).toBe(ESTILO);
   });
+});
+
+describe('activación: ratón y toque', () => {
   it('el ratón sobre un grupo enseña sus 4 valores exactos y resalta solo su fila', () => {
     const { dom, doc, raiz } = montar();
     lanzar(dom, fila(raiz, '5-9').querySelector('.pir-edad') as PirEl, 'mouseover');
@@ -130,6 +134,9 @@ describe('activación', () => {
     expect(valoresVisibles(doc)).toEqual([]);
     expect(raiz.querySelectorAll('.pir-activo')).toHaveLength(0);
   });
+});
+
+describe('activación: teclado', () => {
   it('el teclado: el foco señala el primero, las flechas se mueven y no dan la vuelta', () => {
     const { dom, doc, raiz } = montar();
     lanzar(dom, raiz, 'focus');
@@ -148,7 +155,7 @@ describe('activación', () => {
   });
 });
 
-describe('manejadores', () => {
+describe('manejadores: índice, apuntar y seleccionar', () => {
   it('pirIndice: -1 sin destino o fuera de las filas', () => {
     const { ctx, raiz } = montar();
     expect(pirIndice(ctx, ev(null))).toBe(-1);
@@ -171,6 +178,9 @@ describe('manejadores', () => {
     pirSeleccionar(ctx, 1);
     expect(ctx.panel.innerHTML).toBe('x');
   });
+});
+
+describe('manejadores: tecla, foco, fuera y limpiar', () => {
   it('pirTecla: otras teclas se ignoran; las flechas evitan el desplazamiento; sin grupo, la flecha elige el primero', () => {
     const { ctx } = montar();
     const otra = ev(null, 'a');
@@ -231,7 +241,7 @@ describe('posición del recuadro', () => {
 
 describe('espera al montaje', () => {
   class Obs implements PirObsI {
-    static vivo: Obs[] = [];
+    static readonly vivo: Obs[] = [];
     desconectado = false;
     constructor(public cb: () => void) { Obs.vivo.push(this); }
     observe(): void {}
@@ -270,9 +280,9 @@ describe('montaje + interacción de punta a punta y script', () => {
     const doc = dom.window.document;
     class W { constructor(public cb: () => void) {} observe(): void {} disconnect(): void {} }
     const win = { MutationObserver: W as unknown as new (cb: () => void) => PirObservador };
-    await montarPiramide(doc as unknown as PirDoc, { estilo: '', url: '/d' }, () => Promise.resolve({ datos, estado: null }), win);
+    await montarPiramide(doc, { estilo: '', url: '/d' }, () => Promise.resolve({ datos, estado: null }), win);
     expect((doc as unknown as PirDoc).pirDatos).toBe(datos);
-    pirInteractuar(doc as unknown as PirDocI, win, ESTILO);
+    pirInteractuar(doc, win, ESTILO);
     expect(doc.querySelector('[data-testid="piramide"]')?.getAttribute('tabindex')).toBe('0');
   });
   it('el script publica las funciones y arranca la interacción con su hoja', () => {
