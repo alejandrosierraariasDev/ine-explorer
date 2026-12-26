@@ -24,7 +24,7 @@ export const PIRAMIDE_STYLE =
   '.pir-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);justify-content:center;list-style:none;margin:var(--space-0);padding:var(--space-4) var(--space-0) var(--space-0);font-size:var(--pir-font);color:var(--color-text)}' +
   '.pir-entrada{display:flex;align-items:center;gap:var(--space-2)}' +
   '.pir-marca{display:inline-block;box-sizing:border-box;width:var(--space-4);height:var(--space-3);flex:none}.pir-marca-barra{background:var(--pir-barra)}.pir-marca-contorno{background:transparent;border:var(--pir-contorno) solid var(--color-text)}' +
-  '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-aviso{max-width:65ch}</style>';
+  '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-conclusion{margin:var(--space-4) var(--space-0);max-width:65ch;font-weight:700;color:var(--color-text)}.pir-tabla-caja{margin-top:var(--space-4);max-width:100%;overflow-x:auto}.pir-tabla{width:100%;border-collapse:collapse;font-size:var(--pir-font);font-variant-numeric:tabular-nums}.pir-tabla caption{text-align:left;color:var(--color-text-muted);padding-bottom:var(--space-2)}.pir-tabla th,.pir-tabla td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);text-align:right}.pir-tabla th:first-child{text-align:left}.pir-tabla thead th{font-weight:700;vertical-align:bottom}.pir-aviso{max-width:65ch}</style>';
 
 /** Hueco de la página «Relaciones» donde el script pone la pirámide. */
 export const PIRAMIDE_HUECO = '<div class="oc-hueco" id="relaciones-piramide"></div>';

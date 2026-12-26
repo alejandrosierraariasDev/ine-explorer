@@ -70,14 +70,13 @@ async function tablaDe(opts: McpOptions, id: string): Promise<TablaPoblacion> {
 }
 
 /**
- * Peticiones del paso 5: el último periodo publicado (nult=1) y el primer año de la tabla (su Anyo_Periodo_ini del paso
- * 2, como rango de fechas de ese año). Si la tabla no dice su primer año, toda la serie (desde 1900, sin fin).
+ * Peticiones del paso 5: el último periodo publicado (nult=1) y la serie entera (desde 1900, sin fin). No se fía del
+ * primer año de los metadatos de la tabla (Anyo_Periodo_ini): los dos años de la pirámide los decide `extremos` con los
+ * datos que de verdad llegan, el primero y el último.
  */
 export function peticionesDatos(table: TablaPoblacion, tv: string[]): Array<Record<string, unknown>> {
-  const anio = String(table.Anyo_Periodo_ini);
-  const date = /^\d{4}$/.test(anio) ? `${anio}0101:${anio}1231` : '19000101:';
   const table_id = String(table.Id);
-  return [{ table_id, tv, nult: 1 }, { table_id, tv, date }];
+  return [{ table_id, tv, nult: 1 }, { table_id, tv, date: '19000101:' }];
 }
 
 /** Peticiones del paso 4: todos los grupos (variables) de la tabla, con todos sus valores. */

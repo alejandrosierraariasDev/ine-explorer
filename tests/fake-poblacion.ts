@@ -1,4 +1,5 @@
 import { grabadasPob } from '../src/grabado.js';
+import { fakeMcp } from './fake.js';
 import type { Fixtures } from './fixtures-type.js';
 
 // FACT-76: respuestas grabadas del MCP real del INE para la población residente por sexo y edad simple (Estadística
@@ -47,4 +48,55 @@ export function quinquenalFixtures(): Fixtures {
   );
   fx[4] = { results: [{ table_id: id, source: { table: { url: `https://www.ine.es/jaxiT3/Tabla.htm?t=${id}` } }, results: series }] } as unknown as Fixtures[4];
   return fx;
+}
+
+/** Valor de una celda: grupo (índice), sexo (0 hombres, 1 mujeres) y año. */
+export type ValorCelda = (grupo: number, sexo: number, anio: number) => number;
+
+/**
+ * Datos de la tabla quinquenal de 2002 a 2026 con `valor` en cada celda, aunque sus metadatos (paso 2) digan que empieza
+ * en 1971: así se ve que los años salen de los datos que llegan y no de Anyo_Periodo_ini.
+ */
+export function quinquenalServida(valor: ValorCelda): Fixtures {
+  const fx = quinquenalFixtures();
+  const op = fx[1].results_by_operation[0];
+  if (op !== undefined) op.tables = op.tables.map((t) => (t.Id === TABLA_QUINQUENAL.Id ? { ...TABLA_QUINQUENAL, Anyo_Periodo_ini: '1971' } : t));
+  const anios = Array.from({ length: 25 }, (_, i) => 2002 + i);
+  const series = ['Hombres', 'Mujeres'].flatMap((sexo, s) =>
+    NOMBRES_QUINQUENALES.map((edad, g) => ({ Nombre: `Total Nacional. ${sexo}. ${edad}. Población. Número.`, Data: anios.map((Anyo) => ({ Fecha: `${String(Anyo)}-01-01T00:00:00.000+01:00`, Anyo, Valor: valor(g, s, Anyo) })) })),
+  );
+  fx[4] = { results: [{ table_id: String(TABLA_QUINQUENAL.Id), source: { table: { url: `https://www.ine.es/jaxiT3/Tabla.htm?t=${String(TABLA_QUINQUENAL.Id)}` } }, results: series }] } as unknown as Fixtures[4];
+  return fx;
+}
+
+interface PeticionDatos { table_id: string; nult?: number; date?: string }
+interface SerieFake { Nombre: string; Data: Array<{ Anyo: number }> }
+
+/** ¿Está el año dentro del rango `AAAAMMDD:AAAAMMDD` (el fin puede faltar)? */
+function enRango(anio: number, date: string): boolean {
+  const [ini = '', fin = ''] = date.split(':');
+  const desde = Number(ini.slice(0, 4));
+  return anio >= desde && (fin === '' || anio <= Number(fin.slice(0, 4)));
+}
+
+/** Observaciones que el MCP real devuelve para una petición del paso 5: las `nult` últimas, o las del rango de fechas. */
+function filtrarSerie(s: SerieFake, r: PeticionDatos): SerieFake {
+  const orden = [...s.Data].sort((a, b) => b.Anyo - a.Anyo);
+  if (r.nult !== undefined) return { ...s, Data: orden.slice(0, r.nult) };
+  return { ...s, Data: orden.filter((o) => enRango(o.Anyo, String(r.date))) };
+}
+
+/**
+ * Doble del MCP que filtra el paso 5 como el real: con `nult` solo las últimas observaciones de cada serie y con `date`
+ * solo las del rango; una entrada por petición. `datos` se lee en cada descarga (los tests pueden cambiarlo).
+ */
+export function fakePoblacionFiltrada(datos: () => Fixtures): ReturnType<typeof fakeMcp> & { descargas: () => number } {
+  const fake: ReturnType<typeof fakeMcp> = fakeMcp(() => {
+    const fx = datos();
+    const peticiones = (fake.args[fake.args.length - 1]?.requests ?? []) as PeticionDatos[];
+    const base = fx[4].results[0] as unknown as { table_id: string; source: unknown; results: SerieFake[] };
+    fx[4] = { results: peticiones.map((r) => ({ table_id: r.table_id, source: base.source, results: base.results.map((s) => filtrarSerie(s, r)) })) } as unknown as Fixtures[4];
+    return fx;
+  });
+  return { ...fake, descargas: () => fake.args.filter((a) => Array.isArray(a.requests) && (a.requests as PeticionDatos[]).some((r) => 'tv' in r)).length };
 }
