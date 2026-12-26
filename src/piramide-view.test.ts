@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { PIRAMIDE_SCRIPT, PIRAMIDE_STYLE } from './piramide-page.js';
-import { montarPiramide, pirEsperar, pirError, pirFila, pirHtml, pirLeyenda, pirMax, pirNum, pirPct, pirSitio, pirTexto, type PirDoc, type PirObservador, type PirWin } from './piramide-view.js';
+import { montarPiramide, pirEsperar, pirError, pirFila, pirFilaTabla, pirFrase, pirFuente, pirHtml, pirMayor, pirTabla, pirLeyenda, pirMax, pirNum, pirPct, pirSitio, pirTexto, type PirDoc, type PirObservador, type PirWin } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
 import { fakeMcp } from '../tests/fake.js';
 import { ETIQUETAS_GRABADAS, poblacionFixtures } from '../tests/fake-poblacion.js';
@@ -252,12 +252,44 @@ describe('pirHtml', () => {
     expect(h).not.toContain('pir-aviso');
     expect(h).toContain('2024 en barras y 2002 como contorno');
     expect(h.indexOf('>100+<')).toBeLessThan(h.indexOf('>0-4<'));
-    expect(h).toContain('<a href="https://www.ine.es/t">INE – Tabla</a>');
+    expect(h).toContain('<a href="https://www.ine.es/t">Estadística Continua de Población</a>');
     expect(h).toContain('<span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span>');
     expect(datos.grupos[0]?.grupo).toBe('0-4');
   });
   it('con un aviso lo pone sin marcado', () => {
     const h = pirHtml(datos, ['<b>ojo</b>']);
     expect(h).toContain('<p class="pir-aviso notice" role="status">bojo/b</p>');
+  });
+});
+
+const con = (grupos: Piramide['grupos'], url = 'https://www.ine.es/t'): Piramide => ({ ...datos, fuente_url: url, grupos });
+
+describe('frase, fuente y tabla', () => {
+  it('mayor grupo por año, con empate al de menor edad', () => {
+    const g = [
+      { grupo: '30-34', hombres: [5, 1] as [number, number], mujeres: [5, 1] as [number, number] },
+      { grupo: '40-44', hombres: [1, 5] as [number, number], mujeres: [1, 5] as [number, number] },
+      { grupo: '45-49', hombres: [1, 5] as [number, number], mujeres: [1, 5] as [number, number] },
+    ];
+    expect(pirMayor(con(g), 0)).toBe('30-34');
+    expect(pirMayor(con(g), 1)).toBe('40-44');
+    expect(pirFrase(con(g))).toBe('En 2024 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
+  });
+  it('mismo grupo en los dos años', () => {
+    expect(pirFrase(con([{ grupo: '40-44', hombres: [3, 4], mujeres: [3, 4] }]))).toBe('En 2002 y en 2024 el grupo más poblado es el mismo, 40-44: no cambia.');
+  });
+  it('fuente: enlace de ine.es o el de respaldo', () => {
+    expect(pirFuente(datos)).toBe('<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>');
+    expect(pirFuente(con([], 'https://ine.es/x'))).toContain('href="https://ine.es/x"');
+    expect(pirFuente(con([], 'https://evil.com/ine.es'))).toContain('href="https://www.ine.es/"');
+    expect(pirFuente(con([], 'https://ine.es.evil.com/'))).toContain('href="https://www.ine.es/"');
+    expect(pirFuente(con([], 'javascript:ine.es'))).toContain('href="https://www.ine.es/"');
+  });
+  it('tabla: una fila por grupo y valores numéricos del gráfico', () => {
+    expect(pirFilaTabla({ grupo: '0-4', hombres: [1000, 2], mujeres: [3, 4000000] })).toBe('<tr><th scope="row">0-4</th><td>1.000</td><td>3</td><td>2</td><td>4.000.000</td></tr>');
+    const t = pirTabla(datos);
+    expect(t.match(/<tr>/g)?.length).toBe(4);
+    expect(t.match(/scope="col"/g)?.length).toBe(5);
+    expect(t).toContain('pirámide de población');
   });
 });

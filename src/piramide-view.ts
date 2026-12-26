@@ -92,6 +92,52 @@ export function pirLeyenda(anios: [number, number]): string {
   );
 }
 
+/** Grupo más poblado (hombres + mujeres) de un año (`i`: 0 el primero, 1 el último); en un empate, el de menor edad. */
+export function pirMayor(d: Piramide, i: 0 | 1): string {
+  let mejor = '';
+  let max = -1;
+  for (const g of d.grupos) {
+    const total = (g.hombres[i] ?? 0) + (g.mujeres[i] ?? 0);
+    if (total > max) {
+      max = total;
+      mejor = g.grupo;
+    }
+  }
+  return mejor;
+}
+
+/** Frase de conclusión: compara el grupo de edad más poblado de los dos años. */
+export function pirFrase(d: Piramide): string {
+  const a = pirMayor(d, 0);
+  const b = pirMayor(d, 1);
+  if (a === b) return `En ${d.anios[0]} y en ${d.anios[1]} el grupo más poblado es el mismo, ${pirTexto(a)}: no cambia.`;
+  return `En ${d.anios[1]} el grupo más poblado es ${pirTexto(b)}, frente a ${pirTexto(a)} en ${d.anios[0]}.`;
+}
+
+/** Línea de fuente: la Estadística Continua de Población del INE, con enlace a una página de ine.es. */
+export function pirFuente(d: Piramide): string {
+  const ok = /^https:\/\/([a-z0-9-]+\.)*ine\.es(\/|$)/.test(d.fuente_url);
+  const url = ok ? pirTexto(d.fuente_url) : 'https://www.ine.es/';
+  return `<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="${url}">Estadística Continua de Población</a>.</p>`;
+}
+
+/** Fila de la tabla accesible: cabecera de fila con el grupo y cuatro celdas de población. */
+export function pirFilaTabla(g: Piramide['grupos'][number]): string {
+  const celdas = [g.hombres[0], g.mujeres[0], g.hombres[1], g.mujeres[1]].map((v) => `<td>${pirNum(v)}</td>`).join('');
+  return `<tr><th scope="row">${pirTexto(g.grupo)}</th>${celdas}</tr>`;
+}
+
+/** Tabla accesible con los mismos valores que el gráfico: hombres y mujeres del primer y del último año. */
+export function pirTabla(d: Piramide): string {
+  const cols = [`Hombres ${d.anios[0]}`, `Mujeres ${d.anios[0]}`, `Hombres ${d.anios[1]}`, `Mujeres ${d.anios[1]}`];
+  const cab = cols.map((c) => `<th scope="col">${c}</th>`).join('');
+  return (
+    '<div class="pir-tabla-caja"><table class="pir-tabla" data-testid="pyramid-table">' +
+    '<caption>Población por grupo de edad y sexo, datos de la pirámide de población de España</caption>' +
+    `<thead><tr><th scope="col">Grupo de edad</th>${cab}</tr></thead><tbody>${d.grupos.map(pirFilaTabla).join('')}</tbody></table></div>`
+  );
+}
+
 /** Bloque completo: título, pirámide con sus títulos de lado, filas y leyenda, y la fuente. */
 export function pirHtml(d: Piramide, avisos: string[]): string {
   const max = pirMax(d);
@@ -105,8 +151,8 @@ export function pirHtml(d: Piramide, avisos: string[]): string {
   return (
     '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
     `<p class="oc-sub">Personas por grupo de edad de 5 años: ${d.anios[1]} en barras y ${d.anios[0]} como contorno.</p>` +
-    `<div class="pir" data-testid="piramide">${lados}${filas}${pirLeyenda(d.anios)}</div>${notas}` +
-    `<p class="pir-fuente">Fuente: <a href="${pirTexto(d.fuente_url)}">${pirTexto(d.fuente)}</a>.</p></div>`
+    `<div data-testid="population-pyramid"><div class="pir" data-testid="piramide">${lados}${filas}${pirLeyenda(d.anios)}</div></div>${notas}` +
+    `<p class="pir-conclusion" data-testid="pyramid-conclusion">${pirFrase(d)}</p>${pirFuente(d)}${pirTabla(d)}</div>`
   );
 }
 
@@ -149,7 +195,7 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
 }
 
 /** Funciones del script, en orden. */
-export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirHtml, pirError, pirSitio, pirEsperar, montarPiramide];
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirHtml, pirError, pirSitio, pirEsperar, montarPiramide];
 
 /** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
 export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";

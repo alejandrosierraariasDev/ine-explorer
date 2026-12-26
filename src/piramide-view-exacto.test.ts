@@ -41,8 +41,13 @@ const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">H
 const html = (notas: string): string =>
   '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
   '<p class="oc-sub">Personas por grupo de edad de 5 años: 2024 en barras y 2002 como contorno.</p>' +
-  `<div class="pir" data-testid="piramide">${LADOS}${FILA_100}${FILA_0}${LEYENDA}</div>${notas}` +
-  '<p class="pir-fuente">Fuente: <a href="https://www.ine.es/t">INE – Tabla</a>.</p></div>';
+  `<div data-testid="population-pyramid"><div class="pir" data-testid="piramide">${LADOS}${FILA_100}${FILA_0}${LEYENDA}</div></div>${notas}` +
+  '<p class="pir-conclusion" data-testid="pyramid-conclusion">En 2024 el grupo más poblado es 100+, frente a 0-4 en 2002.</p>' +
+  '<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>' +
+  '<div class="pir-tabla-caja"><table class="pir-tabla" data-testid="pyramid-table">' +
+  '<caption>Población por grupo de edad y sexo, datos de la pirámide de población de España</caption>' +
+  '<thead><tr><th scope="col">Grupo de edad</th><th scope="col">Hombres 2002</th><th scope="col">Mujeres 2002</th><th scope="col">Hombres 2024</th><th scope="col">Mujeres 2024</th></tr></thead>' +
+  '<tbody><tr><th scope="row">0-4</th><td>100</td><td>90</td><td>50</td><td>40</td></tr><tr><th scope="row">100+</th><td>10</td><td>12</td><td>20</td><td>200</td></tr></tbody></table></div></div>';
 const ERROR = '<p class="pir-aviso notice" role="status" data-testid="piramide-aviso">No se han podido cargar los datos de población.</p>';
 
 describe('marcado exacto de la pirámide', () => {
