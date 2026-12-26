@@ -31,7 +31,7 @@ const ev = (doc: Document, el: Element, tipo: string, init: Record<string, unkno
   el.dispatchEvent(e);
 };
 
-describe('interacción de la pirámide', () => {
+describe('pirámide: valores y ratón/dedo', () => {
   it('pirValor y pirPaso', () => {
     expect(pirValor('Hombres', '2024', '1234567')).toBe('<li class="pir-valor" data-testid="piramide-valor">Hombres 2024: <strong class="pir-cifra" data-testid="piramide-cifra">1.234.567</strong> personas</li>');
     expect(pirPaso('ArrowUp')).toBe(-1);
@@ -67,7 +67,7 @@ describe('interacción de la pirámide', () => {
     expect(resaltadas(doc)).toEqual(['25-29']);
     ev(doc, fila('30-34'), 'click');
     expect(resaltadas(doc)).toEqual(['30-34']);
-    expect(detalle.querySelectorAll('[data-testid="piramide-valor"]').length).toBe(4);
+    expect(detalle.querySelectorAll('[data-testid="piramide-valor"]')).toHaveLength(4);
   });
   it('fuera de las filas el resaltado se quita', () => {
     const { doc, detalle } = montar();
@@ -76,6 +76,9 @@ describe('interacción de la pirámide', () => {
     expect(resaltadas(doc)).toEqual([]);
     expect(detalle.innerHTML).toBe('');
   });
+});
+
+describe('pirámide: teclado', () => {
   it('con teclado: Tab llega a una fila, las flechas mueven el foco y salir quita el resaltado', () => {
     const { doc, fila } = montar();
     const filas = Array.from(doc.querySelectorAll('.pir-fila'));
@@ -118,6 +121,9 @@ describe('interacción de la pirámide', () => {
     expect(e.defaultPrevented).toBe(true);
     expect(resaltadas(doc)).toEqual(['25-29']);
   });
+});
+
+describe('pirámide: casos límite de marcado', () => {
   it('pirMarcar sin recuadro o sin figura no falla; pirFilaDe devuelve null fuera de filas', () => {
     const dom = new JSDOM('<div id="a"><div class="pir"><div class="pir-fila" data-grupo="x"></div></div></div>');
     const raiz = dom.window.document.querySelector('.pir') as unknown as PirEl;
