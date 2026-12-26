@@ -18,6 +18,8 @@ export interface PirDoc {
   querySelector(selector: string): PirNodo | null;
   head: { insertAdjacentHTML(position: 'beforeend', html: string): void };
   body: unknown;
+  /** Datos con los que se montó (los lee la interacción). */
+  pirDatos?: Piramide;
 }
 
 export interface PirNodo {
@@ -142,6 +144,7 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
   try {
     const { datos, estado } = await load(piezas.url);
     const s = leerEstado(estado);
+    doc.pirDatos = datos;
     sitio.insertAdjacentHTML('beforeend', pirHtml(datos, s === null ? [] : avisoFallo(s)));
   } catch {
     sitio.insertAdjacentHTML('beforeend', pirError());
