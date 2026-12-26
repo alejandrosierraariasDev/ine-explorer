@@ -1,3 +1,4 @@
+import { PIRAMIDE_INTERACT_FUNCTIONS } from './piramide-interact.js';
 import { PIRAMIDE_FUNCTIONS, PIRAMIDE_LOADER } from './piramide-view.js';
 import { PIRAMIDE_PATH } from './piramide.js';
 import { scriptOf } from './relaciones-view.js';
@@ -31,7 +32,16 @@ export const PIRAMIDE_HUECO = '<div class="oc-hueco" id="relaciones-piramide"></
 /** Etiqueta del script (ruta relativa a la página). */
 export const PIRAMIDE_TAG = `<script src="${PIRAMIDE_SCRIPT_PATH.slice(1)}" defer></script>`;
 
-const BOOT = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1) })},${PIRAMIDE_LOADER},window);`;
+/** Hoja de la interacción: foco visible, fila resaltada y recuadro de valores (siempre dentro de la caja de la pirámide). */
+export const PIRAMIDE_INTERACT_STYLE =
+  '<style>.pir{position:relative}.pir:focus-visible{outline:3px solid var(--color-accent);outline-offset:var(--space-1)}' +
+  '.pir-fila.pir-activo{background:var(--color-surface);outline:2px solid var(--color-accent);outline-offset:-2px}' +
+  '.pir-valores{position:absolute;left:50%;transform:translateX(-50%);z-index:3;box-sizing:border-box;width:min(20rem,100%);pointer-events:none;background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3);font-size:var(--pir-font)}' +
+  '.pir-valores-lista{margin:var(--space-2) var(--space-0) var(--space-0);padding:var(--space-0)}.pir-valor{display:flex;justify-content:space-between;gap:var(--space-3);padding-block:var(--space-1)}.pir-cifra{font-weight:700;font-variant-numeric:tabular-nums}</style>';
+
+const BOOT =
+  `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1) })},${PIRAMIDE_LOADER},window);` +
+  `pirInteractuar(document,window,${JSON.stringify(PIRAMIDE_INTERACT_STYLE)});`;
 
 /** Script de la pirámide (/piramide.js). */
-export const PIRAMIDE_SCRIPT = scriptOf(PIRAMIDE_FUNCTIONS, BOOT);
+export const PIRAMIDE_SCRIPT = scriptOf([...PIRAMIDE_FUNCTIONS, ...PIRAMIDE_INTERACT_FUNCTIONS], BOOT);
