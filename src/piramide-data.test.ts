@@ -63,18 +63,11 @@ describe('pickTable', () => {
 });
 
 describe('peticionesDatos', () => {
-  it('pide el último periodo y el primer año de la tabla', () => {
-    expect(peticionesDatos(table(56934, 'x', 'NAC', '1971'), ['18:452'])).toEqual([
-      { table_id: '56934', tv: ['18:452'], nult: 1 },
-      { table_id: '56934', tv: ['18:452'], date: '19710101:19711231' },
-    ]);
-  });
-  it('si la tabla no dice bien su primer año pide toda la serie', () => {
-    const toda = [{ table_id: '1', tv: [], nult: 1 }, { table_id: '1', tv: [], date: '19000101:' }];
-    expect(peticionesDatos({ Id: 1, Nombre: 'x', FK_Periodicidad: 3 }, [])).toEqual(toda);
-    expect(peticionesDatos(table(1, 'x', 'NAC', '71'), [])).toEqual(toda);
-    expect(peticionesDatos(table(1, 'x', 'NAC', '19711'), [])).toEqual(toda);
-    expect(peticionesDatos(table(1, 'x', 'NAC', 'a1971'), [])).toEqual(toda);
+  it('pide el último periodo y la serie entera, diga lo que diga la tabla de su primer año', () => {
+    const toda = (id: string): Array<Record<string, unknown>> => [{ table_id: id, tv: ['18:452'], nult: 1 }, { table_id: id, tv: ['18:452'], date: '19000101:' }];
+    expect(peticionesDatos(table(56934, 'x', 'NAC', '1971'), ['18:452'])).toEqual(toda('56934'));
+    expect(peticionesDatos({ Id: 1, Nombre: 'x', FK_Periodicidad: 3 }, ['18:452'])).toEqual(toda('1'));
+    expect(peticionesDatos(table(1, 'x', 'NAC', 'a1971'), ['18:452'])).toEqual(toda('1'));
   });
 });
 
@@ -123,7 +116,7 @@ describe('descarga completa contra las respuestas grabadas del MCP', () => {
     expect(fake.calls[4]).toBe('ine_select_multiple_table_data');
     expect(fake.args[1]).toEqual({ operations: [{ operation_id: '450', queries: ['sexo y edad', 'grupo quinquenal de edad', 'sexo', 'edad'] }], top_n: 500 });
     expect(fake.args[2]).toEqual({ requests: [{ table_id: '56934' }] });
-    expect(datos.map((r) => [r.table_id, r.nult, r.date])).toEqual([['56934', 1, undefined], ['56934', undefined, '19710101:19711231']]);
+    expect(datos.map((r) => [r.table_id, r.nult, r.date])).toEqual([['56934', 1, undefined], ['56934', undefined, '19000101:']]);
     expect(datos[0]?.tv).toContain('18:452');
     expect(datos[0]?.tv).toContain('18:453');
     expect(datos[0]?.tv).not.toContain('18:451');
@@ -140,7 +133,7 @@ describe('descarga completa contra las respuestas grabadas del MCP', () => {
     expect(p.grupos[3]).toEqual({ grupo: '15-19', hombres: [valorQuinquenal(3, 0, 2002), valorQuinquenal(3, 0, 2025)], mujeres: [valorQuinquenal(3, 1, 2002), valorQuinquenal(3, 1, 2025)] });
     expect(p.fuente).toBe('INE – Población residente por fecha, sexo y grupo quinquenal de edad. Total nacional');
     const datos = fake.args[4]?.requests as Array<{ tv: string[]; date?: string }>;
-    expect(datos[1]?.date).toBe('20020101:20021231');
+    expect(datos[1]?.date).toBe('19000101:');
     expect(datos[0]?.tv).toEqual(['18:11', '18:12', ...Array.from({ length: 21 }, (_, i) => `20:${String(500 + i)}`)]);
   });
   it('downloadPiramide abre la sesión', async () => {
