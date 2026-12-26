@@ -253,7 +253,7 @@ describe('pirHtml', () => {
     expect(h).toContain('2024 en barras y 2002 como contorno');
     expect(h.indexOf('>100+<')).toBeLessThan(h.indexOf('>0-4<'));
     expect(h).toContain('<a href="https://www.ine.es/t">Estadística Continua de Población</a>');
-    expect(h).toContain('<span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span>');
+    expect(h).toContain('<span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span>');
     expect(datos.grupos[0]?.grupo).toBe('0-4');
   });
   it('con un aviso lo pone sin marcado', () => {

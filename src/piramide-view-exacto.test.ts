@@ -24,24 +24,25 @@ const LADO_M =
   '<div class="pir-lado pir-der">' +
   '<span class="pir-contorno" data-testid="piramide-contorno-mujeres" style="width:45.000%"></span>' +
   '<span class="pir-barra" data-testid="piramide-barra-mujeres" style="width:20.000%" role="img" aria-label="Mujeres, 0-4: 40 personas"></span></div>';
-const FILA_0 = `<div class="pir-fila">${LADO_H}<span class="pir-edad" data-testid="piramide-etiqueta-edad">0-4</span>${LADO_M}</div>`;
+const FILA_0 = `<div class="pir-fila">${LADO_H} <span class="pir-edad" data-testid="piramide-etiqueta-edad">0-4</span> ${LADO_M}</div>`;
 const FILA_100 =
   '<div class="pir-fila">' +
   '<div class="pir-lado pir-izq"><span class="pir-contorno" data-testid="piramide-contorno-hombres" style="width:5.000%"></span>' +
-  '<span class="pir-barra" data-testid="piramide-barra-hombres" style="width:10.000%" role="img" aria-label="Hombres, 100+: 20 personas"></span></div>' +
-  '<span class="pir-edad" data-testid="piramide-etiqueta-edad">100+</span>' +
+  '<span class="pir-barra" data-testid="piramide-barra-hombres" style="width:10.000%" role="img" aria-label="Hombres, 100+: 20 personas"></span></div> ' +
+  '<span class="pir-edad" data-testid="piramide-etiqueta-edad">100+</span> ' +
   '<div class="pir-lado pir-der"><span class="pir-contorno" data-testid="piramide-contorno-mujeres" style="width:6.000%"></span>' +
   '<span class="pir-barra" data-testid="piramide-barra-mujeres" style="width:100.000%" role="img" aria-label="Mujeres, 100+: 200 personas"></span></div>' +
   '</div>';
 const LEYENDA =
   '<ul class="pir-leyenda" data-testid="piramide-leyenda">' +
-  '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>2024</li>' +
+  '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>2024</li> ' +
   '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>2002</li></ul>';
-const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span></div>';
+const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
 const html = (notas: string): string =>
   '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
   '<p class="oc-sub">Personas por grupo de edad de 5 años: 2024 en barras y 2002 como contorno.</p>' +
-  `<div data-testid="population-pyramid"><div class="pir" data-testid="piramide">${LADOS}${FILA_100}${FILA_0}${LEYENDA}</div></div>${notas}` +
+  '<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de España: 2024 en barras y 2002 como contorno" data-anio1="2002" data-anio2="2024">' +
+  `<div class="pir" data-testid="piramide">${LADOS} ${FILA_100} ${FILA_0} ${LEYENDA}</div></div>${notas}` +
   '<p class="pir-conclusion" data-testid="pyramid-conclusion">En 2024 el grupo más poblado es 100+, frente a 0-4 en 2002.</p>' +
   '<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>' +
   '<div class="pir-tabla-caja"><table class="pir-tabla" data-testid="pyramid-table">' +

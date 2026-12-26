@@ -77,7 +77,9 @@ export function pirFila(g: Piramide['grupos'][number], max: number): string {
   return (
     '<div class="pir-fila">' +
     pirLado({ grupo: g.grupo, valores: g.hombres }, { sexo: 'hombres', max, clase: 'pir-izq' }) +
+    ' ' +
     `<span class="pir-edad" data-testid="piramide-etiqueta-edad">${pirTexto(g.grupo)}</span>` +
+    ' ' +
     pirLado({ grupo: g.grupo, valores: g.mujeres }, { sexo: 'mujeres', max, clase: 'pir-der' }) +
     '</div>'
   );
@@ -87,7 +89,7 @@ export function pirFila(g: Piramide['grupos'][number], max: number): string {
 export function pirLeyenda(anios: [number, number]): string {
   return (
     '<ul class="pir-leyenda" data-testid="piramide-leyenda">' +
-    `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>${anios[1]}</li>` +
+    `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>${anios[1]}</li> ` +
     `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>${anios[0]}</li></ul>`
   );
 }
@@ -141,17 +143,18 @@ export function pirTabla(d: Piramide): string {
 /** Bloque completo: título, pirámide con sus títulos de lado, filas y leyenda, y la fuente. */
 export function pirHtml(d: Piramide, avisos: string[]): string {
   const max = pirMax(d);
-  const lados = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span></div>';
+  const lados = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
   const filas = d.grupos
     .slice()
     .reverse()
     .map((g) => pirFila(g, max))
-    .join('');
+    .join(' ');
   const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status">${pirTexto(t)}</p>`).join('');
   return (
     '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
     `<p class="oc-sub">Personas por grupo de edad de 5 años: ${d.anios[1]} en barras y ${d.anios[0]} como contorno.</p>` +
-    `<div data-testid="population-pyramid"><div class="pir" data-testid="piramide">${lados}${filas}${pirLeyenda(d.anios)}</div></div>${notas}` +
+    `<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de España: ${d.anios[1]} en barras y ${d.anios[0]} como contorno" data-anio1="${d.anios[0]}" data-anio2="${d.anios[1]}">` +
+    `<div class="pir" data-testid="piramide">${lados} ${filas} ${pirLeyenda(d.anios)}</div></div>${notas}` +
     `<p class="pir-conclusion" data-testid="pyramid-conclusion">${pirFrase(d)}</p>${pirFuente(d)}${pirTabla(d)}</div>`
   );
 }
