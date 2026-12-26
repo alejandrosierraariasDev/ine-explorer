@@ -89,6 +89,16 @@ describe('pirItems', () => {
     expect(items.map((i) => i.g.grupo)).toEqual(['0-4', '5-9', '10-14']);
     expect(items[0]?.fila).toBe(fila(raiz, '0-4'));
   });
+  it('ignora filas sin etiqueta de edad o con etiqueta sin texto', () => {
+    const { raiz } = montar();
+    const sinEdad = { querySelector: () => null } as unknown as PirEl;
+    const edadNula = { querySelector: () => ({ textContent: null }) } as unknown as PirEl;
+    const real = fila(raiz, '5-9');
+    const items = pirItems(datos, [sinEdad, edadNula, real]);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.g.grupo).toBe('5-9');
+    expect(items[0]?.fila).toBe(real);
+  });
 });
 
 describe('activación: tabulación', () => {
