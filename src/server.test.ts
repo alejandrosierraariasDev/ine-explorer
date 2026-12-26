@@ -697,7 +697,7 @@ describe('script de exploración del gráfico', () => {
     expect(res.headers.get('cache-control')).toBe('public, max-age=86400');
     expect(await res.text()).toBe(file);
     const { text } = await get('/');
-    expect(text.split('<script src="explore.js" defer></script>').length - 1).toBe(text.includes('data-testid="chart"') ? 1 : 0);
+    expect(text.split('<script src="explore.js" defer></script>').length - 1).toBe(text.includes('data-testid="chart-ipc"') ? 1 : 0);
   });
   it('sirve el script del gráfico del IPC de la portada como JavaScript', async () => {
     const app = createApp({ url: 'http://127.0.0.1:1/mcp' }).listen(0);

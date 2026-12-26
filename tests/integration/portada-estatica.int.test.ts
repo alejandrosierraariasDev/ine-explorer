@@ -41,7 +41,7 @@ describe('portada publicada y consulta «serie»', () => {
 
   it('la portada publicada lleva las marcas del diseño de FACT-30 y los enlaces a los documentos', async () => {
     const html = await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() });
-    for (const id of ['marca', 'seccion-grafico', 'chart', 'serie-ipc', 'serie-salarios', 'tabla-datos', 'fichas-fuentes', 'ficha-ipc', 'ficha-salarios', 'pie', 'serie-doc-enlace', 'enlace-contrato']) {
+    for (const id of ['marca', 'seccion-grafico', 'chart-ipc', 'serie-ipc', 'serie-salarios', 'tabla-datos', 'fichas-fuentes', 'ficha-ipc', 'ficha-salarios', 'pie', 'serie-doc-enlace', 'enlace-contrato']) {
       expect(html).toContain(`data-testid="${id}"`);
     }
     expect(html).toContain('href="favicon.svg"');

@@ -85,7 +85,8 @@ test('al pasar el ratón sobre un trimestre el detalle trae 4 sectores y el tota
   const filas = page.getByTestId('grafico-ocupados-tabla').locator('tbody tr');
   const i = (await filas.allTextContents()).findIndex((t) => t.startsWith(nombre));
   expect(i).toBeGreaterThanOrEqual(0);
-  expect(nombre).toBe(texto);
+  // El eje escribe «2024T3»; el detalle y la tabla, «T3 2024».
+  expect(nombre).toBe(texto.replace(/^(\d{4})(T\d)$/, '$2 $1'));
   const [, a, ind, c, s] = await cifras(page, i);
   await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-agricultura')).toHaveText(a as string);
   await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-industria')).toHaveText(ind as string);

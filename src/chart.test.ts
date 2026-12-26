@@ -152,11 +152,11 @@ describe('renderChart exact', () => {
     expect(html.match(/<g /g)).toHaveLength(7);
     expect(html.match(/<\/g>/g)).toHaveLength(7);
     expect(html).not.toContain('class="legend"');
-    expect(html).toContain('viewBox="-20 0 800 320" class="chart" data-testid="chart">');
+    expect(html).toContain('viewBox="-20 0 800 320" class="chart" data-testid="chart-ipc">');
     // Las marcas de las dos historias conviven: tarjeta y <svg> (chart-card, chart) y sus envoltorios (tarjeta-grafico, grafico).
     expect(html.startsWith('<figure role="none" data-testid="tarjeta-grafico"><figure class="chart-card" data-testid="chart-card"><figcaption>')).toBe(true);
     expect(html).toContain('</tspan></text></g></g></svg></figure></figure><div class="table-card"');
-    for (const id of ['tarjeta-grafico', 'chart-card', 'chart', 'grafico']) expect(html.split(`data-testid="${id}"`)).toHaveLength(2);
+    for (const id of ['tarjeta-grafico', 'chart-card', 'chart-ipc', 'grafico']) expect(html.split(`data-testid="${id}"`)).toHaveLength(2);
     expect(html.match(/<figure[ >]/g)).toHaveLength(2);
     expect(html.match(/<\/figure>/g)).toHaveLength(2);
   });
@@ -478,7 +478,7 @@ describe('annotation absence', () => {
     expect(renderChart(e)).not.toContain('anotacion-conector');
     expect(renderChart(e)).not.toContain('class="note"');
     expect(renderChart(e)).toContain('>Salarios</text></g></g></svg></figure></figure>');
-    expect(renderChart(e)).toContain('class="chart" data-testid="chart"><style>');
+    expect(renderChart(e)).toContain('class="chart" data-testid="chart-ipc"><style>');
     expect(renderChart(e)).toContain('</style><g data-testid="grafico"><text class="focus-info"');
   });
   it('no span unless both series are there to compare', () => {
