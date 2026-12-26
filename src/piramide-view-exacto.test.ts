@@ -24,9 +24,9 @@ const LADO_M =
   '<div class="pir-lado pir-der">' +
   '<span class="pir-contorno" data-testid="piramide-contorno-mujeres" style="width:45.000%"></span>' +
   '<span class="pir-barra" data-testid="piramide-barra-mujeres" style="width:20.000%" role="img" aria-label="Mujeres, 0-4: 40 personas"></span></div>';
-const FILA_0 = `<div class="pir-fila">${LADO_H} <span class="pir-edad" data-testid="piramide-etiqueta-edad">0-4</span> ${LADO_M}</div>`;
+const FILA_0 = `<div class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad 0-4" data-testid="piramide-grupo-0-4" data-grupo="0-4" data-h0="100" data-m0="90" data-h1="50" data-m1="40">${LADO_H} <span class="pir-edad" data-testid="piramide-etiqueta-edad">0-4</span> ${LADO_M}</div>`;
 const FILA_100 =
-  '<div class="pir-fila">' +
+  '<div class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad 100+" data-testid="piramide-grupo-100+" data-grupo="100+" data-h0="10" data-m0="12" data-h1="20" data-m1="200">' +
   '<div class="pir-lado pir-izq"><span class="pir-contorno" data-testid="piramide-contorno-hombres" style="width:5.000%"></span>' +
   '<span class="pir-barra" data-testid="piramide-barra-hombres" style="width:10.000%" role="img" aria-label="Hombres, 100+: 20 personas"></span></div> ' +
   '<span class="pir-edad" data-testid="piramide-etiqueta-edad">100+</span> ' +
@@ -38,10 +38,13 @@ const LEYENDA =
   '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>2024</li> ' +
   '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>2002</li></ul>';
 const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
-const html = (notas: string): string =>
+const html = (notas: string, montada = false): string =>
+  htmlBase(notas).replace(montada ? 'class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad 100+"' : '\u0000', 'class="pir-fila" tabindex="0" role="group" aria-label="Grupo de edad 100+"');
+const htmlBase = (notas: string): string =>
   '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
   '<p class="oc-sub">Personas por grupo de edad de 5 años: 2024 en barras y 2002 como contorno.</p>' +
   '<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de España: 2024 en barras y 2002 como contorno" data-anio1="2002" data-anio2="2024">' +
+  '<div class="pir-detalle" data-testid="piramide-detalle" role="status" aria-live="polite"></div>' +
   `<div class="pir" data-testid="piramide">${LADOS} ${FILA_100} ${FILA_0} ${LEYENDA}</div></div>${notas}` +
   '<p class="pir-conclusion" data-testid="pyramid-conclusion">En 2024 el grupo más poblado es 100+, frente a 0-4 en 2002.</p>' +
   '<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>' +
@@ -95,13 +98,13 @@ describe('montaje exacto', () => {
     const { dom, doc } = montar();
     await montarPiramide(doc, piezas, () => Promise.resolve({ datos, estado: null }), fakeWin().win);
     expect(dom.window.document.head.innerHTML).toBe('<title>t</title><style>.pir{}</style>');
-    expect(dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(`<p>antes</p>${html('')}`);
+    expect(dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(`<p>antes</p>${html('', true)}`);
   });
   it('con el fallo marcado añade el aviso; si la carga falla, solo el error', async () => {
     const a = montar();
     await montarPiramide(a.doc, piezas, () => Promise.resolve({ datos, estado: JSON.stringify({ ultima_descarga: '2026-01-02', fallo: true }) }), fakeWin().win);
     expect(a.dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(
-      `<p>antes</p>${html('<p class="pir-aviso notice" role="status">Mostrando el último dato disponible del 02/01/2026: no se pudo actualizar desde el INE</p>')}`,
+      `<p>antes</p>${html('<p class="pir-aviso notice" role="status">Mostrando el último dato disponible del 02/01/2026: no se pudo actualizar desde el INE</p>', true)}`,
     );
     const b = montar();
     await montarPiramide(b.doc, piezas, () => Promise.reject(new Error('x')), fakeWin().win);

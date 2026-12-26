@@ -22,6 +22,7 @@ export interface PirDoc {
 
 export interface PirNodo {
   innerHTML: string;
+  querySelector(selector: string): PirEl | null;
   insertAdjacentHTML(position: 'beforeend', html: string): void;
 }
 
@@ -33,6 +34,28 @@ export interface PirObservador {
 
 export interface PirWin {
   MutationObserver: new (callback: () => void) => PirObservador;
+}
+
+/** Elemento del DOM que usa la interacción de la pirámide. */
+export interface PirEvento {
+  target: unknown;
+  key?: string;
+  pointerType?: string;
+  relatedTarget?: unknown;
+  preventDefault(): void;
+}
+
+export interface PirEl {
+  innerHTML: string;
+  querySelector(selector: string): PirEl | null;
+  querySelectorAll(selector: string): ArrayLike<PirEl>;
+  closest(selector: string): PirEl | null;
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  addEventListener(type: string, listener: (e: PirEvento) => void): void;
+  contains(other: unknown): boolean;
+  focus(): void;
 }
 
 /** Número con separador de miles español. */
@@ -74,8 +97,10 @@ export function pirLado(g: { grupo: string; valores: [number, number] }, ctx: { 
 
 /** Una fila: hombres a la izquierda, la etiqueta del grupo en el centro y mujeres a la derecha. */
 export function pirFila(g: Piramide['grupos'][number], max: number): string {
+  const grupo = pirTexto(g.grupo);
+  const cifras = `data-h0="${g.hombres[0]}" data-m0="${g.mujeres[0]}" data-h1="${g.hombres[1]}" data-m1="${g.mujeres[1]}"`;
   return (
-    '<div class="pir-fila">' +
+    `<div class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad ${grupo}" data-testid="piramide-grupo-${grupo}" data-grupo="${grupo}" ${cifras}>` +
     pirLado({ grupo: g.grupo, valores: g.hombres }, { sexo: 'hombres', max, clase: 'pir-izq' }) +
     ' ' +
     `<span class="pir-edad" data-testid="piramide-etiqueta-edad">${pirTexto(g.grupo)}</span>` +
@@ -154,9 +179,76 @@ export function pirHtml(d: Piramide, avisos: string[]): string {
     '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
     `<p class="oc-sub">Personas por grupo de edad de 5 años: ${d.anios[1]} en barras y ${d.anios[0]} como contorno.</p>` +
     `<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de España: ${d.anios[1]} en barras y ${d.anios[0]} como contorno" data-anio1="${d.anios[0]}" data-anio2="${d.anios[1]}">` +
+    '<div class="pir-detalle" data-testid="piramide-detalle" role="status" aria-live="polite"></div>' +
     `<div class="pir" data-testid="piramide">${lados} ${filas} ${pirLeyenda(d.anios)}</div></div>${notas}` +
     `<p class="pir-conclusion" data-testid="pyramid-conclusion">${pirFrase(d)}</p>${pirFuente(d)}${pirTabla(d)}</div>`
   );
+}
+
+/** Un valor del recuadro de detalle: sexo, año y cifra entera completa. */
+export function pirValor(sexo: string, anio: string | null, cifra: string | null): string {
+  return `<li class="pir-valor" data-testid="piramide-valor">${sexo} ${anio}: <strong class="pir-cifra" data-testid="piramide-cifra">${pirNum(Number(cifra))}</strong> personas</li>`;
+}
+
+/** Recuadro de detalle de un grupo: hombres y mujeres del año en barras y del año en contorno. */
+export function pirDetalle(fila: PirEl, anios: [string | null, string | null]): string {
+  const v = (s: string, i: 0 | 1): string => pirValor(s === 'h' ? 'Hombres' : 'Mujeres', anios[i], fila.getAttribute('data-' + s + i));
+  return `<p class="pir-detalle-grupo">Grupo ${fila.getAttribute('data-grupo')}</p><ul class="pir-valores">${v('h', 1)}${v('m', 1)}${v('h', 0)}${v('m', 0)}</ul>`;
+}
+
+/** Resalta `fila` (o ninguna) y muestra sus cuatro valores en el recuadro. */
+export function pirMarcar(raiz: PirEl, fila: PirEl | null): void {
+  const filas = raiz.querySelectorAll('.pir-fila');
+  for (let i = 0; i < filas.length; i++) (filas[i] as PirEl).removeAttribute('data-highlighted');
+  const caja = (raiz.closest('[data-anio1]') ?? raiz).querySelector('.pir-detalle');
+  if (fila !== null) fila.setAttribute('data-highlighted', 'true');
+  if (caja === null) return;
+  const fig = raiz.closest('[data-anio1]');
+  caja.innerHTML = fila === null || fig === null ? '' : pirDetalle(fila, [fig.getAttribute('data-anio1'), fig.getAttribute('data-anio2')]);
+}
+
+/** Fila a la que pertenece el objetivo de un evento. */
+export function pirFilaDe(e: PirEvento): PirEl | null {
+  return (e.target as PirEl).closest('.pir-fila');
+}
+
+/** Flechas: arriba y derecha van al grupo de más edad (la fila de arriba); abajo e izquierda, al de menos. */
+export function pirPaso(tecla: string | undefined): number {
+  if (tecla === 'ArrowUp' || tecla === 'ArrowRight') return -1;
+  if (tecla === 'ArrowDown' || tecla === 'ArrowLeft') return 1;
+  return 0;
+}
+
+/** Conecta ratón, dedo y teclado: resalta el grupo señalado y muestra sus valores; el foco se mueve con las flechas. */
+export function pirInteractuar(raiz: PirEl): void {
+  const filas = raiz.querySelectorAll('.pir-fila');
+  if (filas.length > 0) (filas[0] as PirEl).setAttribute('tabindex', '0');
+  const activar = (e: PirEvento): void => pirMarcar(raiz, pirFilaDe(e));
+  raiz.addEventListener('pointerover', activar);
+  raiz.addEventListener('pointerdown', activar);
+  raiz.addEventListener('click', activar);
+  raiz.addEventListener('focusin', (e) => {
+    for (let i = 0; i < filas.length; i++) (filas[i] as PirEl).setAttribute('tabindex', '-1');
+    pirFilaDe(e)?.setAttribute('tabindex', '0');
+    activar(e);
+  });
+  raiz.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'touch') pirMarcar(raiz, null);
+  });
+  raiz.addEventListener('focusout', (e) => {
+    if (!raiz.contains(e.relatedTarget)) pirMarcar(raiz, null);
+  });
+  raiz.addEventListener('keydown', (e) => {
+    const paso = pirPaso(e.key);
+    const actual = pirFilaDe(e);
+    if (paso === 0 || actual === null) return;
+    let i = 0;
+    while (filas[i] !== actual) i++;
+    const destino = filas[i + paso];
+    e.preventDefault();
+    if (destino === undefined) return;
+    destino.focus();
+  });
 }
 
 /** Aviso de la página cuando no se pueden cargar los datos. */
@@ -192,13 +284,15 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
     const { datos, estado } = await load(piezas.url);
     const s = leerEstado(estado);
     sitio.insertAdjacentHTML('beforeend', pirHtml(datos, s === null ? [] : avisoFallo(s)));
+    const raiz = sitio.querySelector('[data-testid="piramide"]');
+    if (raiz !== null) pirInteractuar(raiz);
   } catch {
     sitio.insertAdjacentHTML('beforeend', pirError());
   }
 }
 
 /** Funciones del script, en orden. */
-export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirHtml, pirError, pirSitio, pirEsperar, montarPiramide];
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, montarPiramide];
 
 /** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
 export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";
