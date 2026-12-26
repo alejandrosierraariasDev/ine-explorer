@@ -577,3 +577,99 @@ describe('animación', () => {
     expect(Math.max(...tiempos)).toBeLessThanOrEqual(400);
   });
 });
+
+describe('estado inicial de los gestos', () => {
+  it('un clic sobre el gráfico sin gesto previo abre el detalle', () => {
+    const m = montar();
+    puntero(m.caja.querySelector('svg') as SVGElement, 'click', xDe(5, 12), 1);
+    const det = document.getElementById('oc-detalle') as HTMLElement;
+    expect(det.hidden).toBe(false);
+    expect(det.textContent).toContain('T2 2022');
+  });
+  it('mover o soltar sobre el gráfico sin haber pulsado no marca ni fija tramo', () => {
+    const m = montar();
+    const sel = document.getElementById('oc-pista-sel') as HTMLElement;
+    puntero(m.pista, 'pointermove', xDe(9, 12), 1);
+    expect(sel.getAttribute('style')).toBeNull();
+    puntero(m.pista, 'pointerup', xDe(9, 12), 1);
+    expect(m.ticks()).toEqual(TODOS);
+    expect(m.reset()).toBeNull();
+  });
+  it('un gesto cancelado tras un arrastre no se come el clic siguiente', () => {
+    const m = montar();
+    const det = document.getElementById('oc-detalle') as HTMLElement;
+    const svg = (): SVGElement => m.caja.querySelector('svg') as SVGElement;
+    puntero(m.pista, 'pointerdown', xDe(4, 12), 1);
+    puntero(m.pista, 'pointermove', xDe(11, 12), 1);
+    puntero(m.pista, 'pointerup', xDe(11, 12), 1);
+    puntero(svg(), 'pointerdown', xDe(2, 8), 1);
+    puntero(svg(), 'pointercancel', xDe(2, 8), 1);
+    puntero(svg(), 'click', xDe(2, 8), 1);
+    expect(det.hidden).toBe(false);
+    expect(det.textContent).toContain('T3 2022');
+  });
+});
+
+describe('marca del tramo mientras se arrastra', () => {
+  it('la marca empieza en el primer trimestre elegido y mide hasta el último', () => {
+    const m = montar();
+    const sel = document.getElementById('oc-pista-sel') as HTMLElement;
+    puntero(m.pista, 'pointerdown', xDe(4, 12), 1);
+    puntero(m.pista, 'pointermove', xDe(9, 12), 1);
+    expect(sel.getAttribute('style')).toBe(`left:${(4 / 11) * 100}%;width:${(5 / 11) * 100}%`);
+  });
+  it('el puntero se captura en cuanto el gesto pasa a otro trimestre', () => {
+    const m = montar();
+    const captura = vi.fn();
+    m.pista.setPointerCapture = captura;
+    puntero(m.pista, 'pointerdown', xDe(2, 12), 7);
+    puntero(m.pista, 'pointermove', xDe(3, 12), 7);
+    expect(captura).toHaveBeenCalledTimes(1);
+    puntero(m.pista, 'pointermove', xDe(5, 12), 7);
+    expect(captura).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('rótulos de los extremos y botón de volver', () => {
+  it('marcarAsas escribe «Desde» en el inicial y «Hasta» en el final', () => {
+    const m = montar();
+    marcarAsas(document, FILAS, [4, 11]);
+    expect(m.ini.textContent).toBe('Desde 2022T1');
+    expect(m.fin.textContent).toBe('Hasta 2023T4');
+  });
+  it('sin tramo (null o sin definir) el hueco del botón queda vacío', () => {
+    montar();
+    const hueco = document.getElementById('oc-reset-hueco') as HTMLElement;
+    actualizarTramo(document, FILAS, { unidad: 'miles', ocultos: [], tramo: [1, 3] });
+    expect(hueco.innerHTML).toBe(resetHtml());
+    actualizarTramo(document, FILAS, { unidad: 'miles', ocultos: [] });
+    expect(hueco.innerHTML).toBe('');
+    actualizarTramo(document, FILAS, { unidad: 'miles', ocultos: [], tramo: [1, 3] });
+    actualizarTramo(document, FILAS, { unidad: 'miles', ocultos: [], tramo: null });
+    expect(hueco.innerHTML).toBe('');
+  });
+  it('mover sobre la barra sin pulsar un extremo no cambia el final', () => {
+    const m = montar();
+    const barra = document.getElementById('oc-tramo') as HTMLElement;
+    puntero(barra, 'pointermove', 300);
+    expect(m.fin.getAttribute('aria-valuetext')).toBe('2023T4');
+    expect(m.fin.textContent).toBe('Hasta 2023T4');
+  });
+  it('volver a ver todo deja la serie completa y los extremos en sus puntas', () => {
+    const m = montar();
+    arrastre(m, 4, 11);
+    (m.reset() as HTMLElement).click();
+    expect(m.ini.getAttribute('aria-valuenow')).toBe('0');
+    expect(m.fin.getAttribute('aria-valuenow')).toBe('11');
+    expect(m.ticks()).toEqual(TODOS);
+  });
+});
+
+describe('zona de selección sin ancho medido', () => {
+  it('con la caja sin ancho la zona usa el ancho por defecto', () => {
+    document.body.innerHTML = `<div id="oc-cuerpo">${cuerpoHtml(FILAS, {}, NOMBRES, null)}</div>`;
+    Object.defineProperty(document.getElementById('oc-grafico') as HTMLElement, 'clientWidth', { value: 0 });
+    dibujar(document, FILAS, NOMBRES, { addEventListener: () => undefined });
+    expect(document.getElementById('oc-pista')?.getAttribute('style')).toBe(pistaEstilo(640));
+  });
+});

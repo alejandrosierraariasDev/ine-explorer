@@ -576,7 +576,8 @@ export function indiceEnGrafico(sup: Elem, x: number, n: number): number {
  * detalle del trimestre, y el clic que llega tras un arrastre no lo abre.
  */
 export function arrastrar(sup: Elem, sel: Elem | null, total: () => number, fin: (a: number, b: number) => void): void {
-  const g = { inicio: -1, movido: false, hecho: false };
+  // `movido` solo se lee tras un pointerdown, que lo pone a false: no hace falta valor inicial.
+  const g: { inicio: number; movido?: boolean; hecho: boolean } = { inicio: -1, hecho: false };
   const indice = (e: Evento): number => indiceEnGrafico(sup, e.clientX ?? 0, total());
   const marcar = (a: number, b: number): void => {
     const [lo, hi] = tramoEntre(a, b, total());
@@ -604,7 +605,7 @@ export function arrastrar(sup: Elem, sel: Elem | null, total: () => number, fin:
   sup.addEventListener('pointerup', (e) => {
     if (g.inicio < 0) return;
     const a = g.inicio;
-    g.hecho = g.movido;
+    g.hecho = g.movido === true;
     limpiar();
     fin(a, indice(e));
   });
@@ -674,7 +675,8 @@ export function conectarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas, apli
   });
   barra.addEventListener('click', (e) => {
     if ((e.target as Elem).closest('[data-reset]') === null) return;
-    poner([0, filas.length - 1]);
+    estado.tramo = null;
+    aplicar();
     (doc.getElementById('oc-asa-ini') as unknown as Elem | null)?.focus?.();
   });
 }
