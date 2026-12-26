@@ -99,7 +99,7 @@ export function pirMayor(d: Piramide, i: 0 | 1): string {
   let mejor = '';
   let max = -1;
   for (const g of d.grupos) {
-    const total = (g.hombres[i] ?? 0) + (g.mujeres[i] ?? 0);
+    const total = g.hombres[i] + g.mujeres[i];
     if (total > max) {
       max = total;
       mejor = g.grupo;
