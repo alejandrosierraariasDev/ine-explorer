@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FECHA_GRABACION, FICHEROS, grabadas, HERRAMIENTAS, mcpGrabado, registrosGrabados, SESION, serieGrabada, URL_GRABADO, variacionAnual } from './grabado.js';
+import { FECHA_GRABACION, FECHA_GRABACION_POB, FICHEROS, FICHEROS_POB, grabadas, grabadasPob, HERRAMIENTAS, mcpGrabado, piramideGrabada, registrosGrabados, SESION, serieGrabada, URL_GRABADO, variacionAnual } from './grabado.js';
 import { FUENTE, INDICADOR, TERRITORIO, UNIDAD } from './ipc-data.js';
 import type { Obs } from './points.js';
 
@@ -86,5 +86,23 @@ describe('respuestas grabadas', () => {
 describe('dirección del MCP grabado', () => {
   it('es «grabado:», la misma con la que la web publicada genera la portada', () => {
     expect(URL_GRABADO).toBe('grabado:');
+  });
+});
+
+describe('pirámide grabada', () => {
+  it('son las cinco respuestas de la población, en el orden de los pasos', () => {
+    expect(FICHEROS_POB).toEqual(['pob-grabada/step1.json', 'pob-grabada/step2.json', 'pob-grabada/step3.json', 'pob-grabada/step4.json', 'pob-grabada/step5.json']);
+    expect(grabadasPob()).toHaveLength(5);
+  });
+  it('da la pirámide de 1971 y 2026, de 0-4 a 85+, con el día de grabación', async () => {
+    const p = await piramideGrabada();
+    expect(p.anios).toEqual([1971, 2026]);
+    expect(p.grupos).toHaveLength(18);
+    expect(p.grupos[17]).toEqual({ grupo: '85+', hombres: [61628, 554888], mujeres: [126724, 1070251] });
+    expect(p.fecha_descarga).toBe('2026-12-25');
+    expect(FECHA_GRABACION_POB.toISOString()).toBe('2026-12-25T00:00:00.000Z');
+  });
+  it('con otras respuestas usa esas', async () => {
+    await expect(piramideGrabada([{ operations: [] }, {}, {}, {}, {}])).rejects.toThrow('incompleta');
   });
 });

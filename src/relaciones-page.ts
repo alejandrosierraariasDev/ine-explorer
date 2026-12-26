@@ -3,6 +3,7 @@ import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { HEAT_SECTION } from './heatmap-page.js';
 import { AREAS_PATH } from './ocupados-page.js';
+import { PIRAMIDE_HUECO, PIRAMIDE_TAG } from './piramide-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
 /** Ruta del script de la página (src/relaciones-view.ts → CLIENT_SCRIPT). */
@@ -64,8 +65,10 @@ export const DISPERSION =
       scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
       '</div>',
   ) +
+  PIRAMIDE_HUECO +
   '</div></section>' +
-  `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>`;
+  `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>` +
+  PIRAMIDE_TAG;
 
 /**
  * Ocupados por sector (FACT-73): el hueco `relaciones-ocupados` donde el script de la sección (el mismo de la portada)
