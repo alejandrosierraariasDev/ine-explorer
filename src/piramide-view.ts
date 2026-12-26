@@ -1,0 +1,155 @@
+import type { Piramide } from './piramide.js';
+import { avisoFallo, dmy, leerEstado } from './relaciones-view.js';
+
+/**
+ * Pirámide de población de «Relaciones»: un script propio (/piramide.js) que pide la consulta «piramide» al propio sitio y
+ * dibuja con CSS (cada barra es un elemento con su ancho proporcional al valor). Las funciones se publican tal cual en el
+ * script (ver `scriptOf`), por eso no usan nada de fuera: solo otras funciones de la misma lista.
+ */
+
+/** Lo que el script recibe al arrancar: la hoja, la ruta de los datos y los años no cambian entre páginas. */
+export interface PiezasPiramide {
+  estilo: string;
+  url: string;
+}
+
+/** Documento mínimo que usa el montaje. */
+export interface PirDoc {
+  querySelector(selector: string): PirNodo | null;
+  head: { insertAdjacentHTML(position: 'beforeend', html: string): void };
+  body: unknown;
+}
+
+export interface PirNodo {
+  innerHTML: string;
+  insertAdjacentHTML(position: 'beforeend', html: string): void;
+}
+
+/** Observador de cambios del documento (MutationObserver) que usa el montaje para esperar a la sección de la portada. */
+export interface PirObservador {
+  observe(target: unknown, options: { childList: boolean; subtree: boolean }): void;
+  disconnect(): void;
+}
+
+export interface PirWin {
+  MutationObserver: new (callback: () => void) => PirObservador;
+}
+
+/** Número con separador de miles español. */
+export function pirNum(v: number): string {
+  const s = String(Math.round(v));
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 === 0 && s[i - 1] !== '-') out += '.';
+    out += s[i];
+  }
+  return out;
+}
+
+/** Valor más grande de las dos series de los dos años: la escala común de todas las barras. */
+export function pirMax(d: Piramide): number {
+  return Math.max(1, ...d.grupos.flatMap((g) => [...g.hombres, ...g.mujeres]));
+}
+
+/** Ancho de una barra como porcentaje de la mitad de la pirámide. */
+export function pirPct(v: number, max: number): string {
+  return `${((v / max) * 100).toFixed(3)}%`;
+}
+
+/** Texto sin caracteres de marcado (las etiquetas vienen de un fichero). */
+export function pirTexto(t: unknown): string {
+  return String(t).replace(/[<>&"']/g, '');
+}
+
+/** Un lado de una fila: el contorno del primer año y la barra del último, con su marca de prueba (`sexo`: hombres o mujeres). */
+export function pirLado(g: { grupo: string; valores: [number, number] }, ctx: { sexo: string; max: number; clase: string }): string {
+  const nombre = ctx.sexo === 'hombres' ? 'Hombres' : 'Mujeres';
+  const etiqueta = `${nombre}, ${pirTexto(g.grupo)}: ${pirNum(g.valores[1])} personas`;
+  return (
+    `<div class="pir-lado ${ctx.clase}">` +
+    `<span class="pir-contorno" data-testid="piramide-contorno-${ctx.sexo}" style="width:${pirPct(g.valores[0], ctx.max)}"></span>` +
+    `<span class="pir-barra" data-testid="piramide-barra-${ctx.sexo}" style="width:${pirPct(g.valores[1], ctx.max)}" role="img" aria-label="${etiqueta}"></span></div>`
+  );
+}
+
+/** Una fila: hombres a la izquierda, la etiqueta del grupo en el centro y mujeres a la derecha. */
+export function pirFila(g: Piramide['grupos'][number], max: number): string {
+  return (
+    '<div class="pir-fila">' +
+    pirLado({ grupo: g.grupo, valores: g.hombres }, { sexo: 'hombres', max, clase: 'pir-izq' }) +
+    `<span class="pir-edad" data-testid="piramide-etiqueta-edad">${pirTexto(g.grupo)}</span>` +
+    pirLado({ grupo: g.grupo, valores: g.mujeres }, { sexo: 'mujeres', max, clase: 'pir-der' }) +
+    '</div>'
+  );
+}
+
+/** Leyenda: el último año con la marca de barra y el primero con la de contorno. */
+export function pirLeyenda(anios: [number, number]): string {
+  return (
+    '<ul class="pir-leyenda" data-testid="piramide-leyenda">' +
+    `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>${anios[1]}</li>` +
+    `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>${anios[0]}</li></ul>`
+  );
+}
+
+/** Bloque completo: título, pirámide con sus títulos de lado, filas y leyenda, y la fuente. */
+export function pirHtml(d: Piramide, avisos: string[]): string {
+  const max = pirMax(d);
+  const lados = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span><span></span><span class="pir-der">Mujeres</span></div>';
+  const filas = d.grupos
+    .slice()
+    .reverse()
+    .map((g) => pirFila(g, max))
+    .join('');
+  const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status">${pirTexto(t)}</p>`).join('');
+  return (
+    '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
+    `<p class="oc-sub">Personas por grupo de edad de 5 años: ${d.anios[1]} en barras y ${d.anios[0]} como contorno.</p>` +
+    `<div class="pir" data-testid="piramide">${lados}${filas}${pirLeyenda(d.anios)}</div>${notas}` +
+    `<p class="pir-fuente">Fuente: <a href="${pirTexto(d.fuente_url)}">${pirTexto(d.fuente)}</a>.</p></div>`
+  );
+}
+
+/** Aviso de la página cuando no se pueden cargar los datos. */
+export function pirError(): string {
+  return '<p class="pir-aviso notice" role="status" data-testid="piramide-aviso">No se han podido cargar los datos de población.</p>';
+}
+
+/** Dónde va la pirámide: su hueco en «Relaciones», o la tarjeta de la sección «Relaciones» de la portada. */
+export function pirSitio(doc: PirDoc): PirNodo | null {
+  return doc.querySelector('#relaciones-piramide') ?? doc.querySelector('#relaciones .oc-card');
+}
+
+/** Devuelve su sitio ya, o espera a que aparezca la sección de la portada (la crean otros scripts, en cualquier orden). */
+export function pirEsperar(doc: PirDoc, win: PirWin): Promise<PirNodo> {
+  const ya = pirSitio(doc);
+  if (ya !== null) return Promise.resolve(ya);
+  return new Promise((resolve) => {
+    const obs = new win.MutationObserver(() => {
+      const sitio = pirSitio(doc);
+      if (sitio === null) return;
+      obs.disconnect();
+      resolve(sitio);
+    });
+    obs.observe(doc.body, { childList: true, subtree: true });
+  });
+}
+
+/** Pone la pirámide en su sitio con los datos de `load` (que guarda el estado de la descarga en `estado`). */
+export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: (url: string) => Promise<{ datos: Piramide; estado: unknown }>, win: PirWin): Promise<void> {
+  const sitio = await pirEsperar(doc, win);
+  doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
+  try {
+    const { datos, estado } = await load(piezas.url);
+    const s = leerEstado(estado);
+    sitio.insertAdjacentHTML('beforeend', pirHtml(datos, s === null ? [] : avisoFallo(s)));
+  } catch {
+    sitio.insertAdjacentHTML('beforeend', pirError());
+  }
+}
+
+/** Funciones del script, en orden. */
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirHtml, pirError, pirSitio, pirEsperar, montarPiramide];
+
+/** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
+export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";
