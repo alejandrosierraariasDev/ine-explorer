@@ -847,3 +847,29 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 
 ## FACT-75
 1. How to spot it: the PO's visual check says labels on an axis overlap or touch at a narrow width (it names pairs of adjacent labels), even though the functional tests pass. 2. Root cause: the spacing between labels was chosen without measuring how big a label actually is. A label rotated 90° takes up its line height horizontally (about 1.3× the font size), not just the height of the digits; a flat label takes up its full text width. A minimum spacing smaller than that box makes neighbours touch. Forcing every label onto the axis at any width (rotating them and squeezing them together) makes it worse. 3. How to fix it: (a) measure the real label box in the browser with getBoundingClientRect: width when flat, height when rotated. (b) Set two spacings: flat = text width + a visible gap (about 15 px); rotated = line height + a gap. (c) Choose in order: all flat if they fit; all rotated if they fit; otherwise flat and thinned using the flat spacing. Hiding labels that don't fit is better than overlapping them. (d) Leave the existing helper's default parameter alone if other tests pin it; pass the new spacings explicitly. 4. How to check it before delivering: unit tests at the exact edge (spacing equal to the minimum and 1 px less) for each case; an e2e test that measures the gap between consecutive visible label boxes (>= 8 px) at 360/375/768/1280 px and checks there is no horizontal scroll. If the local data service doesn't serve the chart, intercept the data request with page.route in a temporary copy of the spec and delete it afterwards. Look at a screenshot of just the chart (locator.screenshot), not the whole page, because a full-page screenshot gets shrunk too much to see overlaps.
+
+## FACT-75
+1. Cómo reconocerlo: el trinquete de mutation_score_global falla con una lista de supervivientes concentrada en tres sitios.
+   - Manejadores de eventos: el estado inicial del gesto, `if (x >= 0)` o `if (cual === '') return`.
+   - Plantillas aritméticas, como `lo / n * 100` cuando las pruebas siempre usan lo = 0.
+   - Literales de una hoja de estilos que ninguna prueba mira.
+
+2. Causa de fondo: las pruebas siempre empiezan por el camino feliz, así que nunca pisan el caso que distingue al mutante.
+   - Siempre hacen pointerdown antes de mover o de hacer clic, y eso reinicia el estado.
+   - Siempre arrastran desde el índice 0.
+   - Comprueban un solo extremo del par (solo «Desde», nunca «Hasta»).
+   - Solo cuentan las llamadas al final del gesto, no en cuanto ocurren.
+   Además hay mutantes equivalentes: un valor inicial que se sobrescribe siempre antes de leerse, o un valor fuera de rango que una función de normalización deja igual.
+
+3. Cómo se resuelve:
+   (a) Por cada guarda de un manejador, una prueba que dispara el evento sin el evento previo: pointermove o pointerup sin pointerdown, o un clic sin gesto previo. Comprueba que no cambia nada visible: estilo, ticks, botón.
+   (b) Por cada fórmula, datos donde todos los operandos son distintos de 0 y de 1, y la salida comparada con toBe exacto.
+   (c) Por cada ternario de texto, comprueba las dos ramas. Por cada `a || b` de nulos, prueba undefined y null por separado y compara el innerHTML exacto, no solo la ausencia de un testid.
+   (d) Por cada «solo una vez», comprueba el número de llamadas justo después del primer evento que debe dispararla.
+   (e) En una hoja de estilos, un fragmento con toContain por cada literal concatenado.
+   (f) Si un mutante es equivalente, quítalo reescribiendo el código, no con una prueba forzada. Ejemplos: un campo opcional en vez de un valor inicial que nunca se lee, o asignar null directamente en vez de pasar por la normalización.
+
+4. Cómo comprobarlo antes de entregar (aquí no se puede ejecutar Stryker):
+   - Escribe un script que aplique cada mutante de la lista uno a uno sobre una copia del fuente, ejecute `npx vitest run` con las pruebas relacionadas, informe de los que sobreviven y restaure el fichero.
+   - Pasa el mismo script sobre todos los literales del bloque nuevo.
+   - Después ejecuta vitest completo, tsc sobre cada tsconfig y ESLint del harness desde un directorio aparte (con `node .../eslint.js` si el binario no tiene permiso de ejecución).
