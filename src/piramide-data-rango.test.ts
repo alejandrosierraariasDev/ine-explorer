@@ -24,13 +24,13 @@ describe('pirámide con la serie que sirve la fuente', () => {
     expect(p.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_QUINQUENALES);
     expect(p.grupos[9]).toEqual({ grupo: '45-49', hombres: [100092, 150116], mujeres: [100093, 150117] });
     expect(p.grupos[20]).toEqual({ grupo: '100+', hombres: [100202, 100226], mujeres: [100203, 100227] });
-    expect(pirFrase(p)).toBe('En 2026 el grupo más poblado es 45-49, frente a 30-34 en 2002.');
+    expect(pirFrase(p)).toBe('En España, en 2026 el grupo más poblado es 45-49, frente a 30-34 en 2002.');
     expect(fake.descargas()).toBe(1);
   });
   it('con 40-44 y 45-49 empatados en 2026 la frase nombra 40-44', async () => {
     const fake = fakePoblacionFiltrada(() => quinquenalServida(empate));
     const p = await downloadPiramide({ url: 'u', fetcher: fake.fetcher });
     expect(p.grupos[8]?.mujeres).toEqual([100083, 300000]);
-    expect(pirFrase(p)).toBe('En 2026 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
+    expect(pirFrase(p)).toBe('En España, en 2026 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
   });
 });

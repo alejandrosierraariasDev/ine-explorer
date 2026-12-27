@@ -37,12 +37,12 @@ describe('piezas', () => {
     expect(pirTexto('<a href="x">&\'')).toBe('a href=x');
   });
   it('la fila lleva etiqueta y las barras y contornos de los dos lados', () => {
-    const f = pirFila(datos.grupos[0] as Piramide['grupos'][number], 200);
+    const f = pirFila(datos.grupos[0] as Piramide['grupos'][number], 200, [2002, 2024]);
     expect(f).toContain('data-testid="piramide-etiqueta-edad">0-4<');
-    expect(f).toContain('piramide-barra-hombres" style="width:25.000%"');
-    expect(f).toContain('piramide-contorno-hombres" style="width:50.000%"');
-    expect(f).toContain('piramide-barra-mujeres" style="width:20.000%"');
-    expect(f).toContain('piramide-contorno-mujeres" style="width:45.000%"');
+    expect(f).toContain('data-sexo="hombres" data-anio="2024" style="width:25.000%"');
+    expect(f).toContain('data-sexo="hombres" data-anio="2002" style="width:50.000%"');
+    expect(f).toContain('data-sexo="mujeres" data-anio="2024" style="width:20.000%"');
+    expect(f).toContain('data-sexo="mujeres" data-anio="2002" style="width:45.000%"');
     expect(f).toContain('aria-label="Hombres, 0-4: 50 personas"');
   });
   it('la leyenda tiene dos entradas: último año con barra y primero con contorno', () => {
@@ -54,7 +54,7 @@ describe('piezas', () => {
   });
 });
 
-const DIBUJADA = '[data-testid="piramide"], [data-testid="piramide-aviso"]';
+const DIBUJADA = '[data-testid="piramide"], [data-testid="data-warning"]';
 
 /**
  * Espera (sondeando cada 5 ms) a que el documento tenga `sel`; si no aparece en unos `max` ms, sigue igualmente.
@@ -121,8 +121,8 @@ describe('script de la pirámide', () => {
     const completa = await fetchPiramide(await connect({ url: 'u', fetcher: fake.fetcher }), new Date('2026-12-25T10:00:00Z'));
     const d = (await montar('<body><div id="relaciones-piramide"></div></body>', resp(completa))).window.document;
     expect([...d.querySelectorAll('[data-testid="piramide-etiqueta-edad"]')].map((e) => e.textContent)).toEqual([...ETIQUETAS_GRABADAS].reverse());
-    expect(d.querySelectorAll('[data-testid="piramide-barra-hombres"]')).toHaveLength(18);
-    expect(d.querySelectorAll('[data-testid="piramide-contorno-mujeres"]')).toHaveLength(18);
+    expect(d.querySelectorAll('[data-testid="pyramid-bar"][data-sexo="hombres"]')).toHaveLength(36);
+    expect(d.querySelectorAll('.pir-contorno[data-sexo="mujeres"]')).toHaveLength(18);
     expect([...d.querySelectorAll('[data-testid="piramide-leyenda-entrada"]')].map((e) => e.textContent)).toEqual(['2026', '1971']);
   });
   it('avisa con el último dato bueno cuando la descarga falló', async () => {
@@ -136,7 +136,7 @@ describe('script de la pirámide', () => {
 describe('script de la pirámide: errores y portada', () => {
   it('si la petición falla dice que no hay datos', async () => {
     const dom = await montar('<body><div id="relaciones-piramide"></div></body>', resp({}, null, false));
-    expect(dom.window.document.querySelector('[data-testid="piramide-aviso"]')).not.toBeNull();
+    expect(dom.window.document.querySelector('[data-testid="data-warning"]')).not.toBeNull();
   });
   it('en la portada espera a que otros scripts creen la sección y se añade a su tarjeta', async () => {
     const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
@@ -218,7 +218,7 @@ describe('sitio de la pirámide', () => {
 });
 
 describe('montarPiramide', () => {
-  const piezas = { estilo: '<style>.pir{--pir-etiqueta:1}</style>', url: '/datos.json' };
+  const piezas = { estilo: '<style>.pir{--pir-etiqueta:1}</style>', url: '/datos.json', territorios: [{ nombre: 'España', slug: 'espana' }] };
   const hueco = '<body><div id="relaciones-piramide"></div></body>';
   it('sin estado no pone avisos, con la hoja y la url pedida', async () => {
     const { dom, doc } = docDe(hueco);
@@ -241,7 +241,7 @@ describe('montarPiramide', () => {
   it('si la carga falla pone el aviso de error', async () => {
     const { dom, doc } = docDe(hueco);
     await montarPiramide(doc, piezas, () => Promise.reject(new Error('x')), fakeWin().win);
-    expect(dom.window.document.querySelector('[data-testid="piramide-aviso"]')).not.toBeNull();
+    expect(dom.window.document.querySelector('[data-testid="data-warning"]')).not.toBeNull();
     expect(dom.window.document.querySelector('[data-testid="piramide"]')).toBeNull();
   });
 });
@@ -258,7 +258,7 @@ describe('pirHtml', () => {
   });
   it('con un aviso lo pone sin marcado', () => {
     const h = pirHtml(datos, ['<b>ojo</b>']);
-    expect(h).toContain('<p class="pir-aviso notice" role="status">bojo/b</p>');
+    expect(h).toContain('<p class="pir-aviso notice" role="status" data-testid="data-warning">bojo/b</p>');
   });
 });
 
@@ -273,10 +273,10 @@ describe('frase, fuente y tabla', () => {
     ];
     expect(pirMayor(con(g), 0)).toBe('30-34');
     expect(pirMayor(con(g), 1)).toBe('40-44');
-    expect(pirFrase(con(g))).toBe('En 2024 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
+    expect(pirFrase(con(g))).toBe('En España, en 2024 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
   });
   it('mismo grupo en los dos años', () => {
-    expect(pirFrase(con([{ grupo: '40-44', hombres: [3, 4], mujeres: [3, 4] }]))).toBe('En 2002 y en 2024 el grupo más poblado es el mismo, 40-44: no cambia.');
+    expect(pirFrase(con([{ grupo: '40-44', hombres: [3, 4], mujeres: [3, 4] }]))).toBe('En España, en 2002 y en 2024 el grupo más poblado es el mismo, 40-44: no cambia.');
   });
   it('fuente: enlace de ine.es o el de respaldo', () => {
     expect(pirFuente(datos)).toBe('<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>');
@@ -290,6 +290,6 @@ describe('frase, fuente y tabla', () => {
     const t = pirTabla(datos);
     expect(t.match(/<tr>/g)?.length).toBe(4);
     expect(t.match(/scope="col"/g)?.length).toBe(5);
-    expect(t).toContain('pirámide de población');
+    expect(t).toContain('España, 2002 y 2024');
   });
 });

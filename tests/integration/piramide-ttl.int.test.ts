@@ -43,7 +43,7 @@ describe('caducidad de la pirámide', () => {
     expect(primera.fallo).toBe(false);
     expect(primera.body.anios).toEqual([2002, 2026]);
     expect(primera.body.grupos.map((g) => g.grupo)).toEqual(ETIQUETAS_QUINQUENALES);
-    expect(pirFrase(primera.body)).toBe('En 2026 el grupo más poblado es 45-49, frente a 30-34 en 2002.');
+    expect(pirFrase(primera.body)).toBe('En España, en 2026 el grupo más poblado es 45-49, frente a 30-34 en 2002.');
     expect(fake.descargas()).toBe(1);
     valor = cambiado;
     ahora += 1000;
@@ -53,6 +53,6 @@ describe('caducidad de la pirámide', () => {
     const segunda = await pedir();
     expect(fake.descargas()).toBe(2);
     expect(segunda.fallo).toBe(false);
-    expect(pirFrase(segunda.body)).toBe('En 2002 y en 2026 el grupo más poblado es el mismo, 40-44: no cambia.');
+    expect(pirFrase(segunda.body)).toBe('En España, en 2002 y en 2026 el grupo más poblado es el mismo, 40-44: no cambia.');
   });
 });

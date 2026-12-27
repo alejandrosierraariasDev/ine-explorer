@@ -11,6 +11,8 @@ import { avisoFallo, dmy, leerEstado } from './relaciones-view.js';
 export interface PiezasPiramide {
   estilo: string;
   url: string;
+  /** España y las comunidades autónomas del selector de territorio. */
+  territorios: PirTerritorio[];
 }
 
 /** Documento mínimo que usa el montaje. */
@@ -47,6 +49,9 @@ export interface PirEvento {
 
 export interface PirEl {
   innerHTML: string;
+  value: string;
+  offsetWidth: number;
+  style: { width: string };
   querySelector(selector: string): PirEl | null;
   querySelectorAll(selector: string): ArrayLike<PirEl>;
   closest(selector: string): PirEl | null;
@@ -85,27 +90,27 @@ export function pirTexto(t: unknown): string {
 }
 
 /** Un lado de una fila: el contorno del primer año y la barra del último, con su marca de prueba (`sexo`: hombres o mujeres). */
-export function pirLado(g: { grupo: string; valores: [number, number] }, ctx: { sexo: string; max: number; clase: string }): string {
+export function pirLado(g: { grupo: string; valores: [number, number] }, ctx: { sexo: string; max: number; clase: string; anios: [number, number] }): string {
   const nombre = ctx.sexo === 'hombres' ? 'Hombres' : 'Mujeres';
   const etiqueta = `${nombre}, ${pirTexto(g.grupo)}: ${pirNum(g.valores[1])} personas`;
   return (
     `<div class="pir-lado ${ctx.clase}">` +
-    `<span class="pir-contorno" data-testid="piramide-contorno-${ctx.sexo}" style="width:${pirPct(g.valores[0], ctx.max)}"></span>` +
-    `<span class="pir-barra" data-testid="piramide-barra-${ctx.sexo}" style="width:${pirPct(g.valores[1], ctx.max)}" role="img" aria-label="${etiqueta}"></span></div>`
+    `<span class="pir-contorno" data-testid="pyramid-bar" data-sexo="${ctx.sexo}" data-anio="${ctx.anios[0]}" style="width:${pirPct(g.valores[0], ctx.max)}"></span>` +
+    `<span class="pir-barra" data-testid="pyramid-bar" data-sexo="${ctx.sexo}" data-anio="${ctx.anios[1]}" style="width:${pirPct(g.valores[1], ctx.max)}" role="img" aria-label="${etiqueta}"></span></div>`
   );
 }
 
 /** Una fila: hombres a la izquierda, la etiqueta del grupo en el centro y mujeres a la derecha. */
-export function pirFila(g: Piramide['grupos'][number], max: number): string {
+export function pirFila(g: Piramide['grupos'][number], max: number, anios: [number, number]): string {
   const grupo = pirTexto(g.grupo);
   const cifras = `data-h0="${g.hombres[0]}" data-m0="${g.mujeres[0]}" data-h1="${g.hombres[1]}" data-m1="${g.mujeres[1]}"`;
   return (
     `<div class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad ${grupo}" data-testid="piramide-grupo-${grupo}" data-grupo="${grupo}" ${cifras}>` +
-    pirLado({ grupo: g.grupo, valores: g.hombres }, { sexo: 'hombres', max, clase: 'pir-izq' }) +
+    pirLado({ grupo: g.grupo, valores: g.hombres }, { sexo: 'hombres', max, clase: 'pir-izq', anios }) +
     ' ' +
     `<span class="pir-edad" data-testid="piramide-etiqueta-edad">${pirTexto(g.grupo)}</span>` +
     ' ' +
-    pirLado({ grupo: g.grupo, valores: g.mujeres }, { sexo: 'mujeres', max, clase: 'pir-der' }) +
+    pirLado({ grupo: g.grupo, valores: g.mujeres }, { sexo: 'mujeres', max, clase: 'pir-der', anios }) +
     '</div>'
   );
 }
@@ -113,7 +118,7 @@ export function pirFila(g: Piramide['grupos'][number], max: number): string {
 /** Leyenda: el último año con la marca de barra y el primero con la de contorno. */
 export function pirLeyenda(anios: [number, number]): string {
   return (
-    '<ul class="pir-leyenda" data-testid="piramide-leyenda">' +
+    '<ul class="pir-leyenda" data-testid="pyramid-legend">' +
     `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-barra" data-testid="piramide-leyenda-marca-barra"></span>${anios[1]}</li> ` +
     `<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>${anios[0]}</li></ul>`
   );
@@ -137,8 +142,9 @@ export function pirMayor(d: Piramide, i: 0 | 1): string {
 export function pirFrase(d: Piramide): string {
   const a = pirMayor(d, 0);
   const b = pirMayor(d, 1);
-  if (a === b) return `En ${d.anios[0]} y en ${d.anios[1]} el grupo más poblado es el mismo, ${pirTexto(a)}: no cambia.`;
-  return `En ${d.anios[1]} el grupo más poblado es ${pirTexto(b)}, frente a ${pirTexto(a)} en ${d.anios[0]}.`;
+  const t = pirTexto(d.territorio);
+  if (a === b) return `En ${t}, en ${d.anios[0]} y en ${d.anios[1]} el grupo más poblado es el mismo, ${pirTexto(a)}: no cambia.`;
+  return `En ${t}, en ${d.anios[1]} el grupo más poblado es ${pirTexto(b)}, frente a ${pirTexto(a)} en ${d.anios[0]}.`;
 }
 
 /** Línea de fuente: la Estadística Continua de Población del INE, con enlace a una página de ine.es. */
@@ -160,29 +166,71 @@ export function pirTabla(d: Piramide): string {
   const cab = cols.map((c) => `<th scope="col">${c}</th>`).join('');
   return (
     '<div class="pir-tabla-caja"><table class="pir-tabla" data-testid="pyramid-table">' +
-    '<caption>Población por grupo de edad y sexo, datos de la pirámide de población de España</caption>' +
+    `<caption>Población por grupo de edad y sexo, ${pirTexto(d.territorio)}, ${d.anios[0]} y ${d.anios[1]}</caption>` +
     `<thead><tr><th scope="col">Grupo de edad</th>${cab}</tr></thead><tbody>${d.grupos.map(pirFilaTabla).join('')}</tbody></table></div>`
   );
 }
 
-/** Bloque completo: título, pirámide con sus títulos de lado, filas y leyenda, y la fuente. */
-export function pirHtml(d: Piramide, avisos: string[]): string {
+/** Territorios del selector: nombre y trozo de ruta de su consulta. */
+export interface PirTerritorio {
+  nombre: string;
+  slug: string;
+}
+
+/** Lo elegido en los selectores. */
+export interface PirSeleccion {
+  slug: string;
+  anios: [number, number];
+}
+
+/** Opción de un selector; la elegida va marcada y la que dejaría los dos años iguales, deshabilitada. */
+export function pirOpcion(valor: string, texto: string, estado: { elegida: boolean; bloqueada: boolean }): string {
+  return `<option value="${pirTexto(valor)}"${estado.elegida ? ' selected' : ''}${estado.bloqueada ? ' disabled' : ''}>${pirTexto(texto)}</option>`;
+}
+
+/** Selector de año: todos los años disponibles, sin la opción del otro selector. */
+export function pirSelectAnio(id: string, etiqueta: string, ctx: { disponibles: number[]; elegido: number; otro: number }): string {
+  const opciones = ctx.disponibles.map((a) => pirOpcion(String(a), String(a), { elegida: a === ctx.elegido, bloqueada: a === ctx.otro })).join('');
+  return `<label class="pir-campo">${etiqueta}<select class="pir-select" data-testid="${id}">${opciones}</select></label>`;
+}
+
+/** Los tres selectores: territorio, año de inicio y año final. */
+export function pirControles(territorios: PirTerritorio[], disponibles: number[], sel: PirSeleccion): string {
+  const lista = territorios.map((t) => pirOpcion(t.slug, t.nombre, { elegida: t.slug === sel.slug, bloqueada: false })).join('');
+  return (
+    '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
+    `<label class="pir-campo">Territorio<select class="pir-select" data-testid="territory-select">${lista}</select></label>` +
+    pirSelectAnio('year-start-select', 'Año de inicio', { disponibles, elegido: sel.anios[0], otro: sel.anios[1] }) +
+    pirSelectAnio('year-end-select', 'Año final', { disponibles, elegido: sel.anios[1], otro: sel.anios[0] }) +
+    '</div>'
+  );
+}
+
+/** Lo que cambia con la selección: título, pirámide con sus títulos de lado, filas y leyenda, conclusión, fuente y tabla. */
+export function pirDatos(d: Piramide, avisos: string[]): string {
   const max = pirMax(d);
   const lados = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
   const filas = d.grupos
     .slice()
     .reverse()
-    .map((g) => pirFila(g, max))
+    .map((g) => pirFila(g, max, d.anios))
     .join(' ');
-  const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status">${pirTexto(t)}</p>`).join('');
+  const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status" data-testid="data-warning">${pirTexto(t)}</p>`).join('');
+  const territorio = pirTexto(d.territorio);
   return (
-    '<div class="oc-bloque pir-bloque" data-testid="piramide-bloque"><h3>Población por sexo y edad, España</h3>' +
+    `<div data-testid="pyramid-chart"><h3>Población por sexo y edad, ${territorio}, ${d.anios[0]} y ${d.anios[1]}</h3>` +
     `<p class="oc-sub">Personas por grupo de edad de 5 años: ${d.anios[1]} en barras y ${d.anios[0]} como contorno.</p>` +
-    `<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de España: ${d.anios[1]} en barras y ${d.anios[0]} como contorno" data-anio1="${d.anios[0]}" data-anio2="${d.anios[1]}">` +
+    `<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de ${territorio}: ${d.anios[1]} en barras y ${d.anios[0]} como contorno" data-anio1="${d.anios[0]}" data-anio2="${d.anios[1]}">` +
     '<div class="pir-detalle" data-testid="piramide-detalle" role="status" aria-live="polite"></div>' +
-    `<div class="pir" data-testid="piramide">${lados} ${filas} ${pirLeyenda(d.anios)}</div></div>${notas}` +
-    `<p class="pir-conclusion" data-testid="pyramid-conclusion">${pirFrase(d)}</p>${pirFuente(d)}${pirTabla(d)}</div>`
+    `<div class="pir" data-testid="piramide">${lados} ${filas} ${pirLeyenda(d.anios)}</div></div></div>${notas}` +
+    `<p class="pir-conclusion" data-testid="pyramid-conclusion">${pirFrase(d)}</p>${pirFuente(d)}${pirTabla(d)}`
   );
+}
+
+/** Bloque completo: los selectores y, debajo, los datos de la selección (la parte que se sustituye al cambiarla). */
+export function pirHtml(d: Piramide, avisos: string[], territorios: PirTerritorio[] = [{ nombre: 'España', slug: 'espana' }], slug = 'espana'): string {
+  const disponibles = d.anios_disponibles ?? d.anios;
+  return `<div class="oc-bloque pir-bloque" data-testid="piramide-bloque">${pirControles(territorios, disponibles, { slug, anios: d.anios })}<div class="pir-datos" data-testid="piramide-datos">${pirDatos(d, avisos)}</div></div>`;
 }
 
 /** Un valor del recuadro de detalle: sexo, año y cifra entera completa. */
@@ -253,7 +301,7 @@ export function pirInteractuar(raiz: PirEl): void {
 
 /** Aviso de la página cuando no se pueden cargar los datos. */
 export function pirError(): string {
-  return '<p class="pir-aviso notice" role="status" data-testid="piramide-aviso">No se han podido cargar los datos de población.</p>';
+  return '<p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p>';
 }
 
 /** Dónde va la pirámide: su hueco en «Relaciones», o la tarjeta de la sección «Relaciones» de la portada. */
@@ -276,6 +324,117 @@ export function pirEsperar(doc: PirDoc, win: PirWin): Promise<PirNodo> {
   });
 }
 
+/** Anchos (en %) de todas las barras y contornos de la zona, en orden. */
+export function pirAnchos(zona: PirEl): string[] {
+  const barras = zona.querySelectorAll('.pir-barra, .pir-contorno');
+  return Array.from(barras, (b) => b.style.width);
+}
+
+/**
+ * Anima las barras de la zona desde los anchos de `antes` (0% si no había) hasta los suyos: las deja en el origen, fuerza el
+ * cálculo de estilos y las pasa al destino; la hoja decide la transición (nada si se pide menos movimiento).
+ */
+export function pirAnimar(zona: PirEl, antes: string[]): void {
+  const barras = Array.from(zona.querySelectorAll('.pir-barra, .pir-contorno'));
+  const pares = barras.map((b) => ({ b, destino: b.style.width }));
+  pares.forEach(({ b }, i) => {
+    b.style.width = antes[i] ?? '0%';
+  });
+  pirReflujo(zona);
+  pares.forEach(({ b, destino }) => {
+    b.style.width = destino;
+  });
+}
+
+/** Lee el ancho del elemento: obliga al navegador a aplicar los anchos de partida antes de los de destino. */
+export function pirReflujo(el: PirEl): number {
+  return el.offsetWidth;
+}
+
+/** Dirección de la consulta de un territorio (y de dos años, si se dan). */
+export function pirUrl(base: string, slug: string, anios: [number, number] | null): string {
+  const ruta = base.replace(/espana\.json$/, slug + '.json');
+  return anios === null ? ruta : ruta + '?anio1=' + anios[0] + '&anio2=' + anios[1];
+}
+
+/** Valor de uno de los selectores del bloque. */
+export function pirValorDe(bloque: PirEl, id: string): string {
+  return String(bloque.querySelector('[data-testid="' + id + '"]')?.value);
+}
+
+/** Lo elegido ahora en los tres selectores. */
+export function pirLeer(bloque: PirEl): PirSeleccion {
+  return { slug: pirValorDe(bloque, 'territory-select'), anios: [Number(pirValorDe(bloque, 'year-start-select')), Number(pirValorDe(bloque, 'year-end-select'))] };
+}
+
+/** Deshabilita en un selector de año la opción que es el año del otro. */
+export function pirBloquear(select: PirEl | null, otro: number): void {
+  if (select === null) return;
+  const opciones = select.querySelectorAll('option');
+  for (let i = 0; i < opciones.length; i++) {
+    const o = opciones[i] as PirEl;
+    if (o.getAttribute('value') === String(otro)) o.setAttribute('disabled', '');
+    else o.removeAttribute('disabled');
+  }
+}
+
+/** Pone la zona de datos: sustituye su contenido, anima las barras desde las que había e interactúa con la nueva pirámide. */
+export function pirPintar(zona: PirEl, html: string): void {
+  const antes = pirAnchos(zona);
+  zona.innerHTML = html;
+  pirAnimar(zona, antes);
+  const raiz = zona.querySelector('[data-testid="piramide"]');
+  if (raiz !== null) pirInteractuar(raiz);
+}
+
+/** Lo que necesitan los selectores para cambiar la pirámide. */
+export interface PirControl {
+  bloque: PirEl;
+  piezas: PiezasPiramide;
+  load: (url: string) => Promise<{ datos: Piramide; estado: unknown }>;
+  /** Número de la última petición: una respuesta de otra anterior se descarta. */
+  n: number;
+}
+
+/** Descarga la selección actual y la pone; si falla, pone el aviso de la capa de datos (los selectores siguen operativos). */
+export async function pirElegir(ctl: PirControl): Promise<void> {
+  const sel = pirLeer(ctl.bloque);
+  pirBloquear(ctl.bloque.querySelector('[data-testid="year-start-select"]'), sel.anios[1]);
+  pirBloquear(ctl.bloque.querySelector('[data-testid="year-end-select"]'), sel.anios[0]);
+  const zona = ctl.bloque.querySelector('[data-testid="piramide-datos"]');
+  if (zona === null || sel.anios[0] === sel.anios[1]) return;
+  const n = ++ctl.n;
+  let html: string;
+  let servida: Piramide | null = null;
+  try {
+    const { datos, estado } = await ctl.load(pirUrl(ctl.piezas.url, sel.slug, sel.anios));
+    const s = leerEstado(estado);
+    html = pirDatos(datos, s === null ? [] : avisoFallo(s));
+    servida = datos;
+  } catch {
+    html = pirError();
+  }
+  if (n !== ctl.n) return;
+  if (servida !== null) pirRellenar(ctl.bloque, servida.anios_disponibles ?? servida.anios, sel.anios);
+  pirPintar(zona, html);
+}
+
+/** Opciones de los dos selectores de año con los años servidos: los elegidos marcados y el del otro selector, deshabilitado. */
+export function pirRellenar(bloque: PirEl, disponibles: number[], anios: [number, number]): void {
+  ['year-start-select', 'year-end-select'].forEach((id, i) => {
+    const select = bloque.querySelector('[data-testid="' + id + '"]');
+    if (select === null) return;
+    select.innerHTML = disponibles.map((a) => pirOpcion(String(a), String(a), { elegida: a === anios[i], bloqueada: a === anios[1 - i] })).join('');
+  });
+}
+
+/** Conecta los tres selectores con la pirámide. */
+export function pirEscuchar(ctl: PirControl): void {
+  for (const id of ['territory-select', 'year-start-select', 'year-end-select']) {
+    ctl.bloque.querySelector('[data-testid="' + id + '"]')?.addEventListener('change', () => void pirElegir(ctl));
+  }
+}
+
 /** Pone la pirámide en su sitio con los datos de `load` (que guarda el estado de la descarga en `estado`). */
 export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: (url: string) => Promise<{ datos: Piramide; estado: unknown }>, win: PirWin): Promise<void> {
   const sitio = await pirEsperar(doc, win);
@@ -283,16 +442,22 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
   try {
     const { datos, estado } = await load(piezas.url);
     const s = leerEstado(estado);
-    sitio.insertAdjacentHTML('beforeend', pirHtml(datos, s === null ? [] : avisoFallo(s)));
-    const raiz = sitio.querySelector('[data-testid="piramide"]');
+    sitio.insertAdjacentHTML('beforeend', pirHtml(datos, s === null ? [] : avisoFallo(s), piezas.territorios));
+    const bloque = sitio.querySelector('[data-testid="piramide-bloque"]');
+    if (bloque === null) return;
+    const zona = bloque.querySelector('[data-testid="piramide-datos"]');
+    if (zona === null) return;
+    pirAnimar(zona, []);
+    const raiz = zona.querySelector('[data-testid="piramide"]');
     if (raiz !== null) pirInteractuar(raiz);
+    pirEscuchar({ bloque, piezas, load, n: 0 });
   } catch {
     sitio.insertAdjacentHTML('beforeend', pirError());
   }
 }
 
 /** Funciones del script, en orden. */
-export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, montarPiramide];
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirReflujo, pirAnimar, pirUrl, pirValorDe, pirLeer, pirBloquear, pirPintar, pirRellenar, pirElegir, pirEscuchar, montarPiramide];
 
 /** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
 export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";

@@ -20,8 +20,8 @@ for (const ancho of ANCHOS) {
     const etiquetas = page.getByTestId('piramide-etiqueta-edad');
     const n = await etiquetas.count();
     expect(n).toBeGreaterThan(1);
-    await expect(page.getByTestId('piramide-barra-hombres')).toHaveCount(n);
-    await expect(page.getByTestId('piramide-contorno-mujeres')).toHaveCount(n);
+    await expect(page.locator('.pir-barra[data-sexo="hombres"]')).toHaveCount(n);
+    await expect(page.locator('.pir-contorno[data-sexo="mujeres"]')).toHaveCount(n);
     await expect(page.getByTestId('piramide-leyenda-entrada')).toHaveCount(2);
     const p = await caja(piramide);
     expect(p.x).toBeGreaterThanOrEqual(0);
@@ -34,10 +34,23 @@ for (const ancho of ANCHOS) {
 test('los hombres van a la izquierda de su etiqueta y las mujeres a la derecha, y la leyenda marca barra y contorno', async ({ page }) => {
   await page.goto('relaciones.html');
   const e = await caja(page.getByTestId('piramide-etiqueta-edad').first());
-  const h = await caja(page.getByTestId('piramide-barra-hombres').first());
-  const m = await caja(page.getByTestId('piramide-barra-mujeres').first());
+  const h = await caja(page.locator('.pir-barra[data-sexo="hombres"]').first());
+  const m = await caja(page.locator('.pir-barra[data-sexo="mujeres"]').first());
   expect(h.x + h.width).toBeLessThanOrEqual(e.x);
   expect(m.x).toBeGreaterThanOrEqual(e.x + e.width);
   await expect(page.getByTestId('piramide-leyenda-marca-barra')).toBeVisible();
   await expect(page.getByTestId('piramide-leyenda-marca-contorno')).toBeVisible();
+});
+
+test('los selectores de territorio y de año están y los dos años no pueden ser el mismo', async ({ page }) => {
+  await page.goto('relaciones.html');
+  await expect(page.getByTestId('territory-select')).toHaveValue('espana');
+  const inicio = page.getByTestId('year-start-select');
+  const final = page.getByTestId('year-end-select');
+  await expect(page.getByTestId('pyramid-chart')).toBeVisible();
+  const primero = await inicio.inputValue();
+  const ultimo = await final.inputValue();
+  expect(primero).not.toBe(ultimo);
+  await expect(inicio.locator(`option[value="${ultimo}"]`)).toBeDisabled();
+  await expect(final.locator(`option[value="${primero}"]`)).toBeDisabled();
 });

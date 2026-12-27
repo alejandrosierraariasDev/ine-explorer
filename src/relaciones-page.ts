@@ -3,7 +3,7 @@ import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { HEAT_SECTION } from './heatmap-page.js';
 import { AREAS_PATH } from './ocupados-page.js';
-import { PIRAMIDE_HUECO, PIRAMIDE_TAG } from './piramide-page.js';
+import { PIRAMIDE_CARGANDO_STYLE, PIRAMIDE_HUECO, PIRAMIDE_TAG } from './piramide-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 
 /** Ruta del script de la página (src/relaciones-view.ts → CLIENT_SCRIPT). */
@@ -43,6 +43,7 @@ export const RELACIONES_STYLE =
   '@media (prefers-reduced-motion:reduce){.punto-disp{transition:none}}' +
   '.rel-disp-anio{display:flex;gap:var(--space-2);align-items:center;margin-bottom:var(--space-4);font-weight:700}.rel-disp-anio[hidden]{display:flex;visibility:hidden}' +
   '.rel-disp-anio select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}' +
+  PIRAMIDE_CARGANDO_STYLE +
   '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 
 const HEAD =
