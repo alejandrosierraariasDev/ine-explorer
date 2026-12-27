@@ -336,13 +336,13 @@ export function pirAnchos(zona: PirEl): string[] {
  */
 export function pirAnimar(zona: PirEl, antes: string[]): void {
   const barras = Array.from(zona.querySelectorAll('.pir-barra, .pir-contorno'));
-  const destinos = barras.map((b) => b.style.width);
-  barras.forEach((b, i) => {
+  const pares = barras.map((b) => ({ b, destino: b.style.width }));
+  pares.forEach(({ b }, i) => {
     b.style.width = antes[i] ?? '0%';
   });
   pirReflujo(zona);
-  barras.forEach((b, i) => {
-    b.style.width = destinos[i] ?? '0%';
+  pares.forEach(({ b, destino }) => {
+    b.style.width = destino;
   });
 }
 
