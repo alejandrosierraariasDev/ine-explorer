@@ -734,31 +734,43 @@
       "metric": "mutation_score_global",
       "direction": "min",
       "tolerance": 0.01,
-      "stops_the_line": false
+      "stops_the_line": false,
+      "baseline_key": null
+    },
+    {
+      "metric": "mutation_score_global",
+      "direction": "min",
+      "tolerance": 0.0005,
+      "stops_the_line": false,
+      "baseline_key": "mutation_score_global_as_found"
     },
     {
       "metric": "line_coverage_global",
       "direction": "min",
       "tolerance": 0.0,
-      "stops_the_line": false
+      "stops_the_line": false,
+      "baseline_key": null
     },
     {
       "metric": "branch_coverage_global",
       "direction": "min",
       "tolerance": 0.0,
-      "stops_the_line": false
+      "stops_the_line": false,
+      "baseline_key": null
     },
     {
       "metric": "load_p95_ms",
       "direction": "max",
       "tolerance": 0.05,
-      "stops_the_line": true
+      "stops_the_line": true,
+      "baseline_key": null
     },
     {
       "metric": "load_error_rate",
       "direction": "max",
       "tolerance": 0.05,
-      "stops_the_line": true
+      "stops_the_line": true,
+      "baseline_key": null
     }
   ],
   "ratchet_exemptions": []
