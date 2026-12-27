@@ -258,7 +258,7 @@ describe('pirHtml', () => {
   });
   it('con un aviso lo pone sin marcado', () => {
     const h = pirHtml(datos, ['<b>ojo</b>']);
-    expect(h).toContain('<p class="pir-aviso notice" role="status">bojo/b</p>');
+    expect(h).toContain('<p class="pir-aviso notice" role="status" data-testid="data-warning">bojo/b</p>');
   });
 });
 

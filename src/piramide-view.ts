@@ -215,7 +215,7 @@ export function pirDatos(d: Piramide, avisos: string[]): string {
     .reverse()
     .map((g) => pirFila(g, max, d.anios))
     .join(' ');
-  const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status">${pirTexto(t)}</p>`).join('');
+  const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status" data-testid="data-warning">${pirTexto(t)}</p>`).join('');
   const territorio = pirTexto(d.territorio);
   return (
     `<div data-testid="pyramid-chart"><h3>Población por sexo y edad, ${territorio}, ${d.anios[0]} y ${d.anios[1]}</h3>` +
@@ -404,7 +404,7 @@ export async function pirElegir(ctl: PirControl): Promise<void> {
   const zona = ctl.bloque.querySelector('[data-testid="piramide-datos"]');
   if (zona === null || sel.anios[0] === sel.anios[1]) return;
   const n = ++ctl.n;
-  let html = pirError();
+  let html: string;
   let servida: Piramide | null = null;
   try {
     const { datos, estado } = await ctl.load(pirUrl(ctl.piezas.url, sel.slug, sel.anios));

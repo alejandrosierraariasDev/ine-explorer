@@ -74,7 +74,7 @@ describe('marcado exacto de la pirámide', () => {
   });
   it('el bloque: título, entradilla, títulos de lado, filas de la edad mayor a la menor, leyenda, avisos y fuente', () => {
     expect(pirHtml(datos, [])).toBe(html(''));
-    expect(pirHtml(datos, ['uno', 'dos'])).toBe(html('<p class="pir-aviso notice" role="status">uno</p><p class="pir-aviso notice" role="status">dos</p>'));
+    expect(pirHtml(datos, ['uno', 'dos'])).toBe(html('<p class="pir-aviso notice" role="status" data-testid="data-warning">uno</p><p class="pir-aviso notice" role="status" data-testid="data-warning">dos</p>'));
     expect(datos.grupos.map((g) => g.grupo)).toEqual(['0-4', '100+']);
   });
   it('el aviso de error', () => {
@@ -111,7 +111,7 @@ describe('montaje exacto', () => {
     const a = montar();
     await montarPiramide(a.doc, piezas, () => Promise.resolve({ datos, estado: JSON.stringify({ ultima_descarga: '2026-01-02', fallo: true }) }), fakeWin().win);
     expect(a.dom.window.document.querySelector('#relaciones-piramide')?.innerHTML).toBe(
-      `<p>antes</p>${html('<p class="pir-aviso notice" role="status">Mostrando el último dato disponible del 02/01/2026: no se pudo actualizar desde el INE</p>', true)}`,
+      `<p>antes</p>${html('<p class="pir-aviso notice" role="status" data-testid="data-warning">Mostrando el último dato disponible del 02/01/2026: no se pudo actualizar desde el INE</p>', true)}`,
     );
     const b = montar();
     await montarPiramide(b.doc, piezas, () => Promise.reject(new Error('x')), fakeWin().win);

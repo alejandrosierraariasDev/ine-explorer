@@ -112,6 +112,16 @@ export function aniosDe(celdas: Map<string, Map<number, number>>): number[] {
   return [...new Set([...celdas.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b);
 }
 
+/**
+ * Años con alguna observación de un sexo y una edad, de menor a mayor, aunque su valor llegue vacío: así el selector sigue
+ * ofreciendo un año cuyos datos fallan, y elegirlo da el aviso de la capa de datos (nunca se inventan sus cifras).
+ */
+export function aniosObservados(series: Serie[]): number[] {
+  const conEdad = series.filter((s) => edadDe(String(s.Nombre)) !== undefined && sexoDe(String(s.Nombre)) !== undefined);
+  const anios = conEdad.flatMap((s) => (s.Data ?? []).map((o) => o.Anyo).filter((a): a is number => typeof a === 'number'));
+  return [...new Set(anios)].sort((a, b) => a - b);
+}
+
 /** Primer y último año con algún dato; lanza si no hay dos años distintos. */
 export function extremos(celdas: Map<string, Map<number, number>>): [number, number] {
   const anios = aniosDe(celdas);
@@ -169,7 +179,7 @@ export function aniosPedidos(anios: [number, number], disponibles: number[]): [n
  */
 export function piramideOf(series: Serie[], fuente: { nombre: string; url: string }, dia: string, opciones: OpcionesPiramide = {}): Piramide {
   const celdas = celdasDe(series);
-  const disponibles = aniosDe(celdas);
+  const disponibles = aniosObservados(series);
   const anios = opciones.anios === undefined ? extremos(celdas) : aniosPedidos(opciones.anios, disponibles);
   const ultimo = tope(celdas, anios);
   const fila = (grupo: string, valor: (s: Sexo, a: number) => number): GrupoEdad => ({
