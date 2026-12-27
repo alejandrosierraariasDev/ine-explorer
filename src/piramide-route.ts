@@ -3,8 +3,12 @@ import { createCache, DEFAULT_TTL_MS, type Cache } from './cache.js';
 import { STATE_HEADER } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, withDeadline } from './ipc-state.js';
 import type { McpOptions } from './mcp.js';
-import { downloadPiramide } from './piramide-data.js';
+import { comunidadDe, TERRITORIOS } from './ocupados.js';
+import { downloadPiramide, type Consulta } from './piramide-data.js';
 import type { Piramide } from './piramide.js';
+
+/** Descarga de la pirámide de un territorio y unos años (por defecto, España con el primer y el último año). */
+export type Descarga = (opts: McpOptions, now: Date) => Promise<Piramide>;
 
 /** Lo publicado de «piramide»: los últimos datos buenos y si la última actualización falló. */
 export interface PiramideState {
@@ -34,9 +38,9 @@ async function dePartida(store: PiramideStore, e: unknown): Promise<PiramideStat
  * Descarga la pirámide: si sale bien sustituye lo publicado; si falla conserva los últimos datos buenos (o, si aún no hay,
  * el dato de partida) y los marca.
  */
-export async function refreshPiramide(opts: McpOptions, store: PiramideStore, now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<{ value: PiramideState; cacheable: boolean }> {
+export async function refreshPiramide(opts: McpOptions, store: PiramideStore, now: Date, deadlineMs = DOWNLOAD_DEADLINE_MS, download: Descarga = downloadPiramide): Promise<{ value: PiramideState; cacheable: boolean }> {
   try {
-    store.last = { data: await withDeadline(downloadPiramide(opts, now), deadlineMs), fallo: false };
+    store.last = { data: await withDeadline(download(opts, now), deadlineMs), fallo: false };
     return { value: store.last, cacheable: true };
   } catch (e) {
     store.last = store.last === undefined ? await dePartida(store, e) : { ...store.last, fallo: true };
@@ -51,13 +55,67 @@ export function estadoHeader(s: PiramideState): string {
 }
 
 /** Consulta «piramide» (GET): los datos con su estado; 503 si el INE falla y no hay datos anteriores. */
-export async function servePiramide(opts: McpOptions, cache: PiramideCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+export async function servePiramide(opts: McpOptions, cache: PiramideCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS, download: Descarga = downloadPiramide): Promise<void> {
   try {
-    const state = await cache.get(() => refreshPiramide(opts, cache.store, new Date(), deadlineMs));
+    const state = await cache.get(() => refreshPiramide(opts, cache.store, new Date(), deadlineMs, download));
     const body = JSON.stringify(state.data, null, 2);
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', [STATE_HEADER]: estadoHeader(state), 'content-length': Buffer.byteLength(body) }).end(body);
   } catch (e) {
     console.error('piramide-data', e);
     res.writeHead(503, { 'content-type': 'text/plain' }).end('Datos no disponibles');
   }
+}
+
+/** Cachés de las pirámides que no son la de España con sus años por defecto, una por territorio y par de años. */
+export interface PiramideTerritorios {
+  ttlMs: number;
+  clock: (() => number) | undefined;
+  caches: Map<string, PiramideCache>;
+}
+
+export function createPiramideTerritorios(ttlMs: number = DEFAULT_TTL_MS, clock?: () => number): PiramideTerritorios {
+  return { ttlMs, clock, caches: new Map() };
+}
+
+/** Caché de una consulta: la ya creada o una nueva, en su primer uso. */
+export function cacheDe(t: PiramideTerritorios, clave: string): PiramideCache {
+  let cache = t.caches.get(clave);
+  if (cache === undefined) {
+    cache = createPiramideCache(t.ttlMs, t.clock);
+    t.caches.set(clave, cache);
+  }
+  return cache;
+}
+
+/** Lo que pide una dirección de la consulta «piramide»: el territorio (su trozo de ruta) y, si se dan, los dos años. */
+export interface Pedido {
+  slug: string;
+  consulta: Consulta;
+  predeterminada: boolean;
+}
+
+/** Año de un parámetro (cuatro cifras); undefined si no lo es. */
+export function anioDe(valor: string | null): number | undefined {
+  return valor !== null && /^\d{4}$/.test(valor) ? Number(valor) : undefined;
+}
+
+/** Territorio y años de una dirección (`/data/piramide/<territorio>.json?anio1=2010&anio2=2020`); undefined si no es válida. */
+export function pedidoDe(url: string | undefined): Pedido | undefined {
+  const u = new URL(String(url), 'http://app');
+  const m = /^\/data\/piramide\/([a-z-]+)\.json$/.exec(u.pathname);
+  const slug = String(m?.[1]);
+  const territorio = TERRITORIOS.find((t) => t.slug === slug);
+  const a = anioDe(u.searchParams.get('anio1'));
+  const b = anioDe(u.searchParams.get('anio2'));
+  if (m === null || territorio === undefined || (a === undefined) !== (b === undefined)) return undefined;
+  const comunidad = slug === 'espana' ? undefined : comunidadDe(slug);
+  if (slug !== 'espana' && comunidad === undefined) return undefined;
+  const consulta: Consulta = { ...(comunidad === undefined ? {} : { comunidad }), ...(a === undefined || b === undefined ? {} : { anios: [a, b] as [number, number] }) };
+  return { slug, consulta, predeterminada: slug === 'espana' && a === undefined };
+}
+
+/** Consulta de un territorio o de unos años concretos, con su propia caché; 503 si el INE falla y no hay datos anteriores. */
+export async function servePiramidePedido(opts: McpOptions, t: PiramideTerritorios, pedido: Pedido, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
+  const clave = `${pedido.slug}|${pedido.consulta.anios?.join('-') ?? ''}`;
+  await servePiramide(opts, cacheDe(t, clave), res, deadlineMs, (o, now) => downloadPiramide(o, now, pedido.consulta));
 }

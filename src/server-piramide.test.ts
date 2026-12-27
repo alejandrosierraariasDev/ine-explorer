@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeMcp } from '../tests/fake.js';
 import { fakeRes } from '../tests/fake-res.js';
 import { poblacionFixtures } from '../tests/fake-poblacion.js';
-import { createPiramideCache } from './piramide-route.js';
+import { createPiramideCache, createPiramideTerritorios } from './piramide-route.js';
 import { PIRAMIDE_PATH } from './piramide.js';
 import { createApp, routePiramide } from './server.js';
 
@@ -23,7 +23,7 @@ async function pedir(method: string, path: string): Promise<{ res: Response; cal
 
 describe('routePiramide', () => {
   it('solo atiende GET a la ruta de la pirámide (con o sin consulta)', async () => {
-    const c = { piramide: createPiramideCache(), deadlineMs: 1000 };
+    const c = { piramide: createPiramideCache(), piramideTerritorios: createPiramideTerritorios(), deadlineMs: 1000 };
     const opts = { url: 'u', fetcher: fakeMcp(poblacionFixtures).fetcher };
     expect(routePiramide(opts, c, req('POST', PIRAMIDE_PATH), fakeRes().res)).toBe(false);
     expect(routePiramide(opts, c, req('GET', '/data/otra.json'), fakeRes().res)).toBe(false);
@@ -35,7 +35,7 @@ describe('routePiramide', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const lento = { url: 'u', fetcher: () => new Promise<Response>(() => undefined) };
     const { res, out } = fakeRes();
-    routePiramide(lento, { piramide: createPiramideCache(), deadlineMs: 5 }, req('GET', PIRAMIDE_PATH), res);
+    routePiramide(lento, { piramide: createPiramideCache(), piramideTerritorios: createPiramideTerritorios(), deadlineMs: 5 }, req('GET', PIRAMIDE_PATH), res);
     await vi.waitFor(() => expect(out.status).toBe(503));
     vi.restoreAllMocks();
   });

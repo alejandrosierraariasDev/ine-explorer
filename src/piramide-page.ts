@@ -1,4 +1,5 @@
 import { PIRAMIDE_FUNCTIONS, PIRAMIDE_LOADER } from './piramide-view.js';
+import { TERRITORIOS } from './ocupados.js';
 import { PIRAMIDE_PATH } from './piramide.js';
 import { scriptOf } from './relaciones-view.js';
 
@@ -11,7 +12,7 @@ export const PIRAMIDE_SCRIPT_PATH = '/relaciones-piramide.js';
  * ancho en % de su mitad: la pirámide siempre ocupa el ancho de su caja, sin scroll horizontal.
  */
 export const PIRAMIDE_STYLE =
-  '<style>:root{--pir-etiqueta:3.25rem;--pir-fila:1.5rem;--pir-font:var(--font-size-base);--pir-contorno:2px;--pir-barra:var(--color-accent)}' +
+  '<style>:root{--pir-etiqueta:3.25rem;--pir-fila:1.5rem;--pir-font:var(--font-size-base);--pir-contorno:2px;--pir-barra:var(--color-accent);--pir-anim:300ms}' +
   '.pir{display:grid;gap:var(--space-0);min-width:0;font-size:var(--pir-font);font-variant-numeric:tabular-nums}' +
   '.pir-lados,.pir-fila{display:grid;grid-template-columns:minmax(0,1fr) var(--pir-etiqueta) minmax(0,1fr);align-items:stretch;min-width:0}' +
   '.pir-lados{font-weight:700;color:var(--color-text);padding-bottom:var(--space-2)}.pir-lados .pir-izq{text-align:right;padding-right:var(--space-2)}.pir-lados .pir-der{text-align:left;padding-left:var(--space-2)}' +
@@ -24,7 +25,7 @@ export const PIRAMIDE_STYLE =
   '.pir-entrada{display:flex;align-items:center;gap:var(--space-2)}' +
   '.pir-marca{display:inline-block;box-sizing:border-box;width:var(--space-4);height:var(--space-3);flex:none}.pir-marca-barra{background:var(--pir-barra)}.pir-marca-contorno{background:transparent;border:var(--pir-contorno) solid var(--color-text)}' +
   '.pir-detalle{min-height:7rem;margin-bottom:var(--space-2);padding:var(--space-2);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);max-width:100%}.pir-detalle-grupo{margin:var(--space-0);font-weight:700}.pir-valores{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-1)}.pir-fila{cursor:pointer;outline:none}.pir-fila[data-highlighted="true"]{background:var(--color-surface);box-shadow:inset 0 0 0 var(--border-width) var(--color-text)}.pir-fila:focus-visible{box-shadow:inset 0 0 0 3px var(--color-focus-chart)}' +
-  '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-conclusion{margin:var(--space-4) var(--space-0);max-width:65ch;font-weight:700;color:var(--color-text)}.pir-tabla-caja{margin-top:var(--space-4);max-width:100%;overflow-x:auto}.pir-tabla{width:100%;border-collapse:collapse;font-size:var(--pir-font);font-variant-numeric:tabular-nums}.pir-tabla caption{text-align:left;color:var(--color-text-muted);padding-bottom:var(--space-2)}.pir-tabla th,.pir-tabla td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);text-align:right}.pir-tabla th:first-child{text-align:left}.pir-tabla thead th{font-weight:700;vertical-align:bottom}.pir-aviso{max-width:65ch}</style>';
+  '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-conclusion{margin:var(--space-4) var(--space-0);max-width:65ch;font-weight:700;color:var(--color-text)}.pir-tabla-caja{margin-top:var(--space-4);max-width:100%;overflow-x:auto}.pir-tabla{width:100%;border-collapse:collapse;font-size:var(--pir-font);font-variant-numeric:tabular-nums}.pir-tabla caption{text-align:left;color:var(--color-text-muted);padding-bottom:var(--space-2)}.pir-tabla th,.pir-tabla td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);text-align:right}.pir-tabla th:first-child{text-align:left}.pir-tabla thead th{font-weight:700;vertical-align:bottom}.pir-aviso{max-width:65ch}.pir-controles{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3);margin-bottom:var(--space-4)}.pir-campo{display:grid;gap:var(--space-1);min-width:0;font-weight:700;color:var(--color-text)}.pir-select{min-width:0;max-width:100%;min-height:2.75rem;padding:var(--space-1) var(--space-2);font:inherit;font-weight:400;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}.pir-select:focus-visible{outline:3px solid var(--color-focus-chart);outline-offset:2px}@media (min-width:640px){.pir-controles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (prefers-reduced-motion:no-preference){.pir-barra,.pir-contorno{transition:width var(--pir-anim) ease-out}}</style>';
 
 /** Hueco de la página «Relaciones» donde el script pone la pirámide. */
 export const PIRAMIDE_HUECO = '<div class="oc-hueco" id="relaciones-piramide"></div>';
@@ -32,7 +33,7 @@ export const PIRAMIDE_HUECO = '<div class="oc-hueco" id="relaciones-piramide"></
 /** Etiqueta del script (ruta relativa a la página). */
 export const PIRAMIDE_TAG = `<script src="${PIRAMIDE_SCRIPT_PATH.slice(1)}" defer></script>`;
 
-const BOOT = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1) })},${PIRAMIDE_LOADER},window);`;
+const BOOT = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1), territorios: TERRITORIOS })},${PIRAMIDE_LOADER},window);`;
 
 /** Script de la pirámide (/piramide.js). */
 export const PIRAMIDE_SCRIPT = scriptOf(PIRAMIDE_FUNCTIONS, BOOT);

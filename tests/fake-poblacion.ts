@@ -100,3 +100,29 @@ export function fakePoblacionFiltrada(datos: () => Fixtures): ReturnType<typeof 
   });
   return { ...fake, descargas: () => fake.args.filter((a) => Array.isArray(a.requests) && (a.requests as PeticionDatos[]).some((r) => 'tv' in r)).length };
 }
+
+/** Tabla de población por sexo y grupo quinquenal de edad de las comunidades autónomas. */
+export const TABLA_CCAA = { Id: 56940, Nombre: 'Población residente por fecha, sexo y grupo quinquenal de edad. Comunidades autónomas', Codigo: 'ECP_CCAA', FK_Periodicidad: 3, Anyo_Periodo_ini: '2002' };
+
+/** Valor de una celda de la comunidad de datos: el nacional más un desplazamiento fijo. */
+export const valorCcaa: ValorCelda = (g, s, a) => valorQuinquenal(g, s, a) - 70000;
+
+/**
+ * Las respuestas grabadas con la tabla de las comunidades autónomas como única tabla de población: sus tres variables
+ * (sexo, edad y comunidad, con el total y dos comunidades) y los datos de la comunidad servida («Galicia»), de 2002 a 2025.
+ */
+export function ccaaFixtures(): Fixtures {
+  const fx = quinquenalFixtures();
+  const id = String(TABLA_CCAA.Id);
+  const op = fx[1].results_by_operation[0];
+  if (op !== undefined) op.tables = [TABLA_CCAA];
+  fx[2] = { results_by_table: [{ table_id: id, selected_variables: [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Edad (grupos quinquenales)' }, { Id: 3, Nombre: 'Comunidades y Ciudades Autónomas' }] }] };
+  const comunidades = ['Total Nacional', '01 Andalucía', '12 Galicia'].map((Nombre, i) => ({ Id: 900 + i, FK_Variable: 30, Nombre }));
+  const previo = fx[3].results.filter((r) => r.group_id !== '3');
+  fx[3] = { results: [...previo.map((r) => ({ ...r, table_id: id })), { table_id: id, group_id: '3', selected_values: comunidades }] } as unknown as Fixtures[3];
+  const series = ['Hombres', 'Mujeres'].flatMap((sexo, s) =>
+    NOMBRES_QUINQUENALES.map((edad, g) => ({ Nombre: `Galicia. ${sexo}. ${edad}. Población. Número.`, Data: ANIOS_QUINQUENALES.map((Anyo) => ({ Fecha: `${String(Anyo)}-01-01T00:00:00.000+01:00`, Anyo, Valor: valorCcaa(g, s, Anyo) })) })),
+  );
+  fx[4] = { results: [{ table_id: id, source: { table: { url: `https://www.ine.es/jaxiT3/Tabla.htm?t=${id}` } }, results: series }] } as unknown as Fixtures[4];
+  return fx;
+}

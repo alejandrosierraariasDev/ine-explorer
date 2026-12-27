@@ -18,6 +18,8 @@ export interface Piramide {
   fuente_url: string;
   fecha_descarga: string;
   anios: [number, number];
+  /** Todos los años con datos de este territorio: los que ofrecen los selectores de año. */
+  anios_disponibles?: number[];
   grupos: GrupoEdad[];
 }
 
@@ -105,9 +107,14 @@ export function celdasDe(series: Serie[]): Map<string, Map<number, number>> {
   return celdas;
 }
 
+/** Años con algún dato, de menor a mayor. */
+export function aniosDe(celdas: Map<string, Map<number, number>>): number[] {
+  return [...new Set([...celdas.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b);
+}
+
 /** Primer y último año con algún dato; lanza si no hay dos años distintos. */
 export function extremos(celdas: Map<string, Map<number, number>>): [number, number] {
-  const anios = [...new Set([...celdas.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b);
+  const anios = aniosDe(celdas);
   const primero = anios[0];
   const ultimo = anios[anios.length - 1];
   if (primero === undefined || ultimo === undefined || primero === ultimo) throw new Error('La tabla de población no trae dos años');
@@ -143,13 +150,27 @@ export function valorGrupo(celdas: Map<string, Map<number, number>>, sexo: Sexo,
 /** Valor del grupo abierto (lo publica el INE: `tope` ya lo ha comprobado). */
 const valorAbierto = (celdas: Map<string, Map<number, number>>, sexo: Sexo, inicio: number, anio: number): number => Number(celdas.get(claveDe(sexo, inicio, undefined))?.get(anio));
 
+/** Qué pirámide se quiere: el territorio (por defecto España) y los dos años (por defecto, el primero y el último). */
+export interface OpcionesPiramide {
+  territorio?: string;
+  anios?: [number, number];
+}
+
+/** Los dos años pedidos si son distintos y están en los datos; lanza si no. */
+export function aniosPedidos(anios: [number, number], disponibles: number[]): [number, number] {
+  if (anios[0] === anios[1]) throw new Error('Los dos años han de ser distintos');
+  if (!anios.every((a) => disponibles.includes(a))) throw new Error('La tabla de población no trae el año pedido');
+  return anios;
+}
+
 /**
- * Pirámide de España con el primer y el último año: grupos de 5 años desde 0-4 hasta el último grupo abierto que el INE
+ * Pirámide de un territorio con el primer y el último año: grupos de 5 años desde 0-4 hasta el último grupo abierto que el INE
  * publica en los dos años («85+»). Lanza si faltan datos (nunca se inventan).
  */
-export function piramideOf(series: Serie[], fuente: { nombre: string; url: string }, dia: string): Piramide {
+export function piramideOf(series: Serie[], fuente: { nombre: string; url: string }, dia: string, opciones: OpcionesPiramide = {}): Piramide {
   const celdas = celdasDe(series);
-  const anios = extremos(celdas);
+  const disponibles = aniosDe(celdas);
+  const anios = opciones.anios === undefined ? extremos(celdas) : aniosPedidos(opciones.anios, disponibles);
   const ultimo = tope(celdas, anios);
   const fila = (grupo: string, valor: (s: Sexo, a: number) => number): GrupoEdad => ({
     grupo,
@@ -159,5 +180,5 @@ export function piramideOf(series: Serie[], fuente: { nombre: string; url: strin
   const grupos: GrupoEdad[] = [];
   for (let inicio = 0; inicio < ultimo; inicio += 5) grupos.push(fila(`${String(inicio)}-${String(inicio + 4)}`, (s, a) => valorGrupo(celdas, s, inicio, a)));
   grupos.push(fila(`${String(ultimo)}+`, (s, a) => valorAbierto(celdas, s, ultimo, a)));
-  return { territorio: 'España', unidad: 'personas', fuente: fuente.nombre, fuente_url: fuente.url, fecha_descarga: dia, anios, grupos };
+  return { territorio: opciones.territorio ?? 'España', unidad: 'personas', fuente: fuente.nombre, fuente_url: fuente.url, fecha_descarga: dia, anios, anios_disponibles: disponibles, grupos };
 }

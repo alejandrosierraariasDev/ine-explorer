@@ -142,6 +142,7 @@ describe('piramideOf', () => {
       fuente_url: ft.url,
       fecha_descarga: '2026-01-02',
       anios: [2002, 2024],
+      anios_disponibles: [2002, 2024],
       grupos: [
         { grupo: '0-4', hombres: [10 + 5 * 2002, 10 + 5 * 2024], mujeres: [10 + 5 * 3002, 10 + 5 * 3024] },
         { grupo: '5-9', hombres: [35 + 5 * 2002, 35 + 5 * 2024], mujeres: [35 + 5 * 3002, 35 + 5 * 3024] },

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { TERRITORIOS } from './ocupados.js';
 import { PIRAMIDE_LOADER } from './piramide-view.js';
 import { PIRAMIDE_HUECO, PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH, PIRAMIDE_STYLE, PIRAMIDE_TAG } from './piramide-page.js';
 
 // Cada regla de la hoja de la pirámide se comprueba por separado: si falta un tramo, la pirámide pierde su forma.
 const REGLAS = [
-  '<style>:root{--pir-etiqueta:3.25rem;--pir-fila:1.5rem;--pir-font:var(--font-size-base);--pir-contorno:2px;--pir-barra:var(--color-accent)}',
+  '<style>:root{--pir-etiqueta:3.25rem;--pir-fila:1.5rem;--pir-font:var(--font-size-base);--pir-contorno:2px;--pir-barra:var(--color-accent);--pir-anim:300ms}',
   '.pir{display:grid;gap:var(--space-0);min-width:0;font-size:var(--pir-font);font-variant-numeric:tabular-nums}',
   '.pir-lados,.pir-fila{display:grid;grid-template-columns:minmax(0,1fr) var(--pir-etiqueta) minmax(0,1fr);align-items:stretch;min-width:0}',
   '.pir-lados .pir-izq{text-align:right;padding-right:var(--space-2)}.pir-lados .pir-der{text-align:left;padding-left:var(--space-2)}',
@@ -16,7 +17,7 @@ const REGLAS = [
   '.pir-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);justify-content:center;list-style:none;',
   '.pir-entrada{display:flex;align-items:center;gap:var(--space-2)}',
   '.pir-marca-barra{background:var(--pir-barra)}.pir-marca-contorno{background:transparent;',
-  '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-conclusion{margin:var(--space-4) var(--space-0);max-width:65ch;font-weight:700;color:var(--color-text)}.pir-tabla-caja{margin-top:var(--space-4);max-width:100%;overflow-x:auto}.pir-tabla{width:100%;border-collapse:collapse;font-size:var(--pir-font);font-variant-numeric:tabular-nums}.pir-tabla caption{text-align:left;color:var(--color-text-muted);padding-bottom:var(--space-2)}.pir-tabla th,.pir-tabla td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);text-align:right}.pir-tabla th:first-child{text-align:left}.pir-tabla thead th{font-weight:700;vertical-align:bottom}.pir-aviso{max-width:65ch}</style>',
+  '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-conclusion{margin:var(--space-4) var(--space-0);max-width:65ch;font-weight:700;color:var(--color-text)}.pir-tabla-caja{margin-top:var(--space-4);max-width:100%;overflow-x:auto}.pir-tabla{width:100%;border-collapse:collapse;font-size:var(--pir-font);font-variant-numeric:tabular-nums}.pir-tabla caption{text-align:left;color:var(--color-text-muted);padding-bottom:var(--space-2)}.pir-tabla th,.pir-tabla td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);text-align:right}.pir-tabla th:first-child{text-align:left}.pir-tabla thead th{font-weight:700;vertical-align:bottom}.pir-aviso{max-width:65ch}',
 ];
 
 describe('hoja de la pirámide', () => {
@@ -46,7 +47,7 @@ describe('piezas de la página de la pirámide', () => {
     expect(PIRAMIDE_TAG).toBe('<script src="relaciones-piramide.js" defer></script>');
   });
   it('el script arranca la pirámide con su hoja y la ruta relativa de sus datos', () => {
-    const boot = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: 'data/piramide/espana.json' })},${PIRAMIDE_LOADER},window);`;
+    const boot = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: 'data/piramide/espana.json', territorios: TERRITORIOS })},${PIRAMIDE_LOADER},window);`;
     expect(PIRAMIDE_SCRIPT).toContain(boot);
   });
 });

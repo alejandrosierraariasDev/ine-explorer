@@ -4,6 +4,8 @@ import { dayOf } from './ipc-data.js';
 import type { GroupsResp, Named, OperationsResp, Operation, Table, TablesResp, Value, ValuesResp } from './steps.js';
 import { tableUrl } from './ocupados.js';
 import { edadDe, piramideOf, type Piramide, type Serie } from './piramide.js';
+import { GRUPO_CCAA } from './ocupados-data.js';
+import { sinTildes } from './ocupados.js';
 
 const LABEL = 'poblacion';
 
@@ -47,9 +49,9 @@ export function choose(group: string, values: Value[]): Value[] {
 }
 
 /** `FK_Variable:Id` de los valores elegidos, tomados de los mismos objetos del paso 4; lanza si falta un sexo o los grupos de edad. */
-export function tvOf(groups: GroupsResp, values: ValuesResp, tableId: string): string[] {
+export function tvOf(groups: GroupsResp, values: ValuesResp, tableId: string, pick: (group: string, values: Value[]) => Value[] = choose): string[] {
   const vars: Named[] = groups.results_by_table.find((x) => x.table_id === tableId)?.selected_variables ?? [];
-  const picked = values.results.filter((r) => r.table_id === tableId).flatMap((r) => choose(String(vars.find((v) => String(v.Id) === r.group_id)?.Nombre), r.selected_values));
+  const picked = values.results.filter((r) => r.table_id === tableId).flatMap((r) => pick(String(vars.find((v) => String(v.Id) === r.group_id)?.Nombre), r.selected_values));
   if (!picked.some((v) => /^hombres$/i.test(v.Nombre.trim())) || !picked.some((v) => /^mujeres$/i.test(v.Nombre.trim())) || !picked.some((v) => edadDe(v.Nombre) !== undefined)) throw new Error('La tabla de población no trae sexo y grupos de edad');
   return picked.map((v) => `${v.FK_Variable}:${v.Id}`);
 }
@@ -63,10 +65,38 @@ export const extra = (): Record<string, unknown> => ({ top_n: 300 });
 
 type Entrada = DataResp['results'][number];
 
+/** ¿Es de comunidades autónomas, por sexo y edad (simple o por grupos)? */
+export function esCcaaSexoEdad(t: TablaPoblacion): boolean {
+  return /sexo y (grupo (quinquenal )?de )?edad/i.test(t.Nombre) && /comunidad|autónom/i.test(t.Nombre) && !/provincia|municipio|nacionalidad|país|extranjer|islas|viviendas|generación/i.test(t.Nombre);
+}
+
+/** Tabla de comunidades autónomas por sexo y edad: la de grupos quinquenales si la hay y, si no, la de serie más larga. */
+export function pickTableCcaa(tables: TablaPoblacion[]): TablaPoblacion | undefined {
+  const inicio = (t: TablaPoblacion): number => Number(t.Anyo_Periodo_ini ?? Infinity);
+  const orden = (t: TablaPoblacion): number => (esQuinquenal(t) ? 0 : 1);
+  return tables.filter(esCcaaSexoEdad).sort((a, b) => orden(a) - orden(b) || inicio(a) - inicio(b))[0];
+}
+
+/** Como `choose`, pero en el grupo de las comunidades solo la pedida (`ine`, sobre el nombre sin tildes); si no está, lanza. */
+export function chooseCcaa(ine: RegExp): (group: string, values: Value[]) => Value[] {
+  return (group, values) => {
+    if (!GRUPO_CCAA.test(group)) return choose(group, values);
+    const found = values.find((v) => ine.test(sinTildes(v.Nombre)));
+    if (found === undefined) throw new Error('La tabla de población no trae la comunidad pedida');
+    return [found];
+  };
+}
+
+/** Qué se descarga: España (por defecto) o una comunidad, y los dos años (por defecto, el primero y el último). */
+export interface Consulta {
+  comunidad?: { nombre: string; ine: RegExp };
+  anios?: [number, number];
+}
+
 /** Paso 2: la tabla de población de la operación elegida; lanza si no hay ninguna. */
-async function tablaDe(opts: McpOptions, id: string): Promise<TablaPoblacion> {
+async function tablaDe(opts: McpOptions, id: string, pick: (t: TablaPoblacion[]) => TablaPoblacion | undefined = pickTable): Promise<TablaPoblacion> {
   const tablesResp = (await callTool(opts, 'ine_select_multiple_tables', { operations: [{ operation_id: id, queries: ['sexo y edad', 'grupo quinquenal de edad', 'sexo', 'edad'] }], top_n: 500 }, LABEL)) as TablesResp;
-  return notNull(pickTable(tablesResp.results_by_operation.find((x) => x.operation_id === id)?.tables ?? []));
+  return notNull(pick(tablesResp.results_by_operation.find((x) => x.operation_id === id)?.tables ?? []));
 }
 
 /**
@@ -99,19 +129,19 @@ export function fuenteDe(table: Table, entry: Entrada): { nombre: string; url: s
 }
 
 /** Sesión ya abierta: los 5 pasos del MCP, en orden y en la misma sesión, para la población por sexo y grupo de edad. */
-export async function fetchPiramide(opts: McpOptions, now: Date = new Date()): Promise<Piramide> {
+export async function fetchPiramide(opts: McpOptions, now: Date = new Date(), consulta: Consulta = {}): Promise<Piramide> {
   const ops = (await callTool(opts, 'ine_select_operation', { queries: ['población', 'estadística continua de población', 'cifras de población', 'padrón'] }, LABEL)) as OperationsResp;
-  const table = await tablaDe(opts, String(notNull(pickOperation(ops.operations)).Id));
+  const table = await tablaDe(opts, String(notNull(pickOperation(ops.operations)).Id), consulta.comunidad === undefined ? pickTable : pickTableCcaa);
   const tableId = String(table.Id);
   const groups = (await callTool(opts, 'ine_select_multiple_table_groups', { requests: [{ table_id: tableId }] }, LABEL)) as GroupsResp;
   const values = (await callTool(opts, 'ine_select_multiple_values', { det: 0, requests: peticionesDe(groups, tableId) }, LABEL)) as ValuesResp;
-  const tv = tvOf(groups, values, tableId);
+  const tv = tvOf(groups, values, tableId, consulta.comunidad === undefined ? choose : chooseCcaa(consulta.comunidad.ine));
   const data = (await callTool(opts, 'ine_select_multiple_table_data', { requests: peticionesDatos(table, tv) }, LABEL)) as DataResp;
   const entries = entradasDe(data, tableId);
-  return piramideOf(entries.flatMap((e) => e.results), fuenteDe(table, entries[0]), dayOf(now));
+  return piramideOf(entries.flatMap((e) => e.results), fuenteDe(table, entries[0]), dayOf(now), { territorio: consulta.comunidad?.nombre, anios: consulta.anios });
 }
 
 /** Descarga completa: abre la sesión y devuelve la pirámide de España. */
-export async function downloadPiramide(opts: McpOptions, now: Date = new Date()): Promise<Piramide> {
-  return fetchPiramide(await connect(opts), now);
+export async function downloadPiramide(opts: McpOptions, now: Date = new Date(), consulta: Consulta = {}): Promise<Piramide> {
+  return fetchPiramide(await connect(opts), now, consulta);
 }
