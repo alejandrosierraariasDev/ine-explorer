@@ -20,6 +20,8 @@ export interface PiramideState {
 export interface PiramideStore {
   last?: PiramideState;
   seed?: () => Promise<Piramide>;
+  /** Lo más que espera una visita a la descarga si hay respaldo (por defecto, PIRAMIDE_ESPERA_MS). */
+  esperaMs?: number;
 }
 
 export type PiramideCache = Cache<PiramideState> & { store: PiramideStore };
@@ -54,10 +56,41 @@ export function estadoHeader(s: PiramideState): string {
   return JSON.stringify({ ultima_descarga: s.data.fecha_descarga, fallo: s.fallo, cambios: [] });
 }
 
-/** Consulta «piramide» (GET): los datos con su estado; 503 si el INE falla y no hay datos anteriores. */
+/** Lo más que espera una visita a la descarga si ya hay algo que enseñar (los últimos datos buenos o el dato de partida). */
+export const PIRAMIDE_ESPERA_MS = 1500;
+
+/** Lo que se enseña si la descarga tarda: los últimos datos buenos o, si aún no hay, el dato de partida marcado; undefined si no hay nada. */
+export function respaldoDe(store: PiramideStore): (() => Promise<PiramideState>) | undefined {
+  const { last, seed } = store;
+  if (last !== undefined) return () => Promise.resolve(last);
+  if (seed === undefined) return undefined;
+  return async () => ({ data: await seed(), fallo: true });
+}
+
+/** La descarga o, si tarda más de `esperaMs` y hay respaldo, el respaldo (la descarga sigue y llena la caché). */
+export async function sinEsperar(descarga: Promise<PiramideState>, respaldo: (() => Promise<PiramideState>) | undefined, esperaMs: number): Promise<PiramideState> {
+  if (respaldo === undefined) return descarga;
+  let timer: NodeJS.Timeout | undefined;
+  const tarde = new Promise<PiramideState>((resolve, reject) => {
+    timer = setTimeout(() => {
+      void respaldo().then(resolve, reject);
+    }, esperaMs);
+  });
+  try {
+    return await Promise.race([descarga, tarde]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Consulta «piramide» (GET): los datos con su estado; 503 si el INE falla y no hay datos anteriores. Si el INE tarda y ya
+ * hay algo que enseñar, no hace esperar a la página: lo sirve a los `esperaMs` de su caché.
+ */
 export async function servePiramide(opts: McpOptions, cache: PiramideCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS, download: Descarga = downloadPiramide): Promise<void> {
   try {
-    const state = await cache.get(() => refreshPiramide(opts, cache.store, new Date(), deadlineMs, download));
+    const respaldo = respaldoDe(cache.store);
+    const state = await sinEsperar(cache.get(() => refreshPiramide(opts, cache.store, new Date(), deadlineMs, download)), respaldo, cache.store.esperaMs ?? PIRAMIDE_ESPERA_MS);
     const body = JSON.stringify(state.data, null, 2);
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', [STATE_HEADER]: estadoHeader(state), 'content-length': Buffer.byteLength(body) }).end(body);
   } catch (e) {

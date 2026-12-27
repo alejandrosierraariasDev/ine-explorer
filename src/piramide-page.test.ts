@@ -42,7 +42,9 @@ describe('hoja de la pirámide', () => {
 
 describe('piezas de la página de la pirámide', () => {
   it('hueco, ruta y etiqueta del script', () => {
-    expect(PIRAMIDE_HUECO).toBe('<div class="oc-hueco" id="relaciones-piramide"></div>');
+    expect(PIRAMIDE_HUECO).toBe(
+      '<div class="oc-hueco" id="relaciones-piramide"><div class="pir-cargando" data-testid="piramide-cargando" role="status"><h3>Población por sexo y edad</h3><p class="pir-cargando-texto">Cargando los datos de población…</p></div></div>',
+    );
     expect(PIRAMIDE_SCRIPT_PATH).toBe('/relaciones-piramide.js');
     expect(PIRAMIDE_TAG).toBe('<script src="relaciones-piramide.js" defer></script>');
   });

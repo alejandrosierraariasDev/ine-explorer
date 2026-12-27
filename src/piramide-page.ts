@@ -27,8 +27,20 @@ export const PIRAMIDE_STYLE =
   '.pir-detalle{min-height:7rem;margin-bottom:var(--space-2);padding:var(--space-2);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);max-width:100%}.pir-detalle-grupo{margin:var(--space-0);font-weight:700}.pir-valores{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-1)}.pir-fila{cursor:pointer;outline:none}.pir-fila[data-highlighted="true"]{background:var(--color-surface);box-shadow:inset 0 0 0 var(--border-width) var(--color-text)}.pir-fila:focus-visible{box-shadow:inset 0 0 0 3px var(--color-focus-chart)}' +
   '.pir-fuente{margin:var(--space-0);color:var(--color-text-muted);font-size:var(--pir-font)}.pir-bloque{min-width:0}.pir-conclusion{margin:var(--space-4) var(--space-0);max-width:65ch;font-weight:700;color:var(--color-text)}.pir-tabla-caja{margin-top:var(--space-4);max-width:100%;overflow-x:auto}.pir-tabla{width:100%;border-collapse:collapse;font-size:var(--pir-font);font-variant-numeric:tabular-nums}.pir-tabla caption{text-align:left;color:var(--color-text-muted);padding-bottom:var(--space-2)}.pir-tabla th,.pir-tabla td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);text-align:right}.pir-tabla th:first-child{text-align:left}.pir-tabla thead th{font-weight:700;vertical-align:bottom}.pir-aviso{max-width:65ch}.pir-controles{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3);margin-bottom:var(--space-4)}.pir-campo{display:grid;gap:var(--space-1);min-width:0;font-weight:700;color:var(--color-text)}.pir-select{min-width:0;max-width:100%;min-height:2.75rem;padding:var(--space-1) var(--space-2);font:inherit;font-weight:400;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}.pir-select:focus-visible{outline:3px solid var(--color-focus-chart);outline-offset:2px}@media (min-width:640px){.pir-controles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (prefers-reduced-motion:no-preference){.pir-barra,.pir-contorno{transition:width var(--pir-anim) ease-out}}</style>';
 
-/** Hueco de la página «Relaciones» donde el script pone la pirámide. */
-export const PIRAMIDE_HUECO = '<div class="oc-hueco" id="relaciones-piramide"></div>';
+/** Mientras el script no pone la pirámide (o su aviso): el título del bloque y el estado de carga, visibles desde el primer pintado. */
+export const PIRAMIDE_CARGANDO =
+  '<div class="pir-cargando" data-testid="piramide-cargando" role="status"><h3>Población por sexo y edad</h3><p class="pir-cargando-texto">Cargando los datos de población…</p></div>';
+
+/**
+ * Reglas del estado de carga, en la hoja de la página (el script pone la suya al llegar): solo tokens. En cuanto el hueco tiene el
+ * bloque de la pirámide o su aviso, el estado de carga deja de verse.
+ */
+export const PIRAMIDE_CARGANDO_STYLE =
+  '.pir-cargando{min-width:0;padding-block:var(--space-4)}.pir-cargando-texto{margin:var(--space-0);color:var(--color-text-muted)}' +
+  '#relaciones-piramide:has([data-testid="piramide-bloque"],[data-testid="data-warning"])>.pir-cargando{display:none}';
+
+/** Hueco de la página «Relaciones» donde el script pone la pirámide, con su estado de carga. */
+export const PIRAMIDE_HUECO = `<div class="oc-hueco" id="relaciones-piramide">${PIRAMIDE_CARGANDO}</div>`;
 
 /** Etiqueta del script (ruta relativa a la página). */
 export const PIRAMIDE_TAG = `<script src="${PIRAMIDE_SCRIPT_PATH.slice(1)}" defer></script>`;
