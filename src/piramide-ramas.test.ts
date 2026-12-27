@@ -48,7 +48,9 @@ describe('pirElegir con estado', () => {
 /** Documento falso cuyo sitio devuelve en `querySelector` lo que se le dé. */
 function docCon(buscar: (sel: string) => PirEl | null): { doc: PirDoc; html: string[] } {
   const html: string[] = [];
-  const sitio: PirNodo = { innerHTML: '', querySelector: buscar, insertAdjacentHTML: (_p, h) => void html.push(h) };
+  const sitio: PirNodo = { innerHTML: '', querySelector: buscar, insertAdjacentHTML: (_p, h) => {
+    html.push(h);
+  } };
   const doc: PirDoc = { querySelector: () => sitio, head: { insertAdjacentHTML: () => undefined }, body: {} };
   return { doc, html };
 }
