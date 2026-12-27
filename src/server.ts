@@ -28,7 +28,7 @@ import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
 import { OCUPADOS_PATH } from './ocupados.js';
 import { createOcupadosCache, createOcupadosTerritorios, refreshOcupados, serveOcupados, serveOcupadosTerritorio, comunidadDeUrl, type OcupadosCache, type OcupadosTerritorios } from './ocupados-route.js';
-import { PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
+import { conPiramide, PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
 import { createPiramideCache, createPiramideTerritorios, pedidoDe, servePiramide, servePiramidePedido, type PiramideCache, type PiramideTerritorios } from './piramide-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
@@ -189,11 +189,11 @@ export async function warmOcupados(opts: McpOptions, ocupados: OcupadosCache, gi
 
 const RENDERED = new WeakMap<Page, Buffer>();
 
-/** HTML de la portada (siempre con el gráfico del IPC y la cuadrícula de calor), generado una sola vez por cada página cacheada. */
+/** HTML de la portada (siempre con el gráfico del IPC, la cuadrícula de calor y la pirámide), generado una sola vez por cada página cacheada. */
 export function htmlOf(page: Page): Buffer {
   let body = RENDERED.get(page);
   if (body === undefined) {
-    body = Buffer.from(conGraficoIpc(conCalor(conAreas(renderPage(page.phrase, page.chart, page.notice, page.figure)))), 'utf8');
+    body = Buffer.from(conGraficoIpc(conCalor(conPiramide(conAreas(renderPage(page.phrase, page.chart, page.notice, page.figure))))), 'utf8');
     RENDERED.set(page, body);
   }
   return body;

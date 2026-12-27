@@ -2,6 +2,7 @@ import { PIRAMIDE_FUNCTIONS, PIRAMIDE_LOADER } from './piramide-view.js';
 import { TERRITORIOS } from './ocupados.js';
 import { PIRAMIDE_PATH } from './piramide.js';
 import { scriptOf } from './relaciones-view.js';
+import { EXPLORE_TAG } from './render.js';
 
 /** Ruta del script de la pirámide (lo cargan «Relaciones» y la portada). */
 export const PIRAMIDE_SCRIPT_PATH = '/relaciones-piramide.js';
@@ -45,6 +46,14 @@ export const PIRAMIDE_HUECO = `<div class="oc-hueco" id="relaciones-piramide">${
 
 /** Etiqueta del script (ruta relativa a la página). */
 export const PIRAMIDE_TAG = `<script src="${PIRAMIDE_SCRIPT_PATH.slice(1)}" defer></script>`;
+
+/**
+ * Portada servida → portada con la pirámide en su sección «Relaciones»: si la portada no lleva el script de exploración
+ * (que ya la carga), se añade su etiqueta antes de </body>, como hacen la cuadrícula de calor y los ocupados por sector.
+ */
+export function conPiramide(html: string): string {
+  return html.includes(EXPLORE_TAG) ? html : html.replace('</body>', () => `${PIRAMIDE_TAG}</body>`);
+}
 
 const BOOT = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1), territorios: TERRITORIOS })},${PIRAMIDE_LOADER},window);`;
 
