@@ -39,17 +39,19 @@ describe('pickTable', () => {
     expect(esQuinquenal(q(2, '2002'))).toBe(true);
     expect(esQuinquenal(table(1, 'Población por sexo y grupo de edad'))).toBe(false);
   });
-  it('esNacional: código NAC… o «nacional» en el nombre (no «nacionalidad»)', () => {
+  it('esNacional: ni el código (CCAA…, PROV…) ni el nombre dicen otro ámbito', () => {
     expect(esNacional(table(1, 'Población. Total nacional', 'ECP_SEXO_EDADQ'))).toBe(true);
-    expect(esNacional(table(1, 'Población nacional por sexo', 'X'))).toBe(true);
-    expect(esNacional(table(1, 'Población por nacionalidad', 'X'))).toBe(false);
-    expect(esNacional(table(1, 'Población internacional', 'X'))).toBe(false);
+    expect(esNacional(table(1, 'Población por nacionalidad', 'X'))).toBe(true);
     expect(esNacional(table(1, 'Población', 'NAC_SDET'))).toBe(true);
     expect(esNacional(table(1, 'Población', 'PROV_SDET'))).toBe(false);
+    expect(esNacional(table(1, 'Población', 'ccaa_sdet'))).toBe(false);
+    expect(esNacional(table(1, 'Población', 'X_PROV'))).toBe(true);
+    expect(esNacional(table(1, 'Población', 'X_CCAA'))).toBe(true);
+    expect(esNacional({ Id: 1, Nombre: 'Población', FK_Periodicidad: 3 })).toBe(true);
     expect(esNacionalSexoEdad(table(1, 'Población residente por fecha, sexo y grupo quinquenal de edad. Total nacional', 'ECP_SEXO_EDADQ'))).toBe(true);
-    expect(esNacionalSexoEdad(table(1, 'Población residente por fecha, sexo y grupo quinquenal de edad', 'ECP_SEXO_EDADQ'))).toBe(false);
+    expect(esNacionalSexoEdad(table(1, 'Población residente por fecha, sexo y grupo quinquenal de edad', 'ECP_SEXO_EDADQ'))).toBe(true);
   });
-  it('esNacionalSexoEdad: nombre «sexo y (grupo de) edad», sin otras dimensiones, y código nacional', () => {
+  it('esNacionalSexoEdad: nombre con sexo y edad, sin otras dimensiones, y ámbito nacional', () => {
     expect(esNacionalSexoEdad(table(1, 'Población por sexo y grupo de edad'))).toBe(true);
     expect(esNacionalSexoEdad(table(1, 'Población por SEXO Y EDAD'))).toBe(true);
     expect(esNacionalSexoEdad(table(1, 'Población por sexo y grandes grupos de edad'))).toBe(false);
@@ -58,7 +60,7 @@ describe('pickTable', () => {
     expect(esNacionalSexoEdad(table(1, 'Población por sexo y edad', 'nac'))).toBe(true);
     expect(esNacionalSexoEdad(table(1, 'Población por sexo y edad', 'PROVNAC'))).toBe(false);
     expect(esNacionalSexoEdad(table(1, 'Población por comunidad, sexo y edad'))).toBe(false);
-    expect(esNacionalSexoEdad({ Id: 1, Nombre: 'Población por sexo y edad', FK_Periodicidad: 3 })).toBe(false);
+    expect(esNacionalSexoEdad({ Id: 1, Nombre: 'Población por sexo y edad', FK_Periodicidad: 3 })).toBe(true);
   });
 });
 

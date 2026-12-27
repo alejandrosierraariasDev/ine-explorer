@@ -142,8 +142,9 @@ export function pirMayor(d: Piramide, i: 0 | 1): string {
 export function pirFrase(d: Piramide): string {
   const a = pirMayor(d, 0);
   const b = pirMayor(d, 1);
-  if (a === b) return `En ${d.anios[0]} y en ${d.anios[1]} el grupo más poblado es el mismo, ${pirTexto(a)}: no cambia.`;
-  return `En ${d.anios[1]} el grupo más poblado es ${pirTexto(b)}, frente a ${pirTexto(a)} en ${d.anios[0]}.`;
+  const t = pirTexto(d.territorio);
+  if (a === b) return `En ${t}, en ${d.anios[0]} y en ${d.anios[1]} el grupo más poblado es el mismo, ${pirTexto(a)}: no cambia.`;
+  return `En ${t}, en ${d.anios[1]} el grupo más poblado es ${pirTexto(b)}, frente a ${pirTexto(a)} en ${d.anios[0]}.`;
 }
 
 /** Línea de fuente: la Estadística Continua de Población del INE, con enlace a una página de ine.es. */
@@ -339,10 +340,15 @@ export function pirAnimar(zona: PirEl, antes: string[]): void {
   barras.forEach((b, i) => {
     b.style.width = antes[i] ?? '0%';
   });
-  void zona.offsetWidth;
+  pirReflujo(zona);
   barras.forEach((b, i) => {
     b.style.width = destinos[i] ?? '0%';
   });
+}
+
+/** Lee el ancho del elemento: obliga al navegador a aplicar los anchos de partida antes de los de destino. */
+export function pirReflujo(el: PirEl): number {
+  return el.offsetWidth;
 }
 
 /** Dirección de la consulta de un territorio (y de dos años, si se dan). */
@@ -399,14 +405,27 @@ export async function pirElegir(ctl: PirControl): Promise<void> {
   if (zona === null || sel.anios[0] === sel.anios[1]) return;
   const n = ++ctl.n;
   let html = pirError();
+  let servida: Piramide | null = null;
   try {
     const { datos, estado } = await ctl.load(pirUrl(ctl.piezas.url, sel.slug, sel.anios));
     const s = leerEstado(estado);
     html = pirDatos(datos, s === null ? [] : avisoFallo(s));
+    servida = datos;
   } catch {
     html = pirError();
   }
-  if (n === ctl.n) pirPintar(zona, html);
+  if (n !== ctl.n) return;
+  if (servida !== null) pirRellenar(ctl.bloque, servida.anios_disponibles ?? servida.anios, sel.anios);
+  pirPintar(zona, html);
+}
+
+/** Opciones de los dos selectores de año con los años servidos: los elegidos marcados y el del otro selector, deshabilitado. */
+export function pirRellenar(bloque: PirEl, disponibles: number[], anios: [number, number]): void {
+  ['year-start-select', 'year-end-select'].forEach((id, i) => {
+    const select = bloque.querySelector('[data-testid="' + id + '"]');
+    if (select === null) return;
+    select.innerHTML = disponibles.map((a) => pirOpcion(String(a), String(a), { elegida: a === anios[i], bloqueada: a === anios[1 - i] })).join('');
+  });
 }
 
 /** Conecta los tres selectores con la pirámide. */
@@ -425,8 +444,9 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
     const s = leerEstado(estado);
     sitio.insertAdjacentHTML('beforeend', pirHtml(datos, s === null ? [] : avisoFallo(s), piezas.territorios));
     const bloque = sitio.querySelector('[data-testid="piramide-bloque"]');
-    const zona = bloque?.querySelector('[data-testid="piramide-datos"]');
-    if (bloque === null || bloque === undefined || zona === null || zona === undefined) return;
+    if (bloque === null) return;
+    const zona = bloque.querySelector('[data-testid="piramide-datos"]');
+    if (zona === null) return;
     pirAnimar(zona, []);
     const raiz = zona.querySelector('[data-testid="piramide"]');
     if (raiz !== null) pirInteractuar(raiz);
@@ -437,7 +457,7 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
 }
 
 /** Funciones del script, en orden. */
-export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirAnimar, pirUrl, pirValorDe, pirLeer, pirBloquear, pirPintar, pirElegir, pirEscuchar, montarPiramide];
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirReflujo, pirAnimar, pirUrl, pirValorDe, pirLeer, pirBloquear, pirPintar, pirRellenar, pirElegir, pirEscuchar, montarPiramide];
 
 /** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
 export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";

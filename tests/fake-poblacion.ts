@@ -1,4 +1,5 @@
 import { grabadasPob } from '../src/grabado.js';
+import type { TablaPoblacion } from '../src/piramide-data.js';
 import { fakeMcp } from './fake.js';
 import type { Fixtures } from './fixtures-type.js';
 
@@ -101,8 +102,48 @@ export function fakePoblacionFiltrada(datos: () => Fixtures): ReturnType<typeof 
   return { ...fake, descargas: () => fake.args.filter((a) => Array.isArray(a.requests) && (a.requests as PeticionDatos[]).some((r) => 'tv' in r)).length };
 }
 
-/** Tabla de población por sexo y grupo quinquenal de edad de las comunidades autónomas. */
-export const TABLA_CCAA = { Id: 56940, Nombre: 'Población residente por fecha, sexo y grupo quinquenal de edad. Comunidades autónomas', Codigo: 'ECP_CCAA', FK_Periodicidad: 3, Anyo_Periodo_ini: '2002' };
+/** Tabla de población de las comunidades autónomas por sexo y grupo de edad, con el nombre y el código que sirve el INE. */
+export const TABLA_CCAA = { Id: 56940, Nombre: 'Población residente por fecha, sexo, grupo de edad y comunidad autónoma', Codigo: 'CCAA_SDET', FK_Periodicidad: 3, Anyo_Periodo_ini: '2002' };
+
+/** La misma tabla sin código (el ámbito lo dice solo el nombre). */
+export const TABLA_CCAA_SIN_CODIGO = { Id: 56941, Nombre: TABLA_CCAA.Nombre, FK_Periodicidad: 3, Anyo_Periodo_ini: '2002' };
+
+/** Tabla nacional sin código ni dimensión territorial en el nombre. */
+export const TABLA_NACIONAL_SIN_CODIGO = { Id: 56930, Nombre: 'Población residente por fecha, sexo y grupo de edad', FK_Periodicidad: 3, Anyo_Periodo_ini: '2008' };
+
+/** Tablas del catálogo que no sirven para la pirámide: otras dimensiones, aunque hablen de sexo y edad. */
+export const TABLAS_SEÑUELO = [
+  { Id: 56931, Nombre: 'Población residente por fecha, sexo, grupo de edad y nacionalidad', FK_Periodicidad: 3, Anyo_Periodo_ini: '1990' },
+  { Id: 56932, Nombre: 'Población residente por fecha, sexo y generación (edad a 31 de diciembre)', FK_Periodicidad: 3, Anyo_Periodo_ini: '1990' },
+];
+
+/** Años que sirve el simulador: de 2008 a 2024. */
+export const ANIOS_SERVIDOS = Array.from({ length: 17 }, (_, i) => 2008 + i);
+
+/** Comunidades del grupo territorial de la tabla de comunidades: el total, Andalucía y Galicia. */
+export const COMUNIDADES_SERVIDAS = ['Total Nacional', '01 Andalucía', '12 Galicia'].map((Nombre, i) => ({ Id: 900 + i, FK_Variable: 30, Nombre }));
+
+/**
+ * Como el simulador de la fábrica: el catálogo con `tablas` (por defecto la nacional y la de comunidades, sin código, y dos
+ * señuelos), sus variables (la de comunidades con su grupo territorial) y 21 grupos de 2008 a 2024 con `valorQuinquenal`.
+ * Usar con `fakePoblacionFiltrada`, que responde el paso 5 para la tabla pedida.
+ */
+export function servidaFixtures(tablas: TablaPoblacion[] = [...TABLAS_SEÑUELO, TABLA_NACIONAL_SIN_CODIGO, TABLA_CCAA_SIN_CODIGO]): Fixtures {
+  const fx = quinquenalFixtures();
+  const op = fx[1].results_by_operation[0];
+  if (op !== undefined) op.tables = tablas;
+  const variables = [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Edad (grupos quinquenales)' }];
+  const ccaa = [TABLA_CCAA, TABLA_CCAA_SIN_CODIGO].map((t) => String(t.Id));
+  fx[2] = { results_by_table: tablas.map((t) => ({ table_id: String(t.Id), selected_variables: ccaa.includes(String(t.Id)) ? [...variables, { Id: 3, Nombre: 'Comunidades y Ciudades Autónomas' }] : variables })) };
+  const base = fx[3].results;
+  const territorio = (id: string): unknown[] => (ccaa.includes(id) ? [{ table_id: id, group_id: '3', selected_values: COMUNIDADES_SERVIDAS }] : []);
+  fx[3] = { results: tablas.flatMap((t) => [...base.map((r) => ({ ...r, table_id: String(t.Id) })), ...territorio(String(t.Id))]) } as unknown as Fixtures[3];
+  const series = ['Hombres', 'Mujeres'].flatMap((sexo, s) =>
+    NOMBRES_QUINQUENALES.map((edad, g) => ({ Nombre: `${sexo}. ${edad}. Población. Número.`, Data: ANIOS_SERVIDOS.map((Anyo) => ({ Fecha: `${String(Anyo)}-01-01T00:00:00.000+01:00`, Anyo, Valor: valorQuinquenal(g, s, Anyo) })) })),
+  );
+  fx[4] = { results: [{ table_id: '0', source: { table: { url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=0' } }, results: series }] } as unknown as Fixtures[4];
+  return fx;
+}
 
 /** Valor de una celda de la comunidad de datos: el nacional más un desplazamiento fijo. */
 export const valorCcaa: ValorCelda = (g, s, a) => valorQuinquenal(g, s, a) - 70000;
@@ -119,7 +160,7 @@ export function ccaaFixtures(): Fixtures {
   fx[2] = { results_by_table: [{ table_id: id, selected_variables: [{ Id: 1, Nombre: 'Sexo' }, { Id: 2, Nombre: 'Edad (grupos quinquenales)' }, { Id: 3, Nombre: 'Comunidades y Ciudades Autónomas' }] }] };
   const comunidades = ['Total Nacional', '01 Andalucía', '12 Galicia'].map((Nombre, i) => ({ Id: 900 + i, FK_Variable: 30, Nombre }));
   const previo = fx[3].results.filter((r) => r.group_id !== '3');
-  fx[3] = { results: [...previo.map((r) => ({ ...r, table_id: id })), { table_id: id, group_id: '3', selected_values: comunidades }] } as unknown as Fixtures[3];
+  fx[3] = { results: [...previo.map((r) => ({ ...r, table_id: id })), { table_id: id, group_id: '3', selected_values: comunidades }] };
   const series = ['Hombres', 'Mujeres'].flatMap((sexo, s) =>
     NOMBRES_QUINQUENALES.map((edad, g) => ({ Nombre: `Galicia. ${sexo}. ${edad}. Población. Número.`, Data: ANIOS_QUINQUENALES.map((Anyo) => ({ Fecha: `${String(Anyo)}-01-01T00:00:00.000+01:00`, Anyo, Valor: valorCcaa(g, s, Anyo) })) })),
   );

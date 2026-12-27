@@ -324,7 +324,12 @@ function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig[
   const ocupados = config.ocupados ?? createOcupadosCache();
   const territorios = config.ocupadosTerritorios ?? createOcupadosTerritorios();
   const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
-  return { paro, paroSeed, ocupados, territorios, piramide: config.piramide ?? createPiramideCache(undefined, undefined, () => piramideGrabada()), piramideTerritorios: config.piramideTerritorios ?? createPiramideTerritorios(), ipc };
+  return { paro, paroSeed, ocupados, territorios, ...piramideConfigOf(config), ipc };
+}
+
+/** Cachés de la pirámide de `createApp`: las dadas o, si no, unas nuevas con la vigencia por defecto. */
+function piramideConfigOf(config: AppConfig): { piramide: PiramideCache; piramideTerritorios: PiramideTerritorios } {
+  return { piramide: config.piramide ?? createPiramideCache(undefined, undefined, () => piramideGrabada()), piramideTerritorios: config.piramideTerritorios ?? createPiramideTerritorios() };
 }
 
 /**
@@ -415,6 +420,11 @@ export function serieTtlOf(env: NodeJS.ProcessEnv): number {
   return msOf(env.SERIE_CACHE_TTL_SECONDS, ttlOf(env));
 }
 
+/** Cachés de la pirámide (España por defecto y cada territorio o par de años), con la vigencia de INE_CACHE_TTL_SECONDS. */
+export function piramideCachesOf(env: NodeJS.ProcessEnv, clock?: () => number): { piramide: PiramideCache; piramideTerritorios: PiramideTerritorios } {
+  return { piramide: createPiramideCache(serieTtlOf(env), clock, () => piramideGrabada()), piramideTerritorios: createPiramideTerritorios(serieTtlOf(env), clock) };
+}
+
 export function logCall(tool: string, series: string): void {
   console.log(`mcp ${series} ${tool}`);
 }
@@ -436,8 +446,8 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const paro = createDataCache(serieTtlOf(env));
   const ocupados = createOcupadosCache(serieTtlOf(env));
   const ocupadosTerritorios = createOcupadosTerritorios(serieTtlOf(env));
-  const piramide = createPiramideCache(serieTtlOf(env), undefined, () => piramideGrabada());
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios, piramide }).listen(portOf(env));
+  const { piramide, piramideTerritorios } = piramideCachesOf(env);
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios, piramide, piramideTerritorios }).listen(portOf(env));
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   // Uno detrás de otro, para no competir por el MCP recién arrancado: la portada, la tasa de paro de la cuadrícula, la

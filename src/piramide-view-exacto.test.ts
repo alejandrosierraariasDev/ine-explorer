@@ -53,7 +53,7 @@ const htmlBase = (notas: string): string =>
   '<div data-testid="population-pyramid" role="figure" aria-label="Pirámide de población de España: 2024 en barras y 2002 como contorno" data-anio1="2002" data-anio2="2024">' +
   '<div class="pir-detalle" data-testid="piramide-detalle" role="status" aria-live="polite"></div>' +
   `<div class="pir" data-testid="piramide">${LADOS} ${FILA_100} ${FILA_0} ${LEYENDA}</div></div></div>${notas}` +
-  '<p class="pir-conclusion" data-testid="pyramid-conclusion">En 2024 el grupo más poblado es 100+, frente a 0-4 en 2002.</p>' +
+  '<p class="pir-conclusion" data-testid="pyramid-conclusion">En España, en 2024 el grupo más poblado es 100+, frente a 0-4 en 2002.</p>' +
   '<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>' +
   '<div class="pir-tabla-caja"><table class="pir-tabla" data-testid="pyramid-table">' +
   '<caption>Población por grupo de edad y sexo, España, 2002 y 2024</caption>' +

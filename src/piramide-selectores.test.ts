@@ -45,7 +45,7 @@ type Carga = (url: string) => Promise<{ datos: Piramide; estado: unknown }>;
 
 async function montar(load: Carga): Promise<{ doc: Document; bloque: PirEl; dom: JSDOM }> {
   const dom = new JSDOM('<head></head><body><div id="relaciones-piramide"></div></body>');
-  await montarPiramide(dom.window.document as never, piezas, load, win);
+  await montarPiramide(dom.window.document, piezas, load, win);
   const bloque = dom.window.document.querySelector('[data-testid="piramide-bloque"]') as unknown as PirEl;
   return { doc: dom.window.document, bloque, dom };
 }
@@ -128,6 +128,9 @@ describe('selectores: comportamiento', () => {
     expect(doc.querySelectorAll('[data-testid="pyramid-bar"]')).toHaveLength(8);
     expect(doc.querySelector('[data-testid="pyramid-conclusion"]')).not.toBeNull();
   });
+});
+
+describe('selectores: fallos y años iguales', () => {
   it('si fallan los datos: aviso, selectores habilitados; al elegir bien, el aviso desaparece', async () => {
     const { dom, doc } = await montar((u) => (/galicia/.test(u) ? Promise.reject(new Error('x')) : Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null })));
     cambiar(dom, 'territory-select', 'galicia');
@@ -150,6 +153,9 @@ describe('selectores: comportamiento', () => {
     await esperar();
     expect(n).toBe(1);
   });
+});
+
+describe('selectores: peticiones solapadas y casos límite', () => {
   it('una respuesta anterior no pisa a la última petición', async () => {
     const pend: Array<(r: { datos: Piramide; estado: unknown }) => void> = [];
     const { dom, doc } = await montar((u) => (u === piezas.url ? Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null }) : new Promise((r) => pend.push(r))));

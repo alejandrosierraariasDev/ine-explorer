@@ -3,7 +3,7 @@ import { createCache, DEFAULT_TTL_MS, type Cache } from './cache.js';
 import { STATE_HEADER } from './ipc-route.js';
 import { DOWNLOAD_DEADLINE_MS, withDeadline } from './ipc-state.js';
 import type { McpOptions } from './mcp.js';
-import { comunidadDe, TERRITORIOS } from './ocupados.js';
+import { comunidadDe } from './ocupados.js';
 import { downloadPiramide, type Consulta } from './piramide-data.js';
 import type { Piramide } from './piramide.js';
 
@@ -99,19 +99,29 @@ export function anioDe(valor: string | null): number | undefined {
   return valor !== null && /^\d{4}$/.test(valor) ? Number(valor) : undefined;
 }
 
+/** Los dos años de la dirección: los dos, ninguno (undefined) o null si solo viene uno. */
+export function aniosDeUrl(params: URLSearchParams): [number, number] | undefined | null {
+  const a = anioDe(params.get('anio1'));
+  const b = anioDe(params.get('anio2'));
+  if (a === undefined || b === undefined) return a === b ? undefined : null;
+  return [a, b];
+}
+
+/** Consulta del territorio de un trozo de ruta: España ({}), una comunidad o null si no es un territorio. */
+export function consultaDe(slug: string): Consulta | null {
+  if (slug === 'espana') return {};
+  const comunidad = comunidadDe(slug);
+  return comunidad === undefined ? null : { comunidad };
+}
+
 /** Territorio y años de una dirección (`/data/piramide/<territorio>.json?anio1=2010&anio2=2020`); undefined si no es válida. */
 export function pedidoDe(url: string | undefined): Pedido | undefined {
-  const u = new URL(String(url), 'http://app');
-  const m = /^\/data\/piramide\/([a-z-]+)\.json$/.exec(u.pathname);
-  const slug = String(m?.[1]);
-  const territorio = TERRITORIOS.find((t) => t.slug === slug);
-  const a = anioDe(u.searchParams.get('anio1'));
-  const b = anioDe(u.searchParams.get('anio2'));
-  if (m === null || territorio === undefined || (a === undefined) !== (b === undefined)) return undefined;
-  const comunidad = slug === 'espana' ? undefined : comunidadDe(slug);
-  if (slug !== 'espana' && comunidad === undefined) return undefined;
-  const consulta: Consulta = { ...(comunidad === undefined ? {} : { comunidad }), ...(a === undefined || b === undefined ? {} : { anios: [a, b] as [number, number] }) };
-  return { slug, consulta, predeterminada: slug === 'espana' && a === undefined };
+  const u = new URL(String(url), 'https://app');
+  const slug = /^\/data\/piramide\/([a-z-]+)\.json$/.exec(u.pathname)?.[1] ?? '';
+  const territorio = consultaDe(slug);
+  const anios = aniosDeUrl(u.searchParams);
+  if (territorio === null || anios === null) return undefined;
+  return { slug, consulta: anios === undefined ? territorio : { ...territorio, anios }, predeterminada: slug === 'espana' && anios === undefined };
 }
 
 /** Consulta de un territorio o de unos años concretos, con su propia caché; 503 si el INE falla y no hay datos anteriores. */

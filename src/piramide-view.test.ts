@@ -273,10 +273,10 @@ describe('frase, fuente y tabla', () => {
     ];
     expect(pirMayor(con(g), 0)).toBe('30-34');
     expect(pirMayor(con(g), 1)).toBe('40-44');
-    expect(pirFrase(con(g))).toBe('En 2024 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
+    expect(pirFrase(con(g))).toBe('En España, en 2024 el grupo más poblado es 40-44, frente a 30-34 en 2002.');
   });
   it('mismo grupo en los dos años', () => {
-    expect(pirFrase(con([{ grupo: '40-44', hombres: [3, 4], mujeres: [3, 4] }]))).toBe('En 2002 y en 2024 el grupo más poblado es el mismo, 40-44: no cambia.');
+    expect(pirFrase(con([{ grupo: '40-44', hombres: [3, 4], mujeres: [3, 4] }]))).toBe('En España, en 2002 y en 2024 el grupo más poblado es el mismo, 40-44: no cambia.');
   });
   it('fuente: enlace de ine.es o el de respaldo', () => {
     expect(pirFuente(datos)).toBe('<p class="pir-fuente" data-testid="pyramid-source">Fuente: INE, <a href="https://www.ine.es/t">Estadística Continua de Población</a>.</p>');

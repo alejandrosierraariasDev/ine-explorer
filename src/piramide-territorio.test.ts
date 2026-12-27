@@ -84,6 +84,9 @@ describe('dirección de la consulta', () => {
     expect(pedidoDe('/data/piramide/galicia.json?anio2=2010')).toBeUndefined();
     expect(pedidoDe(undefined)).toBeUndefined();
   });
+});
+
+describe('caché de cada consulta', () => {
   it('cada consulta tiene su caché y se reutiliza', () => {
     const t = createPiramideTerritorios(5);
     const a = cacheDe(t, 'galicia|');
@@ -103,7 +106,7 @@ describe('dirección de la consulta', () => {
     await servePiramidePedido({ url: 'u', fetcher: fake.fetcher }, t, pedido, b.res, 1000);
     expect(a.out.status).toBe(200);
     expect(b.out.status).toBe(200);
-    expect(fake.calls.length).toBe(llamadas);
+    expect(fake.calls).toHaveLength(llamadas);
     expect(t.caches.has('galicia|2010-2020')).toBe(true);
   });
 });
