@@ -8,8 +8,9 @@ describe('hoja de la pirámide: tabla legible en móvil y detalle sin hueco vac�
     expect(PIRAMIDE_STYLE).toContain('.pir-tabla thead th{white-space:normal;min-width:4.5em}');
   });
 
-  it('en móvil la tabla usa una letra algo menor y fija la columna del grupo de edad al desplazarse', () => {
-    expect(PIRAMIDE_STYLE).toContain(':root{--pir-tabla-font:.875rem}');
+  it('en móvil la tabla mantiene el tamaño base de la escala y fija la columna del grupo de edad al desplazarse', () => {
+    expect(PIRAMIDE_STYLE).toContain(':root{--pir-tabla-font:var(--font-size-base)}');
+    expect(PIRAMIDE_STYLE).not.toContain('.875rem');
     expect(PIRAMIDE_STYLE).toContain('.pir-tabla{font-size:var(--pir-tabla-font)}');
     expect(PIRAMIDE_STYLE).toContain('.pir-tabla tbody th,.pir-tabla thead th:first-child{position:sticky;left:0;z-index:1;min-width:0;background:var(--color-table-head)}');
     expect(PIRAMIDE_STYLE).toContain('@media (min-width:640px){.pir-tabla{font-size:var(--pir-font)}.pir-tabla th,.pir-tabla td{padding-inline:var(--space-2)}}');
