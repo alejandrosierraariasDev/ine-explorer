@@ -13,7 +13,8 @@ describe('estado de carga de la pirámide', () => {
   it('se oculta en cuanto el hueco tiene el bloque o el aviso, y solo usa tokens', () => {
     expect(PIRAMIDE_CARGANDO_STYLE).toBe(
       '.pir-cargando{min-width:0;padding-block:var(--space-4)}.pir-cargando-texto{margin:var(--space-0);color:var(--color-text-muted)}' +
-        '#relaciones-piramide:has([data-testid="piramide-bloque"],[data-testid="data-warning"])>.pir-cargando{display:none}',
+        '#relaciones-piramide:has([data-testid="piramide-bloque"])>.pir-cargando{display:none}' +
+        '#relaciones-piramide:has([data-testid="data-warning"])>.pir-cargando{display:none}',
     );
     expect(RELACIONES_STYLE).toContain(PIRAMIDE_CARGANDO_STYLE);
   });

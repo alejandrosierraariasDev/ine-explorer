@@ -37,7 +37,8 @@ export const PIRAMIDE_CARGANDO =
  */
 export const PIRAMIDE_CARGANDO_STYLE =
   '.pir-cargando{min-width:0;padding-block:var(--space-4)}.pir-cargando-texto{margin:var(--space-0);color:var(--color-text-muted)}' +
-  '#relaciones-piramide:has([data-testid="piramide-bloque"],[data-testid="data-warning"])>.pir-cargando{display:none}';
+  '#relaciones-piramide:has([data-testid="piramide-bloque"])>.pir-cargando{display:none}' +
+  '#relaciones-piramide:has([data-testid="data-warning"])>.pir-cargando{display:none}';
 
 /** Hueco de la página «Relaciones» donde el script pone la pirámide, con su estado de carga. */
 export const PIRAMIDE_HUECO = `<div class="oc-hueco" id="relaciones-piramide">${PIRAMIDE_CARGANDO}</div>`;
