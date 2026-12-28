@@ -36,6 +36,7 @@ export const EXPLORADOR_STYLE =
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
+  '.exp-r{margin:var(--space-0);font-weight:700;font-variant-numeric:tabular-nums}.exp-frase{margin:var(--space-0);max-width:var(--exp-measure)}' +
   '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
@@ -66,7 +67,7 @@ const selector = (id: string, etiqueta: string, letra: string, testid: string, i
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'selector-indicador-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'indicador-x', PARO)}${selector('exp-b', 'Indicador B', 'B', 'indicador-y', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */

@@ -98,6 +98,55 @@ export function graficoExp(ts: TerritorioCruce[], invertido: boolean, nombreX: s
   return `<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: ${escExp(nombreX)} frente a ${escExp(nombreY)}">${ejes}${puntos}</svg>`;
 }
 
+/** Coeficiente de correlación de Pearson de los pares (xs[i], ys[i]); NaN si no está definido (varianza nula). */
+export function pearsonExp(xs: number[], ys: number[]): number {
+  const n = xs.length;
+  const mx = xs.reduce((s, v) => s + v, 0) / n;
+  const my = ys.reduce((s, v) => s + v, 0) / n;
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = (xs[i] as number) - mx;
+    const dy = (ys[i] as number) - my;
+    sxy += dx * dy;
+    sxx += dx * dx;
+    syy += dy * dy;
+  }
+  return sxy / Math.sqrt(sxx * syy);
+}
+
+/** «r = X,XX»: 2 decimales, coma decimal y signo menos tipográfico (U+2212) si es negativo. */
+export function textoRExp(r: number): string {
+  return `r = ${r < 0 ? '\u2212' : ''}${Math.abs(r).toFixed(2).replace('.', ',')}`;
+}
+
+/** Fuerza de la relación según |r| (sin redondear): débil < 0,3; moderada de 0,3 a 0,7; fuerte > 0,7. */
+export function fuerzaExp(r: number): string {
+  const m = Math.abs(r);
+  if (m < 0.3) return 'débil';
+  return m <= 0.7 ? 'moderada' : 'fuerte';
+}
+
+/** Nombre en minúscula inicial (salvo siglas) para usarlo en mitad de frase. */
+export function enFraseExp(nombre: string): string {
+  return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(nombre) ? nombre.charAt(0).toLowerCase() + nombre.slice(1) : nombre;
+}
+
+/** Frase de conclusión: sentido, fuerza, r y explicación con los nombres de los dos indicadores. */
+export function fraseExp(r: number, nombreA: string, nombreB: string): string {
+  const pos = r > 0;
+  const mas = pos ? 'más' : 'menos';
+  return `Relación ${pos ? 'positiva' : 'negativa'} ${fuerzaExp(r)} (${textoRExp(r)}): a más ${enFraseExp(nombreA)} suele corresponder ${mas} ${enFraseExp(nombreB)}. Correlación no es causalidad.`;
+}
+
+/** Coeficiente y frase del gráfico; vacío si r no está definido. */
+export function correlacionExp(ts: TerritorioCruce[], nombreA: string, nombreB: string): string {
+  const r = pearsonExp(ts.map((t) => t.valor_a), ts.map((t) => t.valor_b));
+  if (!Number.isFinite(r)) return '';
+  return `<p class="exp-r" data-testid="correlacion-r">${textoRExp(r)}</p><p class="exp-frase" data-testid="correlacion-frase">${escExp(fraseExp(r, nombreA, nombreB))}</p>`;
+}
+
 /** Texto que dice que se propone el gráfico de dispersión por territorio. */
 export function propuestaExp(n: number, periodo: string): string {
   return `<p class="exp-propuesta" data-testid="explorador-propuesta">Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los ${n} territorios en común, con los datos de ${escExp(periodo)}.</p>`;
@@ -110,7 +159,7 @@ export function propuestaExp(n: number, periodo: string): string {
  */
 export function vistaExp(c: CruceExp, invertido: boolean, nombreA: string, nombreB: string): string {
   if (c.territorios.length < 3) return avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
-  return propuestaExp(c.territorios.length, c.periodo) + `<div class="exp-grafico">${graficoExp(c.territorios, invertido, nombreA, nombreB)}</div>`;
+  return propuestaExp(c.territorios.length, c.periodo) + `<div class="exp-grafico">${graficoExp(c.territorios, invertido, nombreA, nombreB)}</div>` + correlacionExp(c.territorios, nombreA, nombreB);
 }
 
 /** Último periodo de la lista de periodos comunes (`{ periodos: [...] }`); undefined si no hay ninguno. */
@@ -164,4 +213,4 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nom
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, parejaExp, puntoExp, graficoExp, propuestaExp, vistaExp, ultimoExp, pintarExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, parejaExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, correlacionExp, propuestaExp, vistaExp, ultimoExp, pintarExp, montarExp];

@@ -28,14 +28,14 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los cinco indic
   await page.goto('./');
   await page.getByRole('link', { name: 'Explorador' }).click();
   await expect(page.getByTestId('explorador')).toBeVisible();
-  const a = page.getByTestId('selector-indicador-a');
-  const b = page.getByTestId('selector-indicador-b');
-  await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'selector-indicador-a');
-  await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'selector-indicador-b');
+  const a = page.getByTestId('indicador-x');
+  const b = page.getByTestId('indicador-y');
+  await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'indicador-x');
+  await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'indicador-y');
   // Por su etiqueta, cada nombre da un único control (el listado propio se llama «Opciones A/B»), y hay un solo
   // encabezado «Explorador».
-  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'selector-indicador-a');
-  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'selector-indicador-b');
+  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'indicador-x');
+  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'indicador-y');
   await expect(page.getByRole('heading', { name: 'Explorador' })).toBeVisible();
   await expect(a.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
   await expect(b.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
