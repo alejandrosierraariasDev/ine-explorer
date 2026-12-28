@@ -117,10 +117,12 @@ describe('último periodo', () => {
   });
 });
 
-const elemento = (value = ''): ElementoExp & { cambios: Array<() => void> } => {
+const elemento = (value = ''): ElementoExp & { cambios: Array<() => void>; tipos: string[] } => {
   const cambios: Array<() => void> = [];
-  return { value, innerHTML: '', cambios, addEventListener: (_t, fn) => {
+  const tipos: string[] = [];
+  return { value, innerHTML: '', cambios, tipos, addEventListener: (t, fn) => {
       cambios.push(fn);
+      tipos.push(t);
     } };
 };
 const espera = async (): Promise<void> => {
@@ -196,6 +198,8 @@ describe('montar: gráfico y peticiones', () => {
     const { ea, eb, salida } = montar('ipc', 'ipc', conPeriodos());
     expect(ea.cambios).toHaveLength(1);
     expect(eb.cambios).toHaveLength(1);
+    expect(ea.tipos).toEqual(['change']);
+    expect(eb.tipos).toEqual(['change']);
     ea.value = 'paro';
     eb.value = 'renta';
     eb.cambios[0]?.();

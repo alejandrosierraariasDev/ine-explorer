@@ -129,7 +129,7 @@ export function pintarExp(salida: ElementoExp, cargar: CargadorExp, rutas: Rutas
   return cargar(rutas.periodos)
     .then((lista) => {
       const periodo = ultimoExp(lista);
-      if (periodo === undefined) throw new Error('sin periodos');
+      if (periodo === undefined) throw new Error();
       return cargar(`${rutas.cruce}${periodo}.json`);
     })
     .then((c) => {
@@ -146,13 +146,14 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nom
   const b = doc.getElementById('exp-b');
   const salida = doc.getElementById('exp-salida');
   if (a === null || b === null || salida === null) return;
-  let pedido = 0;
+  let vigente: object = {};
   const actualizar = (): void => {
-    const mio = ++pedido;
+    const mio = {};
+    vigente = mio;
     const modo = parejaExp(a.value, b.value, rutas);
     if (a.value === b.value) salida.innerHTML = avisoExp('Elige dos indicadores distintos para compararlos.');
     else if (modo === null) salida.innerHTML = avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
-    else void pintarExp(salida, cargar, rutas, { modo, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, vigente: () => mio === pedido });
+    else void pintarExp(salida, cargar, rutas, { modo, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, vigente: () => mio === vigente });
   };
   a.addEventListener('change', actualizar);
   b.addEventListener('change', actualizar);
