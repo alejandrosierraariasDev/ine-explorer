@@ -41,12 +41,26 @@ describe('página Explorador: marcado y selectores', () => {
     expect(b.id).toBe('exp-b');
     expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
     expect(b.getAttribute('aria-controls')).toBe('exp-b-lista');
-    expect(doc.getElementById('exp-a-lista')?.getAttribute('aria-label')).toBe('Indicador A');
-    const labelA = a.parentElement as HTMLElement;
-    const labelB = b.parentElement as HTMLElement;
-    expect(labelA.tagName).toBe('LABEL');
-    expect(String(labelA.textContent).startsWith('Indicador A')).toBe(true);
-    expect(String(labelB.textContent).startsWith('Indicador B')).toBe(true);
+    expect(doc.getElementById('exp-a-lista')?.getAttribute('aria-label')).toBe('Opciones A');
+    expect(doc.getElementById('exp-b-lista')?.getAttribute('aria-label')).toBe('Opciones B');
+    // Cada etiqueta nombra solo su <select>: su texto es exactamente el nombre.
+    expect(Array.from((a as HTMLSelectElement).labels, (l) => l.textContent)).toEqual(['Indicador A']);
+    expect(Array.from((b as HTMLSelectElement).labels, (l) => l.textContent)).toEqual(['Indicador B']);
+  });
+  it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
+    for (const [nombre, testid] of [['indicador a', 'selector-indicador-a'], ['indicador b', 'selector-indicador-b']] as const) {
+      const conNombre = Array.from(doc.querySelectorAll('[aria-label], select')).filter((e) => {
+        const etiquetas = e instanceof dom.window.HTMLSelectElement ? Array.from(e.labels, (l) => l.textContent) : [];
+        return [e.getAttribute('aria-label') ?? '', ...etiquetas].some((t) => String(t).toLowerCase().includes(nombre));
+      });
+      expect(conNombre.map((e) => e.getAttribute('data-testid'))).toEqual([testid]);
+    }
+  });
+  it('un solo encabezado «Explorador»: el de la sección, que la nombra', () => {
+    const titulos = Array.from(doc.querySelectorAll('h1, h2, h3'), (h) => h.textContent ?? '');
+    expect(titulos.filter((t) => t.toLowerCase().includes('explorador'))).toEqual(['Explorador']);
+    expect(doc.querySelector('h1')?.textContent).toBe('Compara dos indicadores por territorio');
+    expect(doc.getElementById('exp-titulo')?.closest('[data-testid="explorador"]')).not.toBeNull();
   });
   it('cada selector ofrece exactamente los cinco indicadores', () => {
     const cinco = ['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población'];
@@ -58,7 +72,7 @@ describe('página Explorador: marcado y selectores', () => {
   it('lleva título, idioma, script y el pie', () => {
     expect(doc.documentElement.lang).toBe('es');
     expect(doc.title).toBe('Explorador · compara dos indicadores');
-    expect(doc.querySelector('h1')?.textContent).toBe('Explorador');
+    expect(doc.querySelector('h1')?.textContent).toBe('Compara dos indicadores por territorio');
     expect(doc.querySelector('script')?.getAttribute('src')).toBe('explorador.js');
     expect(doc.querySelector('nav a[aria-current="page"]')?.textContent).toBe('Explorador');
     expect(doc.querySelector('footer')).not.toBeNull();

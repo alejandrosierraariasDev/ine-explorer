@@ -32,6 +32,11 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los cinco indic
   const b = page.getByTestId('selector-indicador-b');
   await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'selector-indicador-a');
   await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'selector-indicador-b');
+  // Por su etiqueta, cada nombre da un único control (el listado propio se llama «Opciones A/B»), y hay un solo
+  // encabezado «Explorador».
+  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'selector-indicador-a');
+  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'selector-indicador-b');
+  await expect(page.getByRole('heading', { name: 'Explorador' })).toBeVisible();
   await expect(a.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
   await expect(b.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
   // De inicio, tasa de paro frente a renta neta media (el par con datos propios de «cruce»).
@@ -67,8 +72,8 @@ test('FACT-80: tasa de paro frente a renta neta media propone una dispersión co
   await page.goto('explorador.html');
   // De inicio ya propone la dispersión (paro frente a renta); elegirlos de nuevo la mantiene.
   await expect(page.getByTestId('explorador-punto')).toHaveCount(7);
-  await page.getByTestId('selector-indicador-a').selectOption({ label: 'tasa de paro' });
-  await page.getByTestId('selector-indicador-b').selectOption({ label: 'renta neta media' });
+  await page.getByLabel('Indicador A').selectOption({ label: 'tasa de paro' });
+  await page.getByLabel('Indicador B').selectOption({ label: 'renta neta media' });
   await expect(page.getByTestId('explorador-propuesta')).toContainText('gráfico de dispersión por territorio');
   await expect(page.getByTestId('explorador-grafico')).toBeVisible();
   await expect(page.getByTestId('explorador-punto')).toHaveCount(7);

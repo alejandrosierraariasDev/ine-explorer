@@ -15,16 +15,16 @@ const OPCIONES = (inicial: string): string =>
     .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label>Indicador A<select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
-  `${OPCIONES('tasa-paro')}</select></label><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Indicador A" hidden></ul></div>` +
-  '<div class="exp-campo"><label>Indicador B<select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
-  `${OPCIONES('renta-neta-media-persona')}</select></label><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Indicador B" hidden></ul></div></div>` +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
+  `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
+  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
+  `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
   '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
-  '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{display:grid;gap:var(--space-1);font-weight:700}' +
-  '.exp-campo{position:relative}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
+  '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{font-weight:700}' +
+  '.exp-campo{position:relative;display:grid;gap:var(--space-1);align-content:start}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
@@ -55,7 +55,7 @@ describe('Explorador: marcado exacto', () => {
         '<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="favicon.svg">' +
         `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>' +
-        `<main><section class="headline"><h1>Explorador</h1></section>${SECCION}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
+        `<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
     );
   });
 });

@@ -29,8 +29,8 @@ export const EXPLORADOR_RUTAS: RutasExp = {
 export const EXPLORADOR_STYLE =
   '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
-  '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{display:grid;gap:var(--space-1);font-weight:700}' +
-  '.exp-campo{position:relative}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
+  '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{font-weight:700}' +
+  '.exp-campo{position:relative;display:grid;gap:var(--space-1);align-content:start}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
@@ -53,23 +53,27 @@ const HEADER =
 
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
-/** Un selector: el `<select>` etiquetado (con `inicial` elegido) y, al lado, su listado visible (vacío y oculto hasta abrirlo). */
-const selector = (id: string, etiqueta: string, testid: string, inicial: string): string =>
-  `<div class="exp-campo"><label>${etiqueta}<select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
-  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></label>` +
-  `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="${etiqueta}" hidden></ul></div>`;
+/**
+ * Un selector: su etiqueta (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
+ * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
+ * «Indicador A» por su etiqueta da un único control.
+ */
+const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string): string =>
+  `<div class="exp-campo"><label for="${id}">${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
+  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
+  `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'selector-indicador-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'selector-indicador-b', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
 export const EXPLORADOR_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Explorador</h1></section>${EXPLORADOR_SECCION}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;
 
