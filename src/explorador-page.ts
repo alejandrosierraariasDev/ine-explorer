@@ -2,6 +2,8 @@ import { PARO, RENTA } from './cruce.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
 import { EXPLORADOR_FUNCTIONS, type RutasExp } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
+import { CHART_FUNCTIONS, CHART_STYLE } from './chart-interaccion.js';
+import { montarVistas } from './explorador-vistas.js';
 import { scriptOf } from './relaciones-view.js';
 
 /** Rutas de la página y de su script. */
@@ -56,7 +58,7 @@ const HEAD =
   '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
-  `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}</head>`;
+  `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}${CHART_STYLE}</head>`;
 
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
@@ -69,15 +71,21 @@ const opcionExp = ([v, t]: readonly [string, string], inicial: string): string =
  * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
  * «Indicador A» por su etiqueta da un único control.
  */
-const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string): string =>
-  `<div class="exp-campo"><label for="${id}">${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
+const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string, marca = ''): string =>
+  `<div class="exp-campo"><label for="${id}"${marca}>${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
   `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
+
+/** Los dos atajos de vista: dispersión (paro frente a renta) y líneas (IPC frente a ocupados totales); eligen el par y lo dibujan. */
+const VISTAS =
+  '<div class="exp-vistas" role="group" aria-label="Vista"><button type="button" class="exp-vista" data-testid="view-scatter" data-a="tasa-paro" data-b="renta-neta-media-persona">Dispersión por territorio</button>' +
+  '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-b', RENTA, ' data-testid="measure-b"')}</div>` +
+  VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
@@ -93,6 +101,6 @@ export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){i
 
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
-  [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS],
-  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
+  `montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
 );
