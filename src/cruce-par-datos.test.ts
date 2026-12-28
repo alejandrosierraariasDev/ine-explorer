@@ -25,7 +25,7 @@ describe('servePar: pares con renta o paro leen los datos actuales del INE', () 
   it('paro frente a renta (orden inverso): periodos y año con valor_a = paro, cada vez al MCP con TTL 0', async () => {
     const mcp = rentaParoMcp();
     const [p, y] = await get(mcp.fetcher, [`/data/cruce/${PARO}/${RENTA}/periodos.json`, `/data/cruce/${PARO}/${RENTA}/2022.json`], createCruceParCache(0));
-    expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
+    expect(p?.json).toMatchObject({ periodos: ['2021', '2022'] });
     const c = y?.json as { territorios: Array<{ nombre: string; valor_a: number; valor_b: number }> };
     const andalucia = c.territorios.find((t) => t.nombre === 'Andalucía');
     expect(andalucia?.valor_a).toBeCloseTo(paroDe(0, 2022), 5);
@@ -54,7 +54,7 @@ describe('servePar: datos parciales del INE (sin los 19 territorios)', () => {
     const mcp = rentaParoMcp({ renta: (i, anyo) => (i < 2 ? rentaDe(i, anyo) : null), paro: VALORES.paro });
     const [p, y] = await get(mcp.fetcher, [`/data/cruce/${RENTA}/${PARO}/periodos.json`, `/data/cruce/${RENTA}/${PARO}/2022.json`], createCruceParCache(0));
     expect(p?.status).toBe(200);
-    expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
+    expect(p?.json).toMatchObject({ periodos: ['2021', '2022'] });
     const c = y?.json as { territorios: Array<{ nombre: string; valor_a: number }> };
     expect(c.territorios.map((t) => [t.nombre, t.valor_a])).toEqual([
       ['Andalucía', rentaDe(0, 2022)],

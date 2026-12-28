@@ -31,7 +31,7 @@ describe('pares con renta o paro del Explorador: la completa primero, como los d
     const mcp = rentaParoMcp();
     const crucePar = createCruceParCache(0);
     const [p] = await getCruce(mcp.fetcher, [`/data/cruce/${PARO}/${RENTA}/periodos.json`], { cruce: createCruceCache(0), crucePar });
-    expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
+    expect(p?.json).toMatchObject({ periodos: ['2021', '2022'] });
     expect(crucePar.store.last).toBeUndefined();
     expect(descargas(mcp.calls)).toBe(1);
   });
@@ -53,8 +53,8 @@ describe('sin datos del INE: los de partida con su estado; sin partida, 503', ()
     const cruce = createCruceCache(0, undefined, undefined, seed);
     const paths = [`/data/cruce/${PARO}/${RENTA}/periodos.json`, CRUCE_PERIODOS_PATH, `/data/cruce/${PARO}/${RENTA}/2025.json`, CRUCE_RENTA_PARO_PATH];
     const [par, periodos, anio, rp] = await getCruce(mcp.fetcher, paths, { cruce, crucePar: createCruceParCache(0) });
-    expect(par?.json).toEqual({ periodos: ['2024', '2025'] });
-    expect(periodos?.json).toEqual({ periodos: ['2024', '2025'] });
+    expect(par?.json).toMatchObject({ periodos: ['2024', '2025'] });
+    expect(periodos?.json).toMatchObject({ periodos: ['2024', '2025'] });
     expect((anio?.json as { territorios: unknown[] }).territorios).toEqual([{ codigo: 'x', nombre: 'X', valor_a: 12.5, valor_b: 9500 }]);
     expect((rp?.json as { periodo: string }).periodo).toBe('2025');
     expect([par?.estado, periodos?.estado, anio?.estado, rp?.estado]).toEqual([ESTADO_PARTIDA, ESTADO_PARTIDA, ESTADO_PARTIDA, ESTADO_PARTIDA]);
@@ -88,7 +88,7 @@ describe('si el INE no responde a tiempo, no se espera un segundo plazo', () => 
     const { res, out } = fakeRes();
     await servePar(OPTS, cruce, `/data/cruce/${RENTA}/${PARO}/periodos.json`, res, 50);
     expect(parDownload).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(out.body))).toEqual({ periodos: ['2024', '2025'] });
+    expect(JSON.parse(String(out.body))).toMatchObject({ periodos: ['2024', '2025'] });
     expect(JSON.parse(String(out.headers?.[CRUCE_STATE_HEADER]))).toEqual({ ultima_descarga: expect.any(String) as string, fallo: false });
   });
 });

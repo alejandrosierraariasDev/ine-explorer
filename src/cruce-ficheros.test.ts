@@ -14,7 +14,7 @@ describe('ficheros propios de los pares', () => {
   it('un par: sus periodos y la respuesta de cada uno, con valor_a del primero', () => {
     const f = ficherosPar(FUENTE, 'y', 'x');
     expect(f.map(([ruta]) => ruta)).toEqual(['/data/cruce/y/x/periodos.json', '/data/cruce/y/x/2024.json']);
-    expect(f[0]?.[1]).toEqual({ periodos: ['2024'] });
+    expect(f[0]?.[1]).toMatchObject({ periodos: ['2024'] });
     expect(f[1]?.[1]).toMatchObject({ periodo: '2024', territorios: [{ codigo: 'espana', nombre: 'España', valor_a: 5, valor_b: 2 }] });
   });
   it('sin periodos en común o con un indicador desconocido, ninguno', () => {

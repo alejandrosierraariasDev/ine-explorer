@@ -38,8 +38,9 @@ async function writeRentaParo() {
   const r = cruceRentaParo(source);
   if (!r.ok) throw new Error(r.error);
   writeDist(CRUCE_RENTA_PARO_PATH, cruceBody(r.value));
-  const { periodos } = periodosRentaParo(source).value;
-  writeDist(CRUCE_PERIODOS_PATH, `${JSON.stringify({ periodos }, null, 2)}`);
+  const lista = periodosRentaParo(source).value;
+  const { periodos } = lista;
+  writeDist(CRUCE_PERIODOS_PATH, `${JSON.stringify(lista, null, 2)}`);
   for (const p of periodos) {
     const a = cruceRentaParoAnio(source, p);
     if (a.ok) writeDist(cruceAnioPath(p), cruceBody(a.value));

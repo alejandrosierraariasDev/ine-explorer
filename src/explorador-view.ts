@@ -226,6 +226,24 @@ export function periodosExp(lista: unknown): string[] {
   return Array.isArray(periodos) ? (periodos as string[]) : [];
 }
 
+/**
+ * Respuestas de «cruce» por periodo que trae la lista de periodos (`cruces`); `undefined` si no las trae (entonces cada
+ * periodo se pide en su fichero).
+ */
+export function crucesExp(lista: unknown): Record<string, CruceExp> | undefined {
+  const cruces = (lista as { cruces?: unknown } | null)?.cruces;
+  return typeof cruces === 'object' && cruces !== null ? (cruces as Record<string, CruceExp>) : undefined;
+}
+
+/**
+ * Lector de un periodo del par: de los `cruces` de la lista si los trae (sin pedir nada; `null` si falta ese periodo);
+ * si no, de su fichero.
+ */
+export function lectorExp(cargar: CargadorExp, par: ParExp, cruces: Record<string, CruceExp> | undefined): CargadorExp {
+  if (cruces === undefined) return (periodo) => cargar(rutaParExp(par, periodo));
+  return (periodo) => Promise.resolve(Object.hasOwn(cruces, periodo) ? cruces[periodo] : null);
+}
+
 /** Par tal como se piden sus ficheros: en el orden de `orden` (el de los datos guardados); `invertido` si A va detrás. */
 export interface ParExp {
   x: string;
@@ -255,47 +273,61 @@ export interface PeticionExp {
 
 /**
  * Con el «cruce» del último periodo (`c`, `null` si no hay datos): 3 o más territorios, la dispersión; si no, con 3 o
- * más periodos, las líneas en el tiempo (carga los demás periodos); si no, el aviso de datos insuficientes.
+ * más periodos, las líneas en el tiempo (lee los demás periodos con `leer`); si no, el aviso de datos insuficientes.
  */
-export function decidirExp(cargar: CargadorExp, par: ParExp, periodos: string[], c: CruceExp | null, p: PeticionExp): Promise<string> {
+export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c: CruceExp | null, p: PeticionExp): Promise<string> {
   if (c !== null && c.territorios.length >= 3) return Promise.resolve(vistaExp(c, par.invertido, p.nombreA, p.nombreB));
   if (periodos.length < 3) return Promise.resolve(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
-  return Promise.all(periodos.slice(0, -1).map((x) => cargar(rutaParExp(par, x)))).then((cs) => {
+  return Promise.all(periodos.slice(0, -1).map((x) => leer(x))).then((cs) => {
     const filas = [...cs, c].filter((x) => x !== null).map((x) => filaLineasExp(x as CruceExp, par.invertido));
     return vistaLineasExp(filas, p.nombreA, p.nombreB);
   });
 }
 
-/** Vista de un par: carga sus periodos en común y una vez el «cruce» del último, que decide; sin periodos, el aviso. */
+/**
+ * Vista de un par: una sola petición de «cruce» (la lista de periodos en común, con la respuesta de cada uno) decide
+ * entre aviso y gráfico; solo si la lista no trae las respuestas se piden los ficheros de los periodos.
+ */
 export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string> {
   const par = parExp(p.a, p.b, p.orden);
   return cargar(rutaParExp(par, 'periodos')).then((lista) => {
     const periodos = periodosExp(lista);
     const ultimo = periodos[periodos.length - 1];
-    if (ultimo === undefined) return avisoExp('No hay suficientes datos en común para comparar estos indicadores');
-    return cargar(rutaParExp(par, ultimo)).then((c) => decidirExp(cargar, par, periodos, c as CruceExp | null, p));
+    if (ultimo === undefined) return Promise.resolve(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+    const leer = lectorExp(cargar, par, crucesExp(lista));
+    return leer(ultimo).then((c) => decidirExp(leer, par, periodos, c as CruceExp | null, p));
   });
 }
 
-/** Pinta en `salida` la vista del par si la petición sigue vigente; los fallos de carga se avisan. */
-export function pintarExp(salida: ElementoExp, cargar: CargadorExp, p: PeticionExp): Promise<void> {
+/** Pinta en `salida` la vista del par si la petición sigue vigente; los fallos de carga se avisan. Resuelve si cargó bien. */
+export function pintarExp(salida: ElementoExp, cargar: CargadorExp, p: PeticionExp): Promise<boolean> {
   return cruceParExp(cargar, p)
     .then((html) => {
       if (p.vigente()) salida.innerHTML = html;
+      return true;
     })
     .catch(() => {
       if (p.vigente()) salida.innerHTML = avisoExp('No se han podido cargar los datos del cruce.');
+      return false;
     });
 }
 
-/** Monta el Explorador: al cambiar cualquiera de los dos selectores, pide los datos del par y propone y dibuja el cruce (o avisa). */
+/**
+ * Monta el Explorador: al cambiar cualquiera de los dos selectores, pide los datos del par y propone y dibuja el cruce
+ * (o avisa). Si el par elegido es el mismo que el último pedido (un `change` sin cambio real), no se vuelve a pedir; tras
+ * un fallo de carga, sí.
+ */
 export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly string[], nombres: Record<string, string>): void {
   const a = doc.getElementById('exp-a');
   const b = doc.getElementById('exp-b');
   const salida = doc.getElementById('exp-salida');
   if (a === null || b === null || salida === null) return;
   let vigente: object = {};
+  let pedido = '';
   const actualizar = (): void => {
+    const par = `${a.value}|${b.value}`;
+    if (par === pedido) return;
+    pedido = par;
     const mio = {};
     vigente = mio;
     const peticion = { a: a.value, b: b.value, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, orden, vigente: () => mio === vigente };
@@ -304,7 +336,9 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
       return;
     }
     salida.innerHTML = cargandoExp();
-    void pintarExp(salida, cargar, peticion);
+    void pintarExp(salida, cargar, peticion).then((ok) => {
+      if (!ok && mio === vigente) pedido = '';
+    });
   };
   a.addEventListener('change', actualizar);
   b.addEventListener('change', actualizar);
@@ -312,4 +346,4 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, parExp, rutaParExp, decidirExp, cruceParExp, pintarExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp];

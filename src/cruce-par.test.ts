@@ -41,7 +41,7 @@ describe('parRespuesta y servePar: 404 con su mensaje', () => {
     await servePar(SIN_MCP, createCruceCache(), '/data/cruce/ipc/ocupados-total/periodos.json', res as never);
     expect(SIN_MCP.fetcher).not.toHaveBeenCalled();
     expect(res.writeHead.mock.calls[0]?.[0]).toBe(200);
-    expect(JSON.parse(String(res.end.mock.calls[0]?.[0]))).toEqual({ periodos: ['2024', '2025', '2026'] });
+    expect(JSON.parse(String(res.end.mock.calls[0]?.[0]))).toMatchObject({ periodos: ['2024', '2025', '2026'] });
   });
 });
 

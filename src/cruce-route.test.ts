@@ -76,7 +76,7 @@ describe('cruce-route: rutas de la app', () => {
   });
   it('el fichero de cada año es la respuesta de «cruce» de ese año, de la misma caché; sin datos del año, 404', async () => {
     const [q, f, sin, anios] = (await get(rentaParoMcp().fetcher, [`/cruce?indicador_a=${RENTA}&indicador_b=${PARO}&periodo=2021`, cruceAnioPath('2021'), cruceAnioPath('2023'), CRUCE_PERIODOS_PATH])) as [Got, Got, Got, Got];
-    expect([anios.status, JSON.parse(anios.text), anios.estado]).toStrictEqual([200, { periodos: ['2021', '2022'] }, q.estado]);
+    expect([anios.status, (JSON.parse(anios.text) as { periodos: string[] }).periodos, anios.estado]).toStrictEqual([200, ['2021', '2022'], q.estado]);
     expect([f.status, f.text, f.estado]).toStrictEqual([200, q.text, q.estado]);
     expect((JSON.parse(f.text) as { periodo: string }).periodo).toBe('2021');
     expect(sin.status).toBe(404);
@@ -146,7 +146,7 @@ describe('cruce-route: ficheros propios del par IPC y ocupados totales', () => {
   it('sirve los periodos en común y la respuesta de cada año, sin descargar nada', async () => {
     const mcp = rentaParoMcp();
     const [p, y, sin, raro] = await get(mcp.fetcher, ['/data/cruce/ipc/ocupados-total/periodos.json', '/data/cruce/ipc/ocupados-total/2025.json', '/data/cruce/ipc/ocupados-total/2019.json', '/data/cruce/ipc/nada/periodos.json']);
-    expect(JSON.parse((p as Got).text)).toEqual({ periodos: ['2024', '2025', '2026'] });
+    expect(JSON.parse((p as Got).text)).toMatchObject({ periodos: ['2024', '2025', '2026'] });
     const c = JSON.parse((y as Got).text) as { territorios: { nombre: string; valor_a: number; valor_b: number }[] };
     expect(c.territorios.map((t) => t.nombre)).toEqual(['España']);
     expect((sin as Got).status).toBe(404);

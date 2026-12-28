@@ -37,7 +37,7 @@ describe('periodos, año y consulta de renta y paro: completa si sale bien; si n
     const mcp = rentaParoMcp();
     const par = createCruceParCache(0);
     const [p, y, c] = await getCruce(mcp.fetcher, [CRUCE_PERIODOS_PATH, cruceAnioPath('2022'), CRUCE_RP], { cruce: createCruceCache(0), crucePar: par });
-    expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
+    expect(p?.json).toMatchObject({ periodos: ['2021', '2022'] });
     expect(nombres(y?.json)).toHaveLength(19);
     expect(nombres(c?.json)).toHaveLength(19);
     expect(par.store.last).toBeUndefined();
@@ -47,7 +47,7 @@ describe('periodos, año y consulta de renta y paro: completa si sale bien; si n
     const mcp = rentaParoMcp(primeros(2));
     const [p, y, c] = await getCruce(mcp.fetcher, [CRUCE_PERIODOS_PATH, cruceAnioPath('2022'), CRUCE_RP], { cruce: createCruceCache(0), crucePar: createCruceParCache(0) });
     expect([p?.status, y?.status, c?.status]).toEqual([200, 200, 200]);
-    expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
+    expect(p?.json).toMatchObject({ periodos: ['2021', '2022'] });
     expect(nombres(y?.json)).toEqual(['Andalucía', 'Aragón']);
     expect(nombres(c?.json)).toEqual(['Andalucía', 'Aragón']);
     expect(y?.estado).toContain('"fallo":false');

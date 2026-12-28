@@ -29,7 +29,7 @@ describe('Explorador en la app con el INE caído: renta y paro grabados', () => 
   it('el fichero de periodos del par responde 200 con los años grabados y el estado de fallo', async () => {
     const r = await fetch(new URL('data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', base));
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ periodos: ['2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'] });
+    expect(await r.json()).toMatchObject({ periodos: ['2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'] });
     expect(JSON.parse(String(r.headers.get(CRUCE_STATE_HEADER)))).toEqual({ ultima_descarga: '2026-12-28', fallo: true });
   });
   it('tasa de paro frente a renta: el gráfico propuesto con un punto por territorio y su r, sin aviso', async () => {

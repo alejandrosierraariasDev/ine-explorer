@@ -126,9 +126,28 @@ export function ultimoPeriodoComun(source: CruceSource, a: string, b: string): s
 }
 
 /** Años del selector de la dispersión: `{ periodos }`; 404 si renta y paro no comparten ninguno. */
-export function periodosRentaParo(source: CruceSource): { ok: true; value: { periodos: string[] } } | { ok: false; status: 404; error: string } {
-  const periodos = periodosComunes(source, RENTA, PARO);
-  return periodos.length === 0 ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : { ok: true, value: { periodos } };
+export function periodosRentaParo(source: CruceSource): PeriodosResult {
+  return periodosPar(source, RENTA, PARO);
+}
+
+/**
+ * Lista de periodos en común de un par con la respuesta de «cruce» de cada uno (`cruces`, por periodo): el Explorador
+ * decide entre aviso y gráfico con esta única respuesta, sin pedir después cada periodo.
+ */
+export interface PeriodosPar {
+  periodos: string[];
+  cruces: Record<string, Cruce>;
+}
+
+export type PeriodosResult = { ok: true; value: PeriodosPar } | { ok: false; status: 404; error: string };
+
+/** Periodos en común de `a` y `b` con la respuesta de «cruce» de cada uno; 404 si no comparten ninguno. */
+export function periodosPar(source: CruceSource, a: string, b: string): PeriodosResult {
+  const periodos = periodosComunes(source, a, b);
+  if (periodos.length === 0) return { ok: false, status: 404, error: 'Sin datos de ese periodo' };
+  // Cada periodo común tiene dato de los dos en algún territorio: su «cruce» siempre sale bien.
+  const cruce = (periodo: string): Cruce => (cruceOf(source, new URLSearchParams({ indicador_a: a, indicador_b: b, periodo }).toString()) as { ok: true; value: Cruce }).value;
+  return { ok: true, value: { periodos, cruces: Object.fromEntries(periodos.map((p) => [p, cruce(p)])) } };
 }
 
 /** Respuesta de «cruce» de renta y paro de `periodo` (la misma que la consulta con ese periodo). */
@@ -195,21 +214,17 @@ export function parPath(a: string, b: string, fichero: string): string {
 }
 
 /** Contenido del fichero propio de un par a partir de los datos publicados: sus periodos en común o la respuesta de «cruce» de un año. */
-export function parRespuesta(source: CruceSource, p: ParPath): CruceResult | { ok: true; value: { periodos: string[] } } {
+export function parRespuesta(source: CruceSource, p: ParPath): CruceResult | PeriodosResult {
   if (p.fichero !== 'periodos') return cruceOf(source, new URLSearchParams({ indicador_a: p.a, indicador_b: p.b, periodo: p.fichero }).toString());
-  const periodos = periodosComunes(source, p.a, p.b);
-  return periodos.length === 0 ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : { ok: true, value: { periodos } };
+  return periodosPar(source, p.a, p.b);
 }
 
 /** Ficheros propios de un par (ruta y contenido): sus periodos en común y la respuesta de «cruce» de cada uno; ninguno si no comparten periodos. */
 export function ficherosPar(source: CruceSource, a: string, b: string): Array<readonly [string, unknown]> {
-  const periodos = periodosComunes(source, a, b);
-  if (periodos.length === 0) return [];
-  const anios = periodos
-    .map((p) => [parPath(a, b, p), cruceOf(source, new URLSearchParams({ indicador_a: a, indicador_b: b, periodo: p }).toString())] as const)
-    .filter((x): x is readonly [string, { ok: true; value: Cruce }] => x[1].ok)
-    .map(([ruta, r]) => [ruta, r.value] as const);
-  return [[parPath(a, b, 'periodos'), { periodos }], ...anios];
+  const r = periodosPar(source, a, b);
+  if (!r.ok) return [];
+  const anios = Object.entries(r.value.cruces).map(([p, c]) => [parPath(a, b, p), c] as const);
+  return [[parPath(a, b, 'periodos'), r.value], ...anios];
 }
 
 /** Ficheros propios de todos los pares de `ids` (en los dos órdenes) con periodos en común: los que lee el Explorador publicado. */

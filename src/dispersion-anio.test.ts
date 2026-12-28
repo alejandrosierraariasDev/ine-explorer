@@ -11,7 +11,7 @@ describe('años con renta y paro (SC-DISP-1-1-1, 1-2-1, 1-3-1)', () => {
   const s = src({ '2019': 1, '2020': 1, '2021': 1, '2022': 1 }, { '2018': 1, '2019': 1, '2020': 1, '2021': 1 });
   it('solo los años de las dos series, de menor a mayor', () => {
     expect(periodosComunes(s, RENTA, PARO)).toEqual(['2019', '2020', '2021']);
-    expect(periodosRentaParo(s)).toEqual({ ok: true, value: { periodos: ['2019', '2020', '2021'] } });
+    expect(periodosRentaParo(s)).toMatchObject({ ok: true, value: { periodos: ['2019', '2020', '2021'] } });
   });
   it('sin indicador o sin años comunes: vacío y 404', () => {
     expect(periodosComunes(s, 'nada', PARO)).toEqual([]);

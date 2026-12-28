@@ -94,7 +94,7 @@ describe('decidirExp: las ramas del recuento', () => {
     expect(await decidirExp(cargador('x/', [], 0), par, ['2019', '2020'], null, pet('ipc', 'ocupados'))).toBe(`<p class="exp-aviso" data-testid="explorador-aviso" role="status">${AVISO}</p>`);
   });
   it('los periodos sin cruce (404) no cuentan: con 3 periodos y solo 2 con datos, aviso', async () => {
-    const c: CargadorExp = (r) => Promise.resolve(r.endsWith('2019.json') ? null : cruce(1, '2020'));
+    const c: CargadorExp = (r) => Promise.resolve(r === '2019' ? null : cruce(1, '2020'));
     sinGrafico(await decidirExp(c, par, ['2019', '2020', '2021'], cruce(1, '2021'), pet('ipc', 'ocupados')));
   });
 });
