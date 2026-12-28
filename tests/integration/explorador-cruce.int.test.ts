@@ -50,7 +50,7 @@ describe('Explorador en la app: el par elegido decide con sus datos actuales', (
   it('IPC frente a ocupados totales sigue dibujando las líneas en el tiempo', async () => {
     const { elegir, doc } = await abrir();
     await elegir('ipc', 'ocupados-total');
-    expect(doc.querySelector('[data-testid="chart"]')?.getAttribute('data-chart-type')).toBe('lines');
+    expect(doc.querySelector('[data-testid="chart-block"]')?.getAttribute('data-chart-type')).toBe('lineas');
     expect(cuenta(doc, 'valor-r')).toBe(1);
   });
 });

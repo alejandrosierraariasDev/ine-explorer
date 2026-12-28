@@ -15,9 +15,9 @@ const OPCIONES = (inicial: string): string =>
     .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a" data-testid="selector-indicador-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-a" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo"><label for="exp-b" data-testid="selector-indicador-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-b" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
@@ -29,6 +29,7 @@ const STYLE =
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
   '.exp-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-0)}.exp-leyenda-item::before{content:"";display:inline-block;inline-size:var(--space-6);block-size:var(--space-1);margin-inline-end:var(--space-2);vertical-align:middle;background:var(--color-series-ipc)}' +
@@ -103,7 +104,7 @@ const montarDom = (): { d: JSDOM; a: HTMLSelectElement; b: HTMLSelectElement; pe
   const doc = d.window.document;
   return { d, a: doc.getElementById('exp-a') as HTMLSelectElement, b: doc.getElementById('exp-b') as HTMLSelectElement, pedidos };
 };
-const puntos = (d: JSDOM): number => d.window.document.querySelectorAll('[data-testid="grafico-punto"]').length;
+const puntos = (d: JSDOM): number => d.window.document.querySelectorAll('[data-testid="chart-point"]').length;
 
 describe('Explorador: cada selector escucha «change»', () => {
   const salidaDe = (d: JSDOM): string | null | undefined => d.window.document.getElementById('exp-salida')?.textContent;
@@ -160,9 +161,9 @@ describe('Explorador: gráfico invertido exacto', () => {
         '<text class="exp-marca" x="54" y="34" text-anchor="end">30</text>' +
         '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Paro</text>' +
         '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Renta</text>' +
-        '<circle class="exp-punto" data-testid="grafico-punto" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle>' +
-        '<circle class="exp-punto" data-testid="grafico-punto" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle>' +
-        '<circle class="exp-punto" data-testid="grafico-punto" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Uno" data-a="5" data-b="10" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle></g>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Dos" data-a="7.25" data-b="20" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle></g>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Tres" data-a="9" data-b="30" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle></g>' +
         '</svg>',
     );
   });

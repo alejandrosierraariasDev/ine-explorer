@@ -30,10 +30,13 @@ describe('página Explorador: marcado y selectores', () => {
     expect(doc.querySelectorAll('[data-testid="explorador"]')).toHaveLength(1);
   });
   it('los selectores van etiquetados', () => {
-    const a = elegir('selector-indicador-a');
-    const b = elegir('selector-indicador-b');
+    const a = elegir('explorer-indicator-a');
+    const b = elegir('explorer-indicator-b');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
+    // La etiqueta de cada uno lleva el otro nombre del mismo control.
+    expect(doc.querySelector('[data-testid="selector-indicador-a"]')).toBe(a.labels[0]);
+    expect(doc.querySelector('[data-testid="selector-indicador-b"]')).toBe(b.labels[0]);
     expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
     expect(b.getAttribute('aria-controls')).toBe('exp-b-lista');
     expect(doc.getElementById('exp-a-lista')?.getAttribute('aria-label')).toBe('Opciones A');
@@ -43,7 +46,7 @@ describe('página Explorador: marcado y selectores', () => {
     expect(Array.from(b.labels, (l) => l.textContent)).toEqual(['Indicador B']);
   });
   it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
-    for (const [nombre, testid] of [['indicador a', 'selector-indicador-a'], ['indicador b', 'selector-indicador-b']] as const) {
+    for (const [nombre, testid] of [['indicador a', 'explorer-indicator-a'], ['indicador b', 'explorer-indicator-b']] as const) {
       const conNombre = Array.from(doc.querySelectorAll('[aria-label], select')).filter((e) => {
         const etiquetas = e instanceof dom.window.HTMLSelectElement ? Array.from(e.labels, (l) => l.textContent) : [];
         return [e.getAttribute('aria-label') ?? '', ...etiquetas].some((t) => String(t).toLowerCase().includes(nombre));
@@ -117,6 +120,7 @@ describe('página Explorador: script con DOM real', () => {
     expect(pedidos.filter((u) => u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/tasa-paro/ipc/periodos.json', 'data/cruce/tasa-paro/ipc/2023.json']);
     expect(pedidos.filter((u) => !u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
     expect(w.document.querySelectorAll('[data-testid="grafico-punto"]')).toHaveLength(4);
+    expect(w.document.querySelectorAll('[data-testid="chart-point"]')).toHaveLength(4);
     expect(w.document.querySelector('[data-testid="chart-proposal"]')?.textContent).toContain('gráfico de dispersión por territorio');
   });
   it('el cargador da null con un 404, falla con otro no 2xx y devuelve el JSON si lo es', async () => {

@@ -34,6 +34,7 @@ export const EXPLORADOR_STYLE =
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
   '.exp-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-0)}.exp-leyenda-item::before{content:"";display:inline-block;inline-size:var(--space-6);block-size:var(--space-1);margin-inline-end:var(--space-2);vertical-align:middle;background:var(--color-series-ipc)}' +
@@ -63,17 +64,18 @@ const opcionExp = ([v, t]: readonly [string, string], inicial: string): string =
 /**
  * Un selector: su etiqueta (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
  * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
- * «Indicador A» por su etiqueta da un único control.
+ * «Indicador A» por su etiqueta da un único control. El `<select>` lleva `testid` y su etiqueta, `alias` (otro nombre del
+ * mismo control: Playwright lleva de la etiqueta a su `<select>` al elegir o leer el valor).
  */
-const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string): string =>
-  `<div class="exp-campo"><label for="${id}">${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
+const selector = (id: string, etiqueta: string, letra: string, testid: string, alias: string, inicial: string): string =>
+  `<div class="exp-campo"><label for="${id}" data-testid="${alias}">${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
   `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'selector-indicador-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */

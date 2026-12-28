@@ -60,7 +60,7 @@ describe('cruceParExp: una sola llamada a «cruce» decide', () => {
   it('con 2 territorios y 4 periodos: las líneas en el tiempo con r, con 1 llamada', async () => {
     const pedidas: string[] = [];
     const html = await cruceParExp(cargador(lista(['2021', '2022', '2023', '2024'], 2), pedidas), pet('paro', 'renta'));
-    expect(html).toContain('data-chart-type="lines"');
+    expect(html).toContain('data-chart-type="lineas"');
     expect([cuenta(html, 'grafico-propuesto'), cuenta(html, 'valor-r')]).toEqual([1, 1]);
     expect(pedidas).toEqual([`${DIR}periodos.json`]);
   });

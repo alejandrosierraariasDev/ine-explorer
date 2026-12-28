@@ -58,7 +58,7 @@ describe('con 3 o más puntos en común, el gráfico', () => {
     const s = salida();
     const c = cargador('data/cruce/ipc/ocupados/', ['2020'], 3);
     await pintarExp(s, c, pet('ipc', 'ocupados'));
-    expect(s.innerHTML).toContain('data-chart-type="scatter"');
+    expect(s.innerHTML).toContain('data-chart-type="dispersion"');
     expect(s.innerHTML.match(/data-testid="grafico-punto"/g)).toHaveLength(3);
     expect(s.innerHTML).toContain('data-testid="valor-r"');
     expect(s.innerHTML).not.toContain(AVISO);
@@ -68,7 +68,7 @@ describe('con 3 o más puntos en común, el gráfico', () => {
     const periodos = ['2020', '2021', '2022', '2023'].slice(0, n);
     const c = cargador('data/cruce/ipc/ocupados/', periodos, 2);
     await pintarExp(s, c, pet('ipc', 'ocupados'));
-    expect(s.innerHTML).toContain('data-chart-type="lines"');
+    expect(s.innerHTML).toContain('data-chart-type="lineas"');
     expect(s.innerHTML.match(/data-testid="grafico-propuesto"/g)).toHaveLength(1);
     expect(s.innerHTML).toContain('data-testid="valor-r"');
     expect(s.innerHTML).not.toContain(AVISO);
@@ -79,7 +79,7 @@ describe('con 3 o más puntos en común, el gráfico', () => {
     const s = salida();
     await pintarExp(s, c, pet('ipc', 'paro'));
     expect(c.pedidas[0]).toBe('data/cruce/paro/ipc/periodos.json');
-    expect(s.innerHTML).toContain('data-chart-type="lines"');
+    expect(s.innerHTML).toContain('data-chart-type="lineas"');
   });
 });
 
