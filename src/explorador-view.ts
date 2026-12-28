@@ -80,7 +80,12 @@ export function graficoExp(ts: TerritorioCruce[], invertido: boolean, nombreX: s
   const xs = ts.map((t) => (invertido ? t.valor_b : t.valor_a));
   const ys = ts.map((t) => (invertido ? t.valor_a : t.valor_b));
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const puntos = ts.map((t, i) => puntoExp(t, posExp(xs[i] ?? 0, x0, x1, 80, 600), posExp(ys[i] ?? 0, y0, y1, 280, 30), xs[i] ?? 0, ys[i] ?? 0)).join('');
+  const puntos = ts
+    .map((t) => {
+      const [vx, vy] = invertido ? [t.valor_b, t.valor_a] : [t.valor_a, t.valor_b];
+      return puntoExp(t, posExp(vx, x0, x1, 80, 600), posExp(vy, y0, y1, 280, 30), vx, vy);
+    })
+    .join('');
   const rotulo = (x: number, y: number, ancla: string, texto: string, clase: string): string => `<text class="${clase}" x="${x}" y="${y}" text-anchor="${ancla}">${escExp(texto)}</text>`;
   const ejes =
     '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +

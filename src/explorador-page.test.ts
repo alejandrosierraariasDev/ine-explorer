@@ -2,6 +2,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_RUTAS, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH, EXPLORADOR_SECCION, INDICADORES, LOADER_EXPLORADOR } from './explorador-page.js';
 import { EXPLORADOR_LINK, PAGES_LINK } from './render.js';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 
 const dom = new JSDOM(EXPLORADOR_HTML);
 const doc = dom.window.document;
@@ -82,6 +83,7 @@ describe('página Explorador: script con DOM real', () => {
         : { periodo: '2023', territorios: [1, 2, 3, 4].map((i) => ({ nombre: `T${i}`, valor_a: i * 1000, valor_b: i })) };
       return Promise.resolve({ ok: true, json: () => Promise.resolve(cuerpo) });
     };
+    conAyudantesDeMutacion(w as unknown as Record<string, unknown>, EXPLORADOR_SCRIPT);
     w.eval(EXPLORADOR_SCRIPT);
     const a = w.document.getElementById('exp-a') as HTMLSelectElement;
     const b = w.document.getElementById('exp-b') as HTMLSelectElement;
