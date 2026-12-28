@@ -103,6 +103,7 @@ describe('gráfico de líneas: datos', () => {
     expect(filaLineasExp(c, true)).toEqual({ periodo: '2024', a: 4, b: 3 });
     expect(filaLineasExp({ periodo: '2025', territorios: [{ nombre: 'Otro', valor_a: 1, valor_b: 2 }] }, false)).toEqual({ periodo: '2025', a: 1, b: 2 });
     expect(filaLineasExp({ periodo: '2026', territorios: [{ nombre: 'España', valor_a: 5, valor_b: 6 }, { nombre: 'Otro', valor_a: 7, valor_b: 8 }] }, false)).toEqual({ periodo: '2026', a: 5, b: 6 });
+    expect(() => filaLineasExp({ periodo: '2027', territorios: [] }, false)).toThrow(new Error('cruce sin territorios'));
   });
   it('pinta la última petición vigente y avisa si falla', async () => {
     const salida: ElementoExp = { value: '', innerHTML: '', addEventListener: () => undefined };

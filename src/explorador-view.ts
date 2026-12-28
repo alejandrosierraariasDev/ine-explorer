@@ -231,7 +231,8 @@ export function parejaLineasExp(a: string, b: string, rutas: RutasExp): 'directo
 
 /** Fila de un periodo a partir de su respuesta de «cruce» (el territorio España, o el primero): valores en el orden del par elegido. */
 export function filaLineasExp(c: CruceExp, invertido: boolean): FilaLineasExp {
-  const t = c.territorios.reduce((m, x) => (x.nombre === 'España' ? x : m));
+  const t = c.territorios.find((x) => x.nombre === 'España') ?? c.territorios[0];
+  if (t === undefined) throw new Error('cruce sin territorios');
   return { periodo: c.periodo, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b };
 }
 
