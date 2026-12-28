@@ -47,7 +47,7 @@ export const EXPLORADOR_STYLE =
   '@media (prefers-reduced-motion:no-preference){.exp-chart .exp-linea{animation:exp-trazo var(--exp-duration) ease-out both}@keyframes exp-trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}' +
   '@media (prefers-reduced-motion:reduce){.exp-chart .exp-linea{animation:none}}' +
   '.exp-grafico,.exp-caja{min-width:0;max-width:100%;overflow-x:clip}.exp-vistas{display:flex;flex-wrap:wrap;gap:var(--space-2)}.exp-vistas button{max-width:100%}.exp-campo,.exp-controles>*{min-width:0;max-width:100%}.exp-controles select{max-width:100%;min-width:0}' +
-  '.exp-card,.exp-chart,.exp-frase,.exp-propuesta,.exp-aviso{overflow-wrap:anywhere}.exp-tabla table{width:100%}.exp-tabla th,.exp-tabla td{overflow-wrap:anywhere}' +
+  '.exp-card,.exp-chart,.exp-frase,.exp-propuesta,.exp-aviso{overflow-wrap:anywhere}.exp-tabla table{width:100%}.exp-tabla th,.exp-tabla td{overflow-wrap:break-word;padding-inline:var(--space-2)}.exp-tabla th:first-child{width:auto;white-space:normal}.exp-tabla td{white-space:nowrap}' +
   '.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
