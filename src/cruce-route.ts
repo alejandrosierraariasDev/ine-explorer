@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
-import { cruceOf, parDePath, type ParPath, parRespuesta, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
+import { cruceOf, parDePath, type ParPath, parRespuesta, cruceRentaParo, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
 import { CRUCE_SOURCE } from './cruce-snapshot.js';
 import { dayOf } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, PLAZO_INE, withDeadline } from './ipc-state.js';
@@ -166,11 +166,6 @@ export function serveRentaParo(opts: McpOptions, cache: CruceCache, res: http.Se
  */
 export function servePeriodos(opts: McpOptions, cache: CruceCache, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   return serveCompletoOPar(opts, cache, res, periodosRentaParo, deadlineMs);
-}
-
-/** Fichero propio de renta y paro de un año: la respuesta de «cruce» de `periodo`, de la misma caché (o de la parcial de `cache.par`, ver `serveCompletoOPar`). */
-export function serveRentaParoAnio(opts: McpOptions, cache: CruceCache, periodo: string, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
-  return serveCompletoOPar(opts, cache, res, (src) => cruceRentaParoAnio(src, periodo), deadlineMs);
 }
 
 /** ¿Es renta o paro alguno de los dos indicadores del par? Entonces sus datos son los de la capa de datos. */
