@@ -15,9 +15,9 @@ const OPCIONES = (inicial: string): string =>
     .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="indicador-x" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="indicador-y" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
@@ -30,6 +30,7 @@ const STYLE =
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
+  '.exp-r{margin:var(--space-0);font-weight:700;font-variant-numeric:tabular-nums}.exp-frase{margin:var(--space-0);max-width:var(--exp-measure)}' +
   '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +

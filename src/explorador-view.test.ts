@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  pearsonExp,
+  textoRExp,
+  fuerzaExp,
+  fraseExp,
+  correlacionExp,
   avisoExp,
   cifraExp,
   escExp,
@@ -95,10 +100,10 @@ describe('piezas del Explorador: gráfico', () => {
 
 describe('vista del cruce', () => {
   it('con 3 territorios propone y dibuja', () => {
-    expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, false, 'renta', 'paro')}</div>`);
+    expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, false, 'renta', 'paro')}</div>${correlacionExp(TRES, 'renta', 'paro')}`);
   });
   it('con el par invertido, cada eje lleva el nombre del indicador cuyos valores muestra', () => {
-    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, true, 'paro', 'renta')}</div>`);
+    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, true, 'paro', 'renta')}</div>${correlacionExp(TRES, 'paro', 'renta')}`);
   });
   it('con 2 territorios solo avisa', () => {
     expect(vistaExp({ periodo: '2024', territorios: TRES.slice(0, 2) }, false, 'a', 'b')).toBe(avisoExp(NO_HAY));
@@ -238,5 +243,32 @@ describe('montar: gráfico y peticiones', () => {
     soltar?.({ periodos: ['2024'] });
     await espera();
     expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
+  });
+});
+
+describe('correlación de Pearson', () => {
+  it('calcula r de referencia', () => {
+    expect(pearsonExp([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])).toBeCloseTo(0.7746, 3);
+    expect(pearsonExp([1, 2, 3], [6, 4, 2])).toBeCloseTo(-1, 10);
+    expect(pearsonExp([1, 1, 1], [1, 2, 3])).toBeNaN();
+  });
+  it('da formato con coma y signo menos', () => {
+    expect(textoRExp(-0.516)).toBe('r = \u22120,52');
+    expect(textoRExp(0.25)).toBe('r = 0,25');
+  });
+  it('clasifica la fuerza con límites cerrados', () => {
+    expect([0.25, 0.3, 0.7, 0.85, -0.7, -0.85, -0.25].map(fuerzaExp)).toEqual(['débil', 'moderada', 'moderada', 'fuerte', 'moderada', 'fuerte', 'débil']);
+  });
+  it('compone la frase', () => {
+    expect(fraseExp(-0.52, 'Tasa de paro', 'Renta neta media')).toBe('Relación negativa moderada (r = \u22120,52): a más tasa de paro suele corresponder menos renta neta media. Correlación no es causalidad.');
+    expect(fraseExp(0.6, 'IPC', 'Coste')).toBe('Relación positiva moderada (r = 0,60): a más IPC suele corresponder más coste. Correlación no es causalidad.');
+  });
+  it('vista con r y frase; sin ellos si la varianza es nula', () => {
+    const t = (v: number[], w: number[]) => v.map((a, i) => ({ nombre: `T${i}`, valor_a: a, valor_b: w[i] as number }));
+    const html = correlacionExp(t([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]), 'A', 'B');
+    expect(html).toContain('data-testid="correlacion-r">r = 0,77<');
+    expect(html).toContain('data-testid="correlacion-frase">Relación positiva fuerte (r = 0,77)');
+    expect(correlacionExp(t([1, 1, 1], [1, 2, 3]), 'A', 'B')).toBe('');
+    expect(vistaExp({ periodo: '2020', territorios: t([1, 2, 3], [3, 2, 1]) }, false, 'A', 'B')).toContain('r = \u22121,00');
   });
 });

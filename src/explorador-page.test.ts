@@ -35,8 +35,8 @@ describe('página Explorador: marcado y selectores', () => {
     expect(doc.querySelectorAll('[data-testid="explorador"]')).toHaveLength(1);
   });
   it('los selectores van etiquetados', () => {
-    const a = elegir('selector-indicador-a');
-    const b = elegir('selector-indicador-b');
+    const a = elegir('indicador-x');
+    const b = elegir('indicador-y');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
     expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
@@ -48,7 +48,7 @@ describe('página Explorador: marcado y selectores', () => {
     expect(Array.from(b.labels, (l) => l.textContent)).toEqual(['Indicador B']);
   });
   it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
-    for (const [nombre, testid] of [['indicador a', 'selector-indicador-a'], ['indicador b', 'selector-indicador-b']] as const) {
+    for (const [nombre, testid] of [['indicador a', 'indicador-x'], ['indicador b', 'indicador-y']] as const) {
       const conNombre = Array.from(doc.querySelectorAll('[aria-label], select')).filter((e) => {
         const etiquetas = e instanceof dom.window.HTMLSelectElement ? Array.from(e.labels, (l) => l.textContent) : [];
         return [e.getAttribute('aria-label') ?? '', ...etiquetas].some((t) => String(t).toLowerCase().includes(nombre));
