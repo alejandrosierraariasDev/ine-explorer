@@ -11,6 +11,7 @@ import {
   marcaPuntoExp,
   tablaDatosExp,
   avisoExp,
+  pocosDatosExp,
   cargandoExp,
   cifraExp,
   escExp,
@@ -35,7 +36,6 @@ const TRES = [T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)];
 const detalleDe = (invertido: boolean, a: string, b: string): string =>
   fuentesHtmlExp([a, b], ['', '']) + tablaDatosExp('Territorio', TRES.map((t) => ({ etiqueta: t.nombre, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b })), a, b);
 const CRUCE: CruceExp = { periodo: '2024', territorios: TRES };
-const NO_HAY = 'No hay suficientes datos en común para comparar estos indicadores';
 
 describe('piezas del Explorador: texto y escala', () => {
   it('escapa los caracteres de HTML', () => {
@@ -105,10 +105,10 @@ describe('vista del cruce', () => {
     expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('dispersion', 'Dispersión por territorio: paro frente a renta', graficoExp(TRES, true, 'paro', 'renta'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'paro', 'renta'), detalleDe(true, 'paro', 'renta'))}`);
   });
   it('con 2 territorios solo avisa', () => {
-    expect(vistaExp({ periodo: '2024', territorios: TRES.slice(0, 2) }, false, 'a', 'b')).toBe(avisoExp(NO_HAY));
+    expect(vistaExp({ periodo: '2024', territorios: TRES.slice(0, 2) }, false, 'a', 'b')).toBe(pocosDatosExp());
   });
   it('con 0 territorios solo avisa', () => {
-    expect(vistaExp({ periodo: '2024', territorios: [] }, false, 'a', 'b')).toBe(avisoExp(NO_HAY));
+    expect(vistaExp({ periodo: '2024', territorios: [] }, false, 'a', 'b')).toBe(pocosDatosExp());
   });
 });
 
@@ -171,7 +171,7 @@ describe('pintar', () => {
       const salida = elemento();
       const cargar = vi.fn(() => Promise.resolve(lista));
       await pintarExp(salida, cargar, pet('ipc', 'paro'));
-      expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
+      expect(salida.innerHTML).toBe(pocosDatosExp());
       expect(cargar.mock.calls).toEqual([['data/cruce/paro/ipc/periodos.json']]);
     }
   });
@@ -218,7 +218,7 @@ describe('montar: avisos', () => {
     const { salida } = montar('ipc', 'paro', cargar);
     await espera();
     expect(cargar.mock.calls).toEqual([['data/cruce/paro/ipc/periodos.json'], ['data/cruce/paro/ipc/2024.json']]);
-    expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
+    expect(salida.innerHTML).toBe(pocosDatosExp());
   });
 });
 
@@ -278,10 +278,10 @@ describe('montar: respuestas fuera de orden', () => {
     eb.value = 'renta';
     ea.cambios[0]?.();
     await espera();
-    expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
+    expect(salida.innerHTML).toBe(pocosDatosExp());
     soltar?.({ periodos: ['2024'] });
     await espera();
-    expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
+    expect(salida.innerHTML).toBe(pocosDatosExp());
   });
 });
 
@@ -325,14 +325,14 @@ describe('fuentes y tabla de datos del gráfico', () => {
   });
   it('el bloque de fuentes junta nombre y fuente, escapados', () => {
     expect(fuentesHtmlExp(['A<', 'B'], ['F&', ''])).toBe(
-      '<ul class="exp-fuentes" aria-label="Fuentes"><li class="exp-fuente" data-testid="chart-source"><span class="exp-fuente-nombre">A&lt;</span>: <span>F&amp;</span></li>' +
+      '<ul class="exp-fuentes" data-testid="explorador-fuente" aria-label="Fuentes"><li class="exp-fuente" data-testid="chart-source"><span class="exp-fuente-nombre">A&lt;</span>: <span>F&amp;</span></li>' +
         '<li class="exp-fuente" data-testid="chart-source"><span class="exp-fuente-nombre">B</span>: <span>fuente no disponible</span></li></ul>',
     );
   });
   it('la tabla tiene tres encabezados y una fila por punto', () => {
     const t = tablaDatosExp('Territorio', [{ etiqueta: 'Uno', a: 1.25, b: 2 }], 'A', 'B');
     expect(t).toBe(
-      '<div class="exp-tabla" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="chart-data-table"><caption>Valores por territorio</caption><thead><tr><th scope="col">Territorio</th><th scope="col">A</th><th scope="col">B</th></tr></thead>' +
+      '<div class="exp-tabla" data-testid="chart-data-table" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="explorador-tabla"><caption>Valores por territorio</caption><thead><tr><th scope="col">Territorio</th><th scope="col">A</th><th scope="col">B</th></tr></thead>' +
         '<tbody><tr><th scope="row">Uno</th><td data-value="1.25">1,3</td><td data-value="2">2</td></tr></tbody></table></div>',
     );
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXPLORADOR_ORDEN, INDICADORES } from './explorador-page.js';
-import { avisoExp, filaLineasExp, montarExp, periodosExp, pintarExp, type CargadorExp, type ElementoExp, type PeticionExp } from './explorador-view.js';
+import { avisoExp, pocosDatosExp, filaLineasExp, montarExp, periodosExp, pintarExp, type CargadorExp, type ElementoExp, type PeticionExp } from './explorador-view.js';
 
 const ORDEN = ['renta', 'paro', 'ipc', 'ocupados'];
 const DIR = 'data/cruce/ipc/ocupados/';
@@ -92,7 +92,7 @@ describe('montarExp con el par de líneas', () => {
   it('un par sin datos (404) avisa; el mismo indicador dos veces, también', async () => {
     const m = montar('ipc', 'poblacion');
     await new Promise((r) => setTimeout(r, 0));
-    expect(m.salida.innerHTML).toBe(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+    expect(m.salida.innerHTML).toBe(pocosDatosExp());
     await m.cambiar('ipc', 'ipc');
     expect(m.salida.innerHTML).toBe(avisoExp('Elige dos indicadores distintos para compararlos.'));
   });

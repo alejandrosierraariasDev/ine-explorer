@@ -46,7 +46,9 @@ export const EXPLORADOR_STYLE =
   '.exp-linea.exp-serie-1,.exp-marca-linea.exp-serie-1{stroke:var(--color-series-wages);fill:var(--color-series-wages)}.exp-linea{fill:none}.exp-marca-linea{stroke:var(--color-bg);stroke-width:var(--border-width)}' +
   '@media (prefers-reduced-motion:no-preference){.exp-chart .exp-linea{animation:exp-trazo var(--exp-duration) ease-out both}@keyframes exp-trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}' +
   '@media (prefers-reduced-motion:reduce){.exp-chart .exp-linea{animation:none}}' +
-  '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
+  '.exp-grafico,.exp-caja{min-width:0;max-width:100%;overflow-x:clip}.exp-vistas{display:flex;flex-wrap:wrap;gap:var(--space-2)}.exp-vistas button{max-width:100%}.exp-campo,.exp-controles>*{min-width:0;max-width:100%}.exp-controles select{max-width:100%;min-width:0}' +
+  '.exp-card,.exp-chart,.exp-frase,.exp-propuesta,.exp-aviso{overflow-wrap:anywhere}.exp-tabla table{width:100%}.exp-tabla th,.exp-tabla td{overflow-wrap:break-word;padding-inline:var(--space-2)}.exp-tabla th:first-child{width:auto;white-space:normal}.exp-tabla td{white-space:nowrap}' +
+  '.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
   '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}</style>';
@@ -93,7 +95,7 @@ const VISTAS =
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorer-indicator-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorer-indicator-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}</div>` +
+  `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorador-selector-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorador-selector-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}</div>` +
   VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYLE, INDICADORES } from './explorador-page.js';
-import { avisoExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
+import { pocosDatosExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
 import { CHART_STYLE } from './chart-interaccion.js';
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';
@@ -19,9 +19,9 @@ const VISTAS =
   '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorer-indicator-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select></div><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorer-indicator-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
@@ -44,7 +44,9 @@ const STYLE =
   '.exp-linea.exp-serie-1,.exp-marca-linea.exp-serie-1{stroke:var(--color-series-wages);fill:var(--color-series-wages)}.exp-linea{fill:none}.exp-marca-linea{stroke:var(--color-bg);stroke-width:var(--border-width)}' +
   '@media (prefers-reduced-motion:no-preference){.exp-chart .exp-linea{animation:exp-trazo var(--exp-duration) ease-out both}@keyframes exp-trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}' +
   '@media (prefers-reduced-motion:reduce){.exp-chart .exp-linea{animation:none}}' +
-  '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
+  '.exp-grafico,.exp-caja{min-width:0;max-width:100%;overflow-x:clip}.exp-vistas{display:flex;flex-wrap:wrap;gap:var(--space-2)}.exp-vistas button{max-width:100%}.exp-campo,.exp-controles>*{min-width:0;max-width:100%}.exp-controles select{max-width:100%;min-width:0}' +
+  '.exp-card,.exp-chart,.exp-frase,.exp-propuesta,.exp-aviso{overflow-wrap:anywhere}.exp-tabla table{width:100%}.exp-tabla th,.exp-tabla td{overflow-wrap:break-word;padding-inline:var(--space-2)}.exp-tabla th:first-child{width:auto;white-space:normal}.exp-tabla td{white-space:nowrap}' +
+  '.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
   '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}</style>';
@@ -149,7 +151,7 @@ describe('Explorador: sin periodos', () => {
     const cargar = vi.fn<(ruta: string) => Promise<unknown>>(() => Promise.resolve({ periodos: [] }));
     await pintarExp(salida, cargar, { a: 'renta', b: 'paro', nombreA: 'a', nombreB: 'b', orden: ['renta', 'paro'], vigente: () => true });
     expect(cargar.mock.calls).toEqual([['data/cruce/renta/paro/periodos.json']]);
-    expect(salida.innerHTML).toBe(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+    expect(salida.innerHTML).toBe(pocosDatosExp());
   });
 });
 

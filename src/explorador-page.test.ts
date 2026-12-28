@@ -30,8 +30,8 @@ describe('página Explorador: marcado y selectores', () => {
     expect(doc.querySelectorAll('[data-testid="explorador"]')).toHaveLength(1);
   });
   it('los selectores van etiquetados', () => {
-    const a = elegir('explorer-indicator-a');
-    const b = elegir('explorer-indicator-b');
+    const a = elegir('explorador-selector-a');
+    const b = elegir('explorador-selector-b');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
     // La etiqueta de cada uno lleva el otro nombre del mismo control.
@@ -54,7 +54,7 @@ describe('página Explorador: marcado y selectores', () => {
     expect(marca?.querySelector('ul')).toBeNull();
   });
   it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
-    for (const [nombre, testid] of [['indicador a', 'explorer-indicator-a'], ['indicador b', 'explorer-indicator-b']] as const) {
+    for (const [nombre, testid] of [['indicador a', 'explorador-selector-a'], ['indicador b', 'explorador-selector-b']] as const) {
       const conNombre = Array.from(doc.querySelectorAll('[aria-label], select')).filter((e) => {
         const etiquetas = e instanceof dom.window.HTMLSelectElement ? Array.from(e.labels, (l) => l.textContent) : [];
         return [e.getAttribute('aria-label') ?? '', ...etiquetas].some((t) => String(t).toLowerCase().includes(nombre));
