@@ -64,6 +64,13 @@ describe('cruceParExp: una sola llamada a «cruce» decide', () => {
     expect([cuenta(html, 'grafico-propuesto'), cuenta(html, 'valor-r')]).toEqual([1, 1]);
     expect(pedidas).toEqual([`${DIR}periodos.json`]);
   });
+  it('con 3 periodos listados pero sin ninguna respuesta de «cruce»: aviso, sin gráfico ni r', async () => {
+    const pedidas: string[] = [];
+    const html = await cruceParExp(cargador({ periodos: ['2022', '2023', '2024'], cruces: {} }, pedidas), pet('paro', 'renta'));
+    expect(html).toContain(`>${AVISO}</p>`);
+    for (const t of ['grafico-propuesto', 'valor-r', 'frase-relacion']) expect(cuenta(html, t)).toBe(0);
+    expect(pedidas).toEqual([`${DIR}periodos.json`]);
+  });
 });
 
 type Selector = ElementoExp & { fn?: () => void };
