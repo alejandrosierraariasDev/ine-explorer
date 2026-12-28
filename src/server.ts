@@ -21,6 +21,7 @@ import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSer
 import { paroGrabadoEstado, piramideGrabada, rentaParoGrabada } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
+import { GRAFICOS_DEMO_HTML, GRAFICOS_DEMO_PATH } from './graficos-demo.js';
 import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH } from './explorador-page.js';
 import { RELACIONES_HTML, RELACIONES_SCRIPT_PATH } from './relaciones-page.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
@@ -222,6 +223,9 @@ ASSETS.set(RELACIONES_PATH.replace('.html', ''), RELACIONES);
 const EXPLORADOR: Asset = { type: 'text/html; charset=utf-8', body: EXPLORADOR_HTML };
 ASSETS.set(EXPLORADOR_PATH, EXPLORADOR);
 ASSETS.set(EXPLORADOR_PATH.replace('.html', ''), EXPLORADOR);
+const GRAFICOS_DEMO: Asset = { type: 'text/html; charset=utf-8', body: GRAFICOS_DEMO_HTML };
+ASSETS.set(GRAFICOS_DEMO_PATH, GRAFICOS_DEMO);
+ASSETS.set(`${GRAFICOS_DEMO_PATH}/`, GRAFICOS_DEMO);
 ASSETS.set(EXPLORADOR_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORADOR_SCRIPT });
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
 ASSETS.set(DISPERSION_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: DISPERSION_SCRIPT });

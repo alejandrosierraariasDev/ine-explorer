@@ -359,7 +359,7 @@ export function pirUrl(base: string, slug: string, anios: [number, number] | nul
 
 /** Valor de uno de los selectores del bloque. */
 export function pirValorDe(bloque: PirEl, id: string): string {
-  return String(bloque.querySelector('[data-testid="' + id + '"]')?.value);
+  return String(bloque.querySelector(`[data-testid="${id}"]`)?.value);
 }
 
 /** Lo elegido ahora en los tres selectores. */
@@ -422,7 +422,7 @@ export async function pirElegir(ctl: PirControl): Promise<void> {
 /** Opciones de los dos selectores de año con los años servidos: los elegidos marcados y el del otro selector, deshabilitado. */
 export function pirRellenar(bloque: PirEl, disponibles: number[], anios: [number, number]): void {
   ['year-start-select', 'year-end-select'].forEach((id, i) => {
-    const select = bloque.querySelector('[data-testid="' + id + '"]');
+    const select = bloque.querySelector(`[data-testid="${id}"]`);
     if (select === null) return;
     select.innerHTML = disponibles.map((a) => pirOpcion(String(a), String(a), { elegida: a === anios[i], bloqueada: a === anios[1 - i] })).join('');
   });

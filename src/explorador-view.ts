@@ -163,7 +163,7 @@ export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, co
 /** Parte la cadena única de «fuente» en dos si tiene exactamente un «; »; si no, la usa para A y para B. */
 export function partirFuenteExp(f: string): [string, string] {
   const i = f.indexOf('; ');
-  const dos = i >= 0 && f.indexOf('; ', i + 2) < 0;
+  const dos = i >= 0 && !f.includes('; ', i + 2);
   return dos ? [f.slice(0, i), f.slice(i + 2)] : [f, f];
 }
 
@@ -325,7 +325,8 @@ export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c
   return Promise.all(periodos.slice(0, -1).map((x) => leer(x))).then((cs) => {
     const datos = [...cs, c].filter((x) => x !== null) as CruceExp[];
     const filas = datos.map((x) => filaLineasExp(x, par.invertido));
-    return vistaLineasExp(filas, p.nombreA, p.nombreB, datos.length > 0 ? fuentesExp(datos[0] as CruceExp, par.invertido) : ['', '']);
+    const primero = datos[0];
+    return vistaLineasExp(filas, p.nombreA, p.nombreB, primero === undefined ? undefined : fuentesExp(primero, par.invertido));
   });
 }
 

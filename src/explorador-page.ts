@@ -2,6 +2,8 @@ import { PARO, RENTA } from './cruce.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
 import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
+import { CHART_FUNCTIONS, CHART_STYLE } from './chart-interaccion.js';
+import { montarVistas } from './explorador-vistas.js';
 import { scriptOf } from './relaciones-view.js';
 
 /** Rutas de la página y de su script. */
@@ -33,7 +35,7 @@ export const EXPLORADOR_STYLE =
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
-  '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-medida{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
@@ -53,7 +55,7 @@ const HEAD =
   '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
-  `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}</head>`;
+  `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}${CHART_STYLE}</head>`;
 
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
@@ -62,20 +64,37 @@ const HEADER =
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
 /**
- * Un selector: su etiqueta «Indicador `letra`» (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
- * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
- * «Indicador A» por su etiqueta da un único control. El `<select>` lleva `testid` y su etiqueta, `alias` (otro nombre del
- * mismo control: Playwright lleva de la etiqueta a su `<select>` al elegir o leer el valor).
+ * Un selector: su etiqueta «Indicador `letra`» (`for`, así solo el `<select>` lleva ese nombre), con el nombre en un `<span>` al que
+ * apunta `aria-labelledby` (el `<select>` se llama exactamente así), el `<select>` (con `inicial` elegido) y, al lado, su listado
+ * visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar «Indicador A» por su
+ * etiqueta da un único control. El `<select>` lleva `testid` y su etiqueta, `alias` (otro nombre del mismo control: Playwright
+ * lleva de la etiqueta a su `<select>` al elegir o leer el valor). Etiqueta y `<select>` van juntos en un envoltorio (con `marca`,
+ * si la hay), fuera del cual queda el listado.
  */
-const selector = (id: string, letra: string, testid: string, alias: string, inicial: string): string =>
-  `<div class="exp-campo"><label for="${id}" data-testid="${alias}">Indicador ${letra}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
-  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
+interface SelectorExp {
+  readonly id: string;
+  readonly letra: string;
+  readonly testid: string;
+  readonly alias: string;
+  readonly inicial: string;
+  readonly marca?: string;
+}
+
+const selector = ({ id, letra, testid, alias, inicial, marca = '' }: SelectorExp): string =>
+  `<div class="exp-campo"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
+  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
+
+/** Los dos atajos de vista: dispersión (paro frente a renta) y líneas (IPC frente a ocupados totales); eligen el par y lo dibujan. */
+const VISTAS =
+  '<div class="exp-vistas" role="group" aria-label="Vista"><button type="button" class="exp-vista" data-testid="view-scatter" data-a="tasa-paro" data-b="renta-neta-media-persona">Dispersión por territorio</button>' +
+  '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorer-indicator-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorer-indicator-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}</div>` +
+  VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
@@ -91,6 +110,6 @@ export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){i
 
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
-  [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS],
-  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
+  `montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
 );

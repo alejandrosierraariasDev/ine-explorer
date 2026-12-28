@@ -161,6 +161,6 @@ export function pedidoDe(url: string | undefined): Pedido | undefined {
 
 /** Consulta de un territorio o de unos años concretos, con su propia caché; 503 si el INE falla y no hay datos anteriores. */
 export async function servePiramidePedido(opts: McpOptions, t: PiramideTerritorios, pedido: Pedido, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
-  const clave = `${pedido.slug}|${pedido.consulta.anios?.join('-') ?? ''}`;
+  const clave = `${pedido.slug}|${String(pedido.consulta.anios?.join('-'))}`;
   await servePiramide(opts, cacheDe(t, clave), res, deadlineMs, (o, now) => downloadPiramide(o, now, pedido.consulta));
 }

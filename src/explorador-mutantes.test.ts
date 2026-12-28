@@ -5,6 +5,7 @@ import { fakeMcp, fixtures } from '../tests/fake.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYLE, INDICADORES } from './explorador-page.js';
 import { avisoExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
+import { CHART_STYLE } from './chart-interaccion.js';
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';
 
@@ -13,12 +14,16 @@ const OPCIONES = (inicial: string): string =>
   ['<option value="ipc">IPC</option>', '<option value="tasa-paro">Tasa de paro</option>', '<option value="renta-neta-media-persona">Renta neta media</option>', '<option value="ocupados-total">Ocupados totales</option>', '<option value="ocupados-sector">Ocupados por sector</option>', '<option value="poblacion">Población</option>']
     .map((o) => (o.includes(`"${inicial}"`) ? o.replace('">', '" selected>') : o))
     .join('');
+const VISTAS =
+  '<div class="exp-vistas" role="group" aria-label="Vista"><button type="button" class="exp-vista" data-testid="view-scatter" data-a="tasa-paro" data-b="renta-neta-media-persona">Dispersión por territorio</button>' +
+  '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a" data-testid="selector-indicador-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-a" aria-expanded="false" aria-controls="exp-a-lista">' +
-  `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b" data-testid="selector-indicador-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-b" aria-expanded="false" aria-controls="exp-b-lista">' +
-  `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
+  '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorer-indicator-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
+  `${OPCIONES('tasa-paro')}</select></div><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
+  '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorer-indicator-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
+  `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
+  VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
   '<style>:root{--exp-measure:65ch;--exp-duration:200ms;--font-size-axis:.75rem}' +
@@ -28,7 +33,7 @@ const STYLE =
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
-  '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-medida{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
@@ -62,7 +67,7 @@ describe('Explorador: marcado exacto', () => {
         '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
         '<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="favicon.svg">' +
-        `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}</head>\n` +
+        `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}${CHART_STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>' +
         `<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
     );
