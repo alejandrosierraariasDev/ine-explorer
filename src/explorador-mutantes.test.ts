@@ -116,7 +116,7 @@ const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta
 describe('Explorador: sin periodos', () => {
   it('no pide un cruce indefinido y avisa', async () => {
     const salida = { value: '', innerHTML: '', addEventListener: (): void => undefined };
-    const cargar = vi.fn((_r: string) => Promise.resolve({ periodos: [] } as unknown));
+    const cargar = vi.fn<(ruta: string) => Promise<unknown>>(() => Promise.resolve({ periodos: [] }));
     await pintarExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
     expect(cargar.mock.calls).toEqual([['p/periodos.json']]);
     expect(salida.innerHTML).toBe(avisoExp('No se han podido cargar los datos del cruce.'));
