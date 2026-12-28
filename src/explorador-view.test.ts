@@ -251,6 +251,9 @@ describe('montar: gráfico y peticiones', () => {
     await espera();
     expect(salida.innerHTML).toBe(vistaExp(CRUCE, false, 'renta', 'paro'));
   });
+});
+
+describe('montar: respuestas fuera de orden', () => {
   it('una respuesta tardía de una elección anterior no pisa la última', async () => {
     let soltar: ((v: unknown) => void) | undefined;
     const lenta = new Promise<unknown>((r) => {
