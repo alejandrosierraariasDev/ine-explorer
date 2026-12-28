@@ -111,8 +111,16 @@ export function ultimoExp(lista: unknown): string | undefined {
   return Array.isArray(periodos) ? (periodos[periodos.length - 1] as string | undefined) : undefined;
 }
 
+/** Lo que pide una pintura: el sentido del par, los nombres de los ejes y si sigue siendo la petición vigente. */
+export interface PeticionExp {
+  modo: 'directo' | 'invertido';
+  nombreA: string;
+  nombreB: string;
+  vigente: () => boolean;
+}
+
 /** Descarga la respuesta de «cruce» del periodo más reciente en común y la pinta en `salida`; los fallos se avisan. */
-export function pintarExp(salida: ElementoExp, cargar: CargadorExp, rutas: RutasExp, modo: 'directo' | 'invertido', nombreA: string, nombreB: string, vigente: () => boolean): Promise<void> {
+export function pintarExp(salida: ElementoExp, cargar: CargadorExp, rutas: RutasExp, p: PeticionExp): Promise<void> {
   return cargar(rutas.periodos)
     .then((lista) => {
       const periodo = ultimoExp(lista);
@@ -120,10 +128,10 @@ export function pintarExp(salida: ElementoExp, cargar: CargadorExp, rutas: Rutas
       return cargar(`${rutas.cruce}${periodo}.json`);
     })
     .then((c) => {
-      if (vigente()) salida.innerHTML = vistaExp(c as CruceExp, modo === 'invertido', nombreA, nombreB);
+      if (p.vigente()) salida.innerHTML = vistaExp(c as CruceExp, p.modo === 'invertido', p.nombreA, p.nombreB);
     })
     .catch(() => {
-      if (vigente()) salida.innerHTML = avisoExp('No se han podido cargar los datos del cruce.');
+      if (p.vigente()) salida.innerHTML = avisoExp('No se han podido cargar los datos del cruce.');
     });
 }
 
@@ -139,7 +147,7 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nom
     const modo = parejaExp(a.value, b.value, rutas);
     if (a.value === b.value) salida.innerHTML = avisoExp('Elige dos indicadores distintos para compararlos.');
     else if (modo === null) salida.innerHTML = avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
-    else void pintarExp(salida, cargar, rutas, modo, nombres[a.value] ?? a.value, nombres[b.value] ?? b.value, () => mio === pedido);
+    else void pintarExp(salida, cargar, rutas, { modo, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, vigente: () => mio === pedido });
   };
   a.addEventListener('change', actualizar);
   b.addEventListener('change', actualizar);

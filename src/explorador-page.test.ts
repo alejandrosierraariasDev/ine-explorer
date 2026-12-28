@@ -7,22 +7,41 @@ const dom = new JSDOM(EXPLORADOR_HTML);
 const doc = dom.window.document;
 const opciones = (id: string): string[] => [...doc.querySelectorAll(`#${id} option`)].map((o) => o.textContent ?? '');
 
-describe('página Explorador', () => {
+const elegir = (testid: string): HTMLSelectElement => doc.querySelector<HTMLSelectElement>(`[data-testid="${testid}"]`) as HTMLSelectElement;
+
+describe('página Explorador: rutas y enlace', () => {
   it('tiene sus rutas y su enlace desde la portada', () => {
     expect(EXPLORADOR_PATH).toBe('/explorador.html');
     expect(EXPLORADOR_SCRIPT_PATH).toBe('/explorador.js');
     expect(PAGES_LINK).toContain('<a href=explorador.html>Explorador</a>');
   });
-  it('la sección va marcada y lleva dos selectores etiquetados', () => {
-    expect(doc.querySelector('[data-testid="explorador"]')?.id).toBe('explorador');
+  it('lee los ficheros de cruce de renta y paro', () => {
+    expect(EXPLORADOR_RUTAS).toEqual({
+      periodos: 'data/cruce/renta-neta-media-persona/tasa-paro/periodos.json',
+      cruce: 'data/cruce/renta-neta-media-persona/tasa-paro/',
+      base: 'renta-neta-media-persona',
+      otro: 'tasa-paro',
+    });
+  });
+});
+
+describe('página Explorador: marcado y selectores', () => {
+  it('la sección va marcada', () => {
+    const seccion = doc.querySelector('[data-testid="explorador"]') as HTMLElement;
+    expect(seccion).not.toBeNull();
+    expect(seccion.id).toBe('explorador');
     expect(doc.querySelectorAll('[data-testid="explorador"]')).toHaveLength(1);
-    const a = doc.querySelector('[data-testid="selector-indicador-a"]');
-    const b = doc.querySelector('[data-testid="selector-indicador-b"]');
-    expect(a?.id).toBe('exp-a');
-    expect(b?.id).toBe('exp-b');
-    expect(a?.parentElement?.textContent?.startsWith('Indicador A')).toBe(true);
-    expect(b?.parentElement?.textContent?.startsWith('Indicador B')).toBe(true);
-    expect(a?.parentElement?.tagName).toBe('LABEL');
+  });
+  it('los selectores van etiquetados', () => {
+    const a = elegir('selector-indicador-a');
+    const b = elegir('selector-indicador-b');
+    expect(a.id).toBe('exp-a');
+    expect(b.id).toBe('exp-b');
+    const labelA = a.parentElement as HTMLElement;
+    const labelB = b.parentElement as HTMLElement;
+    expect(labelA.tagName).toBe('LABEL');
+    expect(String(labelA.textContent).startsWith('Indicador A')).toBe(true);
+    expect(String(labelB.textContent).startsWith('Indicador B')).toBe(true);
   });
   it('cada selector ofrece exactamente los cinco indicadores', () => {
     const cinco = ['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población'];
@@ -40,19 +59,17 @@ describe('página Explorador', () => {
     expect(doc.querySelector('footer')).not.toBeNull();
     expect(doc.querySelector('#exp-salida')?.getAttribute('aria-live')).toBe('polite');
   });
-  it('lee los ficheros de cruce de renta y paro', () => {
-    expect(EXPLORADOR_RUTAS).toEqual({
-      periodos: 'data/cruce/renta-neta-media-persona/tasa-paro/periodos.json',
-      cruce: 'data/cruce/renta-neta-media-persona/tasa-paro/',
-      base: 'renta-neta-media-persona',
-      otro: 'tasa-paro',
-    });
-  });
+});
+
+describe('página Explorador: script y cargador', () => {
   it('el script arranca el Explorador y solo pide ficheros propios', () => {
     expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},`);
     expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"ocupados por sector"');
   });
+});
+
+describe('página Explorador: script con DOM real', () => {
   it('el script publicado dibuja el gráfico al elegir paro y renta (con el DOM real)', async () => {
     const d = new JSDOM(EXPLORADOR_HTML, { runScripts: 'outside-only', url: 'http://localhost/explorador.html' });
     const w = d.window as unknown as { fetch: unknown; eval(s: string): void; document: Document };
@@ -78,16 +95,13 @@ describe('página Explorador', () => {
     expect(w.document.querySelector('[data-testid="explorador-propuesta"]')?.textContent).toContain('gráfico de dispersión por territorio');
   });
   it('el cargador falla con una respuesta no 2xx y devuelve el JSON si lo es', async () => {
-    const cargar = new Function(`return ${LOADER_EXPLORADOR}`)() as (u: string) => Promise<unknown>;
-    const g = globalThis as { fetch: unknown };
-    const antes = g.fetch;
-    try {
-      g.fetch = () => Promise.resolve({ ok: false, status: 503 });
-      await expect(cargar('x')).rejects.toThrow('HTTP 503');
-      g.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ a: 1 }) });
-      expect(await cargar('x')).toEqual({ a: 1 });
-    } finally {
-      g.fetch = antes;
-    }
+    expect(LOADER_EXPLORADOR).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}");
+    const d = new JSDOM('<body></body>', { runScripts: 'outside-only' });
+    const w = d.window as unknown as { fetch: unknown; eval(s: string): void; cargarExp: (u: string) => Promise<unknown> };
+    w.eval('window.cargarExp=' + LOADER_EXPLORADOR);
+    w.fetch = () => Promise.resolve({ ok: false, status: 503 });
+    await expect(w.cargarExp('x')).rejects.toThrow('HTTP 503');
+    w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ a: 1 }) });
+    expect(await w.cargarExp('x')).toEqual({ a: 1 });
   });
 });

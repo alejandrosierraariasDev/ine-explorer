@@ -95,7 +95,7 @@ function conAyudantesDeMutacion(w: Record<string, unknown>, script: string): voi
 
 /** Monta el script servido en un documento y espera a que dibuje la pirámide o su aviso (`espera` = 0: solo deja correr el script). */
 async function montar(html: string, respuesta: () => Promise<unknown>, espera = 1500): Promise<JSDOM> {
-  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
   w.fetch = respuesta;
   conAyudantesDeMutacion(w, PIRAMIDE_SCRIPT);
@@ -139,7 +139,7 @@ describe('script de la pirámide: errores y portada', () => {
     expect(dom.window.document.querySelector('[data-testid="data-warning"]')).not.toBeNull();
   });
   it('en la portada espera a que otros scripts creen la sección y se añade a su tarjeta', async () => {
-    const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
+    const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
     w.fetch = resp(datos);
     conAyudantesDeMutacion(w, PIRAMIDE_SCRIPT);

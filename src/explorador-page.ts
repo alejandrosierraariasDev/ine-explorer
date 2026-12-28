@@ -46,8 +46,10 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>';
 
+const opcionExp = ([v, t]: readonly [string, string]): string => '<option value="' + v + '">' + t + '</option>';
+
 const selector = (id: string, etiqueta: string, testid: string): string =>
-  `<label>${etiqueta}<select id="${id}" data-testid="${testid}">${INDICADORES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  `<label>${etiqueta}<select id="${id}" data-testid="${testid}">${INDICADORES.map(opcionExp).join('')}</select></label>`;
 
 /** Sección Explorador: los dos selectores y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
