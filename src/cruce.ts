@@ -200,3 +200,19 @@ export function parRespuesta(source: CruceSource, p: ParPath): CruceResult | { o
   const periodos = periodosComunes(source, p.a, p.b);
   return periodos.length === 0 ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : { ok: true, value: { periodos } };
 }
+
+/** Ficheros propios de un par (ruta y contenido): sus periodos en común y la respuesta de «cruce» de cada uno; ninguno si no comparten periodos. */
+export function ficherosPar(source: CruceSource, a: string, b: string): Array<readonly [string, unknown]> {
+  const periodos = periodosComunes(source, a, b);
+  if (periodos.length === 0) return [];
+  const anios = periodos
+    .map((p) => [parPath(a, b, p), cruceOf(source, new URLSearchParams({ indicador_a: a, indicador_b: b, periodo: p }).toString())] as const)
+    .filter((x): x is readonly [string, { ok: true; value: Cruce }] => x[1].ok)
+    .map(([ruta, r]) => [ruta, r.value] as const);
+  return [[parPath(a, b, 'periodos'), { periodos }], ...anios];
+}
+
+/** Ficheros propios de todos los pares de `ids` (en los dos órdenes) con periodos en común: los que lee el Explorador publicado. */
+export function ficherosPares(source: CruceSource, ids: readonly string[]): Array<readonly [string, unknown]> {
+  return ids.flatMap((a) => ids.filter((b) => b !== a).flatMap((b) => ficherosPar(source, a, b)));
+}

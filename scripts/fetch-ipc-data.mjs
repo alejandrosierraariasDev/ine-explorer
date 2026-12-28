@@ -8,7 +8,9 @@ import { downloadPiramide } from '../dist/piramide-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
-import { CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceAnioPath, cruceBody, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo } from '../dist/cruce.js';
+import { CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceAnioPath, cruceBody, cruceRentaParo, cruceRentaParoAnio, ficherosPares, periodosRentaParo, PARO, RENTA } from '../dist/cruce.js';
+import { CRUCE_SOURCE } from '../dist/cruce-snapshot.js';
+import { EXPLORADOR_ORDEN } from '../dist/explorador-page.js';
 import { downloadRentaParo } from '../dist/renta-paro-data.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { writeParo } from './paro-files.mjs';
@@ -43,6 +45,11 @@ async function writeRentaParo() {
     if (a.ok) writeDist(cruceAnioPath(p), cruceBody(a.value));
   }
   console.log(`${rentaParo}: ${r.value.total_territorios} territorios, ${r.value.periodo}; años del selector: ${periodos.join(', ')}`);
+  // Pares del Explorador con renta o paro (en los dos órdenes), con los datos publicados y esta misma descarga.
+  const todos = { fecha_descarga: source.fecha_descarga, indicadores: { ...CRUCE_SOURCE.indicadores, ...source.indicadores } };
+  for (const [ruta, valor] of ficherosPares(todos, EXPLORADOR_ORDEN)) {
+    if (ruta.includes(`/${RENTA}/`) || ruta.includes(`/${PARO}/`)) writeDist(ruta, `${JSON.stringify(valor, null, 2)}\n`);
+  }
 }
 
 if (!url) {

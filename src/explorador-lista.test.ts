@@ -243,6 +243,6 @@ describe('listado del selector: el script publicado, solo con teclado', () => {
     pulsa(b, 'ArrowDown');
     pulsa(b, 'Enter');
     expect(b.value).toBe('poblacion');
-    expect(doc.getElementById('exp-salida')?.textContent).toBe('No hay suficientes datos en común para comparar estos indicadores');
+    expect(doc.getElementById('exp-salida')?.textContent).toBe('Cargando los datos del cruce…');
   });
 });

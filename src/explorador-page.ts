@@ -1,6 +1,6 @@
 import { PARO, RENTA } from './cruce.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
-import { EXPLORADOR_FUNCTIONS, type RutasExp } from './explorador-view.js';
+import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { scriptOf } from './relaciones-view.js';
 
@@ -18,14 +18,11 @@ export const INDICADORES: ReadonlyArray<readonly [string, string]> = [
   ['poblacion', 'Población'],
 ];
 
-/** Ficheros propios de «cruce» (relativos a la página) y los dos indicadores con datos propios. */
-export const EXPLORADOR_RUTAS: RutasExp = {
-  periodos: `data/cruce/${RENTA}/${PARO}/periodos.json`,
-  cruce: `data/cruce/${RENTA}/${PARO}/`,
-  base: RENTA,
-  otro: PARO,
-  tiempo: { a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' },
-};
+/**
+ * Orden en que se piden los ficheros de «cruce» de un par (el de los datos guardados: renta antes que paro, IPC antes
+ * que ocupados): el par se pide siempre igual sea cual sea el indicador A, y la vista sabe de qué campo sale cada eje.
+ */
+export const EXPLORADOR_ORDEN: readonly string[] = [RENTA, PARO, 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion'];
 
 /** Hoja del Explorador: solo usa tokens de la página. */
 export const EXPLORADOR_STYLE =
@@ -87,11 +84,11 @@ ${HEAD}
 </html>
 `;
 
-/** Carga un fichero JSON; un no-2xx es un error. */
-export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
+/** Carga un fichero JSON; un 404 (sin datos en común) es `null` y cualquier otro no-2xx, un error. */
+export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
 
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS],
-  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
 );

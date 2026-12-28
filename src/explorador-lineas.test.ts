@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { EXPLORADOR_RUTAS, INDICADORES } from './explorador-page.js';
+import { EXPLORADOR_ORDEN, INDICADORES } from './explorador-page.js';
 import {
   chartBaseExp,
   filaLineasExp,
@@ -8,10 +8,9 @@ import {
   leyendaLineasExp,
   lineaExp,
   montarExp,
-  parejaLineasExp,
   pearsonExp,
   fraseExp,
-  pintarLineasExp,
+  pintarExp,
   propuestaLineasExp,
   tablaLineasExp,
   vistaLineasExp,
@@ -90,13 +89,6 @@ describe('gráfico de líneas: dibujo', () => {
 });
 
 describe('gráfico de líneas: datos', () => {
-  const RUTAS = EXPLORADOR_RUTAS;
-  it('reconoce el par en los dos sentidos', () => {
-    expect(parejaLineasExp('ipc', 'ocupados-total', RUTAS)).toBe('directo');
-    expect(parejaLineasExp('ocupados-total', 'ipc', RUTAS)).toBe('invertido');
-    expect(parejaLineasExp('ipc', 'tasa-paro', RUTAS)).toBeNull();
-    expect(parejaLineasExp('tasa-paro', 'ipc', RUTAS)).toBeNull();
-  });
   it('toma el territorio España (o el primero) y respeta el sentido', () => {
     const c = { periodo: '2024', territorios: [{ nombre: 'Otro', valor_a: 1, valor_b: 2 }, { nombre: 'España', valor_a: 3, valor_b: 4 }] };
     expect(filaLineasExp(c, false)).toEqual({ periodo: '2024', a: 3, b: 4 });
@@ -105,17 +97,18 @@ describe('gráfico de líneas: datos', () => {
     expect(filaLineasExp({ periodo: '2026', territorios: [{ nombre: 'España', valor_a: 5, valor_b: 6 }, { nombre: 'Otro', valor_a: 7, valor_b: 8 }] }, false)).toEqual({ periodo: '2026', a: 5, b: 6 });
     expect(() => filaLineasExp({ periodo: '2027', territorios: [] }, false)).toThrow(new Error('cruce sin territorios'));
   });
+  const pet = (vigente: boolean) => ({ a: 'ipc', b: 'ocupados-total', nombreA: 'IPC', nombreB: 'Ocupados totales', orden: EXPLORADOR_ORDEN, vigente: () => vigente });
   it('pinta la última petición vigente y avisa si falla', async () => {
     const salida: ElementoExp = { value: '', innerHTML: '', addEventListener: () => undefined };
     const cargar = (ruta: string): Promise<unknown> =>
       Promise.resolve(ruta.endsWith('periodos.json') ? { periodos: ['2024', '2025', '2026'] } : { periodo: ruta.slice(-9, -5), territorios: [{ nombre: 'España', valor_a: Number(ruta.slice(-7, -5)), valor_b: Number(ruta.slice(-6, -5)) ** 2 }] });
-    await pintarLineasExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'IPC', nombreB: 'Ocupados totales', vigente: () => false });
+    await pintarExp(salida, cargar, pet(false));
     expect(salida.innerHTML).toBe('');
-    await pintarLineasExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'IPC', nombreB: 'Ocupados totales', vigente: () => true });
+    await pintarExp(salida, cargar, pet(true));
     expect(salida.innerHTML).toContain('data-chart-type="lines"');
-    await pintarLineasExp(salida, () => Promise.reject(new Error('x')), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => false });
+    await pintarExp(salida, () => Promise.reject(new Error('x')), pet(false));
     expect(salida.innerHTML).toContain('data-chart-type="lines"');
-    await pintarLineasExp(salida, () => Promise.reject(new Error('x')), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
+    await pintarExp(salida, () => Promise.reject(new Error('x')), pet(true));
     expect(salida.innerHTML).toContain('No se han podido cargar los datos del cruce.');
   });
 });
@@ -130,7 +123,7 @@ describe('Explorador: de las líneas a la dispersión', () => {
     const oyentes: Array<() => void> = [];
     for (const e of [ea, eb]) e.addEventListener = (_t, fn) => { oyentes.push(fn); };
     const ids: Record<string, ElementoExp> = { 'exp-a': ea, 'exp-b': eb, 'exp-salida': salida };
-    montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, EXPLORADOR_RUTAS, Object.fromEntries(INDICADORES));
+    montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, EXPLORADOR_ORDEN, Object.fromEntries(INDICADORES));
     await new Promise((r) => setTimeout(r, 0));
     expect(salida.innerHTML).toContain('líneas comparadas en el tiempo');
     expect(salida.innerHTML.match(/chart-series-line/g)).toHaveLength(2);

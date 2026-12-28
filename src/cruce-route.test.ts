@@ -157,7 +157,7 @@ describe('cruce-route: ficheros propios del par IPC y ocupados totales', () => {
     const { servePar } = await import('./cruce-route.js');
     const res = { writeHead: vi.fn(), end: vi.fn() };
     res.writeHead.mockReturnValue(res);
-    servePar('/otra', res as never);
+    await servePar(opts(vi.fn()), createCruceCache(), '/otra', res as never);
     expect(res.writeHead.mock.calls[0]?.[0]).toBe(404);
   });
 });

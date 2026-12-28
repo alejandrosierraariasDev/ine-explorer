@@ -270,7 +270,7 @@ function routeCruce(opts: McpOptions, cruce: CruceCache, deadlineMs: number, req
   else if (path === CRUCE_RENTA_PARO_PATH) void serveRentaParo(opts, cruce, res, deadlineMs);
   else if (path === CRUCE_PERIODOS_PATH) void servePeriodos(opts, cruce, res, deadlineMs);
   else if (anio !== undefined) void serveRentaParoAnio(opts, cruce, anio, res, deadlineMs);
-  else if (parDePath(String(path)) !== undefined) servePar(String(path), res);
+  else if (parDePath(String(path)) !== undefined) void servePar(opts, cruce, String(path), res, deadlineMs);
   else return false;
   return true;
 }

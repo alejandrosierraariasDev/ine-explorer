@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { EXPLORADOR_RUTAS, INDICADORES } from './explorador-page.js';
+import { EXPLORADOR_ORDEN, INDICADORES } from './explorador-page.js';
 import {
   avisoExp,
   chartBaseExp,
@@ -103,6 +103,6 @@ describe('vista de líneas: avisos y etiqueta', () => {
   });
   it('los nombres del Explorador son los visibles', () => {
     expect(Object.fromEntries(INDICADORES)['ocupados-total']).toBe('Ocupados totales');
-    expect(EXPLORADOR_RUTAS.tiempo).toEqual({ a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' });
+    expect(EXPLORADOR_ORDEN).toEqual(['renta-neta-media-persona', 'tasa-paro', 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion']);
   });
 });

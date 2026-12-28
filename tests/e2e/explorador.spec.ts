@@ -98,3 +98,49 @@ test('FACT-82: IPC y ocupados totales proponen líneas comparadas en el tiempo y
   await expect(page.getByTestId('chart')).toHaveAttribute('data-chart-type', 'scatter');
   await expect(page.getByTestId('chart-series-line')).toHaveCount(0);
 });
+
+// FACT-83: con menos de 3 puntos en común (territorios en el último periodo y periodos) no hay gráfico ni r, y se avisa;
+// la decisión sale de los ficheros de «cruce» del par elegido (aquí, respuestas de prueba), sin recargar la página.
+const AVISO = 'No hay suficientes datos en común para comparar estos indicadores';
+async function parDePrueba(page: Page, dir: string, periodos: string[], n: number): Promise<string[]> {
+  const pedidos: string[] = [];
+  await page.route(`**/data/cruce/${dir}/**`, (r) => {
+    pedidos.push(r.request().url());
+    const fichero = r.request().url().split('/').pop() ?? '';
+    return r.fulfill({ json: fichero === 'periodos.json' ? { periodos } : cruce(fichero.slice(0, 4), n) });
+  });
+  return pedidos;
+}
+
+test('FACT-83: con 2 puntos en común avisa tras pedir el cruce del par; con 3, gráfico y r, sin recargar', async ({ page }) => {
+  const dos = await parDePrueba(page, 'tasa-paro/ipc', ['2022', '2023'], 2);
+  await parDePrueba(page, 'renta-neta-media-persona/ipc', ['2023'], 3);
+  await page.goto('explorador.html');
+  await page.getByLabel('Indicador A').selectOption({ label: 'IPC' });
+  await page.getByLabel('Indicador B').selectOption({ label: 'Tasa de paro' });
+  await expect(page.getByText(AVISO, { exact: true })).toBeVisible();
+  expect(dos.filter((u) => u.endsWith('/2023.json'))).toHaveLength(1);
+  await expect(page.getByTestId('grafico-propuesto')).toHaveCount(0);
+  await expect(page.getByTestId('valor-r')).toHaveCount(0);
+  await expect(page.getByTestId('frase-relacion')).toHaveCount(0);
+  await page.getByLabel('Indicador B').selectOption({ label: 'Renta neta media' });
+  await expect(page.getByTestId('grafico-propuesto')).toHaveCount(1);
+  await expect(page.getByTestId('grafico-punto')).toHaveCount(3);
+  await expect(page.getByTestId('valor-r')).toBeVisible();
+  await expect(page.getByText(AVISO)).toHaveCount(0);
+});
+
+for (const width of [375, 768, 1280]) {
+  test(`FACT-83: el aviso se lee entero sin desbordar a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await parDePrueba(page, 'tasa-paro/ipc', ['2023'], 2);
+    await page.goto('explorador.html');
+    await page.getByLabel('Indicador A').selectOption({ label: 'IPC' });
+    await page.getByLabel('Indicador B').selectOption({ label: 'Tasa de paro' });
+    const aviso = page.getByText(AVISO, { exact: true });
+    await expect(aviso).toBeVisible();
+    const caja = await aviso.boundingBox();
+    expect((caja?.x ?? -1) >= 0 && (caja?.x ?? 0) + (caja?.width ?? Infinity) <= width).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

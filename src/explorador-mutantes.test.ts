@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYLE, INDICADORES } from './explorador-page.js';
-import { avisoExp, graficoExp, pintarExp, type RutasExp, type TerritorioCruce } from './explorador-view.js';
+import { avisoExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';
 
@@ -115,12 +115,16 @@ describe('Explorador: cada selector escucha «change»', () => {
     expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
   });
   it('un cambio solo en A redibuja', async () => {
-    const { d, a } = montarDom();
+    const { d, a, pedidos } = montarDom();
     await new Promise((r) => setTimeout(r, 20));
+    pedidos.length = 0;
     a.value = 'ipc';
     a.dispatchEvent(new d.window.Event('change'));
-    expect(salidaDe(d)).toBe('No hay suficientes datos en común para comparar estos indicadores');
+    expect(salidaDe(d)).toBe('Cargando los datos del cruce…');
     expect(puntos(d)).toBe(0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/ipc/periodos.json', 'data/cruce/renta-neta-media-persona/ipc/2023.json']);
+    expect(puntos(d)).toBe(5);
   });
   it('un cambio solo en B redibuja', async () => {
     const { d, b } = montarDom();
@@ -132,15 +136,14 @@ describe('Explorador: cada selector escucha «change»', () => {
   });
 });
 
-const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro', tiempo: { a: 'x', b: 'y', dir: 't/' } };
 
 describe('Explorador: sin periodos', () => {
-  it('no pide un cruce indefinido y avisa', async () => {
+  it('no pide un cruce indefinido y avisa de datos insuficientes', async () => {
     const salida = { value: '', innerHTML: '', addEventListener: (): void => undefined };
     const cargar = vi.fn<(ruta: string) => Promise<unknown>>(() => Promise.resolve({ periodos: [] }));
-    await pintarExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
-    expect(cargar.mock.calls).toEqual([['p/periodos.json']]);
-    expect(salida.innerHTML).toBe(avisoExp('No se han podido cargar los datos del cruce.'));
+    await pintarExp(salida, cargar, { a: 'renta', b: 'paro', nombreA: 'a', nombreB: 'b', orden: ['renta', 'paro'], vigente: () => true });
+    expect(cargar.mock.calls).toEqual([['data/cruce/renta/paro/periodos.json']]);
+    expect(salida.innerHTML).toBe(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
   });
 });
 

@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
-import { cruceOf, parDePath, parRespuesta, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
+import { cruceOf, parDePath, type ParPath, parRespuesta, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
 import { CRUCE_SOURCE } from './cruce-snapshot.js';
 import { dayOf } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, withDeadline } from './ipc-state.js';
@@ -106,8 +106,18 @@ export function serveRentaParoAnio(opts: McpOptions, cache: CruceCache, periodo:
   return serveState(opts, cache, res, (s) => cruceRentaParoAnio(s.source, periodo), deadlineMs);
 }
 
-/** Fichero propio de un par de indicadores con datos publicados junto a la web (sus periodos o un año); 404 si la ruta no es de un par. */
-export function servePar(path: string, res: http.ServerResponse): void {
+/** ¿Es renta o paro alguno de los dos indicadores del par? Entonces sus datos son los de la capa de datos. */
+export function parConRentaParo(p: ParPath): boolean {
+  return [p.a, p.b].some((k) => k === RENTA || k === PARO);
+}
+
+/**
+ * Fichero propio de un par de indicadores (sus periodos o un año); 404 si la ruta no es de un par. Si el par incluye
+ * renta o paro, sale de la capa de datos (caché, descarga del INE y estado); si no, de los datos publicados junto a la web.
+ */
+export async function servePar(opts: McpOptions, cache: CruceCache, path: string, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   const p = parDePath(path);
-  reply(res, p === undefined ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : parRespuesta(CRUCE_SOURCE, p));
+  if (p === undefined) return reply(res, { ok: false, status: 404, error: 'Sin datos de ese periodo' });
+  if (parConRentaParo(p)) return serveState(opts, cache, res, (s) => parRespuesta(combinedSource(s), p), deadlineMs);
+  return reply(res, parRespuesta(CRUCE_SOURCE, p));
 }

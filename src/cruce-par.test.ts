@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parDePath, parRespuesta, type CruceSource } from './cruce.js';
-import { servePar } from './cruce-route.js';
+import { createCruceCache, servePar } from './cruce-route.js';
+
+const SIN_MCP = { url: 'http://mcp.test/mcp', fetcher: vi.fn() };
 import { EXPLORADOR_STYLE } from './explorador-page.js';
 
 const FUENTE: CruceSource = JSON.parse(JSON.stringify({
@@ -26,17 +28,18 @@ describe('parRespuesta y servePar: 404 con su mensaje', () => {
   it('un par sin periodos en común', () => {
     expect(parRespuesta(FUENTE, { a: 'a', b: 'b', fichero: 'periodos' })).toEqual({ ok: false, status: 404, error: 'Sin datos de ese periodo' });
   });
-  it('una ruta que no es de un par', () => {
+  it('una ruta que no es de un par', async () => {
     const res = { writeHead: vi.fn(), end: vi.fn() };
     res.writeHead.mockReturnValue(res);
-    servePar('/no/es/par', res as never);
+    await servePar(SIN_MCP, createCruceCache(), '/no/es/par', res as never);
     expect(res.writeHead.mock.calls[0]?.[0]).toBe(404);
     expect(res.end).toHaveBeenCalledWith(JSON.stringify({ error: 'Sin datos de ese periodo' }));
   });
-  it('una ruta de un par servida con los datos publicados', () => {
+  it('una ruta de un par servida con los datos publicados', async () => {
     const res = { writeHead: vi.fn(), end: vi.fn() };
     res.writeHead.mockReturnValue(res);
-    servePar('/data/cruce/ipc/ocupados-total/periodos.json', res as never);
+    await servePar(SIN_MCP, createCruceCache(), '/data/cruce/ipc/ocupados-total/periodos.json', res as never);
+    expect(SIN_MCP.fetcher).not.toHaveBeenCalled();
     expect(res.writeHead.mock.calls[0]?.[0]).toBe(200);
     expect(JSON.parse(String(res.end.mock.calls[0]?.[0]))).toEqual({ periodos: ['2024', '2025', '2026'] });
   });
