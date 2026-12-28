@@ -33,16 +33,16 @@ const montar = (html: string): HTMLElement => {
 
 describe('gráfico de líneas: base común', () => {
   it('la envoltura lleva tipo, base, nombre accesible y la conclusión', () => {
-    const f = montar(chartBaseExp('lines', 'Nombre "x"', '<svg></svg>', 'Frase.', '<p>detalle</p>')).querySelector('figure') as HTMLElement;
-    expect(f.getAttribute('data-testid')).toBe('chart');
-    expect(f.getAttribute('data-chart-type')).toBe('lines');
+    const f = montar(chartBaseExp('lineas', 'Nombre "x"', '<svg></svg>', 'Frase.', '<p>detalle</p>')).querySelector('figure') as HTMLElement;
+    expect(f.getAttribute('data-testid')).toBe('chart-block');
+    expect(f.getAttribute('data-chart-type')).toBe('lineas');
     expect(f.getAttribute('data-chart-base')).toBe('exp-chart-base');
     expect(f.getAttribute('aria-label')).toBe('Nombre "x"');
     expect(f.querySelector('[data-testid="chart-conclusion"]')?.textContent).toBe('Frase.');
     expect(f.lastElementChild?.textContent).toBe('detalle');
   });
   it('sin conclusión no pinta el párrafo', () => {
-    expect(chartBaseExp('scatter', 'n', '', '', '')).not.toContain('chart-conclusion');
+    expect(chartBaseExp('dispersion', 'n', '', '', '')).not.toContain('chart-conclusion');
   });
 });
 
@@ -55,7 +55,7 @@ describe('gráfico de líneas: dibujo', () => {
     expect(Array.from(v.querySelectorAll('[data-testid="chart-axis-x"] text'), (t) => t.textContent)).toEqual(['2024', '2025', '2026']);
     expect(Array.from(v.querySelectorAll('[data-testid="chart-legend-item"]'), (t) => t.textContent)).toEqual(['IPC', 'Ocupados totales']);
     expect(v.querySelectorAll('[data-testid="chart-conclusion"]')).toHaveLength(1);
-    expect(v.querySelectorAll('[data-testid="chart"]')).toHaveLength(1);
+    expect(v.querySelectorAll('[data-testid="chart-block"]')).toHaveLength(1);
   });
   it('la conclusión es la frase llana de r con los pares comunes', () => {
     const r = pearsonExp(FILAS.map((f) => f.a), FILAS.map((f) => f.b));
@@ -112,9 +112,9 @@ describe('gráfico de líneas: datos', () => {
     await pintarLineasExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'IPC', nombreB: 'Ocupados totales', vigente: () => false });
     expect(salida.innerHTML).toBe('');
     await pintarLineasExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'IPC', nombreB: 'Ocupados totales', vigente: () => true });
-    expect(salida.innerHTML).toContain('data-chart-type="lines"');
+    expect(salida.innerHTML).toContain('data-chart-type="lineas"');
     await pintarLineasExp(salida, () => Promise.reject(new Error('x')), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => false });
-    expect(salida.innerHTML).toContain('data-chart-type="lines"');
+    expect(salida.innerHTML).toContain('data-chart-type="lineas"');
     await pintarLineasExp(salida, () => Promise.reject(new Error('x')), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
     expect(salida.innerHTML).toContain('No se han podido cargar los datos del cruce.');
   });
@@ -138,7 +138,7 @@ describe('Explorador: de las líneas a la dispersión', () => {
     eb.value = 'renta-neta-media-persona';
     oyentes.forEach((f) => f());
     await new Promise((r) => setTimeout(r, 0));
-    expect(salida.innerHTML).toContain('data-chart-type="scatter"');
+    expect(salida.innerHTML).toContain('data-chart-type="dispersion"');
     expect(salida.innerHTML).not.toContain('chart-series-line');
     expect(salida.innerHTML).not.toContain('líneas comparadas');
   });
