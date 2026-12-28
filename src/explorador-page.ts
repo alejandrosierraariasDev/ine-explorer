@@ -1,4 +1,5 @@
 import { PARO, RENTA } from './cruce.js';
+import { LISTA_FUNCTIONS } from './explorador-lista.js';
 import { EXPLORADOR_FUNCTIONS, type RutasExp } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { scriptOf } from './relaciones-view.js';
@@ -29,6 +30,10 @@ export const EXPLORADOR_STYLE =
   '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
   '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{display:grid;gap:var(--space-1);font-weight:700}' +
+  '.exp-campo{position:relative}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
+  '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
+  '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
+  '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
@@ -46,15 +51,18 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>';
 
-const opcionExp = ([v, t]: readonly [string, string]): string => '<option value="' + v + '">' + t + '</option>';
+const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
-const selector = (id: string, etiqueta: string, testid: string): string =>
-  `<label>${etiqueta}<select id="${id}" data-testid="${testid}">${INDICADORES.map(opcionExp).join('')}</select></label>`;
+/** Un selector: el `<select>` etiquetado (con `inicial` elegido) y, al lado, su listado visible (vacío y oculto hasta abrirlo). */
+const selector = (id: string, etiqueta: string, testid: string, inicial: string): string =>
+  `<div class="exp-campo"><label>${etiqueta}<select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
+  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></label>` +
+  `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="${etiqueta}" hidden></ul></div>`;
 
-/** Sección Explorador: los dos selectores y el hueco donde el script propone y dibuja el cruce. */
+/** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'selector-indicador-a')}${selector('exp-b', 'Indicador B', 'selector-indicador-b')}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'selector-indicador-b', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
@@ -68,8 +76,8 @@ ${HEAD}
 /** Carga un fichero JSON; un no-2xx es un error. */
 export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
 
-/** Script del Explorador (/explorador.js): las funciones y su arranque. */
+/** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
-  EXPLORADOR_FUNCTIONS,
-  `montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS],
+  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
 );

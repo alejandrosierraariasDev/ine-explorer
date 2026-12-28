@@ -9,19 +9,25 @@ import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';
 
 const VALORES = ['ipc', 'tasa-paro', 'renta-neta-media-persona', 'ocupados-sector', 'poblacion'];
-const OPCIONES =
-  '<option value="ipc">IPC</option><option value="tasa-paro">tasa de paro</option>' +
-  '<option value="renta-neta-media-persona">renta neta media</option><option value="ocupados-sector">ocupados por sector</option>' +
-  '<option value="poblacion">población</option>';
+const OPCIONES = (inicial: string): string =>
+  ['<option value="ipc">IPC</option>', '<option value="tasa-paro">tasa de paro</option>', '<option value="renta-neta-media-persona">renta neta media</option>', '<option value="ocupados-sector">ocupados por sector</option>', '<option value="poblacion">población</option>']
+    .map((o) => (o.includes(`"${inicial}"`) ? o.replace('">', '" selected>') : o))
+    .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles"><label>Indicador A<select id="exp-a" data-testid="selector-indicador-a">${OPCIONES}</select></label>` +
-  `<label>Indicador B<select id="exp-b" data-testid="selector-indicador-b">${OPCIONES}</select></label></div>` +
+  '<div class="exp-controles"><div class="exp-campo"><label>Indicador A<select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
+  `${OPCIONES('tasa-paro')}</select></label><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Indicador A" hidden></ul></div>` +
+  '<div class="exp-campo"><label>Indicador B<select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
+  `${OPCIONES('renta-neta-media-persona')}</select></label><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Indicador B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
   '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
   '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{display:grid;gap:var(--space-1);font-weight:700}' +
+  '.exp-campo{position:relative}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
+  '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
+  '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
+  '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
@@ -92,22 +98,29 @@ const montarDom = (): { d: JSDOM; a: HTMLSelectElement; b: HTMLSelectElement; pe
 const puntos = (d: JSDOM): number => d.window.document.querySelectorAll('[data-testid="explorador-punto"]').length;
 
 describe('Explorador: cada selector escucha «change»', () => {
-  it('un cambio solo en A redibuja', async () => {
-    const { d, a, b } = montarDom();
-    b.value = 'renta-neta-media-persona';
-    a.value = 'tasa-paro';
-    a.dispatchEvent(new d.window.Event('change'));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(puntos(d)).toBe(5);
-  });
-  it('un cambio solo en B redibuja', async () => {
+  const salidaDe = (d: JSDOM): string | null | undefined => d.window.document.getElementById('exp-salida')?.textContent;
+  it('de inicio, tasa de paro frente a renta: dibuja el cruce del último periodo', async () => {
     const { d, a, b, pedidos } = montarDom();
-    a.value = 'tasa-paro';
-    b.value = 'renta-neta-media-persona';
-    b.dispatchEvent(new d.window.Event('change'));
+    expect([a.value, b.value]).toEqual(['tasa-paro', 'renta-neta-media-persona']);
     await new Promise((r) => setTimeout(r, 20));
     expect(puntos(d)).toBe(5);
     expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
+  });
+  it('un cambio solo en A redibuja', async () => {
+    const { d, a } = montarDom();
+    await new Promise((r) => setTimeout(r, 20));
+    a.value = 'ipc';
+    a.dispatchEvent(new d.window.Event('change'));
+    expect(salidaDe(d)).toBe('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+    expect(puntos(d)).toBe(0);
+  });
+  it('un cambio solo en B redibuja', async () => {
+    const { d, b } = montarDom();
+    await new Promise((r) => setTimeout(r, 20));
+    b.value = 'tasa-paro';
+    b.dispatchEvent(new d.window.Event('change'));
+    expect(salidaDe(d)).toBe('Elige dos indicadores distintos para compararlos.');
+    expect(puntos(d)).toBe(0);
   });
 });
 

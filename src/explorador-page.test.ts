@@ -39,6 +39,9 @@ describe('página Explorador: marcado y selectores', () => {
     const b = elegir('selector-indicador-b');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
+    expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
+    expect(b.getAttribute('aria-controls')).toBe('exp-b-lista');
+    expect(doc.getElementById('exp-a-lista')?.getAttribute('aria-label')).toBe('Indicador A');
     const labelA = a.parentElement as HTMLElement;
     const labelB = b.parentElement as HTMLElement;
     expect(labelA.tagName).toBe('LABEL');
@@ -87,7 +90,13 @@ describe('página Explorador: script con DOM real', () => {
     w.eval(EXPLORADOR_SCRIPT);
     const a = w.document.getElementById('exp-a') as HTMLSelectElement;
     const b = w.document.getElementById('exp-b') as HTMLSelectElement;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(pedidos).toEqual([EXPLORADOR_RUTAS.periodos, `${EXPLORADOR_RUTAS.cruce}2023.json`]);
+    a.value = 'ipc';
+    b.value = 'ipc';
+    a.dispatchEvent(new d.window.Event('change'));
     expect(w.document.getElementById('exp-salida')?.textContent).toBe('Elige dos indicadores distintos para compararlos.');
+    pedidos.length = 0;
     a.value = 'tasa-paro';
     a.dispatchEvent(new d.window.Event('change'));
     b.value = 'renta-neta-media-persona';

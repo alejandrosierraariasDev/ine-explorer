@@ -34,17 +34,28 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los cinco indic
   await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'selector-indicador-b');
   await expect(a.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
   await expect(b.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
-  await expect(a).toHaveValue('ipc');
+  // De inicio, tasa de paro frente a renta neta media (el par con datos propios de «cruce»).
+  await expect(a).toHaveValue('tasa-paro');
+  await expect(b).toHaveValue('renta-neta-media-persona');
+  const listaA = page.locator('#exp-a-lista');
   await tabHasta(page, a);
   await page.keyboard.press('ArrowDown');
+  // El listado se abre en la propia página (se ve en pantalla) con las cinco opciones.
+  await expect(listaA).toBeVisible();
+  await expect(listaA.getByRole('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
+  await expect(a).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Enter');
-  await expect(a).not.toHaveValue('ipc');
-  await expect(a).toHaveValue('tasa-paro');
+  await expect(a).toHaveValue('renta-neta-media-persona');
+  await expect(listaA).toBeHidden();
+  await expect(a).toHaveAttribute('aria-expanded', 'false');
   await tabHasta(page, b);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#exp-b-lista')).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(b).toHaveValue('renta-neta-media-persona');
+  await expect(b).toHaveValue('poblacion');
+  await expect(page.locator('#exp-b-lista')).toBeHidden();
 });
 
 test('FACT-80: tasa de paro frente a renta neta media propone una dispersión con un punto por territorio', async ({ page }) => {
@@ -54,6 +65,8 @@ test('FACT-80: tasa de paro frente a renta neta media propone una dispersión co
   const cruces: string[] = [];
   page.on('request', (r) => r.url().includes('/data/cruce/') && !r.url().endsWith('periodos.json') && cruces.push(r.url()));
   await page.goto('explorador.html');
+  // De inicio ya propone la dispersión (paro frente a renta); elegirlos de nuevo la mantiene.
+  await expect(page.getByTestId('explorador-punto')).toHaveCount(7);
   await page.getByTestId('selector-indicador-a').selectOption({ label: 'tasa de paro' });
   await page.getByTestId('selector-indicador-b').selectOption({ label: 'renta neta media' });
   await expect(page.getByTestId('explorador-propuesta')).toContainText('gráfico de dispersión por territorio');
