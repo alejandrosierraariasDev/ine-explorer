@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartData } from './chart.js';
 import { annotationText, splitNote, chartTitle, exceedSpan, majorYears, renderChart, separate, trendOf, yTicks } from './chart.render.js';
-import { PAGE_STYLE, renderPage } from './render.js';
+import { EXPLORADOR_LINK, PAGE_STYLE, renderPage } from './render.js';
 
 const m = (o: Record<number, number>) => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
 const ipc = m({ 2019: 102, 2020: 104, 2021: 105.5, 2022: 114.4, 2023: 120 });
@@ -88,7 +88,7 @@ describe('renderChart', () => {
   it('page includes the chart', () => {
     expect(renderPage('f', render())).toContain('<svg');
     expect(renderPage('f')).not.toContain('<svg');
-    expect(renderPage('f')).toContain('<p data-testid="descripcion">f</p></section></main>');
+    expect(renderPage('f')).toContain('<p data-testid="descripcion">f</p></section>' + EXPLORADOR_LINK + '</main>');
   });
 });
 

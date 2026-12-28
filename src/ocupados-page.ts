@@ -38,7 +38,7 @@ export const DISPERSION_STYLE =
  * cifras): si no cabe en móvil se desplaza dentro de su caja, con la columna del trimestre fija.
  */
 export const AREAS_STYLE =
-  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem;--oc-detalle-max:16rem;--oc-atenuado:.3;--oc-anim:.3s}' +
+  '<style>:root{--oc-agricultura:#7BC47F;--oc-industria:#E0B04A;--oc-construccion:#D9775F;--oc-servicios:#85CED1;--oc-measure:65ch;--oc-font-size-chart:.8rem;--oc-table-max:40rem;--oc-detalle-max:16rem;--oc-atenuado:.3;--oc-anim:.2s}' +
   '.oc-card{display:grid;gap:var(--space-4);min-width:0;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}' +
   '.oc-section h2{font-size:var(--font-size-base);font-weight:700;color:var(--color-text);margin:var(--space-0)}' +
   '.oc-section{min-width:0}.oc-card>*{margin:var(--space-0);min-width:0}' +

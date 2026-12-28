@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { FAVICON_SVG } from '../dist/render.js';
 import { RELACIONES_HTML } from '../dist/relaciones-page.js';
+import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT } from '../dist/explorador-page.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { renderContratoDoc } from '../dist/contrato-page.js';
 import { COMPARAR } from '../dist/comparar-snapshot.js';
@@ -31,6 +32,9 @@ writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetch
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
+// Página «Explorador» y su script: leen data/cruce/ (renta y paro), como la dispersión de «Relaciones».
+writeFileSync('dist/explorador.html', EXPLORADOR_HTML);
+writeFileSync('dist/explorador.js', EXPLORADOR_SCRIPT);
 writeFileSync('dist/relaciones-dispersion.js', DISPERSION_SCRIPT);
 // Cuadrícula de calor de la tasa de paro: lee comparar/paro-ccaa.json en «Relaciones» y data/comparar/paro-ccaa.json en la
 // portada (la misma consulta «comparar territorios», en sus dos direcciones publicadas), generada

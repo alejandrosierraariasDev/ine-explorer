@@ -565,7 +565,7 @@ describe('animación', () => {
   it('la hoja anima solo con movimiento permitido, una vez, en 400 ms o menos, y sin animación con reduce', () => {
     const solo = /@media \(prefers-reduced-motion:no-preference\)\{\.oc-svg\.oc-anim\{animation:oc-entra var\(--oc-anim\) ease-out 1\}\}/;
     expect(AREAS_STYLE).toMatch(solo);
-    expect(AREAS_STYLE).toContain('--oc-anim:.3s');
+    expect(AREAS_STYLE).toContain('--oc-anim:.2s');
     expect(AREAS_STYLE).toContain('@keyframes oc-entra{from{opacity:0}to{opacity:1}}');
     expect(AREAS_STYLE).toContain('@media (prefers-reduced-motion:reduce){.oc-svg,.oc-g{animation:none;transition:none}}');
     expect(AREAS_STYLE).not.toMatch(/infinite/);

@@ -4,6 +4,7 @@ import { PIRAMIDE_SCRIPT, PIRAMIDE_STYLE } from './piramide-page.js';
 import { montarPiramide, pirEsperar, pirError, pirFila, pirFilaTabla, pirFrase, pirFuente, pirHtml, pirMayor, pirTabla, pirLeyenda, pirMax, pirNum, pirPct, pirSitio, pirTexto, type PirDoc, type PirObservador, type PirWin } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
 import { fakeMcp } from '../tests/fake.js';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { ETIQUETAS_GRABADAS, poblacionFixtures } from '../tests/fake-poblacion.js';
 import { fetchPiramide } from './piramide-data.js';
 import { connect } from './session.js';
@@ -64,38 +65,9 @@ async function hasta(dom: JSDOM, sel: string, max = 1500): Promise<void> {
   for (let i = 0; i < max / 5 && dom.window.document.querySelector(sel) === null; i++) await new Promise((r) => setTimeout(r, 5));
 }
 
-type Ns = { activeMutant?: string; currentTestId?: string; mutantCoverage?: { static: Record<string, number>; perTest: Record<string, Record<string, number>> } };
-
-/**
- * Bajo mutación (Stryker) el texto de cada función lleva llamadas a sus ayudantes (`stryMutAct_…`, `stryCov_…`), que viven
- * en el módulo y no en la ventana de JSDOM: se las damos ahí, conectadas al mismo espacio de nombres del proceso, para que
- * el script servido funcione igual y cada mutante se active y se cubra como en el resto de pruebas. Sin mutación, no hace nada.
- */
-function porPrueba(perTest: Record<string, Record<string, number>>, id: string): Record<string, number> {
-  const actual = perTest[id] ?? {};
-  perTest[id] = actual;
-  return actual;
-}
-
-function conAyudantesDeMutacion(w: Record<string, unknown>, script: string): void {
-  const g = globalThis as unknown as Record<string, Ns | undefined>;
-  const ns = (): Ns => (g.__stryker__ ??= {});
-  const cubrir = (...ids: string[]): void => {
-    const n = ns();
-    const cov = (n.mutantCoverage ??= { static: {}, perTest: {} });
-    const c = n.currentTestId === undefined ? cov.static : porPrueba(cov.perTest, n.currentTestId);
-    for (const id of ids) c[id] = (c[id] ?? 0) + 1;
-  };
-  for (const nombre of new Set(script.match(/\bstry(?:MutAct|Cov|NS)_\w+/g) ?? [])) {
-    if (nombre.startsWith('stryMutAct')) w[nombre] = (id: string): boolean => ns().activeMutant === id;
-    else if (nombre.startsWith('stryCov')) w[nombre] = cubrir;
-    else w[nombre] = ns;
-  }
-}
-
 /** Monta el script servido en un documento y espera a que dibuje la pirámide o su aviso (`espera` = 0: solo deja correr el script). */
 async function montar(html: string, respuesta: () => Promise<unknown>, espera = 1500): Promise<JSDOM> {
-  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
   w.fetch = respuesta;
   conAyudantesDeMutacion(w, PIRAMIDE_SCRIPT);
@@ -139,7 +111,7 @@ describe('script de la pirámide: errores y portada', () => {
     expect(dom.window.document.querySelector('[data-testid="data-warning"]')).not.toBeNull();
   });
   it('en la portada espera a que otros scripts creen la sección y se añade a su tarjeta', async () => {
-    const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true } as ConstructorParameters<typeof JSDOM>[1]);
+    const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window as unknown as { fetch: unknown; eval: (s: string) => void };
     w.fetch = resp(datos);
     conAyudantesDeMutacion(w, PIRAMIDE_SCRIPT);

@@ -1,0 +1,158 @@
+import type { AddressInfo } from 'node:net';
+import { JSDOM } from 'jsdom';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeMcp, fixtures } from '../tests/fake.js';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
+import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYLE, INDICADORES } from './explorador-page.js';
+import { avisoExp, graficoExp, pintarExp, type RutasExp, type TerritorioCruce } from './explorador-view.js';
+import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
+import { createApp } from './server.js';
+
+const VALORES = ['ipc', 'tasa-paro', 'renta-neta-media-persona', 'ocupados-sector', 'poblacion'];
+const OPCIONES = (inicial: string): string =>
+  ['<option value="ipc">IPC</option>', '<option value="tasa-paro">tasa de paro</option>', '<option value="renta-neta-media-persona">renta neta media</option>', '<option value="ocupados-sector">ocupados por sector</option>', '<option value="poblacion">población</option>']
+    .map((o) => (o.includes(`"${inicial}"`) ? o.replace('">', '" selected>') : o))
+    .join('');
+const SECCION =
+  '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
+  `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
+  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
+  `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
+  '<div id="exp-salida" aria-live="polite"></div></section>';
+const STYLE =
+  '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
+  '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
+  '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{font-weight:700}' +
+  '.exp-campo{position:relative;display:grid;gap:var(--space-1);align-content:start}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
+  '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
+  '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
+  '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
+  '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
+  '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
+  '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
+  '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
+  '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}</style>';
+
+describe('Explorador: marcado exacto', () => {
+  it('los valores de las opciones son los cinco indicadores', () => {
+    expect(INDICADORES.map(([v]) => v)).toEqual(VALORES);
+    const doc = new JSDOM(EXPLORADOR_HTML).window.document;
+    for (const id of ['exp-a', 'exp-b']) expect([...doc.querySelectorAll(`#${id} option`)].map((o) => o.getAttribute('value'))).toEqual(VALORES);
+  });
+  it('la hoja de estilo es exacta', () => {
+    expect(EXPLORADOR_STYLE).toBe(STYLE);
+  });
+  it('la sección es exacta', () => {
+    expect(EXPLORADOR_SECCION).toBe(SECCION);
+  });
+  it('la página es exacta', () => {
+    expect(EXPLORADOR_HTML).toBe(
+      '<!doctype html>\n<html lang="es">\n' +
+        '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
+        '<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="favicon.svg">' +
+        `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}</head>\n` +
+        '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>' +
+        `<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
+    );
+  });
+});
+
+describe('Explorador: rutas en la app', () => {
+  async function get(path: string): Promise<[number, string | null, string]> {
+    const app = createApp({ url: 'u', fetcher: fakeMcp(fixtures).fetcher }).listen(0);
+    try {
+      const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`);
+      return [res.status, res.headers.get('content-type'), await res.text()];
+    } finally {
+      app.close();
+    }
+  }
+  it('sirve la página con y sin extensión', async () => {
+    expect(await get('/explorador.html')).toEqual([200, 'text/html; charset=utf-8', EXPLORADOR_HTML]);
+    expect(await get('/explorador')).toEqual([200, 'text/html; charset=utf-8', EXPLORADOR_HTML]);
+  });
+  it('sirve el script', async () => {
+    expect(await get('/explorador.js')).toEqual([200, 'text/javascript; charset=utf-8', EXPLORADOR_SCRIPT]);
+  });
+});
+
+const montarDom = (): { d: JSDOM; a: HTMLSelectElement; b: HTMLSelectElement; pedidos: string[] } => {
+  const d = new JSDOM(EXPLORADOR_HTML, { runScripts: 'outside-only', url: 'http://localhost/explorador.html' });
+  const w = d.window as unknown as { fetch: unknown; eval(s: string): void };
+  const pedidos: string[] = [];
+  w.fetch = (u: string) => {
+    pedidos.push(u);
+    const cuerpo = u.endsWith('periodos.json')
+      ? { periodos: ['2022', '2023'] }
+      : { periodo: '2023', territorios: [1, 2, 3, 4, 5].map((i) => ({ nombre: `T${i}`, valor_a: i * 1000, valor_b: i })) };
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(cuerpo) });
+  };
+  conAyudantesDeMutacion(w, EXPLORADOR_SCRIPT);
+  w.eval(EXPLORADOR_SCRIPT);
+  const doc = d.window.document;
+  return { d, a: doc.getElementById('exp-a') as HTMLSelectElement, b: doc.getElementById('exp-b') as HTMLSelectElement, pedidos };
+};
+const puntos = (d: JSDOM): number => d.window.document.querySelectorAll('[data-testid="explorador-punto"]').length;
+
+describe('Explorador: cada selector escucha «change»', () => {
+  const salidaDe = (d: JSDOM): string | null | undefined => d.window.document.getElementById('exp-salida')?.textContent;
+  it('de inicio, tasa de paro frente a renta: dibuja el cruce del último periodo', async () => {
+    const { d, a, b, pedidos } = montarDom();
+    expect([a.value, b.value]).toEqual(['tasa-paro', 'renta-neta-media-persona']);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(puntos(d)).toBe(5);
+    expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
+  });
+  it('un cambio solo en A redibuja', async () => {
+    const { d, a } = montarDom();
+    await new Promise((r) => setTimeout(r, 20));
+    a.value = 'ipc';
+    a.dispatchEvent(new d.window.Event('change'));
+    expect(salidaDe(d)).toBe('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+    expect(puntos(d)).toBe(0);
+  });
+  it('un cambio solo en B redibuja', async () => {
+    const { d, b } = montarDom();
+    await new Promise((r) => setTimeout(r, 20));
+    b.value = 'tasa-paro';
+    b.dispatchEvent(new d.window.Event('change'));
+    expect(salidaDe(d)).toBe('Elige dos indicadores distintos para compararlos.');
+    expect(puntos(d)).toBe(0);
+  });
+});
+
+const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro' };
+
+describe('Explorador: sin periodos', () => {
+  it('no pide un cruce indefinido y avisa', async () => {
+    const salida = { value: '', innerHTML: '', addEventListener: (): void => undefined };
+    const cargar = vi.fn<(ruta: string) => Promise<unknown>>(() => Promise.resolve({ periodos: [] }));
+    await pintarExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
+    expect(cargar.mock.calls).toEqual([['p/periodos.json']]);
+    expect(salida.innerHTML).toBe(avisoExp('No se han podido cargar los datos del cruce.'));
+  });
+});
+
+const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce => ({ nombre, valor_a, valor_b });
+
+describe('Explorador: gráfico invertido exacto', () => {
+  it('A en el eje y, B en el x', () => {
+    expect(graficoExp([T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)], true, 'Paro', 'Renta')).toBe(
+      '<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Paro frente a Renta">' +
+        '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +
+        '<text class="exp-marca" x="80" y="318" text-anchor="start">5</text>' +
+        '<text class="exp-marca" x="600" y="318" text-anchor="end">9</text>' +
+        '<text class="exp-marca" x="54" y="280" text-anchor="end">10</text>' +
+        '<text class="exp-marca" x="54" y="34" text-anchor="end">30</text>' +
+        '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Paro</text>' +
+        '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Renta</text>' +
+        '<circle class="exp-punto" data-testid="explorador-punto" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle>' +
+        '<circle class="exp-punto" data-testid="explorador-punto" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle>' +
+        '<circle class="exp-punto" data-testid="explorador-punto" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle>' +
+        '</svg>',
+    );
+  });
+});
