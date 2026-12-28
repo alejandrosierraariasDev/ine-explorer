@@ -130,3 +130,10 @@
   s.src = 'relaciones-piramide.js';
   document.head.appendChild(s);
 })();
+
+// Filtros de la vista del IPC en la dirección (FACT-87): su script añade territorio y periodo a la sección del IPC.
+(function () {
+  var s = document.createElement('script');
+  s.src = 'ipc-filtros.js';
+  document.head.appendChild(s);
+})();

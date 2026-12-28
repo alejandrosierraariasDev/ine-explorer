@@ -33,6 +33,7 @@ import { createOcupadosCache, createOcupadosTerritorios, refreshOcupados, serveO
 import { conPiramide, PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
 import { createPiramideCache, createPiramideTerritorios, pedidoDe, servePiramide, servePiramidePedido, type PiramideCache, type PiramideTerritorios } from './piramide-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
+import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
@@ -239,6 +240,7 @@ ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
 ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
 // Cuadrícula de calor de la portada (sección «Relaciones»): la carga public/explore.js y lee «comparar territorios».
+ASSETS.set(IPC_FILTROS_PATH, { type: 'text/javascript; charset=utf-8', body: IPC_FILTROS_SCRIPT });
 ASSETS.set(HEAT_PORTADA_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_PORTADA_SCRIPT });
 // Pirámide de población de «Relaciones» (página y portada): lee la consulta «piramide».
 ASSETS.set(PIRAMIDE_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: PIRAMIDE_SCRIPT });
