@@ -107,7 +107,7 @@ describe('montarExp con el par de líneas', () => {
   });
   it('un par sin datos propios avisa; el mismo indicador dos veces, también', async () => {
     const m = montar('ipc', 'poblacion');
-    expect(m.salida.innerHTML).toBe(avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.'));
+    expect(m.salida.innerHTML).toBe(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
     await m.cambiar('ipc', 'ipc');
     expect(m.salida.innerHTML).toBe(avisoExp('Elige dos indicadores distintos para compararlos.'));
   });

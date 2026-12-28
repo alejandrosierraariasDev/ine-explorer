@@ -36,8 +36,8 @@ describe('página Explorador: marcado y selectores', () => {
     expect(doc.querySelectorAll('[data-testid="explorador"]')).toHaveLength(1);
   });
   it('los selectores van etiquetados', () => {
-    const a = elegir('explorer-indicator-1');
-    const b = elegir('explorer-indicator-2');
+    const a = elegir('selector-indicador-a');
+    const b = elegir('selector-indicador-b');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
     expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
@@ -49,7 +49,7 @@ describe('página Explorador: marcado y selectores', () => {
     expect(Array.from(b.labels, (l) => l.textContent)).toEqual(['Indicador B']);
   });
   it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
-    for (const [nombre, testid] of [['indicador a', 'explorer-indicator-1'], ['indicador b', 'explorer-indicator-2']] as const) {
+    for (const [nombre, testid] of [['indicador a', 'selector-indicador-a'], ['indicador b', 'selector-indicador-b']] as const) {
       const conNombre = Array.from(doc.querySelectorAll('[aria-label], select')).filter((e) => {
         const etiquetas = e instanceof dom.window.HTMLSelectElement ? Array.from(e.labels, (l) => l.textContent) : [];
         return [e.getAttribute('aria-label') ?? '', ...etiquetas].some((t) => String(t).toLowerCase().includes(nombre));
@@ -121,7 +121,7 @@ describe('página Explorador: script con DOM real', () => {
     b.dispatchEvent(new d.window.Event('change'));
     await new Promise((r) => setTimeout(r, 20));
     expect(pedidos).toEqual([EXPLORADOR_RUTAS.periodos, `${EXPLORADOR_RUTAS.cruce}2023.json`]);
-    expect(w.document.querySelectorAll('[data-testid="explorador-punto"]')).toHaveLength(4);
+    expect(w.document.querySelectorAll('[data-testid="grafico-punto"]')).toHaveLength(4);
     expect(w.document.querySelector('[data-testid="chart-proposal"]')?.textContent).toContain('gráfico de dispersión por territorio');
   });
   it('el cargador falla con una respuesta no 2xx y devuelve el JSON si lo es', async () => {

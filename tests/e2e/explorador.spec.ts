@@ -28,14 +28,14 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los seis indica
   await page.goto('./');
   await page.getByRole('link', { name: 'Explorador' }).click();
   await expect(page.getByTestId('explorador')).toBeVisible();
-  const a = page.getByTestId('explorer-indicator-1');
-  const b = page.getByTestId('explorer-indicator-2');
-  await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'explorer-indicator-1');
-  await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'explorer-indicator-2');
+  const a = page.getByTestId('selector-indicador-a');
+  const b = page.getByTestId('selector-indicador-b');
+  await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'selector-indicador-a');
+  await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'selector-indicador-b');
   // Por su etiqueta, cada nombre da un único control (el listado propio se llama «Opciones A/B»), y hay un solo
   // encabezado «Explorador».
-  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'explorer-indicator-1');
-  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'explorer-indicator-2');
+  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'selector-indicador-a');
+  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'selector-indicador-b');
   await expect(page.getByRole('heading', { name: 'Explorador' })).toBeVisible();
   await expect(a.locator('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
   await expect(b.locator('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
@@ -72,12 +72,12 @@ test('FACT-80: tasa de paro frente a renta neta media propone una dispersión co
   page.on('request', (r) => r.url().includes('/data/cruce/') && !r.url().endsWith('periodos.json') && cruces.push(r.url()));
   await page.goto('explorador.html');
   // De inicio ya propone la dispersión (paro frente a renta); elegirlos de nuevo la mantiene.
-  await expect(page.getByTestId('explorador-punto')).toHaveCount(7);
+  await expect(page.getByTestId('grafico-punto')).toHaveCount(7);
   await page.getByLabel('Indicador A').selectOption({ label: 'Tasa de paro' });
   await page.getByLabel('Indicador B').selectOption({ label: 'Renta neta media' });
   await expect(page.getByTestId('chart-proposal')).toContainText('gráfico de dispersión por territorio');
-  await expect(page.getByTestId('explorador-grafico')).toBeVisible();
-  await expect(page.getByTestId('explorador-punto')).toHaveCount(7);
+  await expect(page.getByTestId('grafico-propuesto')).toBeVisible();
+  await expect(page.getByTestId('grafico-punto')).toHaveCount(7);
   expect(cruces.length).toBeGreaterThan(0);
   expect(cruces.every((u) => u.endsWith('/2023.json'))).toBe(true);
 });

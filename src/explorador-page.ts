@@ -76,7 +76,7 @@ const selector = (id: string, etiqueta: string, letra: string, testid: string, i
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-1', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-2', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'selector-indicador-b', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */

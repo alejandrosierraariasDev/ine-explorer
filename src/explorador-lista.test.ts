@@ -243,6 +243,6 @@ describe('listado del selector: el script publicado, solo con teclado', () => {
     pulsa(b, 'ArrowDown');
     pulsa(b, 'Enter');
     expect(b.value).toBe('poblacion');
-    expect(doc.getElementById('exp-salida')?.textContent).toBe('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+    expect(doc.getElementById('exp-salida')?.textContent).toBe('No hay suficientes datos en común para comparar estos indicadores');
   });
 });

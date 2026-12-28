@@ -27,7 +27,7 @@ const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta
 const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce => ({ nombre, valor_a, valor_b });
 const TRES = [T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)];
 const CRUCE: CruceExp = { periodo: '2024', territorios: TRES };
-const NO_HAY = 'No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.';
+const NO_HAY = 'No hay suficientes datos en común para comparar estos indicadores';
 
 describe('piezas del Explorador: texto y escala', () => {
   it('escapa los caracteres de HTML', () => {
@@ -65,13 +65,13 @@ describe('piezas del Explorador: texto y escala', () => {
 describe('piezas del Explorador: gráfico', () => {
   it('dibuja un punto exacto', () => {
     expect(puntoExp(T('A<b', 1, 2), 80, 280, 1.5, 2)).toBe(
-      '<circle class="exp-punto" data-testid="explorador-punto" cx="80" cy="280" r="6"><title>A&lt;b: 1,5; 2</title></circle>',
+      '<circle class="exp-punto" data-testid="grafico-punto" cx="80" cy="280" r="6"><title>A&lt;b: 1,5; 2</title></circle>',
     );
   });
   it('dibuja el gráfico completo, con sus ejes y sus rótulos', () => {
     const svg = graficoExp(TRES, false, 'Renta', 'Paro');
     expect(svg).toBe(
-      '<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Renta frente a Paro">' +
+      '<svg class="exp-svg" data-testid="grafico-propuesto" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Renta frente a Paro">' +
         '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +
         '<text class="exp-marca" x="80" y="318" text-anchor="start">10</text>' +
         '<text class="exp-marca" x="600" y="318" text-anchor="end">30</text>' +
@@ -79,9 +79,9 @@ describe('piezas del Explorador: gráfico', () => {
         '<text class="exp-marca" x="54" y="34" text-anchor="end">9</text>' +
         '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Renta</text>' +
         '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Paro</text>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="80" cy="280" r="6"><title>Uno: 10; 5</title></circle>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="340" cy="139.375" r="6"><title>Dos: 20; 7,3</title></circle>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="600" cy="30" r="6"><title>Tres: 30; 9</title></circle>' +
+        '<circle class="exp-punto" data-testid="grafico-punto" cx="80" cy="280" r="6"><title>Uno: 10; 5</title></circle>' +
+        '<circle class="exp-punto" data-testid="grafico-punto" cx="340" cy="139.375" r="6"><title>Dos: 20; 7,3</title></circle>' +
+        '<circle class="exp-punto" data-testid="grafico-punto" cx="600" cy="30" r="6"><title>Tres: 30; 9</title></circle>' +
         '</svg>',
     );
   });
@@ -267,10 +267,10 @@ describe('correlación de Pearson', () => {
     const t = (v: number[], w: number[]) => v.map((a, i) => ({ nombre: `T${i}`, valor_a: a, valor_b: w[i] as number }));
     const con = vistaExp({ periodo: '2020', territorios: t([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]) }, false, 'A', 'B');
     expect(con).toContain('data-chart-type="scatter"');
-    expect(con).toContain('data-testid="chart-conclusion">Relación positiva fuerte (r = 0,77)');
+    expect(con).toContain('data-testid="chart-conclusion"><span data-testid="frase-relacion">Relación positiva fuerte (<span data-testid="valor-r">r = 0,77</span>)');
     const sin = vistaExp({ periodo: '2020', territorios: t([1, 1, 1], [1, 2, 3]) }, false, 'A', 'B');
     expect(sin).not.toContain('chart-conclusion');
-    expect(sin).toContain('data-testid="explorador-grafico"');
+    expect(sin).toContain('data-testid="grafico-propuesto"');
     expect(vistaExp({ periodo: '2020', territorios: t([1, 2, 3], [3, 2, 1]) }, false, 'A', 'B')).toContain('r = \u22121,00');
   });
 });

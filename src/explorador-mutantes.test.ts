@@ -15,9 +15,9 @@ const OPCIONES = (inicial: string): string =>
     .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-1" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="selector-indicador-a" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-2" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="selector-indicador-b" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
@@ -103,7 +103,7 @@ const montarDom = (): { d: JSDOM; a: HTMLSelectElement; b: HTMLSelectElement; pe
   const doc = d.window.document;
   return { d, a: doc.getElementById('exp-a') as HTMLSelectElement, b: doc.getElementById('exp-b') as HTMLSelectElement, pedidos };
 };
-const puntos = (d: JSDOM): number => d.window.document.querySelectorAll('[data-testid="explorador-punto"]').length;
+const puntos = (d: JSDOM): number => d.window.document.querySelectorAll('[data-testid="grafico-punto"]').length;
 
 describe('Explorador: cada selector escucha «change»', () => {
   const salidaDe = (d: JSDOM): string | null | undefined => d.window.document.getElementById('exp-salida')?.textContent;
@@ -119,7 +119,7 @@ describe('Explorador: cada selector escucha «change»', () => {
     await new Promise((r) => setTimeout(r, 20));
     a.value = 'ipc';
     a.dispatchEvent(new d.window.Event('change'));
-    expect(salidaDe(d)).toBe('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+    expect(salidaDe(d)).toBe('No hay suficientes datos en común para comparar estos indicadores');
     expect(puntos(d)).toBe(0);
   });
   it('un cambio solo en B redibuja', async () => {
@@ -149,7 +149,7 @@ const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce =>
 describe('Explorador: gráfico invertido exacto', () => {
   it('A en el eje y, B en el x', () => {
     expect(graficoExp([T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)], true, 'Paro', 'Renta')).toBe(
-      '<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Paro frente a Renta">' +
+      '<svg class="exp-svg" data-testid="grafico-propuesto" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Paro frente a Renta">' +
         '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +
         '<text class="exp-marca" x="80" y="318" text-anchor="start">5</text>' +
         '<text class="exp-marca" x="600" y="318" text-anchor="end">9</text>' +
@@ -157,9 +157,9 @@ describe('Explorador: gráfico invertido exacto', () => {
         '<text class="exp-marca" x="54" y="34" text-anchor="end">30</text>' +
         '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Paro</text>' +
         '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Renta</text>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle>' +
+        '<circle class="exp-punto" data-testid="grafico-punto" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle>' +
+        '<circle class="exp-punto" data-testid="grafico-punto" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle>' +
+        '<circle class="exp-punto" data-testid="grafico-punto" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle>' +
         '</svg>',
     );
   });
