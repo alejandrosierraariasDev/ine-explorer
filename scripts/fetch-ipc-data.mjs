@@ -8,6 +8,7 @@ import { downloadPiramide } from '../dist/piramide-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
+import { conRutaDemo } from '../dist/graficos-demo.js';
 import { CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceAnioPath, cruceBody, cruceRentaParo, cruceRentaParoAnio, ficherosPares, periodosRentaParo, PARO, RENTA } from '../dist/cruce.js';
 import { CRUCE_SOURCE } from '../dist/cruce-snapshot.js';
 import { EXPLORADOR_ORDEN } from '../dist/explorador-page.js';
@@ -75,7 +76,7 @@ if (!url) {
   console.log(`dist/data/ipc-variacion-anual.json: ${records.length} registros`);
   // La portada, con la misma descarga; si el INE no da las dos series, se queda la de las respuestas grabadas.
   await portadaPublicada({ url }).then(
-    (html) => writeFileSync('dist/index.html', html),
+    (html) => writeFileSync('dist/index.html', conRutaDemo(html)),
     (e) => console.warn(`dist/index.html con las respuestas grabadas: ${e.message}`),
   );
   // «Comparar territorios» de la tasa de paro (EPA) con la misma descarga que hace la app; si falla, no se publica.

@@ -7,6 +7,19 @@ import { scriptOf } from './relaciones-view.js';
 /** Ruta del gráfico de ejemplo (un tercer gráfico, de barras, construido solo con el sistema compartido). */
 export const GRAFICOS_DEMO_PATH = '/graficos/demo';
 
+/**
+ * Vuelta del ejemplo en la web estática: el servidor estático responde a las rutas que no son ficheros (como
+ * «graficos/demo» sin extensión) con la portada, así que la portada lleva al ejemplo publicado, `graficos/demo.html`,
+ * conservando la ruta base, la consulta y el fragmento.
+ */
+export const DEMO_REDIRECCION = `<script>(function(l){var m=l.pathname.match(/^(.*\\/graficos\\/demo)\\/?$/);if(m)l.replace(m[1]+'.html'+l.search+l.hash)})(location)</script>`;
+
+/** Página `html` con la vuelta al ejemplo al principio de su `<head>`; falla si no tiene exactamente un `<head>`. */
+export function conRutaDemo(html: string): string {
+  if (html.split('<head>').length !== 2) throw new Error('la página no tiene un <head>');
+  return html.replace('<head>', () => `<head>${DEMO_REDIRECCION}`);
+}
+
 /** Nombres de A y de B del ejemplo: los del par con datos propios (tasa de paro y renta neta media). */
 export const DEMO_NOMBRES: readonly [string, string] = ['Tasa de paro', 'Renta neta media'];
 

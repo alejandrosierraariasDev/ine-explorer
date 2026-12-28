@@ -133,6 +133,9 @@ describe('puntos y teclas', () => {
     expect(CHART_STYLE).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     expect(CHART_STYLE).toContain('@media (prefers-reduced-motion:reduce){.chart-caja,.chart-caja *{animation:none;transition:none}}');
   });
+  it('solo los puntos reciben el puntero: líneas y marcas dibujadas encima no los tapan', () => {
+    expect(CHART_STYLE).toContain('.chart-caja svg *{pointer-events:none}.chart-caja [data-testid="chart-point"],.chart-caja [data-testid="chart-point"] *{pointer-events:auto}');
+  });
 });
 
 describe('activarChart: ratón y dedo', () => {

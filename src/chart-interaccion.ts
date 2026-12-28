@@ -196,13 +196,14 @@ export function activarChart(raiz: Element): void {
 export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, distChart, cercanoChart, destinoChart, teclaChart, tocadoChart, soltarChart, enfocadoChart, fueraChart, salidaChart, gestoChart, punteroChart, prepararNuevas, activarChart];
 
 /**
- * Hoja de la interacción compartida: cuadro de valores, anuncio (visible solo para tecnologías de apoyo), foco visible y
+ * Hoja de la interacción compartida: cuadro de valores, anuncio (visible solo para tecnologías de apoyo), foco visible,
+ * solo los puntos reciben el puntero (líneas y marcas decorativas dibujadas encima no lo tapan) y
  * sin animaciones ni transiciones con prefers-reduced-motion: reduce. Solo usa tokens de la página.
  */
 export const CHART_STYLE =
   '<style>.chart-caja{position:relative;min-width:0}.chart-tip{position:absolute;z-index:1;pointer-events:none;width:max-content;max-width:100%;background:var(--color-text);color:var(--color-bg);font-variant-numeric:tabular-nums;font-weight:700;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.chart-tip[hidden]{display:none}' +
   '.chart-anuncio{position:absolute;inline-size:var(--border-width);block-size:var(--border-width);overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
   '[data-testid="chart-point"]{cursor:pointer;outline:none}[data-testid="chart-point"]:focus-visible,[data-testid="chart-point"].chart-activo{stroke:var(--color-accent);stroke-width:calc(var(--border-width) * 3)}' +
-  '.exp-marca-linea.exp-serie-1{pointer-events:none}' +
+  '.chart-caja svg *{pointer-events:none}.chart-caja [data-testid="chart-point"],.chart-caja [data-testid="chart-point"] *{pointer-events:auto}' +
   '.exp-vistas{display:flex;flex-wrap:wrap;gap:var(--space-2)}.exp-vista{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3);cursor:pointer}.exp-vista:focus-visible{outline:calc(var(--border-width) * 3) solid var(--color-accent);outline-offset:var(--border-width)}' +
   '@media (prefers-reduced-motion:reduce){.chart-caja,.chart-caja *{animation:none;transition:none}}</style>';

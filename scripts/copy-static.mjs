@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { FAVICON_SVG } from '../dist/render.js';
 import { RELACIONES_HTML } from '../dist/relaciones-page.js';
 import { EXPLORADOR_HTML, EXPLORADOR_ORDEN, EXPLORADOR_SCRIPT } from '../dist/explorador-page.js';
-import { GRAFICOS_DEMO_HTML } from '../dist/graficos-demo.js';
+import { GRAFICOS_DEMO_HTML, conRutaDemo } from '../dist/graficos-demo.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { renderContratoDoc } from '../dist/contrato-page.js';
 import { COMPARAR } from '../dist/comparar-snapshot.js';
@@ -30,7 +30,8 @@ import { writeParo } from './paro-files.mjs';
 cpSync('public', 'dist', { recursive: true });
 // La portada publicada es la misma que sirve la app (diseño de FACT-30 y gráfico del IPC, que lee solo la consulta
 // «serie»), generada con las respuestas grabadas del MCP del INE; fetch-ipc-data.mjs la rehace con INE_MCP_URL.
-writeFileSync('dist/index.html', await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() }));
+// Con la vuelta al ejemplo: el servidor estático responde a «graficos/demo» (sin extensión) con la portada.
+writeFileSync('dist/index.html', conRutaDemo(await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() })));
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
