@@ -155,7 +155,8 @@ export function fraseExp(r: number, nombreA: string, nombreB: string): string {
  * de entrada (y su desactivación con prefers-reduced-motion) la gestiona la clase `exp-chart` de la hoja.
  */
 export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, conclusion: string, detalle: string): string {
-  return `<figure class="exp-chart" data-testid="chart" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico">${grafico}</div>${conclusion === '' ? '' : `<p class="exp-frase" data-testid="chart-conclusion">${escExp(conclusion)}</p>`}${detalle}</figure>`;
+  const frase = conclusion === '' ? '' : `<p class="exp-frase" data-testid="chart-conclusion">${escExp(conclusion)}</p>`;
+  return `<figure class="exp-chart" data-testid="chart" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico">${grafico}</div>${frase}${detalle}</figure>`;
 }
 
 /** Texto que dice que se propone el gráfico de dispersión por territorio. */
@@ -230,7 +231,7 @@ export function parejaLineasExp(a: string, b: string, rutas: RutasExp): 'directo
 
 /** Fila de un periodo a partir de su respuesta de «cruce» (el territorio España, o el primero): valores en el orden del par elegido. */
 export function filaLineasExp(c: CruceExp, invertido: boolean): FilaLineasExp {
-  const t = c.territorios.find((x) => x.nombre === 'España') ?? (c.territorios[0] as TerritorioCruce);
+  const t = c.territorios.reduce((m, x) => (x.nombre === 'España' ? x : m));
   return { periodo: c.periodo, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b };
 }
 

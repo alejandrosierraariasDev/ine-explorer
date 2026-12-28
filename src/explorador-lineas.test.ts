@@ -102,6 +102,7 @@ describe('gráfico de líneas: datos', () => {
     expect(filaLineasExp(c, false)).toEqual({ periodo: '2024', a: 3, b: 4 });
     expect(filaLineasExp(c, true)).toEqual({ periodo: '2024', a: 4, b: 3 });
     expect(filaLineasExp({ periodo: '2025', territorios: [{ nombre: 'Otro', valor_a: 1, valor_b: 2 }] }, false)).toEqual({ periodo: '2025', a: 1, b: 2 });
+    expect(filaLineasExp({ periodo: '2026', territorios: [{ nombre: 'España', valor_a: 5, valor_b: 6 }, { nombre: 'Otro', valor_a: 7, valor_b: 8 }] }, false)).toEqual({ periodo: '2026', a: 5, b: 6 });
   });
   it('pinta la última petición vigente y avisa si falla', async () => {
     const salida: ElementoExp = { value: '', innerHTML: '', addEventListener: () => undefined };
@@ -126,7 +127,7 @@ describe('Explorador: de las líneas a la dispersión', () => {
   it('elegir IPC y ocupados dibuja 2 líneas; volver a paro y renta, la dispersión sin restos', async () => {
     const [ea, eb, salida] = [{ value: 'ipc', innerHTML: '' } as ElementoExp, { value: 'ocupados-total', innerHTML: '' } as ElementoExp, { value: '', innerHTML: '' } as ElementoExp];
     const oyentes: Array<() => void> = [];
-    for (const e of [ea, eb]) e.addEventListener = (_t, fn) => void oyentes.push(fn);
+    for (const e of [ea, eb]) e.addEventListener = (_t, fn) => { oyentes.push(fn); };
     const ids: Record<string, ElementoExp> = { 'exp-a': ea, 'exp-b': eb, 'exp-salida': salida };
     montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, EXPLORADOR_RUTAS, Object.fromEntries(INDICADORES));
     await new Promise((r) => setTimeout(r, 0));

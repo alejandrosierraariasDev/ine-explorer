@@ -155,9 +155,9 @@ describe('cruce-route: ficheros propios del par IPC y ocupados totales', () => {
   });
   it('servePar: una ruta que no es de un par da 404', async () => {
     const { servePar } = await import('./cruce-route.js');
-    const writeHead = vi.fn((..._a: unknown[]) => res);
-    const res = { writeHead, end: vi.fn() };
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    res.writeHead.mockReturnValue(res);
     servePar('/otra', res as never);
-    expect(writeHead.mock.calls[0]?.[0]).toBe(404);
+    expect(res.writeHead.mock.calls[0]?.[0]).toBe(404);
   });
 });
