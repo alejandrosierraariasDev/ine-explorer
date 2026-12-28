@@ -135,7 +135,7 @@ describe('puntos y teclas', () => {
   });
 });
 
-describe('activarChart: ratón, dedo y teclado', () => {
+describe('activarChart: ratón y dedo', () => {
   let raiz: HTMLElement;
   beforeEach(() => {
     raiz = pagina();
@@ -170,6 +170,12 @@ describe('activarChart: ratón, dedo y teclado', () => {
     evento(document.body, 'pointerout', { pointerType: 'mouse' });
     evento(document.body, 'focusout');
     expect(tip().hidden).toBe(false);
+  });
+});
+
+describe('activarChart: foco y teclado', () => {
+  beforeEach(() => {
+    activarChart(pagina());
   });
   it('el foco muestra y anuncia; al salir el foco se quita', () => {
     (pts()[2] as HTMLElement).focus();

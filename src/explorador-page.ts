@@ -64,7 +64,6 @@ const HEADER =
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
 /**
-/**
  * Un selector: su etiqueta «Indicador `letra`» (`for`, así solo el `<select>` lleva ese nombre), con el nombre en un `<span>` al que
  * apunta `aria-labelledby` (el `<select>` se llama exactamente así), el `<select>` (con `inicial` elegido) y, al lado, su listado
  * visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar «Indicador A» por su
@@ -72,7 +71,16 @@ const opcionExp = ([v, t]: readonly [string, string], inicial: string): string =
  * lleva de la etiqueta a su `<select>` al elegir o leer el valor). Etiqueta y `<select>` van juntos en un envoltorio (con `marca`,
  * si la hay), fuera del cual queda el listado.
  */
-const selector = (id: string, letra: string, testid: string, alias: string, inicial: string, marca = ''): string =>
+interface SelectorExp {
+  readonly id: string;
+  readonly letra: string;
+  readonly testid: string;
+  readonly alias: string;
+  readonly inicial: string;
+  readonly marca?: string;
+}
+
+const selector = ({ id, letra, testid, alias, inicial, marca = '' }: SelectorExp): string =>
   `<div class="exp-campo"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
   `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
@@ -85,7 +93,7 @@ const VISTAS =
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA, ' data-testid="measure-b"')}</div>` +
+  `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorer-indicator-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorer-indicator-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}</div>` +
   VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 

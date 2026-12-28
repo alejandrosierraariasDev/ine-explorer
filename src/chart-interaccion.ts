@@ -85,8 +85,8 @@ export function mostrarChart(caja: Element, p: ElChart): void {
 /** Punto (y su contenedor) al que pertenece el destino de un suceso, si es un punto de un gráfico preparado. */
 export function puntoChart(destino: EventTarget | null): { p: ElChart; caja: ElChart } | null {
   const el = destino as Element | null;
-  const p = typeof el?.closest === 'function' ? (el.closest('[data-testid="chart-point"]') as ElChart | null) : null;
-  const caja = p?.closest('.chart-caja') as ElChart | null | undefined;
+  const p = typeof el?.closest === 'function' ? el.closest<ElChart>('[data-testid="chart-point"]') : null;
+  const caja = p?.closest<ElChart>('.chart-caja');
   return p && caja ? { p, caja } : null;
 }
 
@@ -148,23 +148,33 @@ export function enfocadoChart(caja: Element, p: ElChart): void {
   elegido.focus();
 }
 
+/** Suceso fuera de cualquier punto: un toque o clic fuera oculta todos los cuadros. */
+export function fueraChart(e: Event): void {
+  if (e.type !== 'pointerdown') return;
+  for (const t of Array.from((e.target as Node).ownerDocument?.querySelectorAll('.chart-caja') ?? [])) ocultarChart(t);
+}
+
+/** Salida de un punto: el foco que sale o el ratón que se va lo ocultan; el dedo que se levanta no. */
+export function salidaChart(e: Event, caja: Element): void {
+  if (e.type === 'focusout' || (e as PointerEvent).pointerType === 'mouse') ocultarChart(caja);
+}
+
+/** Ratón o dedo sobre un punto: muestra el más cercano al puntero y, si es un toque o clic, lo recuerda y lo enfoca. */
+export function gestoChart(e: PointerEvent, p: ElChart, caja: ElChart): void {
+  const { clientX: x, clientY: y } = e;
+  const puntero = typeof x === 'number' && typeof y === 'number';
+  const elegido = puntero ? cercanoChart(caja, x, y, p) : p;
+  if (e.type === 'pointerdown') tocadoChart(caja, elegido);
+  mostrarChart(caja, elegido);
+}
+
 /** Sucesos del puntero y del foco sobre los puntos: ratón (pasar), dedo (tocar) y teclado (foco). */
 export function punteroChart(e: Event): void {
   const dato = puntoChart(e.target);
-  const tipo = (e as PointerEvent).pointerType;
-  if (dato === null) {
-    if (e.type === 'pointerdown') for (const t of Array.from((e.target as Node).ownerDocument?.querySelectorAll('.chart-caja') ?? [])) ocultarChart(t);
-  } else if (e.type === 'pointerout' || e.type === 'focusout') {
-    if (e.type === 'focusout' || tipo === 'mouse') ocultarChart(dato.caja);
-  } else if (e.type === 'focusin') {
-    enfocadoChart(dato.caja, dato.p);
-  } else {
-    const { clientX: x, clientY: y } = e as PointerEvent;
-    const puntero = typeof x === 'number' && typeof y === 'number';
-    const elegido = puntero ? cercanoChart(dato.caja, x, y, dato.p) : dato.p;
-    if (e.type === 'pointerdown') tocadoChart(dato.caja, elegido);
-    mostrarChart(dato.caja, elegido);
-  }
+  if (dato === null) fueraChart(e);
+  else if (e.type === 'pointerout' || e.type === 'focusout') salidaChart(e, dato.caja);
+  else if (e.type === 'focusin') enfocadoChart(dato.caja, dato.p);
+  else gestoChart(e as PointerEvent, dato.p, dato.caja);
 }
 
 /** Prepara las figuras nuevas de `raiz` (las que dibuja el script al cambiar los datos). */
@@ -183,7 +193,7 @@ export function activarChart(raiz: Element): void {
 }
 
 /** Funciones del script, en orden (las de la interacción compartida). */
-export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, distChart, cercanoChart, destinoChart, teclaChart, tocadoChart, soltarChart, enfocadoChart, punteroChart, prepararNuevas, activarChart];
+export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, distChart, cercanoChart, destinoChart, teclaChart, tocadoChart, soltarChart, enfocadoChart, fueraChart, salidaChart, gestoChart, punteroChart, prepararNuevas, activarChart];
 
 /**
  * Hoja de la interacción compartida: cuadro de valores, anuncio (visible solo para tecnologías de apoyo), foco visible y
