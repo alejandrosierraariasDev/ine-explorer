@@ -6,7 +6,12 @@
       "unidad": "índice",
       "fuente": "INE – Índice de Precios de Consumo (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)",
       "territorios": {
-        "espana": { "nombre": "España", "datos": { "2025": 100 } }
+        "espana": {
+          "nombre": "España",
+          "datos": {
+            "2025": 100
+          }
+        }
       }
     },
     "coste-salarial": {
@@ -14,7 +19,47 @@
       "unidad": "€",
       "fuente": "INE – Encuesta Trimestral de Coste Laboral (https://www.ine.es/jaxiT3/Tabla.htm?t=6030)",
       "territorios": {
-        "espana": { "nombre": "España", "datos": { "2025": 2376.55 } }
+        "espana": {
+          "nombre": "España",
+          "datos": {
+            "2025": 2376.55
+          }
+        }
+      }
+    },
+    "ipc": {
+      "nombre": "IPC general. Variación anual (media anual)",
+      "unidad": "%",
+      "fuente": "INE – Índice de Precios de Consumo (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)",
+      "territorios": {
+        "espana": {
+          "nombre": "España",
+          "datos": {
+            "2019": 0.34,
+            "2020": -0.31,
+            "2021": 3.08,
+            "2022": 8.39,
+            "2023": 3.55,
+            "2024": 2.78,
+            "2025": 2.68,
+            "2026": 3.57
+          }
+        }
+      }
+    },
+    "ocupados-total": {
+      "nombre": "Ocupados totales (media anual)",
+      "unidad": "miles de personas",
+      "fuente": "INE – Encuesta de Población Activa (EPA) (https://www.ine.es/jaxiT3/Tabla.htm?t=4128)",
+      "territorios": {
+        "espana": {
+          "nombre": "España",
+          "datos": {
+            "2024": 22641.4,
+            "2025": 22911.8,
+            "2026": 23148.4
+          }
+        }
       }
     }
   }

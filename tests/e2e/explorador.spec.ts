@@ -24,30 +24,30 @@ async function tabHasta(page: Page, destino: Locator): Promise<void> {
   await expect(destino).toBeFocused();
 }
 
-test('FACT-80: el Explorador se maneja solo con teclado y ofrece los cinco indicadores', async ({ page }) => {
+test('FACT-80: el Explorador se maneja solo con teclado y ofrece los seis indicadores', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: 'Explorador' }).click();
   await expect(page.getByTestId('explorador')).toBeVisible();
-  const a = page.getByTestId('indicador-x');
-  const b = page.getByTestId('indicador-y');
-  await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'indicador-x');
-  await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'indicador-y');
+  const a = page.getByTestId('explorer-indicator-1');
+  const b = page.getByTestId('explorer-indicator-2');
+  await expect(page.getByRole('combobox', { name: 'Indicador A' })).toHaveAttribute('data-testid', 'explorer-indicator-1');
+  await expect(page.getByRole('combobox', { name: 'Indicador B' })).toHaveAttribute('data-testid', 'explorer-indicator-2');
   // Por su etiqueta, cada nombre da un único control (el listado propio se llama «Opciones A/B»), y hay un solo
   // encabezado «Explorador».
-  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'indicador-x');
-  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'indicador-y');
+  await expect(page.getByLabel('Indicador A')).toHaveAttribute('data-testid', 'explorer-indicator-1');
+  await expect(page.getByLabel('Indicador B')).toHaveAttribute('data-testid', 'explorer-indicator-2');
   await expect(page.getByRole('heading', { name: 'Explorador' })).toBeVisible();
-  await expect(a.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
-  await expect(b.locator('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
+  await expect(a.locator('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
+  await expect(b.locator('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
   // De inicio, tasa de paro frente a renta neta media (el par con datos propios de «cruce»).
   await expect(a).toHaveValue('tasa-paro');
   await expect(b).toHaveValue('renta-neta-media-persona');
   const listaA = page.locator('#exp-a-lista');
   await tabHasta(page, a);
   await page.keyboard.press('ArrowDown');
-  // El listado se abre en la propia página (se ve en pantalla) con las cinco opciones.
+  // El listado se abre en la propia página (se ve en pantalla) con las seis opciones.
   await expect(listaA).toBeVisible();
-  await expect(listaA.getByRole('option')).toHaveText(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
+  await expect(listaA.getByRole('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
   await expect(a).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Enter');
   await expect(a).toHaveValue('renta-neta-media-persona');
@@ -56,6 +56,7 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los cinco indic
   await tabHasta(page, b);
   await page.keyboard.press('Enter');
   await expect(page.locator('#exp-b-lista')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -72,11 +73,28 @@ test('FACT-80: tasa de paro frente a renta neta media propone una dispersión co
   await page.goto('explorador.html');
   // De inicio ya propone la dispersión (paro frente a renta); elegirlos de nuevo la mantiene.
   await expect(page.getByTestId('explorador-punto')).toHaveCount(7);
-  await page.getByLabel('Indicador A').selectOption({ label: 'tasa de paro' });
-  await page.getByLabel('Indicador B').selectOption({ label: 'renta neta media' });
-  await expect(page.getByTestId('explorador-propuesta')).toContainText('gráfico de dispersión por territorio');
+  await page.getByLabel('Indicador A').selectOption({ label: 'Tasa de paro' });
+  await page.getByLabel('Indicador B').selectOption({ label: 'Renta neta media' });
+  await expect(page.getByTestId('chart-proposal')).toContainText('gráfico de dispersión por territorio');
   await expect(page.getByTestId('explorador-grafico')).toBeVisible();
   await expect(page.getByTestId('explorador-punto')).toHaveCount(7);
   expect(cruces.length).toBeGreaterThan(0);
   expect(cruces.every((u) => u.endsWith('/2023.json'))).toBe(true);
+});
+
+test('FACT-82: IPC y ocupados totales proponen líneas comparadas en el tiempo y volver a paro y renta, la dispersión', async ({ page }) => {
+  await page.route(`${CRUCE_DIR}periodos.json`, (r) => r.fulfill({ json: { periodos: ['2023'] } }));
+  await page.route(`${CRUCE_DIR}2023.json`, (r) => r.fulfill({ json: CRUCE_2023 }));
+  await page.goto('explorador.html');
+  await page.getByLabel('Indicador A').selectOption({ label: 'IPC' });
+  await page.getByLabel('Indicador B').selectOption({ label: 'Ocupados totales' });
+  await expect(page.getByTestId('chart-proposal')).toContainText('líneas comparadas en el tiempo');
+  await expect(page.getByTestId('chart')).toHaveAttribute('data-chart-type', 'lines');
+  await expect(page.getByTestId('chart-series-line')).toHaveCount(2);
+  await expect(page.getByTestId('chart-axis-x')).toHaveCount(1);
+  await expect(page.getByTestId('chart-conclusion')).toContainText('Correlación no es causalidad.');
+  await page.getByLabel('Indicador A').selectOption({ label: 'Tasa de paro' });
+  await page.getByLabel('Indicador B').selectOption({ label: 'Renta neta media' });
+  await expect(page.getByTestId('chart')).toHaveAttribute('data-chart-type', 'scatter');
+  await expect(page.getByTestId('chart-series-line')).toHaveCount(0);
 });

@@ -8,20 +8,20 @@ import { avisoExp, graficoExp, pintarExp, type RutasExp, type TerritorioCruce } 
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';
 
-const VALORES = ['ipc', 'tasa-paro', 'renta-neta-media-persona', 'ocupados-sector', 'poblacion'];
+const VALORES = ['ipc', 'tasa-paro', 'renta-neta-media-persona', 'ocupados-total', 'ocupados-sector', 'poblacion'];
 const OPCIONES = (inicial: string): string =>
-  ['<option value="ipc">IPC</option>', '<option value="tasa-paro">tasa de paro</option>', '<option value="renta-neta-media-persona">renta neta media</option>', '<option value="ocupados-sector">ocupados por sector</option>', '<option value="poblacion">población</option>']
+  ['<option value="ipc">IPC</option>', '<option value="tasa-paro">Tasa de paro</option>', '<option value="renta-neta-media-persona">Renta neta media</option>', '<option value="ocupados-total">Ocupados totales</option>', '<option value="ocupados-sector">Ocupados por sector</option>', '<option value="poblacion">Población</option>']
     .map((o) => (o.includes(`"${inicial}"`) ? o.replace('">', '" selected>') : o))
     .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="indicador-x" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-1" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="indicador-y" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-2" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
-  '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
+  '<style>:root{--exp-measure:65ch;--exp-duration:200ms;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
   '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{font-weight:700}' +
   '.exp-campo{position:relative;display:grid;gap:var(--space-1);align-content:start}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
@@ -30,14 +30,21 @@ const STYLE =
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
-  '.exp-r{margin:var(--space-0);font-weight:700;font-variant-numeric:tabular-nums}.exp-frase{margin:var(--space-0);max-width:var(--exp-measure)}' +
+  '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
+  '.exp-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-0)}.exp-leyenda-item::before{content:"";display:inline-block;inline-size:var(--space-6);block-size:var(--space-1);margin-inline-end:var(--space-2);vertical-align:middle;background:var(--color-series-ipc)}' +
+  '.exp-leyenda-1::before{background:var(--color-series-wages);block-size:var(--space-2)}' +
+  '.exp-tabla{min-width:0;max-width:100%;overflow-x:auto;border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}.exp-tabla table{min-width:var(--space-0)}' +
+  '.exp-linea{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}.exp-linea.exp-serie-0,.exp-marca-linea.exp-serie-0{stroke:var(--color-series-ipc);fill:var(--color-series-ipc)}' +
+  '.exp-linea.exp-serie-1,.exp-marca-linea.exp-serie-1{stroke:var(--color-series-wages);fill:var(--color-series-wages)}.exp-linea{fill:none}.exp-marca-linea{stroke:var(--color-bg);stroke-width:var(--border-width)}' +
+  '@media (prefers-reduced-motion:no-preference){.exp-chart .exp-linea{animation:exp-trazo var(--exp-duration) ease-out both}@keyframes exp-trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}' +
+  '@media (prefers-reduced-motion:reduce){.exp-chart .exp-linea{animation:none}}' +
   '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
   '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}</style>';
 
 describe('Explorador: marcado exacto', () => {
-  it('los valores de las opciones son los cinco indicadores', () => {
+  it('los valores de las opciones son los seis indicadores', () => {
     expect(INDICADORES.map(([v]) => v)).toEqual(VALORES);
     const doc = new JSDOM(EXPLORADOR_HTML).window.document;
     for (const id of ['exp-a', 'exp-b']) expect([...doc.querySelectorAll(`#${id} option`)].map((o) => o.getAttribute('value'))).toEqual(VALORES);
@@ -125,7 +132,7 @@ describe('Explorador: cada selector escucha «change»', () => {
   });
 });
 
-const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro' };
+const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro', tiempo: { a: 'x', b: 'y', dir: 't/' } };
 
 describe('Explorador: sin periodos', () => {
   it('no pide un cruce indefinido y avisa', async () => {

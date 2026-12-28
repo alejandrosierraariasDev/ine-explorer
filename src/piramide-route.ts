@@ -150,7 +150,9 @@ export function consultaDe(slug: string): Consulta | null {
 /** Territorio y años de una dirección (`/data/piramide/<territorio>.json?anio1=2010&anio2=2020`); undefined si no es válida. */
 export function pedidoDe(url: string | undefined): Pedido | undefined {
   const u = new URL(String(url), 'https://app');
-  const slug = /^\/data\/piramide\/([a-z-]+)\.json$/.exec(u.pathname)?.[1] ?? '';
+  const m = /^\/data\/piramide\/([a-z-]+)\.json$/.exec(u.pathname);
+  if (m === null) return undefined;
+  const slug = String(m[1]);
   const territorio = consultaDe(slug);
   const anios = aniosDeUrl(u.searchParams);
   if (territorio === null || anios === null) return undefined;

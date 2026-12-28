@@ -4,7 +4,7 @@ import {
   textoRExp,
   fuerzaExp,
   fraseExp,
-  correlacionExp,
+  chartBaseExp,
   avisoExp,
   cifraExp,
   escExp,
@@ -23,7 +23,7 @@ import {
   type TerritorioCruce,
 } from './explorador-view.js';
 
-const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro' };
+const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro', tiempo: { a: 'x', b: 'y', dir: 't/' } };
 const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce => ({ nombre, valor_a, valor_b });
 const TRES = [T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)];
 const CRUCE: CruceExp = { periodo: '2024', territorios: TRES };
@@ -93,17 +93,17 @@ describe('piezas del Explorador: gráfico', () => {
   });
   it('anuncia la propuesta', () => {
     expect(propuestaExp(3, '2024')).toBe(
-      '<p class="exp-propuesta" data-testid="explorador-propuesta">Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los 3 territorios en común, con los datos de 2024.</p>',
+      '<p class="exp-propuesta" data-testid="chart-proposal">Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los 3 territorios en común, con los datos de 2024.</p>',
     );
   });
 });
 
 describe('vista del cruce', () => {
   it('con 3 territorios propone y dibuja', () => {
-    expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, false, 'renta', 'paro')}</div>${correlacionExp(TRES, 'renta', 'paro')}`);
+    expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('scatter', 'Dispersión por territorio: renta frente a paro', graficoExp(TRES, false, 'renta', 'paro'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'renta', 'paro'), '')}`);
   });
   it('con el par invertido, cada eje lleva el nombre del indicador cuyos valores muestra', () => {
-    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, true, 'paro', 'renta')}</div>${correlacionExp(TRES, 'paro', 'renta')}`);
+    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('scatter', 'Dispersión por territorio: paro frente a renta', graficoExp(TRES, true, 'paro', 'renta'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'paro', 'renta'), '')}`);
   });
   it('con 2 territorios solo avisa', () => {
     expect(vistaExp({ periodo: '2024', territorios: TRES.slice(0, 2) }, false, 'a', 'b')).toBe(avisoExp(NO_HAY));
@@ -219,7 +219,7 @@ describe('montar: gráfico y peticiones', () => {
   it('arranca ya con el par inicial', async () => {
     const { salida } = montar('renta', 'paro', conPeriodos());
     await espera();
-    expect(salida.innerHTML).toContain('data-testid="explorador-propuesta"');
+    expect(salida.innerHTML).toContain('data-testid="chart-proposal"');
   });
   it('usa el id si no hay nombre', async () => {
     const [ea, eb, salida] = [elemento('renta'), elemento('paro'), elemento()];
@@ -263,12 +263,14 @@ describe('correlación de Pearson', () => {
     expect(fraseExp(-0.52, 'Tasa de paro', 'Renta neta media')).toBe('Relación negativa moderada (r = \u22120,52): a más tasa de paro suele corresponder menos renta neta media. Correlación no es causalidad.');
     expect(fraseExp(0.6, 'IPC', 'Coste')).toBe('Relación positiva moderada (r = 0,60): a más IPC suele corresponder más coste. Correlación no es causalidad.');
   });
-  it('vista con r y frase; sin ellos si la varianza es nula', () => {
+  it('vista con la frase de r en la conclusión; sin ella si la varianza es nula', () => {
     const t = (v: number[], w: number[]) => v.map((a, i) => ({ nombre: `T${i}`, valor_a: a, valor_b: w[i] as number }));
-    const html = correlacionExp(t([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]), 'A', 'B');
-    expect(html).toContain('data-testid="correlacion-r">r = 0,77<');
-    expect(html).toContain('data-testid="correlacion-frase">Relación positiva fuerte (r = 0,77)');
-    expect(correlacionExp(t([1, 1, 1], [1, 2, 3]), 'A', 'B')).toBe('');
+    const con = vistaExp({ periodo: '2020', territorios: t([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]) }, false, 'A', 'B');
+    expect(con).toContain('data-chart-type="scatter"');
+    expect(con).toContain('data-testid="chart-conclusion">Relación positiva fuerte (r = 0,77)');
+    const sin = vistaExp({ periodo: '2020', territorios: t([1, 1, 1], [1, 2, 3]) }, false, 'A', 'B');
+    expect(sin).not.toContain('chart-conclusion');
+    expect(sin).toContain('data-testid="explorador-grafico"');
     expect(vistaExp({ periodo: '2020', territorios: t([1, 2, 3], [3, 2, 1]) }, false, 'A', 'B')).toContain('r = \u22121,00');
   });
 });

@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
-import { cruceOf, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
+import { cruceOf, parDePath, parRespuesta, cruceRentaParo, cruceRentaParoAnio, periodosRentaParo, PARO, RENTA, type CruceSource } from './cruce.js';
 import { CRUCE_SOURCE } from './cruce-snapshot.js';
 import { dayOf } from './ipc-data.js';
 import { DOWNLOAD_DEADLINE_MS, withDeadline } from './ipc-state.js';
@@ -104,4 +104,10 @@ export function servePeriodos(opts: McpOptions, cache: CruceCache, res: http.Ser
 /** Fichero propio de renta y paro de un año: la respuesta de «cruce» de `periodo`, de la misma caché. */
 export function serveRentaParoAnio(opts: McpOptions, cache: CruceCache, periodo: string, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   return serveState(opts, cache, res, (s) => cruceRentaParoAnio(s.source, periodo), deadlineMs);
+}
+
+/** Fichero propio de un par de indicadores con datos publicados junto a la web (sus periodos o un año); 404 si la ruta no es de un par. */
+export function servePar(path: string, res: http.ServerResponse): void {
+  const p = parDePath(path);
+  reply(res, p === undefined ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : parRespuesta(CRUCE_SOURCE, p));
 }

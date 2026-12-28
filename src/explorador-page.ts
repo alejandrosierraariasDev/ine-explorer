@@ -11,10 +11,11 @@ export const EXPLORADOR_SCRIPT_PATH = '/explorador.js';
 /** Los indicadores de la capa de datos, en el orden de los selectores. */
 export const INDICADORES: ReadonlyArray<readonly [string, string]> = [
   ['ipc', 'IPC'],
-  [PARO, 'tasa de paro'],
-  [RENTA, 'renta neta media'],
-  ['ocupados-sector', 'ocupados por sector'],
-  ['poblacion', 'población'],
+  [PARO, 'Tasa de paro'],
+  [RENTA, 'Renta neta media'],
+  ['ocupados-total', 'Ocupados totales'],
+  ['ocupados-sector', 'Ocupados por sector'],
+  ['poblacion', 'Población'],
 ];
 
 /** Ficheros propios de «cruce» (relativos a la página) y los dos indicadores con datos propios. */
@@ -23,11 +24,12 @@ export const EXPLORADOR_RUTAS: RutasExp = {
   cruce: `data/cruce/${RENTA}/${PARO}/`,
   base: RENTA,
   otro: PARO,
+  tiempo: { a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' },
 };
 
 /** Hoja del Explorador: solo usa tokens de la página. */
 export const EXPLORADOR_STYLE =
-  '<style>:root{--exp-measure:65ch;--font-size-axis:.75rem}' +
+  '<style>:root{--exp-measure:65ch;--exp-duration:200ms;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
   '.exp-controles{display:flex;flex-wrap:wrap;gap:var(--space-4)}.exp-controles label{font-weight:700}' +
   '.exp-campo{position:relative;display:grid;gap:var(--space-1);align-content:start}.exp-lista{position:absolute;z-index:2;inset-inline-start:var(--space-0);top:100%;min-width:100%;margin-block:var(--space-1);margin-inline:var(--space-0);padding:var(--space-1);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 var(--space-1) var(--space-3) var(--color-bg)}' +
@@ -36,7 +38,14 @@ export const EXPLORADOR_STYLE =
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
-  '.exp-r{margin:var(--space-0);font-weight:700;font-variant-numeric:tabular-nums}.exp-frase{margin:var(--space-0);max-width:var(--exp-measure)}' +
+  '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
+  '.exp-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-0)}.exp-leyenda-item::before{content:"";display:inline-block;inline-size:var(--space-6);block-size:var(--space-1);margin-inline-end:var(--space-2);vertical-align:middle;background:var(--color-series-ipc)}' +
+  '.exp-leyenda-1::before{background:var(--color-series-wages);block-size:var(--space-2)}' +
+  '.exp-tabla{min-width:0;max-width:100%;overflow-x:auto;border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md)}.exp-tabla table{min-width:var(--space-0)}' +
+  '.exp-linea{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}.exp-linea.exp-serie-0,.exp-marca-linea.exp-serie-0{stroke:var(--color-series-ipc);fill:var(--color-series-ipc)}' +
+  '.exp-linea.exp-serie-1,.exp-marca-linea.exp-serie-1{stroke:var(--color-series-wages);fill:var(--color-series-wages)}.exp-linea{fill:none}.exp-marca-linea{stroke:var(--color-bg);stroke-width:var(--border-width)}' +
+  '@media (prefers-reduced-motion:no-preference){.exp-chart .exp-linea{animation:exp-trazo var(--exp-duration) ease-out both}@keyframes exp-trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}' +
+  '@media (prefers-reduced-motion:reduce){.exp-chart .exp-linea{animation:none}}' +
   '.exp-grafico{min-width:0}.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
@@ -67,7 +76,7 @@ const selector = (id: string, etiqueta: string, letra: string, testid: string, i
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'indicador-x', PARO)}${selector('exp-b', 'Indicador B', 'B', 'indicador-y', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-1', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-2', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */

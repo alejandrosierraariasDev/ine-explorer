@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRUCE_EXAMPLE_URL, CRUCE_FIELDS, cruceExampleOf, cruceOf, cruceSchema, type CruceSource } from './cruce.js';
+import { CRUCE_EXAMPLE_URL, CRUCE_FIELDS, cruceExampleOf, cruceOf, cruceSchema, parDePath, parPath, parRespuesta, type CruceSource } from './cruce.js';
 import { CRUCE_EJEMPLO, CRUCE_SOURCE } from './cruce-snapshot.js';
 
 const SRC: CruceSource = {
@@ -64,5 +64,29 @@ describe('ejemplo y esquema', () => {
     expect(s.properties['territorios']?.items?.properties['valor_a']).toEqual({ type: 'number' });
     expect(s.properties['total_territorios']).toEqual({ type: 'number' });
     expect(CRUCE_FIELDS).toHaveLength(17);
+  });
+});
+
+describe('ficheros propios de un par (líneas en el tiempo)', () => {
+  const fuente = JSON.parse(JSON.stringify({
+    fecha_descarga: '2026-12-01',
+    indicadores: {
+      a: { nombre: 'A', unidad: 'u', fuente: 'f', territorios: { espana: { nombre: 'España', datos: { '2023': 1, '2024': 2, '2025': 3 } } } },
+      b: { nombre: 'B', unidad: 'u', fuente: 'f', territorios: { espana: { nombre: 'España', datos: { '2024': 5, '2025': 7 } } } },
+    },
+  })) as CruceSource;
+  it('reconoce la ruta del par y su fichero', () => {
+    expect(parDePath('/data/cruce/a/b/periodos.json')).toEqual({ a: 'a', b: 'b', fichero: 'periodos' });
+    expect(parDePath('/data/cruce/a-1/b-2/2024.json')).toEqual({ a: 'a-1', b: 'b-2', fichero: '2024' });
+    expect(parDePath('/data/cruce/a/b/x.json')).toBeUndefined();
+    expect(parDePath('/data/cruce/a/2024.json')).toBeUndefined();
+    expect(parPath('a', 'b', '2024')).toBe('/data/cruce/a/b/2024.json');
+  });
+  it('sirve los periodos en común y la respuesta de cada año', () => {
+    expect(parRespuesta(fuente, { a: 'a', b: 'b', fichero: 'periodos' })).toEqual({ ok: true, value: { periodos: ['2024', '2025'] } });
+    const r = parRespuesta(fuente, { a: 'a', b: 'b', fichero: '2025' });
+    expect(r.ok && 'territorios' in r.value ? r.value.territorios : []).toEqual([{ codigo: 'espana', nombre: 'España', valor_a: 3, valor_b: 7 }]);
+    expect(parRespuesta(fuente, { a: 'a', b: 'b', fichero: '2019' })).toMatchObject({ ok: false, status: 404 });
+    expect(parRespuesta(fuente, { a: 'a', b: 'zz', fichero: 'periodos' })).toMatchObject({ ok: false, status: 404 });
   });
 });
