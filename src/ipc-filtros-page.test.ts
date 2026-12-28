@@ -1,6 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { aniosDe, campo, consulta, filtrosHtml, iniciarFiltros, IPC_FILTROS_SCRIPT, montarFiltros, TERRITORIOS, valido } from './ipc-filtros-page.js';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
+import { aniosDe, campo, consulta, envolverVista, filtrosHtml, iniciarFiltros, IPC_FILTROS_SCRIPT, montarFiltros, TERRITORIOS, valido } from './ipc-filtros-page.js';
 
 const MESES = ['2022-11', '2022-12', '2023-01', '2023-02', '2023-12', '2024-01'];
 
@@ -67,6 +68,28 @@ describe('filtros del IPC: montaje y valores por defecto', () => {
     expect((w.document.querySelector('[data-testid="ipc-view"]') as HTMLElement).style.display).toBe('contents');
   });
 
+  it('sin la sección #ipc monta los filtros pero no crea el contenedor de la vista', () => {
+    const opts = MESES.map((m) => `<option value="${m}">${m}</option>`).join('');
+    const html = `<main><div class="rel-zoom"><select id="rel-desde">${opts}</select><select id="rel-hasta">${opts}</select></div></main>`;
+    const w = new JSDOM(`<body>${html}</body>`, { url: 'https://sitio.test/' }).window;
+    expect(montarFiltros(w.document, w, TERRITORIOS)).toBe(true);
+    expect(w.document.querySelector('[data-testid="ipc-view"]')).toBeNull();
+    expect(valor(w, 'ipc-territorio')).toBe('España');
+    const v = new JSDOM(`<body>${html}</body>`).window;
+    const antes = v.document.body.innerHTML;
+    envolverVista(v.document);
+    expect(v.document.body.innerHTML).toBe(antes);
+  });
+
+  it('sin territorios el selector de territorio queda vacío y el de periodo existe', () => {
+    const w = pagina().window;
+    expect(montarFiltros(w.document, w, [])).toBe(true);
+    const terr = w.document.getElementById('ipc-territorio') as HTMLSelectElement;
+    expect(terr.options).toHaveLength(0);
+    expect(terr.value).toBe('');
+    expect(w.document.getElementById('ipc-periodo')).not.toBeNull();
+  });
+
   it('los valores no válidos de la dirección se ignoran', () => {
     const w = pagina('https://sitio.test/?territorio=Atlantida&periodo=1900').window;
     montarFiltros(w.document, w, TERRITORIOS);
@@ -127,6 +150,9 @@ describe('filtros del IPC: arranque y script publicado', () => {
     const w = pagina(undefined, false).window;
     iniciarFiltros(w.document, w, TERRITORIOS);
     expect(w.document.getElementById('ipc-territorio')).toBeNull();
+    w.document.querySelector('main')!.appendChild(w.document.createElement('p'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.document.getElementById('ipc-territorio')).toBeNull();
     w.document.querySelector('main')!.innerHTML = pagina().window.document.querySelector('main')!.innerHTML;
     await new Promise((r) => setTimeout(r, 0));
     expect(w.document.querySelectorAll('#ipc-territorio')).toHaveLength(1);
@@ -143,6 +169,7 @@ describe('filtros del IPC: arranque y script publicado', () => {
 
   it('el script publicado monta los filtros en una página real', () => {
     const w = pagina('https://sitio.test/?periodo=2024').window;
+    conAyudantesDeMutacion(w as unknown as Record<string, unknown>, IPC_FILTROS_SCRIPT);
     w.eval(IPC_FILTROS_SCRIPT);
     expect(valor(w, 'ipc-periodo')).toBe('2024');
     expect(Array.from((w.document.getElementById('ipc-territorio') as HTMLSelectElement).options, (o) => o.value)).toEqual(TERRITORIOS);
