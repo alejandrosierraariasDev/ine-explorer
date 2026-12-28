@@ -840,7 +840,7 @@ export interface HeatWin {
 
 /** ¿Es una tasa con dato (un número finito)? null, undefined, NaN o texto son «sin dato». */
 export function heatNum(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v);
+  return Number.isFinite(v);
 }
 
 /** ¿Es un trimestre AAAATn (T1–T4)? */

@@ -136,8 +136,8 @@ export function extremos(celdas: Map<string, Map<number, number>>): [number, num
  * múltiplo de 5; lanza si no hay ninguno.
  */
 export function tope(celdas: Map<string, Map<number, number>>, anios: number[]): number {
-  const abiertos = [...celdas.keys()].filter((k) => k.endsWith('|+')).map((k) => Number(k.split('|')[1]));
-  const comunes = abiertos.filter((n) => n % 5 === 0 && (['hombres', 'mujeres'] as const).every((s) => anios.every((a) => celdas.get(claveDe(s, n, undefined))?.has(a) === true)));
+  const edades = [...celdas.keys()].map((k) => Number(k.split('|')[1]));
+  const comunes = edades.filter((n) => n % 5 === 0 && (['hombres', 'mujeres'] as const).every((s) => anios.every((a) => celdas.get(claveDe(s, n, undefined))?.has(a) === true)));
   if (comunes.length === 0) throw new Error('La tabla de población no trae el último grupo de edad de los dos años');
   return Math.max(...comunes);
 }

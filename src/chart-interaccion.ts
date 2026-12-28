@@ -42,7 +42,7 @@ export function partesChart(caja: Element): { tip: ElChart; anuncio: ElChart } {
 /** Prepara una figura: envuelve en su contenedor, añade cuadro y anuncio y deja cada punto enfocable y con nombre accesible. */
 export function prepararChart(fig: Element): void {
   const doc = fig.ownerDocument;
-  const cabeceras = Array.from(fig.querySelectorAll('thead th'), (th) => th.textContent ?? '');
+  const cabeceras = Array.from(fig.querySelectorAll('thead th'), (th) => String(th.textContent));
   const caja = doc.createElement('div');
   caja.className = 'chart-caja';
   caja.setAttribute('data-testid', marcaChart(fig.getAttribute('data-chart-type')));
@@ -132,9 +132,15 @@ export function tocadoChart(caja: Element, p: ElChart): void {
   p.focus();
 }
 
+/** Documento de un suceso: el del elemento que lo recibe, o el propio documento si el suceso le llega a él. */
+export function docChart(e: Event): Document {
+  const n = e.target as Node;
+  return n.ownerDocument ?? (n as Document);
+}
+
 /** Olvida los puntos elegidos por toque: el gesto terminó (clic, cancelación) o se usa el teclado. */
 export function soltarChart(e: Event): void {
-  for (const c of Array.from((e.target as Node).ownerDocument?.querySelectorAll('.chart-caja[data-chart-toque]') ?? [])) c.removeAttribute('data-chart-toque');
+  for (const c of Array.from(docChart(e).querySelectorAll('.chart-caja[data-chart-toque]'))) c.removeAttribute('data-chart-toque');
 }
 
 /**
@@ -151,7 +157,7 @@ export function enfocadoChart(caja: Element, p: ElChart): void {
 /** Suceso fuera de cualquier punto: un toque o clic fuera oculta todos los cuadros. */
 export function fueraChart(e: Event): void {
   if (e.type !== 'pointerdown') return;
-  for (const t of Array.from((e.target as Node).ownerDocument?.querySelectorAll('.chart-caja') ?? [])) ocultarChart(t);
+  for (const t of Array.from(docChart(e).querySelectorAll('.chart-caja'))) ocultarChart(t);
 }
 
 /** Salida de un punto: el foco que sale o el ratón que se va lo ocultan; el dedo que se levanta no. */
@@ -193,7 +199,7 @@ export function activarChart(raiz: Element): void {
 }
 
 /** Funciones del script, en orden (las de la interacción compartida). */
-export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, distChart, cercanoChart, destinoChart, teclaChart, tocadoChart, soltarChart, enfocadoChart, fueraChart, salidaChart, gestoChart, punteroChart, prepararNuevas, activarChart];
+export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, distChart, cercanoChart, destinoChart, teclaChart, tocadoChart, docChart, soltarChart, enfocadoChart, fueraChart, salidaChart, gestoChart, punteroChart, prepararNuevas, activarChart];
 
 /**
  * Hoja de la interacción compartida: cuadro de valores, anuncio (visible solo para tecnologías de apoyo), foco visible,
