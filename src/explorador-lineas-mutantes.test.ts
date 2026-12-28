@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EXPLORADOR_ORDEN, INDICADORES } from './explorador-page.js';
 import {
   avisoExp,
+  pocosDatosExp,
   chartBaseExp,
   enFraseExp,
   fraseExp,
@@ -45,10 +46,10 @@ describe('textos de r y frase', () => {
 
 describe('componente base: salida exacta', () => {
   it('sin conclusión', () => {
-    expect(chartBaseExp('lineas', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="lineas" aria-label="E"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><ul/></figure>');
+    expect(chartBaseExp('lineas', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="lineas" aria-label="E"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-lineas"><svg/></div></div><ul/></figure>');
   });
   it('con conclusión, escapada', () => {
-    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">x&lt;y</span></p></figure>');
+    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-dispersion"><svg/></div></div><div data-testid="explorador-r-frase"><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">x&lt;y</span></p></div></figure>');
   });
   it('aviso y propuesta exactos', () => {
     expect(avisoExp('Hola')).toBe('<p class="exp-aviso" data-testid="explorador-aviso" role="status">Hola</p>');
@@ -81,14 +82,14 @@ describe('líneas: leyenda y tabla exactas', () => {
   it('tabla con dos filas', () => {
     const t = tablaLineasExp(TRES.slice(0, 2), 'IPC', 'Ocupados');
     expect(t).toBe(
-      '<div class="exp-tabla" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="chart-data-table"><caption>Valores por periodo</caption><thead><tr><th scope="col">Periodo</th><th scope="col">IPC</th><th scope="col">Ocupados</th></tr></thead><tbody>' +
+      '<div class="exp-tabla" data-testid="chart-data-table" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="explorador-tabla"><caption>Valores por periodo</caption><thead><tr><th scope="col">Periodo</th><th scope="col">IPC</th><th scope="col">Ocupados</th></tr></thead><tbody>' +
         '<tr><th scope="row">2024</th><td data-value="1">1</td><td data-value="10">10</td></tr><tr><th scope="row">2025</th><td data-value="2">2</td><td data-value="30">30</td></tr></tbody></table></div>',
     );
   });
 });
 
 describe('vista de líneas: avisos y etiqueta', () => {
-  const AVISO = avisoExp('No hay suficientes datos en común para comparar estos indicadores');
+  const AVISO = pocosDatosExp();
   it('con dos periodos, el aviso exacto', () => {
     expect(vistaLineasExp(TRES.slice(0, 2), 'A', 'B')).toBe(AVISO);
   });

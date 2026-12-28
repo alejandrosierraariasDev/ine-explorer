@@ -73,6 +73,11 @@ export function avisoExp(texto: string): string {
   return `<p class="exp-aviso" data-testid="explorador-aviso" role="status">${escExp(texto)}</p>`;
 }
 
+/** Aviso de datos insuficientes (el de «pocos datos»), con su marca de prueba. */
+export function pocosDatosExp(): string {
+  return `<div data-testid="explorador-aviso-pocos-datos">${avisoExp('No hay suficientes datos en común para comparar estos indicadores')}</div>`;
+}
+
 /** Estado de carga mientras llegan los datos del par (sin gráfico ni aviso de datos insuficientes). */
 export function cargandoExp(): string {
   return '<div class="exp-cargando" data-testid="chart-block" aria-busy="true"><p class="exp-aviso" data-testid="explorador-cargando" role="status">Cargando los datos del cruce…</p></div>';
@@ -156,8 +161,8 @@ export function fraseExp(r: number, nombreA: string, nombreB: string): string {
  */
 export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, conclusion: string, detalle: string): string {
   const texto = escExp(conclusion).replace(/r = \u2212?\d,\d\d/, '<span data-testid="valor-r">$&</span>');
-  const frase = conclusion === '' ? '' : `<p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">${texto}</span></p>`;
-  return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico" data-testid="chart-plot">${grafico}</div>${frase}${detalle}</figure>`;
+  const frase = conclusion === '' ? '' : `<div data-testid="explorador-r-frase"><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">${texto}</span></p></div>`;
+  return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-${tipo === 'lineas' ? 'lineas' : 'dispersion'}">${grafico}</div></div>${frase}${detalle}</figure>`;
 }
 
 /** Parte la cadena única de «fuente» en dos si tiene exactamente un «; »; si no, la usa para A y para B. */
@@ -178,14 +183,14 @@ export function fuentesExp(c: CruceExp, invertido: boolean): [string, string] {
 /** Bloque de fuentes bajo el gráfico: una por indicador elegido, junto a su nombre. */
 export function fuentesHtmlExp(nombres: [string, string], fuentes: [string, string]): string {
   const item = (n: string, f: string): string => `<li class="exp-fuente" data-testid="chart-source"><span class="exp-fuente-nombre">${escExp(n)}</span>: <span>${f === '' ? 'fuente no disponible' : escExp(f)}</span></li>`;
-  return `<ul class="exp-fuentes" aria-label="Fuentes">${item(nombres[0], fuentes[0])}${item(nombres[1], fuentes[1])}</ul>`;
+  return `<ul class="exp-fuentes" data-testid="explorador-fuente" aria-label="Fuentes">${item(nombres[0], fuentes[0])}${item(nombres[1], fuentes[1])}</ul>`;
 }
 
 /** Tabla de datos accesible: una fila por punto en común; la primera columna es el territorio o el periodo. */
 export function tablaDatosExp(primera: string, filas: FilaTablaExp[], nombreA: string, nombreB: string): string {
   const celda = (v: number): string => `<td data-value="${v}">${cifraExp(v)}</td>`;
   const cuerpo = filas.map((f) => `<tr><th scope="row">${escExp(f.etiqueta)}</th>${celda(f.a)}${celda(f.b)}</tr>`).join('');
-  return `<div class="exp-tabla" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="chart-data-table"><caption>Valores por ${primera.toLowerCase()}</caption><thead><tr><th scope="col">${primera}</th><th scope="col">${escExp(nombreA)}</th><th scope="col">${escExp(nombreB)}</th></tr></thead><tbody>${cuerpo}</tbody></table></div>`;
+  return `<div class="exp-tabla" data-testid="chart-data-table" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="explorador-tabla"><caption>Valores por ${primera.toLowerCase()}</caption><thead><tr><th scope="col">${primera}</th><th scope="col">${escExp(nombreA)}</th><th scope="col">${escExp(nombreB)}</th></tr></thead><tbody>${cuerpo}</tbody></table></div>`;
 }
 
 /** Texto que dice que se propone el gráfico de dispersión por territorio. */
@@ -205,7 +210,7 @@ export function propuestaLineasExp(n: number, desde: string, hasta: string): str
  */
 export function vistaExp(c: CruceExp, invertido: boolean, nombreA: string, nombreB: string): string {
   const r = pearsonExp(c.territorios.map((t) => t.valor_a), c.territorios.map((t) => t.valor_b));
-  if (c.territorios.length < 3) return avisoExp('No hay suficientes datos en común para comparar estos indicadores');
+  if (c.territorios.length < 3) return pocosDatosExp();
   const etiqueta = `Dispersión por territorio: ${nombreA} frente a ${nombreB}`;
   const conclusion = Number.isFinite(r) ? fraseExp(r, nombreA, nombreB) : '';
   const filas = c.territorios.map((t) => ({ etiqueta: t.nombre, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b }));
@@ -250,7 +255,7 @@ export function tablaLineasExp(filas: FilaLineasExp[], nombreA: string, nombreB:
 /** Vista de las líneas comparadas en el tiempo; con menos de 3 periodos en común o sin variación, un aviso. */
 export function vistaLineasExp(filas: FilaLineasExp[], nombreA: string, nombreB: string, fuentes: [string, string] = ['', '']): string {
   const r = pearsonExp(filas.map((f) => f.a), filas.map((f) => f.b));
-  if (filas.length < 3 || !Number.isFinite(r)) return avisoExp('No hay suficientes datos en común para comparar estos indicadores');
+  if (filas.length < 3 || !Number.isFinite(r)) return pocosDatosExp();
   const etiqueta = `Líneas comparadas en el tiempo: ${nombreA} y ${nombreB}`;
   const detalle = leyendaLineasExp(nombreA, nombreB) + fuentesHtmlExp([nombreA, nombreB], fuentes) + tablaLineasExp(filas, nombreA, nombreB);
   const [primero, ultimo] = [filas[0] as FilaLineasExp, filas[filas.length - 1] as FilaLineasExp];
@@ -321,7 +326,7 @@ export interface PeticionExp {
  */
 export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c: CruceExp | null, p: PeticionExp): Promise<string> {
   if (c !== null && c.territorios.length >= 3) return Promise.resolve(vistaExp(c, par.invertido, p.nombreA, p.nombreB));
-  if (periodos.length < 3) return Promise.resolve(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+  if (periodos.length < 3) return Promise.resolve(pocosDatosExp());
   return Promise.all(periodos.slice(0, -1).map((x) => leer(x))).then((cs) => {
     const datos = [...cs, c].filter((x) => x !== null) as CruceExp[];
     const filas = datos.map((x) => filaLineasExp(x, par.invertido));
@@ -339,7 +344,7 @@ export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string
   return cargar(rutaParExp(par, 'periodos')).then((lista) => {
     const periodos = periodosExp(lista);
     const ultimo = periodos[periodos.length - 1];
-    if (ultimo === undefined) return Promise.resolve(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+    if (ultimo === undefined) return Promise.resolve(pocosDatosExp());
     const leer = lectorExp(cargar, par, crucesExp(lista));
     return leer(ultimo).then((c) => decidirExp(leer, par, periodos, c as CruceExp | null, p));
   });
@@ -392,4 +397,4 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp];

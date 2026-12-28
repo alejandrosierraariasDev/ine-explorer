@@ -91,7 +91,7 @@ describe('decidirExp: las ramas del recuento', () => {
     expect(c.pedidas).toEqual([]);
   });
   it('sin cruce del último periodo (404) y menos de 3 periodos: aviso', async () => {
-    expect(await decidirExp(cargador('x/', [], 0), par, ['2019', '2020'], null, pet('ipc', 'ocupados'))).toBe(`<p class="exp-aviso" data-testid="explorador-aviso" role="status">${AVISO}</p>`);
+    expect(await decidirExp(cargador('x/', [], 0), par, ['2019', '2020'], null, pet('ipc', 'ocupados'))).toBe(`<div data-testid="explorador-aviso-pocos-datos"><p class="exp-aviso" data-testid="explorador-aviso" role="status">${AVISO}</p></div>`);
   });
   it('los periodos sin cruce (404) no cuentan: con 3 periodos y solo 2 con datos, aviso', async () => {
     const c: CargadorExp = (r) => Promise.resolve(r === '2019' ? null : cruce(1, '2020'));
