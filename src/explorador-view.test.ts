@@ -7,6 +7,7 @@ import {
   chartBaseExp,
   cargandoExp,
   fuentesExp,
+  partirFuenteExp,
   fuentesHtmlExp,
   marcaPuntoExp,
   tablaDatosExp,
@@ -342,5 +343,20 @@ describe('carga y fuentes de las líneas en el montaje', () => {
     expect(salida.innerHTML).toContain('<span class="exp-fuente-nombre">Ocupados</span>: <span>FOC</span>');
     expect(salida.innerHTML).toContain('<span class="exp-fuente-nombre">IPC</span>: <span>FIPC</span>');
     expect(salida.innerHTML).not.toContain('aria-busy');
+  });
+});
+
+describe('partirFuenteExp', () => {
+  it('parte en dos solo si hay exactamente un «; »', () => {
+    expect(partirFuenteExp('X; Y')).toEqual(['X', 'Y']);
+    expect(partirFuenteExp('Z')).toEqual(['Z', 'Z']);
+    expect(partirFuenteExp('X; Y; W')).toEqual(['X; Y; W', 'X; Y; W']);
+  });
+  it('corta en la posición exacta del separador', () => {
+    expect(partirFuenteExp('; Y')).toEqual(['', 'Y']);
+    expect(partirFuenteExp('AB; C')).toEqual(['AB', 'C']);
+  });
+  it('mezcla la fuente propia de A con la parte común de B', () => {
+    expect(fuentesExp({ periodo: '1', territorios: [], indicador_a: { fuente: 'FA' }, fuente: 'X; Y' }, false)).toEqual(['FA', 'Y']);
   });
 });

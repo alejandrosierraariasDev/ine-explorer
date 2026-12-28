@@ -175,12 +175,18 @@ export function cargandoExp(): string {
   return '<div class="exp-cargando" data-testid="chart-block" aria-busy="true"><p class="exp-aviso">Cargando datos…</p></div>';
 }
 
+/** Parte la cadena única de «fuente» en dos si tiene exactamente un «; »; si no, la usa para A y para B. */
+export function partirFuenteExp(f: string): [string, string] {
+  const i = f.indexOf('; ');
+  const dos = i >= 0 && f.indexOf('; ', i + 2) < 0;
+  return dos ? [f.slice(0, i), f.slice(i + 2)] : [f, f];
+}
+
 /** Fuente de A y de B (en el orden elegido): la de cada indicador, o la cadena única de «fuente» partida en «; ». */
 export function fuentesExp(c: CruceExp, invertido: boolean): [string, string] {
-  const partes = (c.fuente ?? '').split('; ');
-  const comun = partes.length === 2 ? partes : [c.fuente ?? '', c.fuente ?? ''];
-  const fa = c.indicador_a?.fuente ?? (comun[0] as string);
-  const fb = c.indicador_b?.fuente ?? (comun[1] as string);
+  const [ca, cb] = partirFuenteExp(c.fuente ?? '');
+  const fa = c.indicador_a?.fuente ?? ca;
+  const fb = c.indicador_b?.fuente ?? cb;
   return invertido ? [fb, fa] : [fa, fb];
 }
 
@@ -349,4 +355,4 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nom
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, parejaExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, cargandoExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, parejaLineasExp, filaLineasExp, ultimoExp, pintarExp, pintarLineasExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, parejaExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, cargandoExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, parejaLineasExp, filaLineasExp, ultimoExp, pintarExp, pintarLineasExp, montarExp];
