@@ -83,7 +83,7 @@ describe('página Explorador: script con DOM real', () => {
         : { periodo: '2023', territorios: [1, 2, 3, 4].map((i) => ({ nombre: `T${i}`, valor_a: i * 1000, valor_b: i })) };
       return Promise.resolve({ ok: true, json: () => Promise.resolve(cuerpo) });
     };
-    conAyudantesDeMutacion(w as unknown as Record<string, unknown>, EXPLORADOR_SCRIPT);
+    conAyudantesDeMutacion(w, EXPLORADOR_SCRIPT);
     w.eval(EXPLORADOR_SCRIPT);
     const a = w.document.getElementById('exp-a') as HTMLSelectElement;
     const b = w.document.getElementById('exp-b') as HTMLSelectElement;
