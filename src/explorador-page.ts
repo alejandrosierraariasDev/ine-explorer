@@ -38,7 +38,7 @@ export const EXPLORADOR_STYLE =
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
-  '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-campo>label{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
@@ -67,13 +67,13 @@ const HEADER =
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
 /**
- * Un selector: su etiqueta (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
- * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
+ * Un selector: su etiqueta (`for`), que contiene el nombre (al que apunta `aria-labelledby`, así el `<select>` se llama
+ * exactamente así) y el `<select>` (con `inicial` elegido); al lado, fuera de la etiqueta, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
  * «Indicador A» por su etiqueta da un único control.
  */
 const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string, marca = ''): string =>
-  `<div class="exp-campo"><label for="${id}"${marca}>${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
-  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
+  `<div class="exp-campo"><label for="${id}"${marca}><span id="${id}-nombre">${etiqueta}</span><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
+  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></label>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Los dos atajos de vista: dispersión (paro frente a renta) y líneas (IPC frente a ocupados totales); eligen el par y lo dibujan. */

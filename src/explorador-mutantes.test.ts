@@ -19,10 +19,10 @@ const VISTAS =
   '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-a" aria-expanded="false" aria-controls="exp-a-lista">' +
-  `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b" data-testid="measure-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-b" aria-expanded="false" aria-controls="exp-b-lista">' +
-  `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a"><span id="exp-a-nombre">Indicador A</span><select id="exp-a" data-testid="explorer-indicator-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
+  `${OPCIONES('tasa-paro')}</select></label><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
+  '<div class="exp-campo"><label for="exp-b" data-testid="measure-b"><span id="exp-b-nombre">Indicador B</span><select id="exp-b" data-testid="explorer-indicator-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
+  `${OPCIONES('renta-neta-media-persona')}</select></label><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
@@ -33,7 +33,7 @@ const STYLE =
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
-  '.exp-controles select{font:inherit;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-campo>label{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +

@@ -44,9 +44,17 @@ describe('página Explorador: marcado y selectores', () => {
     expect(b.getAttribute('aria-controls')).toBe('exp-b-lista');
     expect(doc.getElementById('exp-a-lista')?.getAttribute('aria-label')).toBe('Opciones A');
     expect(doc.getElementById('exp-b-lista')?.getAttribute('aria-label')).toBe('Opciones B');
-    // Cada etiqueta nombra solo su <select>: su texto es exactamente el nombre.
-    expect(Array.from(a.labels, (l) => l.textContent)).toEqual(['Indicador A']);
-    expect(Array.from(b.labels, (l) => l.textContent)).toEqual(['Indicador B']);
+    // Cada <select> tiene una sola etiqueta y se llama exactamente como su nombre (aria-labelledby).
+    expect(a.labels).toHaveLength(1);
+    expect(b.labels).toHaveLength(1);
+    expect(doc.getElementById(String(a.getAttribute('aria-labelledby')))?.textContent).toBe('Indicador A');
+    expect(doc.getElementById(String(b.getAttribute('aria-labelledby')))?.textContent).toBe('Indicador B');
+  });
+  it('la marca measure-b contiene el selector de la medida B (y no el listado ni el selector A)', () => {
+    const marca = doc.querySelector('[data-testid="measure-b"]');
+    expect(marca?.querySelector('select#exp-b')).not.toBeNull();
+    expect(marca?.querySelectorAll('select')).toHaveLength(1);
+    expect(marca?.querySelector('ul')).toBeNull();
   });
   it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
     for (const [nombre, testid] of [['indicador a', 'explorer-indicator-a'], ['indicador b', 'explorer-indicator-b']] as const) {

@@ -90,6 +90,23 @@ export function puntoChart(destino: EventTarget | null): { p: ElChart; caja: ElC
   return p && caja ? { p, caja } : null;
 }
 
+/** Distancia al cuadrado del centro de `p` a (x, y), en píxeles de la pantalla. */
+export function distChart(p: Element, x: number, y: number): number {
+  const r = p.getBoundingClientRect();
+  return (r.left + r.width / 2 - x) ** 2 + (r.top + r.height / 2 - y) ** 2;
+}
+
+/** Punto de `caja` cuyo centro queda más cerca de (x, y): el que se ha tocado aunque otro lo tape; `porDefecto` si empata. */
+export function cercanoChart(caja: Element, x: number, y: number, porDefecto: ElChart): ElChart {
+  let mejor = porDefecto;
+  let menor = distChart(porDefecto, x, y);
+  for (const p of puntosChart(caja)) {
+    const d = distChart(p, x, y);
+    if (d < menor) [mejor, menor] = [p, d];
+  }
+  return mejor;
+}
+
 /** Nuevo punto enfocado según la tecla: flechas al anterior o siguiente, Inicio y Fin a los extremos; undefined si no es de movimiento. */
 export function destinoChart(tecla: string, i: number, n: number): number | undefined {
   const paso = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number | undefined>)[tecla];
@@ -117,7 +134,11 @@ export function punteroChart(e: Event): void {
     if (e.type === 'pointerdown') for (const t of Array.from((e.target as Node).ownerDocument?.querySelectorAll('.chart-caja') ?? [])) ocultarChart(t);
   } else if (e.type === 'pointerout' || e.type === 'focusout') {
     if (e.type === 'focusout' || tipo === 'mouse') ocultarChart(dato.caja);
-  } else mostrarChart(dato.caja, dato.p);
+  } else {
+    const { clientX: x, clientY: y } = e as PointerEvent;
+    const puntero = e.type.startsWith('pointer') && typeof x === 'number' && typeof y === 'number';
+    mostrarChart(dato.caja, puntero ? cercanoChart(dato.caja, x, y, dato.p) : dato.p);
+  }
 }
 
 /** Prepara las figuras nuevas de `raiz` (las que dibuja el script al cambiar los datos). */
@@ -130,12 +151,12 @@ export function activarChart(raiz: Element): void {
   const doc = raiz.ownerDocument;
   prepararNuevas(raiz);
   new MutationObserver(() => prepararNuevas(raiz)).observe(raiz, { childList: true, subtree: true });
-  for (const t of ['pointerover', 'pointerout', 'pointerdown', 'focusin', 'focusout']) doc.addEventListener(t, punteroChart);
+  for (const t of ['pointerover', 'pointermove', 'pointerout', 'pointerdown', 'focusin', 'focusout']) doc.addEventListener(t, punteroChart);
   doc.addEventListener('keydown', teclaChart);
 }
 
 /** Funciones del script, en orden (las de la interacción compartida). */
-export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, destinoChart, teclaChart, punteroChart, prepararNuevas, activarChart];
+export const CHART_FUNCTIONS = [marcaChart, textoChart, puntosChart, partesChart, prepararChart, ocultarChart, mostrarChart, puntoChart, distChart, cercanoChart, destinoChart, teclaChart, punteroChart, prepararNuevas, activarChart];
 
 /**
  * Hoja de la interacción compartida: cuadro de valores, anuncio (visible solo para tecnologías de apoyo), foco visible y
