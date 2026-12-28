@@ -18,7 +18,7 @@ import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
 import { createCruceCache, createCruceParCache, refreshCruce, serveCruce, servePar, servePeriodos, serveRentaParo, serveRentaParoAnio, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
-import { paroGrabadoEstado, piramideGrabada } from './grabado.js';
+import { paroGrabadoEstado, piramideGrabada, rentaParoGrabada } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH } from './explorador-page.js';
@@ -265,14 +265,14 @@ export interface AppConfig extends DataConfig {
 function routeCruce(opts: McpOptions, { cruce: completa, crucePar, deadlineMs }: RouteConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
   const [path, query] = String(req.url).split('?');
   if (req.method !== 'GET') return false;
-  // La completa, con la de los pares a la que recurrir si no sale bien (periodos, cada año y la consulta).
+  // La completa, con la de los pares a la que recurrir si no sale bien (periodos, cada año, la consulta y los pares).
   const cruce: CruceCache = { ...completa, par: crucePar };
   const anio = anioDePath(String(path));
   if (path === CRUCE_PATH) void serveCruce(opts, cruce, query, res, deadlineMs);
   else if (path === CRUCE_RENTA_PARO_PATH) void serveRentaParo(opts, cruce, res, deadlineMs);
   else if (path === CRUCE_PERIODOS_PATH) void servePeriodos(opts, cruce, res, deadlineMs);
   else if (anio !== undefined) void serveRentaParoAnio(opts, cruce, anio, res, deadlineMs);
-  else if (parDePath(String(path)) !== undefined) void servePar(opts, crucePar, String(path), res, deadlineMs);
+  else if (parDePath(String(path)) !== undefined) void servePar(opts, cruce, String(path), res, deadlineMs);
   else return false;
   return true;
 }
@@ -449,7 +449,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const opts = { url, log: logCall };
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
-  const cruce = createCruceCache(serieTtlOf(env));
+  const cruce = createCruceCache(serieTtlOf(env), undefined, undefined, rentaParoGrabada);
   const crucePar = createCruceParCache(serieTtlOf(env));
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce, crucePar };
   const paro = createDataCache(serieTtlOf(env));

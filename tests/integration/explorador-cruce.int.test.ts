@@ -1,9 +1,9 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCruceCache, createCruceParCache } from '../../src/cruce-route.js';
 import { createApp } from '../../src/server.js';
+import { abrirExplorador, cuenta, type ExploradorAbierto } from '../explorador-dom.js';
 import { CCAA, paroDe, rentaDe, rentaParoMcp, VALORES } from '../renta-paro-mcp.js';
 
 // FACT-83: el Explorador servido por la app, con su script sobre un DOM real (jsdom), decide entre gráfico y aviso con
@@ -22,28 +22,7 @@ afterAll(() => {
   app.close();
 });
 
-async function abrir(): Promise<{ elegir: (a: string, b: string) => Promise<void>; doc: Document; pedidos: string[] }> {
-  const html = await (await fetch(new URL('explorador.html', base))).text();
-  const script = await (await fetch(new URL('explorador.js', base))).text();
-  const dom = new JSDOM(html, { runScripts: 'outside-only', url: base });
-  const w = dom.window as unknown as { fetch: unknown; eval(s: string): void; document: Document };
-  const pedidos: string[] = [];
-  w.fetch = (u: string) => {
-    pedidos.push(u);
-    return fetch(new URL(u, base));
-  };
-  w.eval(script);
-  const doc = w.document;
-  const elegir = async (a: string, b: string): Promise<void> => {
-    (doc.getElementById('exp-a') as HTMLSelectElement).value = a;
-    const sb = doc.getElementById('exp-b') as HTMLSelectElement;
-    sb.value = b;
-    sb.dispatchEvent(new dom.window.Event('change'));
-    await expect.poll(() => doc.querySelector('[data-testid="explorador-cargando"]')).toBeNull();
-  };
-  return { elegir, doc, pedidos };
-}
-const cuenta = (doc: Document, testid: string): number => doc.querySelectorAll(`[data-testid="${testid}"]`).length;
+const abrir = (): Promise<ExploradorAbierto> => abrirExplorador(base);
 const descargas = (): number => mcp.calls.filter((c) => c.tool === 'ine_select_multiple_table_data').length;
 
 describe('Explorador en la app: el par elegido decide con sus datos actuales', () => {
