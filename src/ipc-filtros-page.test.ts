@@ -177,3 +177,58 @@ describe('filtros del IPC: arranque y script publicado', () => {
     expect(Array.from((w.document.getElementById('ipc-territorio') as HTMLSelectElement).options, (o) => o.value)).toEqual(TERRITORIOS);
   });
 });
+
+describe('filtros del IPC: marcado exacto', () => {
+  it('filtrosHtml: grupo con nombre accesible, etiquetas, opciones y aviso', () => {
+    expect(filtrosHtml(['España', 'Madrid'], ['2023'], 'Madrid', '')).toBe(
+      '<div class="rel-zoom" role="group" aria-label="Filtros del IPC">' +
+        '<label for="ipc-territorio">Territorio</label><select id="ipc-territorio" data-testid="ipc-filtro-territorio"><option value="España">España</option><option value="Madrid" selected>Madrid</option></select>' +
+        '<label for="ipc-periodo">Periodo</label><select id="ipc-periodo" data-testid="ipc-filtro-periodo"><option value="" selected>Todo</option><option value="2023">2023</option></select>' +
+        '</div><p class="notice" id="ipc-filtro-aviso" data-testid="ipc-filtro-aviso">Solo hay datos del IPC del total nacional: se muestra España.</p>',
+    );
+  });
+  it('valido: solo un valor de la lista; null y lo demás dan cadena vacía', () => {
+    expect([valido('Madrid', TERRITORIOS), valido('España', TERRITORIOS), valido(null, TERRITORIOS), valido('', TERRITORIOS)]).toEqual(['Madrid', 'España', '', '']);
+  });
+  it('los filtros van delante de «Desde» y «Hasta», seguidos del aviso', () => {
+    const w = pagina().window;
+    montarFiltros(w.document, w, TERRITORIOS);
+    const grupo = (w.document.getElementById('rel-desde') as HTMLElement).parentElement as HTMLElement;
+    expect(grupo.previousElementSibling?.id).toBe('ipc-filtro-aviso');
+    expect(grupo.firstElementChild?.id).toBe('rel-desde');
+  });
+});
+
+describe('filtros del IPC: montaje sin piezas y sin periodo', () => {
+  const sin = (quitar: string): boolean => {
+    const w = pagina().window;
+    w.document.querySelector(quitar)?.remove();
+    return montarFiltros(w.document, w, TERRITORIOS);
+  };
+  it('sin «Desde», sin «Hasta» o sin su grupo no monta', () => {
+    expect([sin('#rel-desde'), sin('#rel-hasta'), sin('#rel-todo')]).toEqual([false, false, true]);
+    const w = pagina().window;
+    w.document.querySelector('.rel-zoom')?.removeAttribute('class');
+    expect(montarFiltros(w.document, w, TERRITORIOS)).toBe(false);
+    expect(w.document.getElementById('ipc-territorio')).toBeNull();
+  });
+  it('sin periodo en la dirección no toca «Desde» ni «Hasta» ni avisa al gráfico', () => {
+    const w = pagina().window;
+    let avisos = 0;
+    w.document.getElementById('rel-desde')?.addEventListener('change', () => avisos++);
+    montarFiltros(w.document, w, TERRITORIOS);
+    expect([avisos, valor(w, 'rel-desde'), valor(w, 'rel-hasta')]).toEqual([0, '2022-11', '2022-11']);
+  });
+  it('España en la dirección: el selector la muestra y el aviso sigue oculto', () => {
+    const w = pagina('https://sitio.test/?territorio=Espa%C3%B1a').window;
+    montarFiltros(w.document, w, TERRITORIOS);
+    expect(valor(w, 'ipc-territorio')).toBe('España');
+    expect((w.document.getElementById('ipc-filtro-aviso') as HTMLElement).hidden).toBe(true);
+  });
+  it('quitar el último filtro deja la dirección sin consulta', () => {
+    const w = pagina('https://sitio.test/index.html?periodo=2023').window;
+    montarFiltros(w.document, w, TERRITORIOS);
+    (w.document.getElementById('rel-todo') as HTMLElement).click();
+    expect(w.location.href).toBe('https://sitio.test/index.html');
+  });
+});

@@ -34,7 +34,7 @@ export function aniosDe(meses: string[]): string[] {
 
 /** El valor de la dirección si es uno de los válidos; si no, cadena vacía. */
 export function valido(valor: string | null, validos: string[]): string {
-  return valor !== null && validos.includes(valor) ? valor : '';
+  return validos.find((v) => v === valor) ?? '';
 }
 
 /** Etiqueta y selector; cada opción es [valor, texto]. */
@@ -43,7 +43,10 @@ export function campo(id: string, testid: string, etiqueta: string, opciones: st
   return `<label for="${id}">${etiqueta}</label><select id="${id}" data-testid="${testid}">${ops}</select>`;
 }
 
-/** Marcado de los filtros: territorio, periodo y el aviso de que solo hay datos del total nacional. */
+/**
+ * Marcado de los filtros: territorio, periodo y el aviso de que solo hay datos del total nacional. Sin territorio
+ * elegido (cadena vacía) el selector queda en su primera opción, el total nacional, y el aviso oculto.
+ */
 export function filtrosHtml(territorios: string[], anios: string[], territorio: string, anio: string): string {
   const terr = campo('ipc-territorio', 'ipc-filtro-territorio', 'Territorio', territorios.map((t) => [t, t]), territorio);
   const per = campo('ipc-periodo', 'ipc-filtro-periodo', 'Periodo', [['', 'Todo'], ...anios.map((a) => [a, a])], anio);
@@ -90,7 +93,7 @@ export function montarFiltros(doc: Document, win: Window, territorios: string[])
   const url = new URLSearchParams(win.location.search);
   const territorio = valido(url.get('territorio'), territorios);
   const anio = valido(url.get('periodo'), anios);
-  grupo.insertAdjacentHTML('beforebegin', filtrosHtml(territorios, anios, territorio === '' ? territorios[0] ?? '' : territorio, anio));
+  grupo.insertAdjacentHTML('beforebegin', filtrosHtml(territorios, anios, territorio, anio));
   const aviso = doc.getElementById('ipc-filtro-aviso') as HTMLElement;
   const selTerr = doc.getElementById('ipc-territorio') as HTMLSelectElement;
   const selAnio = doc.getElementById('ipc-periodo') as HTMLSelectElement;

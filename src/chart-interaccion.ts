@@ -167,9 +167,7 @@ export function salidaChart(e: Event, caja: Element): void {
 
 /** Ratón o dedo sobre un punto: muestra el más cercano al puntero y, si es un toque o clic, lo recuerda y lo enfoca. */
 export function gestoChart(e: PointerEvent, p: ElChart, caja: ElChart): void {
-  const { clientX: x, clientY: y } = e;
-  const puntero = typeof x === 'number' && typeof y === 'number';
-  const elegido = puntero ? cercanoChart(caja, x, y, p) : p;
+  const elegido = cercanoChart(caja, e.clientX, e.clientY, p);
   if (e.type === 'pointerdown') tocadoChart(caja, elegido);
   mostrarChart(caja, elegido);
 }

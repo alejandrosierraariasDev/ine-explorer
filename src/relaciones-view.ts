@@ -1212,7 +1212,9 @@ export function heatMover(s: HeatEstado, key: string, rows: number, cols: number
 
 /** Conecta ratón, toque y teclado a la cuadrícula `grid` (una vez; sobrevive a los redibujados). */
 export function heatInteractuar(grid: HeatEl & { addEventListener(type: string, fn: (e: HeatEvento) => void): void }): void {
-  const s: HeatEstado = { r: 1, c: 1, on: false, focus: false };
+  // Al empezar no hay celda señalada ni foco (un mismo valor: el estado de partida es uno solo).
+  const inicio = false;
+  const s: HeatEstado = { r: 1, c: 1, on: inicio, focus: inicio };
   const señalar = (e: HeatEvento): void => {
     const t = e.target as HeatEl | undefined;
     if (t === undefined || t.getAttribute('data-testid') !== 'paro-cell') return;

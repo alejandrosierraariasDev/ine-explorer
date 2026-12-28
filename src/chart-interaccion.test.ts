@@ -212,3 +212,69 @@ describe('activarChart: foco y teclado', () => {
     expect(g.defaultPrevented).toBe(true);
   });
 });
+
+describe('cuadro de valores: posición exacta sin tope', () => {
+  beforeEach(() => {
+    pagina('lineas');
+    prepararNuevas(document.body);
+  });
+  const colocar = (top: number): HTMLElement => {
+    const caja = document.querySelector('.chart-caja') as HTMLElement;
+    const p = pts()[0] as HTMLElement;
+    caja.getBoundingClientRect = () => ({ left: 100, top: 100, width: 300, height: 200 }) as DOMRect;
+    p.getBoundingClientRect = () => ({ left: 200, top, width: 10, height: 10 }) as DOMRect;
+    Object.defineProperty(tip(), 'offsetWidth', { value: 100, configurable: true });
+    Object.defineProperty(tip(), 'offsetHeight', { value: 20, configurable: true });
+    mostrarChart(caja, p);
+    return tip();
+  };
+  it('centra el cuadro sobre el punto cuando cabe', () => {
+    expect(colocar(150).style.left).toBe('55px');
+  });
+  it('con el hueco justo encima (0 px) lo deja arriba', () => {
+    expect(colocar(128).style.top).toBe('0px');
+  });
+  it('un cuadro más ancho que la caja empieza en su borde izquierdo', () => {
+    Object.defineProperty(tip(), 'offsetWidth', { value: 400, configurable: true });
+    const caja = document.querySelector('.chart-caja') as HTMLElement;
+    caja.getBoundingClientRect = () => ({ left: 100, top: 100, width: 300, height: 200 }) as DOMRect;
+    (pts()[0] as HTMLElement).getBoundingClientRect = () => ({ left: 300, top: 150, width: 10, height: 10 }) as DOMRect;
+    mostrarChart(caja, pts()[0] as HTMLElement);
+    expect(tip().style.left).toBe('0px');
+  });
+  it('la figura preparada queda marcada como lista', () => {
+    expect(document.querySelector('.exp-chart')?.getAttribute('data-chart-listo')).toBe('true');
+  });
+});
+
+describe('activarChart: ratón sin gesto y figuras anidadas', () => {
+  let raiz: HTMLElement;
+  beforeEach(() => {
+    raiz = pagina();
+    activarChart(raiz);
+  });
+  it('pasar el ratón no recuerda el punto ni le da el foco', () => {
+    const p = pts()[1] as HTMLElement;
+    evento(p, 'pointerover', { pointerType: 'mouse' });
+    expect(tip().hidden).toBe(false);
+    expect((document.querySelector('.chart-caja') as Element).hasAttribute('data-chart-toque')).toBe(false);
+    expect(document.activeElement).not.toBe(p);
+  });
+  it('prepara también una figura que aparece dentro de un hijo', async () => {
+    raiz.innerHTML = '<div id="hondo"></div>';
+    await Promise.resolve();
+    (document.getElementById('hondo') as HTMLElement).innerHTML = figura('lineas');
+    await Promise.resolve();
+    const caja = document.querySelector('#hondo .chart-caja');
+    expect(caja?.getAttribute('data-testid')).toBe('chart-lines');
+    expect(caja?.querySelector('.exp-chart')?.getAttribute('data-chart-listo')).toBe('true');
+  });
+});
+
+describe('hoja de la interacción: cada trozo', () => {
+  it('lleva el anuncio oculto, el foco de los puntos y los botones de vista', () => {
+    expect(CHART_STYLE).toContain('.chart-anuncio{position:absolute;inline-size:var(--border-width);block-size:var(--border-width);overflow:hidden;clip-path:inset(50%);white-space:nowrap}');
+    expect(CHART_STYLE).toContain('[data-testid="chart-point"]{cursor:pointer;outline:none}[data-testid="chart-point"]:focus-visible,[data-testid="chart-point"].chart-activo{stroke:var(--color-accent);stroke-width:calc(var(--border-width) * 3)}');
+    expect(CHART_STYLE).toContain('.exp-vistas{display:flex;flex-wrap:wrap;gap:var(--space-2)}.exp-vista{font:inherit;');
+  });
+});
