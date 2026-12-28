@@ -144,7 +144,7 @@ export function fraseExp(r: number, nombreA: string, nombreB: string): string {
  * de entrada (y su desactivación con prefers-reduced-motion) la gestiona la clase `exp-chart` de la hoja.
  */
 export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, conclusion: string, detalle: string): string {
-  const texto = escExp(conclusion).replace(/r = \u2212?\d+,\d\d/, '<span data-testid="valor-r">$&</span>');
+  const texto = escExp(conclusion).replace(/r = \u2212?\d,\d\d/, '<span data-testid="valor-r">$&</span>');
   const frase = conclusion === '' ? '' : `<p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">${texto}</span></p>`;
   return `<figure class="exp-chart" data-testid="chart" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico">${grafico}</div>${frase}${detalle}</figure>`;
 }
@@ -323,7 +323,7 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
   const salida = doc.getElementById('exp-salida');
   if (a === null || b === null || salida === null) return;
   let vigente: object = {};
-  let pedido = '';
+  let pedido: string | undefined;
   const actualizar = (): void => {
     const par = `${a.value}|${b.value}`;
     if (par === pedido) return;
@@ -337,7 +337,7 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
     }
     salida.innerHTML = cargandoExp();
     void pintarExp(salida, cargar, peticion).then((ok) => {
-      if (!ok && mio === vigente) pedido = '';
+      if (!ok && mio === vigente) pedido = undefined;
     });
   };
   a.addEventListener('change', actualizar);
