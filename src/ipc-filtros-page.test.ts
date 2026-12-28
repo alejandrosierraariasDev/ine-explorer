@@ -10,13 +10,13 @@ function pagina(url = 'https://sitio.test/index.html', conSeccion = true): JSDOM
   return new JSDOM(`<body><main>${conSeccion ? seccion : ''}</main></body>`, { url, runScripts: 'outside-only' });
 }
 
-function cambiar(w: Window, id: string, valor: string): void {
+function cambiar(w: JSDOM['window'], id: string, valor: string): void {
   const sel = w.document.getElementById(id) as HTMLSelectElement;
   sel.value = valor;
   sel.dispatchEvent(new w.Event('change'));
 }
 
-const valor = (w: Window, id: string): string => (w.document.getElementById(id) as HTMLSelectElement).value;
+const valor = (w: JSDOM['window'], id: string): string => (w.document.getElementById(id) as HTMLSelectElement).value;
 
 describe('ayudas de la dirección', () => {
   it('consulta pone, cambia y quita parámetros', () => {
@@ -45,7 +45,7 @@ describe('ayudas de la dirección', () => {
   });
 });
 
-describe('filtros de la vista del IPC', () => {
+describe('filtros del IPC: montaje y valores por defecto', () => {
   it('sin sección o sin meses no monta nada', () => {
     const w = pagina(undefined, false).window;
     expect(montarFiltros(w.document, w, TERRITORIOS)).toBe(false);
@@ -67,6 +67,16 @@ describe('filtros de la vista del IPC', () => {
     expect((w.document.querySelector('[data-testid="ipc-view"]') as HTMLElement).style.display).toBe('contents');
   });
 
+  it('los valores no válidos de la dirección se ignoran', () => {
+    const w = pagina('https://sitio.test/?territorio=Atlantida&periodo=1900').window;
+    montarFiltros(w.document, w, TERRITORIOS);
+    expect(valor(w, 'ipc-territorio')).toBe('España');
+    expect(valor(w, 'ipc-periodo')).toBe('');
+    expect(valor(w, 'rel-desde')).toBe('2022-11');
+  });
+});
+
+describe('filtros del IPC: cambios de filtro y dirección', () => {
   it('cambiar territorio y periodo cambia la dirección y acumula los filtros', () => {
     const w = pagina().window;
     montarFiltros(w.document, w, TERRITORIOS);
@@ -110,15 +120,9 @@ describe('filtros de la vista del IPC', () => {
     cambiar(w, 'ipc-periodo', '2024');
     expect(w.location.href).toBe('https://sitio.test/?territorio=Madrid&periodo=2024#x');
   });
+});
 
-  it('los valores no válidos de la dirección se ignoran', () => {
-    const w = pagina('https://sitio.test/?territorio=Atlantida&periodo=1900').window;
-    montarFiltros(w.document, w, TERRITORIOS);
-    expect(valor(w, 'ipc-territorio')).toBe('España');
-    expect(valor(w, 'ipc-periodo')).toBe('');
-    expect(valor(w, 'rel-desde')).toBe('2022-11');
-  });
-
+describe('filtros del IPC: arranque y script publicado', () => {
   it('espera a que aparezca la sección y monta una sola vez', async () => {
     const w = pagina(undefined, false).window;
     iniciarFiltros(w.document, w, TERRITORIOS);
