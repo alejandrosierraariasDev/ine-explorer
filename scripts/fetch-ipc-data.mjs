@@ -11,7 +11,7 @@ import { portadaPublicada } from '../dist/portada-estatica.js';
 import { CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH, cruceAnioPath, cruceBody, cruceRentaParo, cruceRentaParoAnio, ficherosPares, periodosRentaParo, PARO, RENTA } from '../dist/cruce.js';
 import { CRUCE_SOURCE } from '../dist/cruce-snapshot.js';
 import { EXPLORADOR_ORDEN } from '../dist/explorador-page.js';
-import { downloadRentaParo } from '../dist/renta-paro-data.js';
+import { downloadRentaParo, downloadRentaParoParcial } from '../dist/renta-paro-data.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { writeParo } from './paro-files.mjs';
 
@@ -45,7 +45,14 @@ async function writeRentaParo() {
     if (a.ok) writeDist(cruceAnioPath(p), cruceBody(a.value));
   }
   console.log(`${rentaParo}: ${r.value.total_territorios} territorios, ${r.value.periodo}; años del selector: ${periodos.join(', ')}`);
-  // Pares del Explorador con renta o paro (en los dos órdenes), con los datos publicados y esta misma descarga.
+}
+
+/**
+ * Pares del Explorador con renta o paro (en los dos órdenes), con los datos publicados y la descarga parcial (la misma
+ * que sirve la app para los pares: no exige los 19 territorios, solo usa los años y territorios con dato).
+ */
+async function writeParesRentaParo() {
+  const source = await downloadRentaParoParcial({ url });
   const todos = { fecha_descarga: source.fecha_descarga, indicadores: { ...CRUCE_SOURCE.indicadores, ...source.indicadores } };
   for (const [ruta, valor] of ficherosPares(todos, EXPLORADOR_ORDEN)) {
     if (ruta.includes(`/${RENTA}/`) || ruta.includes(`/${PARO}/`)) writeDist(ruta, `${JSON.stringify(valor, null, 2)}\n`);
@@ -57,6 +64,7 @@ if (!url) {
 } else {
   // Si la descarga falla no se escribe nada (nunca un dato inventado): la página lo dice en su aviso.
   await writeRentaParo().catch((e) => console.warn(`${rentaParo} no generado: ${e.message}`));
+  await writeParesRentaParo().catch((e) => console.warn(`pares del Explorador con renta o paro no generados: ${e.message}`));
   const records = await downloadIpc({ url });
   mkdirSync('dist/data', { recursive: true });
   writeFileSync('dist/data/ipc-variacion-anual.json', `${JSON.stringify(records, null, 2)}\n`);

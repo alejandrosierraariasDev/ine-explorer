@@ -1,32 +1,15 @@
-import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { rentaParoMcp, paroDe, rentaDe } from '../tests/renta-paro-mcp.js';
+import { rentaParoMcp, paroDe, rentaDe, VALORES } from '../tests/renta-paro-mcp.js';
 import { PARO, RENTA } from './cruce.js';
-import { createCruceCache, CRUCE_STATE_HEADER, parConRentaParo, type CruceCache } from './cruce-route.js';
+import { createCruceCache, createCruceParCache, parConRentaParo, type CruceCache } from './cruce-route.js';
 import type { Fetcher } from './mcp.js';
-import { createApp } from './server.js';
+import { getCruce, type Got } from '../tests/cruce-http.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type Got = { status: number; estado: string | null; json: unknown };
-
-async function get(fetcher: Fetcher, paths: string[], cruce: CruceCache): Promise<Got[]> {
-  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: 1000, cruce }).listen(0);
-  const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
-  try {
-    const out: Got[] = [];
-    for (const p of paths) {
-      const res = await fetch(base + p);
-      const text = await res.text();
-      out.push({ status: res.status, estado: res.headers.get(CRUCE_STATE_HEADER), json: res.status === 200 ? JSON.parse(text) : text });
-    }
-    return out;
-  } finally {
-    app.close();
-  }
-}
+const get = (fetcher: Fetcher, paths: string[], crucePar: CruceCache): Promise<Got[]> => getCruce(fetcher, paths, { cruce: createCruceCache(0), crucePar });
 
 const descargas = (calls: Array<{ tool: string }>): number => calls.filter((c) => c.tool === 'ine_select_multiple_table_data').length;
 
@@ -41,7 +24,7 @@ describe('parConRentaParo: qué pares salen de la capa de datos', () => {
 describe('servePar: pares con renta o paro leen los datos actuales del INE', () => {
   it('paro frente a renta (orden inverso): periodos y año con valor_a = paro, cada vez al MCP con TTL 0', async () => {
     const mcp = rentaParoMcp();
-    const [p, y] = await get(mcp.fetcher, [`/data/cruce/${PARO}/${RENTA}/periodos.json`, `/data/cruce/${PARO}/${RENTA}/2022.json`], createCruceCache(0));
+    const [p, y] = await get(mcp.fetcher, [`/data/cruce/${PARO}/${RENTA}/periodos.json`, `/data/cruce/${PARO}/${RENTA}/2022.json`], createCruceParCache(0));
     expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
     const c = y?.json as { territorios: Array<{ nombre: string; valor_a: number; valor_b: number }> };
     const andalucia = c.territorios.find((t) => t.nombre === 'Andalucía');
@@ -52,7 +35,7 @@ describe('servePar: pares con renta o paro leen los datos actuales del INE', () 
   });
   it('ipc frente a paro: pide al MCP y, sin periodos en común con el doble (sin España), 404 con el estado', async () => {
     const mcp = rentaParoMcp();
-    const [p] = await get(mcp.fetcher, [`/data/cruce/ipc/${PARO}/periodos.json`], createCruceCache(0));
+    const [p] = await get(mcp.fetcher, [`/data/cruce/ipc/${PARO}/periodos.json`], createCruceParCache(0));
     expect(descargas(mcp.calls)).toBe(1);
     expect(p?.status).toBe(404);
     expect(p?.estado).toContain('"fallo":false');
@@ -61,7 +44,27 @@ describe('servePar: pares con renta o paro leen los datos actuales del INE', () 
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const mcp = rentaParoMcp();
     mcp.fail(true);
-    const [p] = await get(mcp.fetcher, [`/data/cruce/ipc/${PARO}/periodos.json`], createCruceCache(0));
+    const [p] = await get(mcp.fetcher, [`/data/cruce/ipc/${PARO}/periodos.json`], createCruceParCache(0));
     expect(p?.status).toBe(503);
+  });
+});
+
+describe('servePar: datos parciales del INE (sin los 19 territorios)', () => {
+  it('con valores sin dato, responde 200 con los territorios y años que sí lo tienen', async () => {
+    const mcp = rentaParoMcp({ renta: (i, anyo) => (i < 2 ? rentaDe(i, anyo) : null), paro: VALORES.paro });
+    const [p, y] = await get(mcp.fetcher, [`/data/cruce/${RENTA}/${PARO}/periodos.json`, `/data/cruce/${RENTA}/${PARO}/2022.json`], createCruceParCache(0));
+    expect(p?.status).toBe(200);
+    expect(p?.json).toEqual({ periodos: ['2021', '2022'] });
+    const c = y?.json as { territorios: Array<{ nombre: string; valor_a: number }> };
+    expect(c.territorios.map((t) => [t.nombre, t.valor_a])).toEqual([
+      ['Andalucía', rentaDe(0, 2022)],
+      ['Aragón', rentaDe(1, 2022)],
+    ]);
+  });
+  it('la consulta de renta y paro de «Relaciones» sigue exigiendo los 19 territorios (503 sin datos anteriores)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const mcp = rentaParoMcp({ renta: (i, anyo) => (i < 2 ? rentaDe(i, anyo) : null), paro: VALORES.paro });
+    const [r] = await get(mcp.fetcher, [`/data/cruce/${RENTA}/${PARO}.json`], createCruceParCache(0));
+    expect(r?.status).toBe(503);
   });
 });

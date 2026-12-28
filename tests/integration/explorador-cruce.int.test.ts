@@ -2,9 +2,9 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createCruceCache } from '../../src/cruce-route.js';
+import { createCruceCache, createCruceParCache } from '../../src/cruce-route.js';
 import { createApp } from '../../src/server.js';
-import { CCAA, rentaParoMcp } from '../renta-paro-mcp.js';
+import { CCAA, paroDe, rentaDe, rentaParoMcp, VALORES } from '../renta-paro-mcp.js';
 
 // FACT-83: el Explorador servido por la app, con su script sobre un DOM real (jsdom), decide entre gráfico y aviso con
 // los ficheros de «cruce» del par elegido, que con renta o paro leen los datos actuales del INE (doble del MCP, caché a 0).
@@ -14,7 +14,7 @@ let app: Server;
 let base: string;
 
 beforeAll(async () => {
-  app = createApp({ url: 'http://mcp.test/mcp', fetcher: mcp.fetcher }, undefined, undefined, undefined, { deadlineMs: 2000, cruce: createCruceCache(0) });
+  app = createApp({ url: 'http://mcp.test/mcp', fetcher: mcp.fetcher }, undefined, undefined, undefined, { deadlineMs: 2000, cruce: createCruceCache(0), crucePar: createCruceParCache(0) });
   await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(app.address() as AddressInfo).port}/`;
 });
@@ -73,5 +73,31 @@ describe('Explorador en la app: el par elegido decide con sus datos actuales', (
     await elegir('ipc', 'ocupados-total');
     expect(doc.querySelector('[data-testid="chart"]')?.getAttribute('data-chart-type')).toBe('lines');
     expect(cuenta(doc, 'valor-r')).toBe(1);
+  });
+});
+
+/** Cifras de prueba con dato solo en los `n` primeros territorios (los demás, sin valor, como el INE): `n` puntos en común. */
+const soloPrimeros = (n: number): typeof VALORES => ({ renta: (i, anyo) => (i < n ? rentaDe(i, anyo) : null), paro: VALORES.paro });
+
+describe('Explorador en la app: datos parciales del INE (territorios sin valor)', () => {
+  it('con 2 territorios con dato en 2 periodos, avisa sin gráfico ni r; al pasar a 3, gráfico con 3 puntos y r', async () => {
+    mcp.set(soloPrimeros(2));
+    const { elegir, doc } = await abrir();
+    await elegir('tasa-paro', 'renta-neta-media-persona');
+    expect(doc.getElementById('exp-salida')?.textContent).toBe(AVISO);
+    for (const t of ['grafico-propuesto', 'valor-r', 'frase-relacion']) expect(cuenta(doc, t)).toBe(0);
+    mcp.set(soloPrimeros(3));
+    await elegir('renta-neta-media-persona', 'tasa-paro');
+    expect(cuenta(doc, 'grafico-propuesto')).toBe(1);
+    expect(cuenta(doc, 'grafico-punto')).toBe(3);
+    expect(cuenta(doc, 'valor-r')).toBe(1);
+    expect(doc.getElementById('exp-salida')?.textContent).not.toContain(AVISO);
+    mcp.set(VALORES);
+  });
+  it('los ficheros del par responden 200 con los territorios que tienen dato', async () => {
+    mcp.set(soloPrimeros(2));
+    const anio = (await (await fetch(new URL('data/cruce/tasa-paro/renta-neta-media-persona/2022.json', base))).json()) as { territorios: Array<{ valor_a: number }> };
+    expect(anio.territorios.map((t) => t.valor_a)).toEqual([paroDe(0, 2022), paroDe(1, 2022)].map((v) => Math.round(v * 100) / 100));
+    mcp.set(VALORES);
   });
 });

@@ -183,21 +183,52 @@ export function anuales(data: Obs[]): Record<string, number> {
   return out;
 }
 
+/** Serie del territorio `i`: la que lo nombra o, si ninguna lo nombra y hay tantas series como territorios, la de su posición. */
+export function serieDe(series: RpSerie[], choice: RpChoice, i: number): RpSerie | undefined {
+  const t = choice.territorios[i] as Value;
+  return serieOf(series, t, choice.fijos) ?? (series.length === choice.territorios.length ? series[i] : undefined);
+}
+
+type Bloque = CruceSource['indicadores'][string];
+
+/** Bloque de un indicador con sus territorios, su nombre, su unidad y su fuente (la URL de la tabla). */
+function bloqueOf(plan: RpPlan, table: Table, territorios: Bloque['territorios']): Bloque {
+  return { nombre: plan.nombre, unidad: plan.unidad, fuente: `${plan.fuente} (https://www.ine.es/jaxiT3/Tabla.htm?t=${String(table.Id)})`, territorios };
+}
+
 /**
  * Bloque de un indicador con los 19 territorios; lanza si falta alguno. La serie de cada territorio es la que lo nombra
  * o, si ninguna lo nombra y hay tantas series como territorios, la de su misma posición (el orden de los filtros `tv`).
  */
-export function indicadorOf(plan: RpPlan, table: Table, choice: RpChoice, series: RpSerie[]): CruceSource['indicadores'][string] {
+export function indicadorOf(plan: RpPlan, table: Table, choice: RpChoice, series: RpSerie[]): Bloque {
   if (choice.territorios.length !== TERRITORIOS) throw new Error(`El INE devolvió ${choice.territorios.length} territorios en lugar de ${TERRITORIOS}`);
-  const territorios: CruceSource['indicadores'][string]['territorios'] = {};
-  const porPosicion = series.length === choice.territorios.length;
+  const territorios: Bloque['territorios'] = {};
   for (const [i, t] of choice.territorios.entries()) {
-    const s = serieOf(series, t, choice.fijos) ?? (porPosicion ? series[i] : undefined);
+    const s = serieDe(series, choice, i);
     if (s === undefined) throw new Error(`Sin datos de ${t.Nombre}`);
     territorios[slug(t.Nombre)] = { nombre: t.Nombre, datos: anuales(s.Data ?? []) };
   }
-  return { nombre: plan.nombre, unidad: plan.unidad, fuente: `${plan.fuente} (https://www.ine.es/jaxiT3/Tabla.htm?t=${String(table.Id)})`, territorios };
+  return bloqueOf(plan, table, territorios);
 }
+
+/** ¿Tiene la observación un año entero y un valor numérico? Las demás no son un dato y no se usan. */
+export const esDato = (o: Obs): boolean => Number.isInteger(o.Anyo) && Number.isFinite(o.Valor);
+
+/**
+ * Bloque de un indicador con lo que traiga el INE, sin exigir los 19 territorios: cada territorio con al menos un año
+ * con dato; los territorios sin serie y las observaciones sin dato (año o valor) se quedan fuera, nunca se inventan.
+ */
+export function indicadorParcialOf(plan: RpPlan, table: Table, choice: RpChoice, series: RpSerie[]): Bloque {
+  const territorios: Bloque['territorios'] = {};
+  for (const [i, t] of choice.territorios.entries()) {
+    const datos = anuales((serieDe(series, choice, i)?.Data ?? []).filter(esDato));
+    if (Object.keys(datos).length > 0) territorios[slug(t.Nombre)] = { nombre: t.Nombre, datos };
+  }
+  return bloqueOf(plan, table, territorios);
+}
+
+/** Cómo se construye el bloque de cada indicador a partir del paso 5. */
+export type IndicadorDe = typeof indicadorOf;
 
 /** Series del paso 5 de una tabla (por su id o, si no lo trae, por su posición). */
 export function seriesOf(results: unknown[], table: Table, i: number): RpSerie[] {
@@ -207,7 +238,7 @@ export function seriesOf(results: unknown[], table: Table, i: number): RpSerie[]
 }
 
 /** Sesión ya abierta: los 5 pasos del MCP para la renta y el paro por comunidad autónoma. */
-export async function fetchRentaParo(opts: McpOptions, now: Date = new Date()): Promise<CruceSource> {
+export async function fetchRentaParo(opts: McpOptions, now: Date = new Date(), indicador: IndicadorDe = indicadorOf): Promise<CruceSource> {
   const ops = await rpStep1(opts);
   const ids = RP_PLANS.map((p) => String(notNull(findOperation(ops.operations, p)).Id));
   const tables = pickRpTables(await rpStep2(opts, ids), ids);
@@ -215,11 +246,16 @@ export async function fetchRentaParo(opts: McpOptions, now: Date = new Date()): 
   const values = await rpStep4(opts, rpValueRequests(tables, groups));
   const choices = tables.map((t) => chooseValues(String(t.Id), groups, values));
   const { results } = await rpStep5(opts, tables, choices);
-  const indicadores = Object.fromEntries(RP_PLANS.map((p, i) => [p.key, indicadorOf(p, tables[i] as Table, choices[i] as RpChoice, seriesOf(results, tables[i] as Table, i))]));
+  const indicadores = Object.fromEntries(RP_PLANS.map((p, i) => [p.key, indicador(p, tables[i] as Table, choices[i] as RpChoice, seriesOf(results, tables[i] as Table, i))]));
   return { fecha_descarga: dayOf(now), indicadores };
 }
 
 /** Descarga completa: abre la sesión y devuelve los dos indicadores como datos de «cruce». */
 export async function downloadRentaParo(opts: McpOptions, now: Date = new Date()): Promise<CruceSource> {
   return fetchRentaParo(await connect(opts), now);
+}
+
+/** Descarga sin exigir los 19 territorios (la de los pares del Explorador): los territorios y años con dato. */
+export async function downloadRentaParoParcial(opts: McpOptions, now: Date = new Date()): Promise<CruceSource> {
+  return fetchRentaParo(await connect(opts), now, indicadorParcialOf);
 }
