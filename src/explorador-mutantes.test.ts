@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYLE, INDICADORES } from './explorador-page.js';
-import { avisoExp, pocosDatosExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
+import { pocosDatosExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
 import { CHART_STYLE } from './chart-interaccion.js';
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';

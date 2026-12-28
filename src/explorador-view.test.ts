@@ -36,7 +36,6 @@ const TRES = [T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)];
 const detalleDe = (invertido: boolean, a: string, b: string): string =>
   fuentesHtmlExp([a, b], ['', '']) + tablaDatosExp('Territorio', TRES.map((t) => ({ etiqueta: t.nombre, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b })), a, b);
 const CRUCE: CruceExp = { periodo: '2024', territorios: TRES };
-const NO_HAY = 'No hay suficientes datos en común para comparar estos indicadores';
 
 describe('piezas del Explorador: texto y escala', () => {
   it('escapa los caracteres de HTML', () => {
