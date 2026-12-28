@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_RUTAS, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH, EXPLORADOR_SECCION, INDICADORES, LOADER_EXPLORADOR } from './explorador-page.js';
-import { PAGES_LINK } from './render.js';
+import { EXPLORADOR_LINK, PAGES_LINK } from './render.js';
 
 const dom = new JSDOM(EXPLORADOR_HTML);
 const doc = dom.window.document;
@@ -13,7 +13,8 @@ describe('página Explorador: rutas y enlace', () => {
   it('tiene sus rutas y su enlace desde la portada', () => {
     expect(EXPLORADOR_PATH).toBe('/explorador.html');
     expect(EXPLORADOR_SCRIPT_PATH).toBe('/explorador.js');
-    expect(PAGES_LINK).toContain('<a href=explorador.html>Explorador</a>');
+    expect(EXPLORADOR_LINK).toBe('<p><a href=explorador.html>Explorador</a></p>');
+    expect(PAGES_LINK).toBe('<a href=relaciones.html>Relaciones</a>');
   });
   it('lee los ficheros de cruce de renta y paro', () => {
     expect(EXPLORADOR_RUTAS).toEqual({

@@ -26,6 +26,9 @@ const NAV_TREE = ['- navigation:', '  - link "Gráfico":', '    - /url: "#grafic
 /** El enlace a la página «Relaciones» (FACT-42), detrás del nav en la cabecera: lo otro que el árbol de ahora tiene de más. */
 const PAGES_TREE = '  - link "Relaciones":\n    - /url: relaciones.html\n';
 
+/** El enlace a la página «Explorador» (FACT-80), al final del main: lo único más que el árbol de ahora tiene en el main. */
+const EXPLORADOR_TREE = '  - paragraph:\n    - link "Explorador":\n      - /url: explorador.html\n';
+
 for (const dataset of DATASET_NAMES) {
   test(`serie ${dataset}: el árbol de accesibilidad (roles y nombres) es idéntico al de antes del rediseño`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -44,7 +47,10 @@ for (const dataset of DATASET_NAMES) {
     expect(now).toContain(`- paragraph: ine-explorer\n${NAV_TREE}${PAGES_TREE}`);
     expect(old).not.toContain('navigation');
     expect(old).not.toContain('Relaciones');
-    expect(now.replace(NAV_TREE + PAGES_TREE, '')).toBe(old);
+    // FACT-80 añade el enlace al Explorador al final del main: está una sola vez y lo demás sigue igual que antes.
+    expect(now.split(EXPLORADOR_TREE)).toHaveLength(2);
+    expect(old).not.toContain('Explorador');
+    expect(now.replace(NAV_TREE + PAGES_TREE, '').replace(EXPLORADOR_TREE, '')).toBe(old);
   });
 
   test(`serie ${dataset}: la cifra clave, la frase y la tabla que se ven son las de antes del rediseño`, async ({ page }) => {

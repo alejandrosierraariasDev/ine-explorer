@@ -157,7 +157,10 @@ function renderFigure(figure?: Figure): string {
 
 /** Enlace a la página «Relaciones» (otra página, no un ancla): va en la cabecera, detrás del nav de anclas. */
 export const RELACIONES_PATH = '/relaciones.html';
-export const PAGES_LINK = '<a href=relaciones.html>Relaciones</a><a href=explorador.html>Explorador</a>';
+export const PAGES_LINK = '<a href=relaciones.html>Relaciones</a>';
+
+/** Enlace a la página «Explorador» (FACT-80): va al final del main, no en la cabecera, para no romper su fila de enlaces. */
+export const EXPLORADOR_LINK = '<p><a href=explorador.html>Explorador</a></p>';
 
 export const NAV = '<nav><a href="#grafico">Gráfico</a><a href="#datos">Datos</a><a href="#fuentes">Fuentes</a></nav>';
 
@@ -176,6 +179,6 @@ export function renderPage(phrase: string, chart = '', notice = '', figure?: Fig
   return `<!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
-<body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p>${NAV}${PAGES_LINK}</header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="descripcion">${escapeHtml(phrase)}</p></section>${chartSection}</main>${footer}</body>
+<body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p>${NAV}${PAGES_LINK}</header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="descripcion">${escapeHtml(phrase)}</p></section>${chartSection}${EXPLORADOR_LINK}</main>${footer}</body>
 </html>`;
 }

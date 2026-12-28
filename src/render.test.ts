@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, FICHA_STYLE, FOOTER, PAGE_STYLE, SOURCE_NOTE, TYPE_STYLE, renderPage, renderSources, renderStaleNotice } from './render.js';
+import { escapeHtml, EXPLORADOR_LINK, FICHA_STYLE, FOOTER, PAGE_STYLE, SOURCE_NOTE, TYPE_STYLE, renderPage, renderSources, renderStaleNotice } from './render.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 
@@ -18,13 +18,13 @@ it('renders headline and phrase', () => {
 it('puts the source only in the footer, not in the chart section', () => {
   expect(FOOTER).toBe(`<footer data-testid="pie">${SOURCE_NOTE}</footer>`);
   const html = renderPage('frase', '<svg></svg>');
-  expect(html).toContain(`<section class="chart-section" id="grafico" data-testid="seccion-grafico"><svg></svg></section></main>`);
+  expect(html).toContain(`<section class="chart-section" id="grafico" data-testid="seccion-grafico"><svg></svg></section>${EXPLORADOR_LINK}</main>`);
   expect(html).toContain(`</main>${FOOTER}</body>`);
   expect(html.match(/<footer /g)).toHaveLength(1);
 });
 it('keeps the footer when there is no chart', () => {
   const html = renderPage('frase', '');
-  expect(html).toContain(`<section class="phrase"><p data-testid="descripcion">frase</p></section></main>${FOOTER}</body>`);
+  expect(html).toContain(`<section class="phrase"><p data-testid="descripcion">frase</p></section>${EXPLORADOR_LINK}</main>${FOOTER}</body>`);
   expect(html).not.toContain('chart-section');
 });
 it('source note is exact', () => {
