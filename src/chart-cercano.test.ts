@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { activarChart, cercanoChart, distChart, punteroChart, puntosChart } from './chart-interaccion.js';
+import { activarChart, cercanoChart, distChart, punteroChart, puntosChart, soltarChart } from './chart-interaccion.js';
 import { chartBaseExp, tablaDatosExp } from './explorador-view.js';
 
 // Dos puntos casi encima: Madrid primero y Navarra después (Navarra tapa a Madrid).
@@ -37,6 +37,7 @@ const NAVARRA = 'Navarra: Paro 7,7; Renta 18349';
 beforeEach(montar);
 afterEach(() => {
   for (const t of ['pointerover', 'pointermove', 'pointerout', 'pointerdown', 'focusin', 'focusout']) document.removeEventListener(t, punteroChart);
+  for (const t of ['click', 'pointercancel', 'keydown']) document.removeEventListener(t, soltarChart);
 });
 
 describe('distancia y punto más cercano', () => {
@@ -86,6 +87,42 @@ describe('el toque y el ratón eligen el punto tocado', () => {
     evento(pt('Navarra'), 'pointerdown', { pointerType: 'touch', clientY: 207 });
     expect(tip().textContent).toBe(NAVARRA);
     evento(pt('Navarra'), 'focusin', { clientX: 103, clientY: 207 });
+    expect(tip().textContent).toBe(NAVARRA);
+  });
+});
+
+describe('el foco que provoca el toque no pisa la elección', () => {
+  it('el toque enfoca Madrid y el foco del navegador sobre Navarra vuelve a Madrid', () => {
+    evento(pt('Navarra'), 'pointerdown', { pointerType: 'touch', clientX: 103, clientY: 207 });
+    expect(document.activeElement).toBe(pt('Madrid'));
+    pt('Navarra').focus();
+    expect(document.activeElement).toBe(pt('Madrid'));
+    expect(tip().textContent).toBe(MADRID);
+    expect(anuncio().textContent).toBe(MADRID);
+    expect(pt('Navarra').classList.contains('chart-activo')).toBe(false);
+  });
+  it('el clic termina el gesto: después el foco va donde se pida', () => {
+    evento(pt('Navarra'), 'pointerdown', { pointerType: 'touch', clientX: 103, clientY: 207 });
+    const caja = document.querySelector('.chart-caja') as HTMLElement;
+    expect(caja.getAttribute('data-chart-toque')).toBe('0');
+    evento(pt('Navarra'), 'click', {});
+    expect(caja.hasAttribute('data-chart-toque')).toBe(false);
+    pt('Navarra').focus();
+    expect(document.activeElement).toBe(pt('Navarra'));
+    expect(tip().textContent).toBe(NAVARRA);
+  });
+  it('cancelar el gesto o pulsar una tecla también lo olvida', () => {
+    const caja = document.querySelector('.chart-caja') as HTMLElement;
+    for (const tipo of ['pointercancel', 'keydown']) {
+      evento(pt('Navarra'), 'pointerdown', { pointerType: 'touch', clientX: 109, clientY: 211 });
+      expect(caja.getAttribute('data-chart-toque')).toBe('1');
+      evento(document.body, tipo, {});
+      expect(caja.hasAttribute('data-chart-toque')).toBe(false);
+    }
+  });
+  it('un toque sin coordenadas recuerda el destino', () => {
+    evento(pt('Navarra'), 'pointerdown', { pointerType: 'touch' });
+    expect(document.activeElement).toBe(pt('Navarra'));
     expect(tip().textContent).toBe(NAVARRA);
   });
 });
