@@ -5,37 +5,37 @@ import {
   fuerzaExp,
   fraseExp,
   chartBaseExp,
-  cargandoExp,
   fuentesExp,
   partirFuenteExp,
   fuentesHtmlExp,
   marcaPuntoExp,
   tablaDatosExp,
   avisoExp,
+  cargandoExp,
   cifraExp,
   escExp,
   graficoExp,
   montarExp,
-  parejaExp,
+  parExp,
+  periodosExp,
   pintarExp,
   posExp,
   propuestaExp,
   puntoExp,
-  ultimoExp,
+  rutaParExp,
   vistaExp,
   type CruceExp,
   type ElementoExp,
-  type RutasExp,
+  type PeticionExp,
   type TerritorioCruce,
 } from './explorador-view.js';
 
-const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro', tiempo: { a: 'x', b: 'y', dir: 't/' } };
 const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce => ({ nombre, valor_a, valor_b });
 const TRES = [T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)];
 const detalleDe = (invertido: boolean, a: string, b: string): string =>
   fuentesHtmlExp([a, b], ['', '']) + tablaDatosExp('Territorio', TRES.map((t) => ({ etiqueta: t.nombre, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b })), a, b);
 const CRUCE: CruceExp = { periodo: '2024', territorios: TRES };
-const NO_HAY = 'No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.';
+const NO_HAY = 'No hay suficientes datos en común para comparar estos indicadores';
 
 describe('piezas del Explorador: texto y escala', () => {
   it('escapa los caracteres de HTML', () => {
@@ -58,28 +58,19 @@ describe('piezas del Explorador: texto y escala', () => {
   it('avisa con un texto escapado', () => {
     expect(avisoExp('a<b')).toBe('<p class="exp-aviso" data-testid="explorador-aviso" role="status">a&lt;b</p>');
   });
-  it('reconoce el par con datos propios en los dos sentidos', () => {
-    expect(parejaExp('renta', 'paro', RUTAS)).toBe('directo');
-    expect(parejaExp('paro', 'renta', RUTAS)).toBe('invertido');
-    expect(parejaExp('renta', 'renta', RUTAS)).toBeNull();
-    expect(parejaExp('paro', 'paro', RUTAS)).toBeNull();
-    expect(parejaExp('ipc', 'paro', RUTAS)).toBeNull();
-    expect(parejaExp('renta', 'ipc', RUTAS)).toBeNull();
-    expect(parejaExp('paro', 'ipc', RUTAS)).toBeNull();
-    expect(parejaExp('ipc', 'renta', RUTAS)).toBeNull();
-  });
+
 });
 
 describe('piezas del Explorador: gráfico', () => {
   it('dibuja un punto exacto', () => {
     expect(puntoExp(T('A<b', 1, 2), 80, 280, 1.5, 2)).toBe(
-      '<circle class="exp-punto" data-testid="chart-point" data-label="A&lt;b" data-a="1.5" data-b="2" cx="80" cy="280" r="6"><title>A&lt;b: 1,5; 2</title></circle>',
+      '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="A&lt;b" data-a="1.5" data-b="2" cx="80" cy="280" r="6"><title>A&lt;b: 1,5; 2</title></circle></g>',
     );
   });
   it('dibuja el gráfico completo, con sus ejes y sus rótulos', () => {
     const svg = graficoExp(TRES, false, 'Renta', 'Paro');
     expect(svg).toBe(
-      '<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Renta frente a Paro">' +
+      '<svg class="exp-svg" data-testid="grafico-propuesto" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Renta frente a Paro">' +
         '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +
         '<text class="exp-marca" x="80" y="318" text-anchor="start">10</text>' +
         '<text class="exp-marca" x="600" y="318" text-anchor="end">30</text>' +
@@ -87,9 +78,9 @@ describe('piezas del Explorador: gráfico', () => {
         '<text class="exp-marca" x="54" y="34" text-anchor="end">9</text>' +
         '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Renta</text>' +
         '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Paro</text>' +
-        '<circle class="exp-punto" data-testid="chart-point" data-label="Uno" data-a="10" data-b="5" cx="80" cy="280" r="6"><title>Uno: 10; 5</title></circle>' +
-        '<circle class="exp-punto" data-testid="chart-point" data-label="Dos" data-a="20" data-b="7.25" cx="340" cy="139.375" r="6"><title>Dos: 20; 7,3</title></circle>' +
-        '<circle class="exp-punto" data-testid="chart-point" data-label="Tres" data-a="30" data-b="9" cx="600" cy="30" r="6"><title>Tres: 30; 9</title></circle>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Uno" data-a="10" data-b="5" cx="80" cy="280" r="6"><title>Uno: 10; 5</title></circle></g>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Dos" data-a="20" data-b="7.25" cx="340" cy="139.375" r="6"><title>Dos: 20; 7,3</title></circle></g>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Tres" data-a="30" data-b="9" cx="600" cy="30" r="6"><title>Tres: 30; 9</title></circle></g>' +
         '</svg>',
     );
   });
@@ -121,12 +112,12 @@ describe('vista del cruce', () => {
   });
 });
 
-describe('último periodo', () => {
-  it('es el último de la lista', () => {
-    expect(ultimoExp({ periodos: ['2022', '2023', '2024'] })).toBe('2024');
+describe('periodos de la lista', () => {
+  it('son los de la lista, en su orden', () => {
+    expect(periodosExp({ periodos: ['2022', '2023', '2024'] })).toEqual(['2022', '2023', '2024']);
   });
-  it.each([[null], [undefined], [{}], [{ periodos: 'x' }], [{ periodos: [] }], ['x']])('no hay con %j', (v) => {
-    expect(ultimoExp(v)).toBeUndefined();
+  it.each([[null], [undefined], [{}], [{ periodos: 'x' }], [{ periodos: [] }], ['x']])('ninguno con %j', (v) => {
+    expect(periodosExp(v)).toEqual([]);
   });
 });
 
@@ -139,39 +130,62 @@ const elemento = (value = ''): ElementoExp & { cambios: Array<() => void>; tipos
     } };
 };
 const espera = async (): Promise<void> => {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
+  for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 const NOMBRES = { renta: 'Renta', paro: 'Paro', ipc: 'IPC' };
+const ORDEN = ['renta', 'paro', 'ipc'];
+const pet = (a: string, b: string, vigente = true): PeticionExp => ({ a, b, nombreA: a, nombreB: b, orden: ORDEN, vigente: () => vigente });
+const FALLO = avisoExp('No se han podido cargar los datos del cruce.');
+
+describe('par en el orden de los datos', () => {
+  it('directo si A va antes en el orden; invertido si va detrás, con el par en el orden de los datos', () => {
+    expect(parExp('renta', 'paro', ORDEN)).toEqual({ x: 'renta', y: 'paro', invertido: false });
+    expect(parExp('paro', 'renta', ORDEN)).toEqual({ x: 'renta', y: 'paro', invertido: true });
+  });
+  it('dos indicadores fuera del orden se piden tal cual, A primero', () => {
+    expect(parExp('q', 'w', ORDEN)).toEqual({ x: 'q', y: 'w', invertido: false });
+  });
+  it('ruta del fichero del par', () => {
+    expect(rutaParExp({ x: 'ipc', y: 'paro', invertido: false }, 'periodos')).toBe('data/cruce/ipc/paro/periodos.json');
+    expect(rutaParExp({ x: 'ipc', y: 'paro', invertido: true }, '2024')).toBe('data/cruce/ipc/paro/2024.json');
+  });
+});
 
 describe('pintar', () => {
   it('pide primero los periodos y luego el último, y pinta', async () => {
     const salida = elemento();
-    const cargar = vi.fn((r: string) => Promise.resolve(r === 'p/periodos.json' ? { periodos: ['2023', '2024'] } : CRUCE));
-    await pintarExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'Renta', nombreB: 'Paro', vigente: () => true });
-    expect(cargar.mock.calls).toEqual([['p/periodos.json'], ['p/2024.json']]);
+    const cargar = vi.fn((r: string) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2023', '2024'] } : CRUCE));
+    await pintarExp(salida, cargar, { ...pet('renta', 'paro'), nombreA: 'Renta', nombreB: 'Paro' });
+    expect(cargar.mock.calls).toEqual([['data/cruce/renta/paro/periodos.json'], ['data/cruce/renta/paro/2024.json']]);
     expect(salida.innerHTML).toBe(vistaExp(CRUCE, false, 'Renta', 'Paro'));
   });
-  it('invertido pinta con A en el eje y', async () => {
+  it('invertido pide el par en el orden de los datos y pinta con A en el eje x y su nombre', async () => {
     const salida = elemento();
-    await pintarExp(salida, (r) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2024'] } : CRUCE), RUTAS, { modo: 'invertido', nombreA: 'Paro', nombreB: 'Renta', vigente: () => true });
+    const cargar = vi.fn((r: string) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2024'] } : CRUCE));
+    await pintarExp(salida, cargar, { ...pet('paro', 'renta'), nombreA: 'Paro', nombreB: 'Renta' });
+    expect(cargar.mock.calls).toEqual([['data/cruce/renta/paro/periodos.json'], ['data/cruce/renta/paro/2024.json']]);
     expect(salida.innerHTML).toBe(vistaExp(CRUCE, true, 'Paro', 'Renta'));
   });
-  it('avisa si no hay periodos', async () => {
-    const salida = elemento();
-    await pintarExp(salida, () => Promise.resolve({ periodos: [] }), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
-    expect(salida.innerHTML).toBe(avisoExp('No se han podido cargar los datos del cruce.'));
+  it('sin periodos (lista vacía o 404) avisa de datos insuficientes sin pedir ningún cruce', async () => {
+    for (const lista of [{ periodos: [] }, null]) {
+      const salida = elemento();
+      const cargar = vi.fn(() => Promise.resolve(lista));
+      await pintarExp(salida, cargar, pet('ipc', 'paro'));
+      expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
+      expect(cargar.mock.calls).toEqual([['data/cruce/paro/ipc/periodos.json']]);
+    }
   });
-  it('avisa si la carga falla', async () => {
+  it('avisa del fallo si la carga falla', async () => {
     const salida = elemento();
-    await pintarExp(salida, () => Promise.reject(new Error('x')), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
-    expect(salida.innerHTML).toBe(avisoExp('No se han podido cargar los datos del cruce.'));
+    await pintarExp(salida, () => Promise.reject(new Error('x')), pet('renta', 'paro'));
+    expect(salida.innerHTML).toBe(FALLO);
   });
   it('no pinta si ya no es la petición vigente (ni éxito ni fallo)', async () => {
     const ok = elemento();
-    await pintarExp(ok, (r) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2024'] } : CRUCE), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => false });
+    await pintarExp(ok, (r) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2024'] } : CRUCE), pet('renta', 'paro', false));
     expect(ok.innerHTML).toBe('');
     const mal = elemento();
-    await pintarExp(mal, () => Promise.reject(new Error('x')), RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => false });
+    await pintarExp(mal, () => Promise.reject(new Error('x')), pet('renta', 'paro', false));
     expect(mal.innerHTML).toBe('');
   });
 });
@@ -179,7 +193,7 @@ describe('pintar', () => {
 const montar = (a: string, b: string, cargar: (r: string) => Promise<unknown> = vi.fn(() => Promise.resolve(CRUCE as unknown))) => {
   const [ea, eb, salida] = [elemento(a), elemento(b), elemento()];
   const ids: Record<string, ElementoExp> = { 'exp-a': ea, 'exp-b': eb, 'exp-salida': salida };
-  montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, RUTAS, NOMBRES);
+  montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, ORDEN, NOMBRES);
   return { ea, eb, salida, cargar };
 };
 const conPeriodos = (): ((r: string) => Promise<unknown>) => (r) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2024'] } : CRUCE);
@@ -190,7 +204,7 @@ describe('montar: avisos', () => {
     for (const falta of ['exp-a', 'exp-b', 'exp-salida']) {
       const ids: Record<string, ElementoExp> = { 'exp-a': elemento(), 'exp-b': elemento(), 'exp-salida': elemento() };
       delete ids[falta];
-      expect(() => montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, RUTAS, NOMBRES)).not.toThrow();
+      expect(() => montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, ORDEN, NOMBRES)).not.toThrow();
     }
     expect(cargar).not.toHaveBeenCalled();
   });
@@ -199,20 +213,28 @@ describe('montar: avisos', () => {
     expect(salida.innerHTML).toBe(avisoExp('Elige dos indicadores distintos para compararlos.'));
     expect(cargar).not.toHaveBeenCalled();
   });
-  it('con un par sin datos propios avisa de que no se propone gráfico', () => {
-    const { salida, cargar } = montar('ipc', 'paro');
+  it('con cualquier par distinto pide sus datos (no hay pares preparados)', async () => {
+    const cargar = vi.fn((r: string) => Promise.resolve(r.endsWith('periodos.json') ? { periodos: ['2024'] } : { periodo: '2024', territorios: TRES.slice(0, 2) }));
+    const { salida } = montar('ipc', 'paro', cargar);
+    await espera();
+    expect(cargar.mock.calls).toEqual([['data/cruce/paro/ipc/periodos.json'], ['data/cruce/paro/ipc/2024.json']]);
     expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
-    expect(cargar).not.toHaveBeenCalled();
+  });
+});
+
+describe('montar: estado de carga', () => {
+  it('mientras llegan los datos del par muestra la carga, sin gráfico ni aviso', () => {
+    const { salida } = montar('renta', 'paro', () => new Promise(() => undefined));
+    expect(salida.innerHTML).toBe(cargandoExp());
+    expect(cargandoExp()).toBe('<div class="exp-cargando" data-testid="chart-block" aria-busy="true"><p class="exp-aviso" data-testid="explorador-cargando" role="status">Cargando los datos del cruce…</p></div>');
   });
 });
 
 describe('montar: gráfico y peticiones', () => {
   it('con paro y renta propone el gráfico al cambiar cualquiera de los selectores', async () => {
     const { ea, eb, salida } = montar('ipc', 'ipc', conPeriodos());
-    expect(ea.cambios).toHaveLength(1);
-    expect(eb.cambios).toHaveLength(1);
-    expect(ea.tipos).toEqual(['change']);
-    expect(eb.tipos).toEqual(['change']);
+    expect([ea.cambios.length, eb.cambios.length]).toEqual([1, 1]);
+    expect([ea.tipos, eb.tipos]).toEqual([['change'], ['change']]);
     ea.value = 'paro';
     eb.value = 'renta';
     eb.cambios[0]?.();
@@ -232,21 +254,30 @@ describe('montar: gráfico y peticiones', () => {
   it('usa el id si no hay nombre', async () => {
     const [ea, eb, salida] = [elemento('renta'), elemento('paro'), elemento()];
     const ids: Record<string, ElementoExp> = { 'exp-a': ea, 'exp-b': eb, 'exp-salida': salida };
-    montarExp({ getElementById: (id) => ids[id] ?? null }, conPeriodos(), RUTAS, {});
+    montarExp({ getElementById: (id) => ids[id] ?? null }, conPeriodos(), ORDEN, {});
     await espera();
     expect(salida.innerHTML).toBe(vistaExp(CRUCE, false, 'renta', 'paro'));
   });
+});
+
+describe('montar: respuestas fuera de orden', () => {
   it('una respuesta tardía de una elección anterior no pisa la última', async () => {
     let soltar: ((v: unknown) => void) | undefined;
     const lenta = new Promise<unknown>((r) => {
       soltar = r;
     });
     let n = 0;
-    const cargar = (r: string): Promise<unknown> => (r.endsWith('periodos.json') && n++ === 0 ? lenta : conPeriodos()(r));
+    const cargar = (r: string): Promise<unknown> => {
+      if (!r.endsWith('periodos.json')) return Promise.resolve(CRUCE);
+      n += 1;
+      if (n === 1) return lenta;
+      return Promise.resolve({ periodos: [] });
+    };
     const { ea, eb, salida } = montar('renta', 'paro', cargar);
     ea.value = 'ipc';
     eb.value = 'renta';
     ea.cambios[0]?.();
+    await espera();
     expect(salida.innerHTML).toBe(avisoExp(NO_HAY));
     soltar?.({ periodos: ['2024'] });
     await espera();
@@ -275,10 +306,10 @@ describe('correlación de Pearson', () => {
     const t = (v: number[], w: number[]) => v.map((a, i) => ({ nombre: `T${i}`, valor_a: a, valor_b: w[i] as number }));
     const con = vistaExp({ periodo: '2020', territorios: t([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]) }, false, 'A', 'B');
     expect(con).toContain('data-chart-type="dispersion"');
-    expect(con).toContain('data-testid="chart-conclusion">Relación positiva fuerte (r = 0,77)');
+    expect(con).toContain('data-testid="chart-conclusion"><span data-testid="frase-relacion">Relación positiva fuerte (<span data-testid="valor-r">r = 0,77</span>)');
     const sin = vistaExp({ periodo: '2020', territorios: t([1, 1, 1], [1, 2, 3]) }, false, 'A', 'B');
     expect(sin).not.toContain('chart-conclusion');
-    expect(sin).toContain('data-testid="explorador-grafico"');
+    expect(sin).toContain('data-testid="grafico-propuesto"');
     expect(vistaExp({ periodo: '2020', territorios: t([1, 2, 3], [3, 2, 1]) }, false, 'A', 'B')).toContain('r = \u22121,00');
   });
 });
@@ -323,7 +354,7 @@ describe('fuentes y tabla de datos del gráfico', () => {
 });
 
 describe('carga y fuentes de las líneas en el montaje', () => {
-  const RUTAS: RutasExp = { periodos: 'p.json', cruce: 'c/', base: 'r', otro: 'p', tiempo: { a: 'ipc', b: 'oc', dir: 't/' } };
+  const ORDEN = ['ipc', 'oc'];
   const doc = (a: string, b: string): { d: { getElementById: (i: string) => ElementoExp | null }; salida: ElementoExp } => {
     const mk = (value: string): ElementoExp => ({ value, innerHTML: '', addEventListener: () => undefined });
     const els: Record<string, ElementoExp> = { 'exp-a': mk(a), 'exp-b': mk(b), 'exp-salida': mk('') };
@@ -331,14 +362,15 @@ describe('carga y fuentes de las líneas en el montaje', () => {
   };
   it('mientras carga, el bloque del gráfico está ocupado', () => {
     const { d, salida } = doc('ipc', 'oc');
-    montarExp(d, () => new Promise(() => undefined), RUTAS, {});
+    montarExp(d, () => new Promise(() => undefined), ORDEN, {});
     expect(salida.innerHTML).toContain('data-testid="chart-block" aria-busy="true"');
   });
   it('las líneas muestran la fuente de cada indicador en el orden elegido', async () => {
     const fila = (p: string, a: number, b: number): unknown => ({ periodo: p, indicador_a: { fuente: 'FIPC' }, indicador_b: { fuente: 'FOC' }, territorios: [{ nombre: 'España', valor_a: a, valor_b: b }] });
-    const datos: Record<string, unknown> = { 't/periodos.json': { periodos: ['1', '2', '3'] }, 't/1.json': fila('1', 1, 5), 't/2.json': fila('2', 2, 9), 't/3.json': fila('3', 3, 6) };
+    const dir = 'data/cruce/ipc/oc/';
+    const datos: Record<string, unknown> = { [`${dir}periodos.json`]: { periodos: ['1', '2', '3'] }, [`${dir}1.json`]: fila('1', 1, 5), [`${dir}2.json`]: fila('2', 2, 9), [`${dir}3.json`]: fila('3', 3, 6) };
     const { d, salida } = doc('oc', 'ipc');
-    montarExp(d, (r) => Promise.resolve(datos[r]), RUTAS, { oc: 'Ocupados', ipc: 'IPC' });
+    montarExp(d, (r) => Promise.resolve(datos[r]), ORDEN, { oc: 'Ocupados', ipc: 'IPC' });
     await vi.waitFor(() => expect(salida.innerHTML).toContain('data-chart-type="lineas"'));
     expect(salida.innerHTML).toContain('<span class="exp-fuente-nombre">Ocupados</span>: <span>FOC</span>');
     expect(salida.innerHTML).toContain('<span class="exp-fuente-nombre">IPC</span>: <span>FIPC</span>');

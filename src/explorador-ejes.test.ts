@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { EXPLORADOR_RUTAS, INDICADORES } from './explorador-page.js';
+import { EXPLORADOR_ORDEN, INDICADORES } from './explorador-page.js';
 import { montarExp, type ElementoExp } from './explorador-view.js';
 import { PARO, RENTA } from './cruce.js';
 
@@ -21,7 +21,7 @@ async function pintar(a: string, b: string): Promise<SVGSVGElement> {
   const [ea, eb, salida] = [elemento(a), elemento(b), elemento()];
   const ids: Record<string, ElementoExp> = { 'exp-a': ea, 'exp-b': eb, 'exp-salida': salida };
   const cargar = (ruta: string): Promise<unknown> => Promise.resolve(ruta.endsWith('periodos.json') ? { periodos: ['2024', '2025'] } : CRUCE);
-  montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, EXPLORADOR_RUTAS, Object.fromEntries(INDICADORES));
+  montarExp({ getElementById: (id) => ids[id] ?? null }, cargar, EXPLORADOR_ORDEN, Object.fromEntries(INDICADORES));
   await new Promise((r) => setTimeout(r, 0));
   const div = document.createElement('div');
   div.innerHTML = salida.innerHTML;
@@ -40,6 +40,7 @@ describe('Explorador: cada eje lleva el nombre del indicador cuyos valores muest
     const svg = await pintar(PARO, RENTA);
     expect(ejes(svg)).toEqual({ x: ['Tasa de paro', '7,3', '24,8'], y: ['Renta neta media', '12554', '19923'] });
     expect(svg.getAttribute('aria-label')).toBe('Dispersión por territorio: Tasa de paro frente a Renta neta media');
+    expect(svg.querySelectorAll('[data-testid="grafico-punto"]')).toHaveLength(4);
     expect(svg.querySelectorAll('[data-testid="chart-point"]')).toHaveLength(4);
   });
   it('renta (A) en x con cifras de renta y tasa de paro (B) en y con cifras de paro', async () => {

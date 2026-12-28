@@ -13,6 +13,8 @@ import { downloadParo, paroCompararOf } from './paro-data.js';
 import { serieOf, type Serie } from './serie.js';
 import { downloadPiramide } from './piramide-data.js';
 import type { Piramide } from './piramide.js';
+import type { CruceSource } from './cruce.js';
+import { downloadRentaParo } from './renta-paro-data.js';
 
 /** Día en que se grabaron las respuestas (fecha de descarga de lo que se publica con ellas). */
 export const FECHA_GRABACION = new Date('2026-12-18T00:00:00Z');
@@ -38,6 +40,15 @@ export const FICHEROS_POB = ['pob-grabada/step1.json', 'pob-grabada/step2.json',
 /** Día en que se grabaron las respuestas de la población. */
 export const FECHA_GRABACION_POB = new Date('2026-12-25T00:00:00Z');
 
+/**
+ * Respuestas grabadas del MCP real del INE (servidor oficial, commit 36cba9cd) para la renta neta media por persona (ECV,
+ * tabla 9947) y la tasa de paro (EPA, tabla 65334) de las 17 comunidades autónomas, Ceuta y Melilla.
+ */
+export const FICHEROS_RP = ['rp-grabada/step1.json', 'rp-grabada/step2.json', 'rp-grabada/step3.json', 'rp-grabada/step4.json', 'rp-grabada/step5.json'] as const;
+
+/** Día en que se grabaron las respuestas de la renta y el paro. */
+export const FECHA_GRABACION_RP = new Date('2026-12-28T00:00:00Z');
+
 /** Herramientas del MCP del INE, en el orden en que se llaman. */
 export const HERRAMIENTAS = ['ine_select_operation', 'ine_select_multiple_tables', 'ine_select_multiple_table_groups', 'ine_select_multiple_values', 'ine_select_multiple_table_data'] as const;
 
@@ -51,6 +62,9 @@ export const grabadasEpa = (): unknown[] => FICHEROS_EPA.map(leer);
 
 /** Las cinco respuestas grabadas de la población por sexo y edad, en el orden de los pasos. */
 export const grabadasPob = (): unknown[] => FICHEROS_POB.map(leer);
+
+/** Las cinco respuestas grabadas de la renta y el paro por comunidad autónoma, en el orden de los pasos. */
+export const grabadasRp = (): unknown[] => FICHEROS_RP.map(leer);
 
 /** Sesión del MCP grabado. */
 export const SESION = 'grabado';
@@ -147,4 +161,16 @@ export function paroGrabadoEstado(): Promise<IpcState> {
  */
 export function piramideGrabada(respuestas: readonly unknown[] = grabadasPob()): Promise<Piramide> {
   return downloadPiramide({ url: URL_GRABADO, fetcher: mcpGrabado(respuestas) }, FECHA_GRABACION_POB);
+}
+
+let fuenteRp: Promise<CruceSource> | undefined;
+
+/**
+ * Renta y paro de partida de «cruce» en la app: la descarga completa de siempre contra las respuestas grabadas del MCP
+ * real, con su día de grabación. Se calcula una vez; si el INE no da la renta y el paro y la app no tiene otros, se
+ * sirven estos marcados como fallo de actualización.
+ */
+export function rentaParoGrabada(): Promise<CruceSource> {
+  fuenteRp ??= downloadRentaParo({ url: URL_GRABADO, fetcher: mcpGrabado(grabadasRp()) }, FECHA_GRABACION_RP);
+  return fuenteRp;
 }

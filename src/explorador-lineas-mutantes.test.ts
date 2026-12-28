@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { EXPLORADOR_RUTAS, INDICADORES } from './explorador-page.js';
+import { EXPLORADOR_ORDEN, INDICADORES } from './explorador-page.js';
 import {
   avisoExp,
   chartBaseExp,
@@ -48,7 +48,7 @@ describe('componente base: salida exacta', () => {
     expect(chartBaseExp('lineas', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="lineas" aria-label="E"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><ul/></figure>');
   });
   it('con conclusión, escapada', () => {
-    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><p class="exp-frase" data-testid="chart-conclusion">x&lt;y</p></figure>');
+    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">x&lt;y</span></p></figure>');
   });
   it('aviso y propuesta exactos', () => {
     expect(avisoExp('Hola')).toBe('<p class="exp-aviso" data-testid="explorador-aviso" role="status">Hola</p>');
@@ -88,7 +88,7 @@ describe('líneas: leyenda y tabla exactas', () => {
 });
 
 describe('vista de líneas: avisos y etiqueta', () => {
-  const AVISO = avisoExp('No hay al menos 3 periodos en común con datos que varíen, así que no se propone ningún gráfico.');
+  const AVISO = avisoExp('No hay suficientes datos en común para comparar estos indicadores');
   it('con dos periodos, el aviso exacto', () => {
     expect(vistaLineasExp(TRES.slice(0, 2), 'A', 'B')).toBe(AVISO);
   });
@@ -100,10 +100,10 @@ describe('vista de líneas: avisos y etiqueta', () => {
     expect(v.startsWith(propuestaLineasExp(3, '2024', '2026'))).toBe(true);
     expect(v).toContain('data-chart-type="lineas" aria-label="Líneas comparadas en el tiempo: IPC y Ocupados">');
     expect(v).toContain(`${leyendaLineasExp('IPC', 'Ocupados')}${fuentesHtmlExp(['IPC', 'Ocupados'], ['', ''])}${tablaLineasExp(TRES, 'IPC', 'Ocupados')}</figure>`);
-    expect(v).toContain('data-testid="chart-conclusion">Relación positiva moderada (r = 0,33): a más IPC suele corresponder más ocupados. Correlación no es causalidad.</p>');
+    expect(v).toContain('data-testid="chart-conclusion"><span data-testid="frase-relacion">Relación positiva moderada (<span data-testid="valor-r">r = 0,33</span>): a más IPC suele corresponder más ocupados. Correlación no es causalidad.</span></p>');
   });
   it('los nombres del Explorador son los visibles', () => {
     expect(Object.fromEntries(INDICADORES)['ocupados-total']).toBe('Ocupados totales');
-    expect(EXPLORADOR_RUTAS.tiempo).toEqual({ a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' });
+    expect(EXPLORADOR_ORDEN).toEqual(['renta-neta-media-persona', 'tasa-paro', 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion']);
   });
 });

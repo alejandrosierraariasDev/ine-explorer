@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYLE, INDICADORES } from './explorador-page.js';
-import { avisoExp, graficoExp, pintarExp, type RutasExp, type TerritorioCruce } from './explorador-view.js';
+import { avisoExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { createApp } from './server.js';
 
@@ -15,9 +15,9 @@ const OPCIONES = (inicial: string): string =>
     .join('');
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-a" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo"><label for="exp-a" data-testid="selector-indicador-a">Indicador A</label><select id="exp-a" data-testid="explorer-indicator-a" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><label for="exp-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-b" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo"><label for="exp-b" data-testid="selector-indicador-b">Indicador B</label><select id="exp-b" data-testid="explorer-indicator-b" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =
@@ -116,12 +116,16 @@ describe('Explorador: cada selector escucha «change»', () => {
     expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
   });
   it('un cambio solo en A redibuja', async () => {
-    const { d, a } = montarDom();
+    const { d, a, pedidos } = montarDom();
     await new Promise((r) => setTimeout(r, 20));
+    pedidos.length = 0;
     a.value = 'ipc';
     a.dispatchEvent(new d.window.Event('change'));
-    expect(salidaDe(d)).toBe('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+    expect(salidaDe(d)).toBe('Cargando los datos del cruce…');
     expect(puntos(d)).toBe(0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/ipc/periodos.json', 'data/cruce/renta-neta-media-persona/ipc/2023.json']);
+    expect(puntos(d)).toBe(5);
   });
   it('un cambio solo en B redibuja', async () => {
     const { d, b } = montarDom();
@@ -133,15 +137,14 @@ describe('Explorador: cada selector escucha «change»', () => {
   });
 });
 
-const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro', tiempo: { a: 'x', b: 'y', dir: 't/' } };
 
 describe('Explorador: sin periodos', () => {
-  it('no pide un cruce indefinido y avisa', async () => {
+  it('no pide un cruce indefinido y avisa de datos insuficientes', async () => {
     const salida = { value: '', innerHTML: '', addEventListener: (): void => undefined };
     const cargar = vi.fn<(ruta: string) => Promise<unknown>>(() => Promise.resolve({ periodos: [] }));
-    await pintarExp(salida, cargar, RUTAS, { modo: 'directo', nombreA: 'a', nombreB: 'b', vigente: () => true });
-    expect(cargar.mock.calls).toEqual([['p/periodos.json']]);
-    expect(salida.innerHTML).toBe(avisoExp('No se han podido cargar los datos del cruce.'));
+    await pintarExp(salida, cargar, { a: 'renta', b: 'paro', nombreA: 'a', nombreB: 'b', orden: ['renta', 'paro'], vigente: () => true });
+    expect(cargar.mock.calls).toEqual([['data/cruce/renta/paro/periodos.json']]);
+    expect(salida.innerHTML).toBe(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
   });
 });
 
@@ -150,7 +153,7 @@ const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce =>
 describe('Explorador: gráfico invertido exacto', () => {
   it('A en el eje y, B en el x', () => {
     expect(graficoExp([T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)], true, 'Paro', 'Renta')).toBe(
-      '<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Paro frente a Renta">' +
+      '<svg class="exp-svg" data-testid="grafico-propuesto" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: Paro frente a Renta">' +
         '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +
         '<text class="exp-marca" x="80" y="318" text-anchor="start">5</text>' +
         '<text class="exp-marca" x="600" y="318" text-anchor="end">9</text>' +
@@ -158,9 +161,9 @@ describe('Explorador: gráfico invertido exacto', () => {
         '<text class="exp-marca" x="54" y="34" text-anchor="end">30</text>' +
         '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Paro</text>' +
         '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Renta</text>' +
-        '<circle class="exp-punto" data-testid="chart-point" data-label="Uno" data-a="5" data-b="10" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle>' +
-        '<circle class="exp-punto" data-testid="chart-point" data-label="Dos" data-a="7.25" data-b="20" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle>' +
-        '<circle class="exp-punto" data-testid="chart-point" data-label="Tres" data-a="9" data-b="30" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Uno" data-a="5" data-b="10" cx="80" cy="280" r="6"><title>Uno: 5; 10</title></circle></g>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Dos" data-a="7.25" data-b="20" cx="372.5" cy="155" r="6"><title>Dos: 7,3; 20</title></circle></g>' +
+        '<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="Tres" data-a="9" data-b="30" cx="600" cy="30" r="6"><title>Tres: 9; 30</title></circle></g>' +
         '</svg>',
     );
   });

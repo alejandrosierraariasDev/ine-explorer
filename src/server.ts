@@ -15,10 +15,10 @@ import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { anioDePath, parDePath, CRUCE_PATH, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
-import { createCruceCache, refreshCruce, serveCruce, servePar, servePeriodos, serveRentaParo, serveRentaParoAnio, type CruceCache } from './cruce-route.js';
+import { createCruceCache, createCruceParCache, refreshCruce, serveCruce, servePar, servePeriodos, serveRentaParo, serveRentaParoAnio, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
-import { paroGrabadoEstado, piramideGrabada } from './grabado.js';
+import { paroGrabadoEstado, piramideGrabada, rentaParoGrabada } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH } from './explorador-page.js';
@@ -245,10 +245,10 @@ for (const [path, body] of FONTS) ASSETS.set(path, { type: 'font/woff2', body })
  * caché propia, la app parte de la tasa de paro grabada, la que publica la web); `cruce`, la caché de renta y paro (por
  * defecto una propia, de 1 hora).
  */
-export type DataConfig = Partial<IpcConfig> & { paro?: DataCache; paroSeed?: Seed; cruce?: CruceCache };
+export type DataConfig = Partial<IpcConfig> & { paro?: DataCache; paroSeed?: Seed; cruce?: CruceCache; crucePar?: CruceCache };
 
 /** Ajustes de las rutas de datos: los del IPC y la caché de renta y paro. */
-type RouteConfig = IpcConfig & { cruce: CruceCache };
+type RouteConfig = IpcConfig & { cruce: CruceCache; crucePar: CruceCache };
 
 /** Configuración de la app: la de los datos del IPC y, si se dan, las cachés de la consulta «ocupados-sector». */
 export interface AppConfig extends DataConfig {
@@ -262,15 +262,17 @@ export interface AppConfig extends DataConfig {
 }
 
 /** Consulta «cruce» y ficheros propios de renta y paro (último año, años y cada año; GET); false si la petición no es para ninguno de los dos. */
-function routeCruce(opts: McpOptions, cruce: CruceCache, deadlineMs: number, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+function routeCruce(opts: McpOptions, { cruce: completa, crucePar, deadlineMs }: RouteConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
   const [path, query] = String(req.url).split('?');
   if (req.method !== 'GET') return false;
+  // La completa, con la de los pares a la que recurrir si no sale bien (periodos, cada año, la consulta y los pares).
+  const cruce: CruceCache = { ...completa, par: crucePar };
   const anio = anioDePath(String(path));
   if (path === CRUCE_PATH) void serveCruce(opts, cruce, query, res, deadlineMs);
   else if (path === CRUCE_RENTA_PARO_PATH) void serveRentaParo(opts, cruce, res, deadlineMs);
   else if (path === CRUCE_PERIODOS_PATH) void servePeriodos(opts, cruce, res, deadlineMs);
   else if (anio !== undefined) void serveRentaParoAnio(opts, cruce, anio, res, deadlineMs);
-  else if (parDePath(String(path)) !== undefined) servePar(String(path), res);
+  else if (parDePath(String(path)) !== undefined) void servePar(opts, cruce, String(path), res, deadlineMs);
   else return false;
   return true;
 }
@@ -303,7 +305,7 @@ function routeGet(opts: McpOptions, { data, paro, paroSeed }: DataCaches, config
 
 /** Consultas de datos (GET) y descarga a demanda (POST); false si la petición no es de ninguna. */
 function routeData(opts: McpOptions, caches: DataCaches, config: RouteConfig, req: http.IncomingMessage, res: http.ServerResponse): boolean {
-  if (routeCruce(opts, config.cruce, config.deadlineMs, req, res)) return true;
+  if (routeCruce(opts, config, req, res)) return true;
   const [path, query] = String(req.url).split('?');
   if (req.method === 'GET') return routeGet(opts, caches, config, { path: String(path), query }, res);
   if (req.method === 'POST' && path === UPDATE_PATH) {
@@ -329,7 +331,7 @@ function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig[
   const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
   const ocupados = config.ocupados ?? createOcupadosCache();
   const territorios = config.ocupadosTerritorios ?? createOcupadosTerritorios();
-  const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache() };
+  const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache(), crucePar: config.crucePar ?? createCruceParCache() };
   return { paro, paroSeed, ocupados, territorios, ...piramideConfigOf(config), ipc };
 }
 
@@ -447,8 +449,9 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const opts = { url, log: logCall };
   const cache = createPageCache(ttlOf(env));
   const health: Health = { ready: false };
-  const cruce = createCruceCache(serieTtlOf(env));
-  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce };
+  const cruce = createCruceCache(serieTtlOf(env), undefined, undefined, rentaParoGrabada);
+  const crucePar = createCruceParCache(serieTtlOf(env));
+  const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce, crucePar };
   const paro = createDataCache(serieTtlOf(env));
   const ocupados = createOcupadosCache(serieTtlOf(env));
   const ocupadosTerritorios = createOcupadosTerritorios(serieTtlOf(env));

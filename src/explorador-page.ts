@@ -1,6 +1,6 @@
 import { PARO, RENTA } from './cruce.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
-import { EXPLORADOR_FUNCTIONS, type RutasExp } from './explorador-view.js';
+import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { scriptOf } from './relaciones-view.js';
 
@@ -18,14 +18,11 @@ export const INDICADORES: ReadonlyArray<readonly [string, string]> = [
   ['poblacion', 'Población'],
 ];
 
-/** Ficheros propios de «cruce» (relativos a la página) y los dos indicadores con datos propios. */
-export const EXPLORADOR_RUTAS: RutasExp = {
-  periodos: `data/cruce/${RENTA}/${PARO}/periodos.json`,
-  cruce: `data/cruce/${RENTA}/${PARO}/`,
-  base: RENTA,
-  otro: PARO,
-  tiempo: { a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' },
-};
+/**
+ * Orden en que se piden los ficheros de «cruce» de un par (el de los datos guardados: renta antes que paro, IPC antes
+ * que ocupados): el par se pide siempre igual sea cual sea el indicador A, y la vista sabe de qué campo sale cada eje.
+ */
+export const EXPLORADOR_ORDEN: readonly string[] = [RENTA, PARO, 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion'];
 
 /** Hoja del Explorador: solo usa tokens de la página. */
 export const EXPLORADOR_STYLE =
@@ -65,19 +62,20 @@ const HEADER =
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
 /**
- * Un selector: su etiqueta (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
+ * Un selector: su etiqueta «Indicador `letra`» (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
  * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
- * «Indicador A» por su etiqueta da un único control.
+ * «Indicador A» por su etiqueta da un único control. El `<select>` lleva `testid` y su etiqueta, `alias` (otro nombre del
+ * mismo control: Playwright lleva de la etiqueta a su `<select>` al elegir o leer el valor).
  */
-const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string): string =>
-  `<div class="exp-campo"><label for="${id}">${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
+const selector = (id: string, letra: string, testid: string, alias: string, inicial: string): string =>
+  `<div class="exp-campo"><label for="${id}" data-testid="${alias}">Indicador ${letra}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
   `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
@@ -88,11 +86,11 @@ ${HEAD}
 </html>
 `;
 
-/** Carga un fichero JSON; un no-2xx es un error. */
-export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
+/** Carga un fichero JSON; un 404 (sin datos en común) es `null` y cualquier otro no-2xx, un error. */
+export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
 
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS],
-  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  `montarLista(document,'exp-a');montarLista(document,'exp-b');montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
 );

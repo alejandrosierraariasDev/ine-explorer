@@ -1,7 +1,7 @@
 /**
- * Lógica del Explorador que corre en el navegador: dos selectores de indicador y, si los dos indicadores tienen al menos
- * 3 territorios en común en un mismo periodo, un gráfico de dispersión por territorio con un punto por territorio.
- * Los datos salen solo de la respuesta de «cruce» del fichero propio (el último periodo común de la lista de periodos).
+ * Lógica del Explorador que corre en el navegador: dos selectores de indicador y, con los ficheros de «cruce» del par
+ * elegido (siempre se piden), un gráfico de dispersión si hay al menos 3 territorios en común en el último periodo,
+ * líneas en el tiempo si hay al menos 3 periodos en común, o el aviso de datos insuficientes.
  *
  * Cada función es autocontenida (solo usa otras funciones de esta lista): EXPLORADOR_FUNCTIONS las publica tal cual
  * como el script de la página, así que el código que se prueba aquí es el que ejecuta el navegador.
@@ -22,16 +22,6 @@ export interface CruceExp {
   indicador_a?: { fuente?: string };
   indicador_b?: { fuente?: string };
   territorios: TerritorioCruce[];
-}
-
-/** Rutas (relativas a la página) de los ficheros de «cruce» y los dos indicadores que tienen datos propios. */
-export interface RutasExp {
-  periodos: string;
-  cruce: string;
-  base: string;
-  otro: string;
-  /** Par que solo coincide en el tiempo: indicadores `a` y `b` y carpeta (relativa a la página) de sus ficheros de «cruce». */
-  tiempo: { a: string; b: string; dir: string };
 }
 
 /** Una fila de la tabla de datos: su etiqueta (territorio o periodo) y el valor de A y de B. */
@@ -83,16 +73,15 @@ export function avisoExp(texto: string): string {
   return `<p class="exp-aviso" data-testid="explorador-aviso" role="status">${escExp(texto)}</p>`;
 }
 
-/** Cómo se cruzan A y B: directo (A es el de la base), invertido (A es el otro) o nulo si no hay datos propios del par. */
-export function parejaExp(a: string, b: string, rutas: RutasExp): 'directo' | 'invertido' | null {
-  if (a === rutas.base && b === rutas.otro) return 'directo';
-  return a === rutas.otro && b === rutas.base ? 'invertido' : null;
+/** Estado de carga mientras llegan los datos del par (sin gráfico ni aviso de datos insuficientes). */
+export function cargandoExp(): string {
+  return '<div class="exp-cargando" data-testid="chart-block" aria-busy="true"><p class="exp-aviso" data-testid="explorador-cargando" role="status">Cargando los datos del cruce…</p></div>';
 }
 
 /** Un punto del gráfico: un círculo con el nombre del territorio y sus dos valores. */
 export function puntoExp(t: TerritorioCruce, x: number, y: number, vx: number, vy: number): string {
   const titulo = `${escExp(t.nombre)}: ${cifraExp(vx)}; ${cifraExp(vy)}`;
-  return `<circle class="exp-punto" data-testid="chart-point" data-label="${escExp(t.nombre)}" data-a="${vx}" data-b="${vy}" cx="${x}" cy="${y}" r="6"><title>${titulo}</title></circle>`;
+  return `<g class="exp-punto-grupo" data-testid="grafico-punto"><circle class="exp-punto" data-testid="chart-point" data-label="${escExp(t.nombre)}" data-a="${vx}" data-b="${vy}" cx="${x}" cy="${y}" r="6"><title>${titulo}</title></circle></g>`;
 }
 
 /** Gráfico de dispersión (SVG): un punto por territorio, con la escala de cada eje entre su mínimo y su máximo. */
@@ -115,7 +104,7 @@ export function graficoExp(ts: TerritorioCruce[], invertido: boolean, nombreX: s
     rotulo(54, 34, 'end', cifraExp(y1), 'exp-marca') +
     rotulo(340, 346, 'middle', nombreX, 'exp-titulo-eje') +
     rotulo(14, 160, 'middle', nombreY, 'exp-titulo-eje').replace('<text ', '<text transform="rotate(-90 14 160)" ');
-  return `<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: ${escExp(nombreX)} frente a ${escExp(nombreY)}">${ejes}${puntos}</svg>`;
+  return `<svg class="exp-svg" data-testid="grafico-propuesto" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: ${escExp(nombreX)} frente a ${escExp(nombreY)}">${ejes}${puntos}</svg>`;
 }
 
 /** Coeficiente de correlación de Pearson de los pares (xs[i], ys[i]); NaN si no está definido (varianza nula). */
@@ -166,13 +155,9 @@ export function fraseExp(r: number, nombreA: string, nombreB: string): string {
  * de entrada (y su desactivación con prefers-reduced-motion) la gestiona la clase `exp-chart` de la hoja.
  */
 export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, conclusion: string, detalle: string): string {
-  const frase = conclusion === '' ? '' : `<p class="exp-frase" data-testid="chart-conclusion">${escExp(conclusion)}</p>`;
+  const texto = escExp(conclusion).replace(/r = \u2212?\d,\d\d/, '<span data-testid="valor-r">$&</span>');
+  const frase = conclusion === '' ? '' : `<p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">${texto}</span></p>`;
   return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico" data-testid="chart-plot">${grafico}</div>${frase}${detalle}</figure>`;
-}
-
-/** Marcador del bloque del gráfico mientras se cargan los datos. */
-export function cargandoExp(): string {
-  return '<div class="exp-cargando" data-testid="chart-block" aria-busy="true"><p class="exp-aviso">Cargando datos…</p></div>';
 }
 
 /** Parte la cadena única de «fuente» en dos si tiene exactamente un «; »; si no, la usa para A y para B. */
@@ -220,7 +205,7 @@ export function propuestaLineasExp(n: number, desde: string, hasta: string): str
  */
 export function vistaExp(c: CruceExp, invertido: boolean, nombreA: string, nombreB: string): string {
   const r = pearsonExp(c.territorios.map((t) => t.valor_a), c.territorios.map((t) => t.valor_b));
-  if (c.territorios.length < 3) return avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+  if (c.territorios.length < 3) return avisoExp('No hay suficientes datos en común para comparar estos indicadores');
   const etiqueta = `Dispersión por territorio: ${nombreA} frente a ${nombreB}`;
   const conclusion = Number.isFinite(r) ? fraseExp(r, nombreA, nombreB) : '';
   const filas = c.territorios.map((t) => ({ etiqueta: t.nombre, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b }));
@@ -248,7 +233,7 @@ export function graficoLineasExp(filas: FilaLineasExp[], nombreA: string, nombre
   const marcas = filas.map((f, i) => `<text class="exp-marca" x="${posExp(i, 0, n - 1, 80, 560)}" y="318" text-anchor="middle">${escExp(f.periodo)}</text>`).join('');
   const eje = `<g class="exp-eje-x" data-testid="chart-axis-x"><line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/>${marcas}</g>`;
   const lineas = lineaExp(filas.map((f) => f.a), 0, filas) + lineaExp(filas.map((f) => f.b), 1);
-  return `<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Líneas comparadas en el tiempo: ${escExp(nombreA)} y ${escExp(nombreB)}, cada una a su escala">${eje}${lineas}</svg>`;
+  return `<svg class="exp-svg" data-testid="grafico-propuesto" viewBox="0 0 640 360" role="img" aria-label="Líneas comparadas en el tiempo: ${escExp(nombreA)} y ${escExp(nombreB)}, cada una a su escala">${eje}${lineas}</svg>`;
 }
 
 /** Leyenda del gráfico de líneas: el nombre de cada indicador con el trazo de su línea. */
@@ -265,17 +250,11 @@ export function tablaLineasExp(filas: FilaLineasExp[], nombreA: string, nombreB:
 /** Vista de las líneas comparadas en el tiempo; con menos de 3 periodos en común o sin variación, un aviso. */
 export function vistaLineasExp(filas: FilaLineasExp[], nombreA: string, nombreB: string, fuentes: [string, string] = ['', '']): string {
   const r = pearsonExp(filas.map((f) => f.a), filas.map((f) => f.b));
-  if (filas.length < 3 || !Number.isFinite(r)) return avisoExp('No hay al menos 3 periodos en común con datos que varíen, así que no se propone ningún gráfico.');
+  if (filas.length < 3 || !Number.isFinite(r)) return avisoExp('No hay suficientes datos en común para comparar estos indicadores');
   const etiqueta = `Líneas comparadas en el tiempo: ${nombreA} y ${nombreB}`;
   const detalle = leyendaLineasExp(nombreA, nombreB) + fuentesHtmlExp([nombreA, nombreB], fuentes) + tablaLineasExp(filas, nombreA, nombreB);
   const [primero, ultimo] = [filas[0] as FilaLineasExp, filas[filas.length - 1] as FilaLineasExp];
   return propuestaLineasExp(filas.length, primero.periodo, ultimo.periodo) + chartBaseExp('lineas', etiqueta, graficoLineasExp(filas, nombreA, nombreB), fraseExp(r, nombreA, nombreB), detalle);
-}
-
-/** Cómo se cruzan A y B en el tiempo: directo (A es el primero del par), invertido o nulo si no son el par de líneas. */
-export function parejaLineasExp(a: string, b: string, rutas: RutasExp): 'directo' | 'invertido' | null {
-  if (a === rutas.tiempo.a && b === rutas.tiempo.b) return 'directo';
-  return a === rutas.tiempo.b && b === rutas.tiempo.a ? 'invertido' : null;
 }
 
 /** Fila de un periodo a partir de su respuesta de «cruce» (el territorio España, o el primero): valores en el orden del par elegido. */
@@ -285,69 +264,126 @@ export function filaLineasExp(c: CruceExp, invertido: boolean): FilaLineasExp {
   return { periodo: c.periodo, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b };
 }
 
-/** Último periodo de la lista de periodos comunes (`{ periodos: [...] }`); undefined si no hay ninguno. */
-export function ultimoExp(lista: unknown): string | undefined {
+/** Periodos de la lista de periodos comunes (`{ periodos: [...] }`); vacía si no hay lista (un 404 es `null`). */
+export function periodosExp(lista: unknown): string[] {
   const periodos = (lista as { periodos?: unknown } | null)?.periodos;
-  return Array.isArray(periodos) ? (periodos[periodos.length - 1] as string | undefined) : undefined;
+  return Array.isArray(periodos) ? (periodos as string[]) : [];
 }
 
-/** Lo que pide una pintura: el sentido del par, los nombres de los ejes y si sigue siendo la petición vigente. */
+/**
+ * Respuestas de «cruce» por periodo que trae la lista de periodos (`cruces`); `undefined` si no las trae (entonces cada
+ * periodo se pide en su fichero).
+ */
+export function crucesExp(lista: unknown): Record<string, CruceExp> | undefined {
+  const cruces = (lista as { cruces?: unknown } | null)?.cruces;
+  return typeof cruces === 'object' && cruces !== null ? (cruces as Record<string, CruceExp>) : undefined;
+}
+
+/**
+ * Lector de un periodo del par: de los `cruces` de la lista si los trae (sin pedir nada; `null` si falta ese periodo);
+ * si no, de su fichero.
+ */
+export function lectorExp(cargar: CargadorExp, par: ParExp, cruces: Record<string, CruceExp> | undefined): CargadorExp {
+  if (cruces === undefined) return (periodo) => cargar(rutaParExp(par, periodo));
+  return (periodo) => Promise.resolve(Object.hasOwn(cruces, periodo) ? cruces[periodo] : null);
+}
+
+/** Par tal como se piden sus ficheros: en el orden de `orden` (el de los datos guardados); `invertido` si A va detrás. */
+export interface ParExp {
+  x: string;
+  y: string;
+  invertido: boolean;
+}
+
+/** Orden de los ficheros de un par: el de `orden`; `invertido` dice que `valor_a` es de B (los nombres no cambian nunca). */
+export function parExp(a: string, b: string, orden: readonly string[]): ParExp {
+  return orden.indexOf(a) > orden.indexOf(b) ? { x: b, y: a, invertido: true } : { x: a, y: b, invertido: false };
+}
+
+/** Ruta (relativa a la página) de un fichero de «cruce» del par: «periodos» o un periodo. */
+export function rutaParExp(par: ParExp, fichero: string): string {
+  return `data/cruce/${par.x}/${par.y}/${fichero}.json`;
+}
+
+/** Lo que pide una pintura: los dos indicadores, sus nombres, el orden de los datos y si sigue siendo la petición vigente. */
 export interface PeticionExp {
-  modo: 'directo' | 'invertido';
+  a: string;
+  b: string;
   nombreA: string;
   nombreB: string;
+  orden: readonly string[];
   vigente: () => boolean;
 }
 
-/** Descarga la respuesta de «cruce» del periodo más reciente en común y la pinta en `salida`; los fallos se avisan. */
-export function pintarExp(salida: ElementoExp, cargar: CargadorExp, rutas: RutasExp, p: PeticionExp): Promise<void> {
-  return cargar(rutas.periodos)
-    .then((lista) => {
-      const periodo = ultimoExp(lista);
-      if (periodo === undefined) throw new Error();
-      return cargar(`${rutas.cruce}${periodo}.json`);
-    })
-    .then((c) => {
-      if (p.vigente()) salida.innerHTML = vistaExp(c as CruceExp, p.modo === 'invertido', p.nombreA, p.nombreB);
+/**
+ * Con el «cruce» del último periodo (`c`, `null` si no hay datos): 3 o más territorios, la dispersión; si no, con 3 o
+ * más periodos, las líneas en el tiempo (lee los demás periodos con `leer`); si no, el aviso de datos insuficientes.
+ */
+export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c: CruceExp | null, p: PeticionExp): Promise<string> {
+  if (c !== null && c.territorios.length >= 3) return Promise.resolve(vistaExp(c, par.invertido, p.nombreA, p.nombreB));
+  if (periodos.length < 3) return Promise.resolve(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+  return Promise.all(periodos.slice(0, -1).map((x) => leer(x))).then((cs) => {
+    const datos = [...cs, c].filter((x) => x !== null) as CruceExp[];
+    const filas = datos.map((x) => filaLineasExp(x, par.invertido));
+    return vistaLineasExp(filas, p.nombreA, p.nombreB, datos.length > 0 ? fuentesExp(datos[0] as CruceExp, par.invertido) : ['', '']);
+  });
+}
+
+/**
+ * Vista de un par: una sola petición de «cruce» (la lista de periodos en común, con la respuesta de cada uno) decide
+ * entre aviso y gráfico; solo si la lista no trae las respuestas se piden los ficheros de los periodos.
+ */
+export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string> {
+  const par = parExp(p.a, p.b, p.orden);
+  return cargar(rutaParExp(par, 'periodos')).then((lista) => {
+    const periodos = periodosExp(lista);
+    const ultimo = periodos[periodos.length - 1];
+    if (ultimo === undefined) return Promise.resolve(avisoExp('No hay suficientes datos en común para comparar estos indicadores'));
+    const leer = lectorExp(cargar, par, crucesExp(lista));
+    return leer(ultimo).then((c) => decidirExp(leer, par, periodos, c as CruceExp | null, p));
+  });
+}
+
+/** Pinta en `salida` la vista del par si la petición sigue vigente; los fallos de carga se avisan. Resuelve si cargó bien. */
+export function pintarExp(salida: ElementoExp, cargar: CargadorExp, p: PeticionExp): Promise<boolean> {
+  return cruceParExp(cargar, p)
+    .then((html) => {
+      if (p.vigente()) salida.innerHTML = html;
+      return true;
     })
     .catch(() => {
       if (p.vigente()) salida.innerHTML = avisoExp('No se han podido cargar los datos del cruce.');
+      return false;
     });
 }
 
-/** Descarga la respuesta de «cruce» de cada periodo en común del par de líneas y las pinta en `salida`; los fallos se avisan. */
-export function pintarLineasExp(salida: ElementoExp, cargar: CargadorExp, rutas: RutasExp, p: PeticionExp): Promise<void> {
-  const dir = rutas.tiempo.dir;
-  return cargar(`${dir}periodos.json`)
-    .then((lista) => Promise.all(((lista as { periodos: string[] }).periodos).map((periodo) => cargar(`${dir}${periodo}.json`))))
-    .then((cs) => {
-      const filas = cs.map((c) => filaLineasExp(c as CruceExp, p.modo === 'invertido'));
-      if (p.vigente()) salida.innerHTML = vistaLineasExp(filas, p.nombreA, p.nombreB, fuentesExp(cs[0] as CruceExp, p.modo === 'invertido'));
-    })
-    .catch(() => {
-      if (p.vigente()) salida.innerHTML = avisoExp('No se han podido cargar los datos del cruce.');
-    });
-}
-
-/** Monta el Explorador: al cambiar cualquiera de los dos selectores, propone y dibuja el cruce (o avisa). */
-export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nombres: Record<string, string>): void {
+/**
+ * Monta el Explorador: al cambiar cualquiera de los dos selectores, pide los datos del par y propone y dibuja el cruce
+ * (o avisa). Si el par elegido es el mismo que el último pedido (un `change` sin cambio real), no se vuelve a pedir; tras
+ * un fallo de carga, sí.
+ */
+export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly string[], nombres: Record<string, string>): void {
   const a = doc.getElementById('exp-a');
   const b = doc.getElementById('exp-b');
   const salida = doc.getElementById('exp-salida');
   if (a === null || b === null || salida === null) return;
   let vigente: object = {};
+  let pedido: string | undefined;
   const actualizar = (): void => {
+    const par = `${a.value}|${b.value}`;
+    if (par === pedido) return;
+    pedido = par;
     const mio = {};
     vigente = mio;
-    const lineas = parejaLineasExp(a.value, b.value, rutas);
-    const modo = lineas ?? parejaExp(a.value, b.value, rutas);
-    const peticion = { modo: modo ?? 'directo', nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, vigente: () => mio === vigente };
-    if (a.value === b.value) salida.innerHTML = avisoExp('Elige dos indicadores distintos para compararlos.');
-    else if (modo === null) salida.innerHTML = avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
-    else {
-      salida.innerHTML = cargandoExp();
-      void (lineas === null ? pintarExp : pintarLineasExp)(salida, cargar, rutas, peticion);
+    const peticion = { a: a.value, b: b.value, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, orden, vigente: () => mio === vigente };
+    if (a.value === b.value) {
+      salida.innerHTML = avisoExp('Elige dos indicadores distintos para compararlos.');
+      return;
     }
+    salida.innerHTML = cargandoExp();
+    void pintarExp(salida, cargar, peticion).then((ok) => {
+      if (!ok && mio === vigente) pedido = undefined;
+    });
   };
   a.addEventListener('change', actualizar);
   b.addEventListener('change', actualizar);
@@ -355,4 +391,4 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nom
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, parejaExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, cargandoExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, parejaLineasExp, filaLineasExp, ultimoExp, pintarExp, pintarLineasExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp];

@@ -53,10 +53,13 @@ export function estadoOf(s: IpcState): { ultima_descarga: string; fallo: boolean
   return { ultima_descarga: s.fecha, fallo: s.fallo, cambios: s.cambios };
 }
 
+/** Mensaje del error de `withDeadline` cuando vence el plazo. */
+export const PLAZO_INE = 'El INE no responde a tiempo';
+
 export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('El INE no responde a tiempo')), ms);
+    timer = setTimeout(() => reject(new Error(PLAZO_INE)), ms);
   });
   return Promise.race([p, limit]).finally(() => clearTimeout(timer));
 }

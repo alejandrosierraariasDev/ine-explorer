@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_RUTAS, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH, EXPLORADOR_SECCION, INDICADORES, LOADER_EXPLORADOR } from './explorador-page.js';
+import { EXPLORADOR_HTML, EXPLORADOR_ORDEN, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH, EXPLORADOR_SECCION, INDICADORES, LOADER_EXPLORADOR } from './explorador-page.js';
 import { EXPLORADOR_LINK, PAGES_LINK } from './render.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 
@@ -17,14 +17,8 @@ describe('página Explorador: rutas y enlace', () => {
     expect(EXPLORADOR_LINK).toBe('<p><a href=explorador.html>Explorador</a></p>');
     expect(PAGES_LINK).toBe('<a href=relaciones.html>Relaciones</a>');
   });
-  it('lee los ficheros de cruce de renta y paro', () => {
-    expect(EXPLORADOR_RUTAS).toEqual({
-      periodos: 'data/cruce/renta-neta-media-persona/tasa-paro/periodos.json',
-      cruce: 'data/cruce/renta-neta-media-persona/tasa-paro/',
-      base: 'renta-neta-media-persona',
-      otro: 'tasa-paro',
-      tiempo: { a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' },
-    });
+  it('pide los pares en el orden de los datos: renta antes que paro, IPC antes que ocupados', () => {
+    expect(EXPLORADOR_ORDEN).toEqual(['renta-neta-media-persona', 'tasa-paro', 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion']);
   });
 });
 
@@ -40,6 +34,9 @@ describe('página Explorador: marcado y selectores', () => {
     const b = elegir('explorer-indicator-b');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
+    // La etiqueta de cada uno lleva el otro nombre del mismo control.
+    expect(doc.querySelector('[data-testid="selector-indicador-a"]')).toBe(a.labels[0]);
+    expect(doc.querySelector('[data-testid="selector-indicador-b"]')).toBe(b.labels[0]);
     expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
     expect(b.getAttribute('aria-controls')).toBe('exp-b-lista');
     expect(doc.getElementById('exp-a-lista')?.getAttribute('aria-label')).toBe('Opciones A');
@@ -87,7 +84,7 @@ describe('página Explorador: opciones y cabecera', () => {
 describe('página Explorador: script y cargador', () => {
   it('el script arranca el Explorador y solo pide ficheros propios', () => {
     expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
-    expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},`);
+    expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},`);
     expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"Ocupados por sector"');
   });
 });
@@ -109,7 +106,7 @@ describe('página Explorador: script con DOM real', () => {
     const a = w.document.getElementById('exp-a') as HTMLSelectElement;
     const b = w.document.getElementById('exp-b') as HTMLSelectElement;
     await new Promise((r) => setTimeout(r, 20));
-    expect(pedidos).toEqual([EXPLORADOR_RUTAS.periodos, `${EXPLORADOR_RUTAS.cruce}2023.json`]);
+    expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
     a.value = 'ipc';
     b.value = 'ipc';
     a.dispatchEvent(new d.window.Event('change'));
@@ -120,17 +117,21 @@ describe('página Explorador: script con DOM real', () => {
     b.value = 'renta-neta-media-persona';
     b.dispatchEvent(new d.window.Event('change'));
     await new Promise((r) => setTimeout(r, 20));
-    expect(pedidos).toEqual([EXPLORADOR_RUTAS.periodos, `${EXPLORADOR_RUTAS.cruce}2023.json`]);
+    expect(pedidos.filter((u) => u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/tasa-paro/ipc/periodos.json', 'data/cruce/tasa-paro/ipc/2023.json']);
+    expect(pedidos.filter((u) => !u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
+    expect(w.document.querySelectorAll('[data-testid="grafico-punto"]')).toHaveLength(4);
     expect(w.document.querySelectorAll('[data-testid="chart-point"]')).toHaveLength(4);
     expect(w.document.querySelector('[data-testid="chart-proposal"]')?.textContent).toContain('gráfico de dispersión por territorio');
   });
-  it('el cargador falla con una respuesta no 2xx y devuelve el JSON si lo es', async () => {
-    expect(LOADER_EXPLORADOR).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}");
+  it('el cargador da null con un 404, falla con otro no 2xx y devuelve el JSON si lo es', async () => {
+    expect(LOADER_EXPLORADOR).toBe("function(u){return fetch(u).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}");
     const d = new JSDOM('<body></body>', { runScripts: 'outside-only' });
     const w = d.window as unknown as { fetch: unknown; eval(s: string): void; cargarExp: (u: string) => Promise<unknown> };
     w.eval('window.cargarExp=' + LOADER_EXPLORADOR);
     w.fetch = () => Promise.resolve({ ok: false, status: 503 });
     await expect(w.cargarExp('x')).rejects.toThrow('HTTP 503');
+    w.fetch = () => Promise.resolve({ ok: false, status: 404 });
+    expect(await w.cargarExp('x')).toBeNull();
     w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ a: 1 }) });
     expect(await w.cargarExp('x')).toEqual({ a: 1 });
   });
