@@ -39,7 +39,7 @@ describe('fuente de la pirámide', () => {
     expect(pirFuente(pir([], 'https://ine.es'))).toContain('href="https://ine.es"');
   });
   it('rechaza una dirección que solo contiene ine.es más adelante', () => {
-    expect(pirFuente(pir([], 'http://x.com/?u=https://ine.es/'))).toContain('href="https://www.ine.es/"');
+    expect(pirFuente(pir([], 'https://x.com/?u=https://ine.es/'))).toContain('href="https://www.ine.es/"');
   });
 });
 
