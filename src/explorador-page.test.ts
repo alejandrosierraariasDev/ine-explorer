@@ -23,6 +23,7 @@ describe('página Explorador: rutas y enlace', () => {
       cruce: 'data/cruce/renta-neta-media-persona/tasa-paro/',
       base: 'renta-neta-media-persona',
       otro: 'tasa-paro',
+      tiempo: { a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' },
     });
   });
 });
@@ -35,8 +36,8 @@ describe('página Explorador: marcado y selectores', () => {
     expect(doc.querySelectorAll('[data-testid="explorador"]')).toHaveLength(1);
   });
   it('los selectores van etiquetados', () => {
-    const a = elegir('indicador-x');
-    const b = elegir('indicador-y');
+    const a = elegir('explorer-indicator-1');
+    const b = elegir('explorer-indicator-2');
     expect(a.id).toBe('exp-a');
     expect(b.id).toBe('exp-b');
     expect(a.getAttribute('aria-controls')).toBe('exp-a-lista');
@@ -48,7 +49,7 @@ describe('página Explorador: marcado y selectores', () => {
     expect(Array.from(b.labels, (l) => l.textContent)).toEqual(['Indicador B']);
   });
   it('buscar «Indicador A» o «Indicador B» por su etiqueta o su aria-label da un único control: su <select>', () => {
-    for (const [nombre, testid] of [['indicador a', 'indicador-x'], ['indicador b', 'indicador-y']] as const) {
+    for (const [nombre, testid] of [['indicador a', 'explorer-indicator-1'], ['indicador b', 'explorer-indicator-2']] as const) {
       const conNombre = Array.from(doc.querySelectorAll('[aria-label], select')).filter((e) => {
         const etiquetas = e instanceof dom.window.HTMLSelectElement ? Array.from(e.labels, (l) => l.textContent) : [];
         return [e.getAttribute('aria-label') ?? '', ...etiquetas].some((t) => String(t).toLowerCase().includes(nombre));
@@ -65,12 +66,12 @@ describe('página Explorador: marcado y selectores', () => {
 });
 
 describe('página Explorador: opciones y cabecera', () => {
-  it('cada selector ofrece exactamente los cinco indicadores', () => {
-    const cinco = ['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población'];
-    expect(opciones('exp-a')).toEqual(cinco);
-    expect(opciones('exp-b')).toEqual(cinco);
-    expect(INDICADORES.map(([, t]) => t)).toEqual(cinco);
-    expect(EXPLORADOR_SECCION).toContain('<option value="tasa-paro">tasa de paro</option>');
+  it('cada selector ofrece exactamente los seis indicadores', () => {
+    const seis = ['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población'];
+    expect(opciones('exp-a')).toEqual(seis);
+    expect(opciones('exp-b')).toEqual(seis);
+    expect(INDICADORES.map(([, t]) => t)).toEqual(seis);
+    expect(EXPLORADOR_SECCION).toContain('<option value="tasa-paro">Tasa de paro</option>');
   });
   it('lleva título, idioma, script y el pie', () => {
     expect(doc.documentElement.lang).toBe('es');
@@ -87,7 +88,7 @@ describe('página Explorador: script y cargador', () => {
   it('el script arranca el Explorador y solo pide ficheros propios', () => {
     expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},`);
-    expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"ocupados por sector"');
+    expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"Ocupados por sector"');
   });
 });
 
@@ -121,7 +122,7 @@ describe('página Explorador: script con DOM real', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(pedidos).toEqual([EXPLORADOR_RUTAS.periodos, `${EXPLORADOR_RUTAS.cruce}2023.json`]);
     expect(w.document.querySelectorAll('[data-testid="explorador-punto"]')).toHaveLength(4);
-    expect(w.document.querySelector('[data-testid="explorador-propuesta"]')?.textContent).toContain('gráfico de dispersión por territorio');
+    expect(w.document.querySelector('[data-testid="chart-proposal"]')?.textContent).toContain('gráfico de dispersión por territorio');
   });
   it('el cargador falla con una respuesta no 2xx y devuelve el JSON si lo es', async () => {
     expect(LOADER_EXPLORADOR).toBe("function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}");

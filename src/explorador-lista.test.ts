@@ -231,13 +231,14 @@ describe('listado del selector: el script publicado, solo con teclado', () => {
     a.focus();
     pulsa(a, 'ArrowDown');
     expect(listaA.hidden).toBe(false);
-    expect([...listaA.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual(['IPC', 'tasa de paro', 'renta neta media', 'ocupados por sector', 'población']);
+    expect([...listaA.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
     pulsa(a, 'Enter');
     expect(a.value).toBe('renta-neta-media-persona');
     expect(listaA.hidden).toBe(true);
     expect(a.getAttribute('aria-expanded')).toBe('false');
     b.focus();
     pulsa(b, 'Enter');
+    pulsa(b, 'ArrowDown');
     pulsa(b, 'ArrowDown');
     pulsa(b, 'ArrowDown');
     pulsa(b, 'Enter');

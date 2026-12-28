@@ -175,3 +175,28 @@ function propertySchema(fields: readonly Campo[], f: Campo): Record<string, unkn
   if (f.tipo === 'array') return { type: 'array', items: objectSchema(fields, `${f.nombre}[].`) };
   return { type: f.tipo };
 }
+
+/** Fichero propio de un par de indicadores con datos publicados: sus periodos en común o la respuesta de «cruce» de un año. */
+export interface ParPath {
+  a: string;
+  b: string;
+  fichero: string;
+}
+
+/** Par y fichero de una ruta `/data/cruce/{a}/{b}/{periodos|AAAA}.json`; undefined si no es de ese tipo. */
+export function parDePath(path: string): ParPath | undefined {
+  const m = /^\/data\/cruce\/([a-z0-9-]+)\/([a-z0-9-]+)\/(periodos|\d{4})\.json$/.exec(path);
+  return m === null ? undefined : { a: m[1] as string, b: m[2] as string, fichero: m[3] as string };
+}
+
+/** Ruta del fichero propio de un par (`fichero` es «periodos» o el año). */
+export function parPath(a: string, b: string, fichero: string): string {
+  return `/data/cruce/${a}/${b}/${fichero}.json`;
+}
+
+/** Contenido del fichero propio de un par a partir de los datos publicados: sus periodos en común o la respuesta de «cruce» de un año. */
+export function parRespuesta(source: CruceSource, p: ParPath): CruceResult | { ok: true; value: { periodos: string[] } } {
+  if (p.fichero !== 'periodos') return cruceOf(source, new URLSearchParams({ indicador_a: p.a, indicador_b: p.b, periodo: p.fichero }).toString());
+  const periodos = periodosComunes(source, p.a, p.b);
+  return periodos.length === 0 ? { ok: false, status: 404, error: 'Sin datos de ese periodo' } : { ok: true, value: { periodos } };
+}

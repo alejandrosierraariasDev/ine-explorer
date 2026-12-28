@@ -141,3 +141,23 @@ describe('createCruceCache: vigencia con el reloj dado', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('cruce-route: ficheros propios del par IPC y ocupados totales', () => {
+  it('sirve los periodos en común y la respuesta de cada año, sin descargar nada', async () => {
+    const mcp = rentaParoMcp();
+    const [p, y, sin, raro] = await get(mcp.fetcher, ['/data/cruce/ipc/ocupados-total/periodos.json', '/data/cruce/ipc/ocupados-total/2025.json', '/data/cruce/ipc/ocupados-total/2019.json', '/data/cruce/ipc/nada/periodos.json']);
+    expect(JSON.parse((p as Got).text)).toEqual({ periodos: ['2024', '2025', '2026'] });
+    const c = JSON.parse((y as Got).text) as { territorios: { nombre: string; valor_a: number; valor_b: number }[] };
+    expect(c.territorios.map((t) => t.nombre)).toEqual(['España']);
+    expect((sin as Got).status).toBe(404);
+    expect((raro as Got).status).toBe(404);
+    expect((p as Got).type).toBe('application/json; charset=utf-8');
+  });
+  it('servePar: una ruta que no es de un par da 404', async () => {
+    const { servePar } = await import('./cruce-route.js');
+    const writeHead = vi.fn((..._a: unknown[]) => res);
+    const res = { writeHead, end: vi.fn() };
+    servePar('/otra', res as never);
+    expect(writeHead.mock.calls[0]?.[0]).toBe(404);
+  });
+});

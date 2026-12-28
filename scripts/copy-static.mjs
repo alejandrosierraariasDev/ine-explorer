@@ -6,7 +6,8 @@ import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT } from '../dist/explorador-page.js';
 import { renderSerieDoc } from '../dist/serie-page.js';
 import { renderContratoDoc } from '../dist/contrato-page.js';
 import { COMPARAR } from '../dist/comparar-snapshot.js';
-import { CRUCE_EJEMPLO } from '../dist/cruce-snapshot.js';
+import { CRUCE_EJEMPLO, CRUCE_SOURCE } from '../dist/cruce-snapshot.js';
+import { parPath, parRespuesta } from '../dist/cruce.js';
 import { DISPERSION_SCRIPT } from '../dist/dispersion-view.js';
 import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
@@ -60,3 +61,18 @@ writeFileSync(`dist${PIRAMIDE_PATH}`, `${JSON.stringify(await piramideGrabada(),
 writeFileSync('dist/serie.html', renderSerieDoc([]));
 // Contrato de las tres consultas, con el ejemplo precalculado de public/data/comparar (ya copiado a dist).
 writeFileSync('dist/contrato.html', renderContratoDoc(COMPARAR, CRUCE_EJEMPLO));
+
+// Par IPC y ocupados totales del Explorador (líneas comparadas en el tiempo): sus periodos en común y la respuesta de
+// «cruce» de cada año, los mismos ficheros que sirve la app.
+const periodosPar = parRespuesta(CRUCE_SOURCE, { a: 'ipc', b: 'ocupados-total', fichero: 'periodos' });
+if (periodosPar.ok) {
+  const escribir = (ruta, valor) => {
+    mkdirSync(dirname(`dist${ruta}`), { recursive: true });
+    writeFileSync(`dist${ruta}`, `${JSON.stringify(valor, null, 2)}\n`);
+  };
+  escribir(parPath('ipc', 'ocupados-total', 'periodos'), periodosPar.value);
+  for (const p of periodosPar.value.periodos) {
+    const r = parRespuesta(CRUCE_SOURCE, { a: 'ipc', b: 'ocupados-total', fichero: p });
+    if (r.ok) escribir(parPath('ipc', 'ocupados-total', p), r.value);
+  }
+}
