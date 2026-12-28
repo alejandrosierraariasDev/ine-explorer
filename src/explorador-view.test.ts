@@ -257,7 +257,12 @@ describe('montar: gráfico y peticiones', () => {
       soltar = r;
     });
     let n = 0;
-    const cargar = (r: string): Promise<unknown> => (r.endsWith('periodos.json') && n++ === 0 ? lenta : Promise.resolve(r.endsWith('periodos.json') ? { periodos: [] } : CRUCE));
+    const cargar = (r: string): Promise<unknown> => {
+      if (!r.endsWith('periodos.json')) return Promise.resolve(CRUCE);
+      n += 1;
+      if (n === 1) return lenta;
+      return Promise.resolve({ periodos: [] });
+    };
     const { ea, eb, salida } = montar('renta', 'paro', cargar);
     ea.value = 'ipc';
     eb.value = 'renta';
