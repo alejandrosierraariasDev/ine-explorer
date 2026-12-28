@@ -97,8 +97,8 @@ describe('vista del cruce', () => {
   it('con 3 territorios propone y dibuja', () => {
     expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, false, 'renta', 'paro')}</div>`);
   });
-  it('con el par invertido, los nombres van cambiados de eje', () => {
-    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, true, 'renta', 'paro')}</div>`);
+  it('con el par invertido, cada eje lleva el nombre del indicador cuyos valores muestra', () => {
+    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}<div class="exp-grafico">${graficoExp(TRES, true, 'paro', 'renta')}</div>`);
   });
   it('con 2 territorios solo avisa', () => {
     expect(vistaExp({ periodo: '2024', territorios: TRES.slice(0, 2) }, false, 'a', 'b')).toBe(avisoExp(NO_HAY));

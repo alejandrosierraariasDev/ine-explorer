@@ -103,11 +103,14 @@ export function propuestaExp(n: number, periodo: string): string {
   return `<p class="exp-propuesta" data-testid="explorador-propuesta">Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los ${n} territorios en común, con los datos de ${escExp(periodo)}.</p>`;
 }
 
-/** Vista de una respuesta de «cruce»: la propuesta y el gráfico si hay al menos 3 territorios en común; si no, un aviso. */
+/**
+ * Vista de una respuesta de «cruce»: la propuesta y el gráfico si hay al menos 3 territorios en común; si no, un aviso.
+ * El indicador A va siempre en el eje x y el B en el y, cada uno con su nombre: `invertido` solo dice de qué campo
+ * (`valor_a` o `valor_b`) sale cada eje, nunca cambia los nombres.
+ */
 export function vistaExp(c: CruceExp, invertido: boolean, nombreA: string, nombreB: string): string {
   if (c.territorios.length < 3) return avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
-  const [nx, ny] = invertido ? [nombreB, nombreA] : [nombreA, nombreB];
-  return propuestaExp(c.territorios.length, c.periodo) + `<div class="exp-grafico">${graficoExp(c.territorios, invertido, nx, ny)}</div>`;
+  return propuestaExp(c.territorios.length, c.periodo) + `<div class="exp-grafico">${graficoExp(c.territorios, invertido, nombreA, nombreB)}</div>`;
 }
 
 /** Último periodo de la lista de periodos comunes (`{ periodos: [...] }`); undefined si no hay ninguno. */
