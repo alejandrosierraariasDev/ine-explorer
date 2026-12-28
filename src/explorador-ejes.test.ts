@@ -40,7 +40,7 @@ describe('Explorador: cada eje lleva el nombre del indicador cuyos valores muest
     const svg = await pintar(PARO, RENTA);
     expect(ejes(svg)).toEqual({ x: ['Tasa de paro', '7,3', '24,8'], y: ['Renta neta media', '12554', '19923'] });
     expect(svg.getAttribute('aria-label')).toBe('Dispersión por territorio: Tasa de paro frente a Renta neta media');
-    expect(svg.querySelectorAll('[data-testid="explorador-punto"]')).toHaveLength(4);
+    expect(svg.querySelectorAll('[data-testid="chart-point"]')).toHaveLength(4);
   });
   it('renta (A) en x con cifras de renta y tasa de paro (B) en y con cifras de paro', async () => {
     const svg = await pintar(RENTA, PARO);

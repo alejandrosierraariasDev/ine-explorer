@@ -5,6 +5,11 @@ import {
   fuerzaExp,
   fraseExp,
   chartBaseExp,
+  cargandoExp,
+  fuentesExp,
+  fuentesHtmlExp,
+  marcaPuntoExp,
+  tablaDatosExp,
   avisoExp,
   cifraExp,
   escExp,
@@ -26,6 +31,8 @@ import {
 const RUTAS: RutasExp = { periodos: 'p/periodos.json', cruce: 'p/', base: 'renta', otro: 'paro', tiempo: { a: 'x', b: 'y', dir: 't/' } };
 const T = (nombre: string, valor_a: number, valor_b: number): TerritorioCruce => ({ nombre, valor_a, valor_b });
 const TRES = [T('Uno', 10, 5), T('Dos', 20, 7.25), T('Tres', 30, 9)];
+const detalleDe = (invertido: boolean, a: string, b: string): string =>
+  fuentesHtmlExp([a, b], ['', '']) + tablaDatosExp('Territorio', TRES.map((t) => ({ etiqueta: t.nombre, a: invertido ? t.valor_b : t.valor_a, b: invertido ? t.valor_a : t.valor_b })), a, b);
 const CRUCE: CruceExp = { periodo: '2024', territorios: TRES };
 const NO_HAY = 'No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.';
 
@@ -65,7 +72,7 @@ describe('piezas del Explorador: texto y escala', () => {
 describe('piezas del Explorador: gráfico', () => {
   it('dibuja un punto exacto', () => {
     expect(puntoExp(T('A<b', 1, 2), 80, 280, 1.5, 2)).toBe(
-      '<circle class="exp-punto" data-testid="explorador-punto" cx="80" cy="280" r="6"><title>A&lt;b: 1,5; 2</title></circle>',
+      '<circle class="exp-punto" data-testid="chart-point" data-label="A&lt;b" data-a="1.5" data-b="2" cx="80" cy="280" r="6"><title>A&lt;b: 1,5; 2</title></circle>',
     );
   });
   it('dibuja el gráfico completo, con sus ejes y sus rótulos', () => {
@@ -79,9 +86,9 @@ describe('piezas del Explorador: gráfico', () => {
         '<text class="exp-marca" x="54" y="34" text-anchor="end">9</text>' +
         '<text class="exp-titulo-eje" x="340" y="346" text-anchor="middle">Renta</text>' +
         '<text transform="rotate(-90 14 160)" class="exp-titulo-eje" x="14" y="160" text-anchor="middle">Paro</text>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="80" cy="280" r="6"><title>Uno: 10; 5</title></circle>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="340" cy="139.375" r="6"><title>Dos: 20; 7,3</title></circle>' +
-        '<circle class="exp-punto" data-testid="explorador-punto" cx="600" cy="30" r="6"><title>Tres: 30; 9</title></circle>' +
+        '<circle class="exp-punto" data-testid="chart-point" data-label="Uno" data-a="10" data-b="5" cx="80" cy="280" r="6"><title>Uno: 10; 5</title></circle>' +
+        '<circle class="exp-punto" data-testid="chart-point" data-label="Dos" data-a="20" data-b="7.25" cx="340" cy="139.375" r="6"><title>Dos: 20; 7,3</title></circle>' +
+        '<circle class="exp-punto" data-testid="chart-point" data-label="Tres" data-a="30" data-b="9" cx="600" cy="30" r="6"><title>Tres: 30; 9</title></circle>' +
         '</svg>',
     );
   });
@@ -100,10 +107,10 @@ describe('piezas del Explorador: gráfico', () => {
 
 describe('vista del cruce', () => {
   it('con 3 territorios propone y dibuja', () => {
-    expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('scatter', 'Dispersión por territorio: renta frente a paro', graficoExp(TRES, false, 'renta', 'paro'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'renta', 'paro'), '')}`);
+    expect(vistaExp(CRUCE, false, 'renta', 'paro')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('dispersion', 'Dispersión por territorio: renta frente a paro', graficoExp(TRES, false, 'renta', 'paro'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'renta', 'paro'), detalleDe(false, 'renta', 'paro'))}`);
   });
   it('con el par invertido, cada eje lleva el nombre del indicador cuyos valores muestra', () => {
-    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('scatter', 'Dispersión por territorio: paro frente a renta', graficoExp(TRES, true, 'paro', 'renta'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'paro', 'renta'), '')}`);
+    expect(vistaExp(CRUCE, true, 'paro', 'renta')).toBe(`${propuestaExp(3, '2024')}${chartBaseExp('dispersion', 'Dispersión por territorio: paro frente a renta', graficoExp(TRES, true, 'paro', 'renta'), fraseExp(pearsonExp([10, 20, 30], [5, 7.25, 9]), 'paro', 'renta'), detalleDe(true, 'paro', 'renta'))}`);
   });
   it('con 2 territorios solo avisa', () => {
     expect(vistaExp({ periodo: '2024', territorios: TRES.slice(0, 2) }, false, 'a', 'b')).toBe(avisoExp(NO_HAY));
@@ -266,11 +273,74 @@ describe('correlación de Pearson', () => {
   it('vista con la frase de r en la conclusión; sin ella si la varianza es nula', () => {
     const t = (v: number[], w: number[]) => v.map((a, i) => ({ nombre: `T${i}`, valor_a: a, valor_b: w[i] as number }));
     const con = vistaExp({ periodo: '2020', territorios: t([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]) }, false, 'A', 'B');
-    expect(con).toContain('data-chart-type="scatter"');
+    expect(con).toContain('data-chart-type="dispersion"');
     expect(con).toContain('data-testid="chart-conclusion">Relación positiva fuerte (r = 0,77)');
     const sin = vistaExp({ periodo: '2020', territorios: t([1, 1, 1], [1, 2, 3]) }, false, 'A', 'B');
     expect(sin).not.toContain('chart-conclusion');
     expect(sin).toContain('data-testid="explorador-grafico"');
     expect(vistaExp({ periodo: '2020', territorios: t([1, 2, 3], [3, 2, 1]) }, false, 'A', 'B')).toContain('r = \u22121,00');
+  });
+});
+
+describe('fuentes y tabla de datos del gráfico', () => {
+  it('cada indicador lleva su fuente; la combinada se parte en dos', () => {
+    expect(fuentesExp({ periodo: '1', territorios: [], indicador_a: { fuente: 'FA' }, indicador_b: { fuente: 'FB' } }, false)).toEqual(['FA', 'FB']);
+    expect(fuentesExp({ periodo: '1', territorios: [], indicador_a: { fuente: 'FA' }, indicador_b: { fuente: 'FB' } }, true)).toEqual(['FB', 'FA']);
+    expect(fuentesExp({ periodo: '1', territorios: [], fuente: 'X; Y' }, false)).toEqual(['X', 'Y']);
+    expect(fuentesExp({ periodo: '1', territorios: [], fuente: 'X; Y' }, true)).toEqual(['Y', 'X']);
+    expect(fuentesExp({ periodo: '1', territorios: [], fuente: 'Z' }, false)).toEqual(['Z', 'Z']);
+    expect(fuentesExp({ periodo: '1', territorios: [] }, false)).toEqual(['', '']);
+  });
+  it('el bloque de fuentes junta nombre y fuente, escapados', () => {
+    expect(fuentesHtmlExp(['A<', 'B'], ['F&', ''])).toBe(
+      '<ul class="exp-fuentes" aria-label="Fuentes"><li class="exp-fuente" data-testid="chart-source"><span class="exp-fuente-nombre">A&lt;</span>: <span>F&amp;</span></li>' +
+        '<li class="exp-fuente" data-testid="chart-source"><span class="exp-fuente-nombre">B</span>: <span>fuente no disponible</span></li></ul>',
+    );
+  });
+  it('la tabla tiene tres encabezados y una fila por punto', () => {
+    const t = tablaDatosExp('Territorio', [{ etiqueta: 'Uno', a: 1.25, b: 2 }], 'A', 'B');
+    expect(t).toBe(
+      '<div class="exp-tabla" role="region" aria-label="Datos del gráfico" tabindex="0"><table data-testid="chart-data-table"><caption>Valores por territorio</caption><thead><tr><th scope="col">Territorio</th><th scope="col">A</th><th scope="col">B</th></tr></thead>' +
+        '<tbody><tr><th scope="row">Uno</th><td data-value="1.25">1,3</td><td data-value="2">2</td></tr></tbody></table></div>',
+    );
+  });
+  it('el marcador de carga y el atributo de punto', () => {
+    expect(cargandoExp()).toContain('aria-busy="true"');
+    expect(cargandoExp()).toContain('data-testid="chart-block"');
+    expect(marcaPuntoExp(0, { periodo: '2024', a: 1.5, b: 2 })).toBe(' data-testid="chart-point" data-label="2024" data-a="1.5" data-b="2"');
+    expect(marcaPuntoExp(1, { periodo: '2024', a: 1, b: 2 })).toBe('');
+    expect(marcaPuntoExp(0, undefined)).toBe('');
+  });
+  it('la dispersión lleva fuentes (por indicador) y tabla con las mismas cifras', () => {
+    const c: CruceExp = { ...CRUCE, indicador_a: { fuente: 'FA' }, indicador_b: { fuente: 'FB' } };
+    const v = vistaExp(c, true, 'paro', 'renta');
+    expect(v).toContain('<span class="exp-fuente-nombre">paro</span>: <span>FB</span>');
+    expect(v).toContain('<span class="exp-fuente-nombre">renta</span>: <span>FA</span>');
+    expect(v).toContain('<tr><th scope="row">Dos</th><td data-value="7.25">7,3</td><td data-value="20">20</td></tr>');
+    expect(v.match(/data-testid="chart-point"/g)).toHaveLength(3);
+  });
+});
+
+describe('carga y fuentes de las líneas en el montaje', () => {
+  const RUTAS: RutasExp = { periodos: 'p.json', cruce: 'c/', base: 'r', otro: 'p', tiempo: { a: 'ipc', b: 'oc', dir: 't/' } };
+  const doc = (a: string, b: string): { d: { getElementById: (i: string) => ElementoExp | null }; salida: ElementoExp } => {
+    const mk = (value: string): ElementoExp => ({ value, innerHTML: '', addEventListener: () => undefined });
+    const els: Record<string, ElementoExp> = { 'exp-a': mk(a), 'exp-b': mk(b), 'exp-salida': mk('') };
+    return { d: { getElementById: (i) => els[i] ?? null }, salida: els['exp-salida'] as ElementoExp };
+  };
+  it('mientras carga, el bloque del gráfico está ocupado', () => {
+    const { d, salida } = doc('ipc', 'oc');
+    montarExp(d, () => new Promise(() => undefined), RUTAS, {});
+    expect(salida.innerHTML).toContain('data-testid="chart-block" aria-busy="true"');
+  });
+  it('las líneas muestran la fuente de cada indicador en el orden elegido', async () => {
+    const fila = (p: string, a: number, b: number): unknown => ({ periodo: p, indicador_a: { fuente: 'FIPC' }, indicador_b: { fuente: 'FOC' }, territorios: [{ nombre: 'España', valor_a: a, valor_b: b }] });
+    const datos: Record<string, unknown> = { 't/periodos.json': { periodos: ['1', '2', '3'] }, 't/1.json': fila('1', 1, 5), 't/2.json': fila('2', 2, 9), 't/3.json': fila('3', 3, 6) };
+    const { d, salida } = doc('oc', 'ipc');
+    montarExp(d, (r) => Promise.resolve(datos[r]), RUTAS, { oc: 'Ocupados', ipc: 'IPC' });
+    await vi.waitFor(() => expect(salida.innerHTML).toContain('data-chart-type="lineas"'));
+    expect(salida.innerHTML).toContain('<span class="exp-fuente-nombre">Ocupados</span>: <span>FOC</span>');
+    expect(salida.innerHTML).toContain('<span class="exp-fuente-nombre">IPC</span>: <span>FIPC</span>');
+    expect(salida.innerHTML).not.toContain('aria-busy');
   });
 });

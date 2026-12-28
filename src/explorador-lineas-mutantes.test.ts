@@ -11,6 +11,7 @@ import {
   lineaExp,
   propuestaLineasExp,
   tablaLineasExp,
+  fuentesHtmlExp,
   textoRExp,
   vistaLineasExp,
   type FilaLineasExp,
@@ -44,10 +45,10 @@ describe('textos de r y frase', () => {
 
 describe('componente base: salida exacta', () => {
   it('sin conclusión', () => {
-    expect(chartBaseExp('lines', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart" data-chart-base="exp-chart-base" data-chart-type="lines" aria-label="E"><div class="exp-grafico"><svg/></div><ul/></figure>');
+    expect(chartBaseExp('lineas', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="lineas" aria-label="E"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><ul/></figure>');
   });
   it('con conclusión, escapada', () => {
-    expect(chartBaseExp('scatter', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart" data-chart-base="exp-chart-base" data-chart-type="scatter" aria-label="A&amp;B"><div class="exp-grafico"><svg/></div><p class="exp-frase" data-testid="chart-conclusion">x&lt;y</p></figure>');
+    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><div class="exp-grafico" data-testid="chart-plot"><svg/></div><p class="exp-frase" data-testid="chart-conclusion">x&lt;y</p></figure>');
   });
   it('aviso y propuesta exactos', () => {
     expect(avisoExp('Hola')).toBe('<p class="exp-aviso" data-testid="explorador-aviso" role="status">Hola</p>');
@@ -68,7 +69,7 @@ describe('líneas: trazos exactos', () => {
     const g = graficoLineasExp(TRES, 'IPC', 'Ocupados');
     const m = (x: number, p: string): string => `<text class="exp-marca" x="${x}" y="318" text-anchor="middle">${p}</text>`;
     expect(g).toContain(`<g class="exp-eje-x" data-testid="chart-axis-x"><line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/>${m(80, '2024')}${m(320, '2025')}${m(560, '2026')}</g>`);
-    expect(g).toContain(`</g>${lineaExp([1, 2, 4], 0)}${lineaExp([10, 30, 20], 1)}</svg>`);
+    expect(g).toContain(`</g>${lineaExp([1, 2, 4], 0, TRES)}${lineaExp([10, 30, 20], 1)}</svg>`);
     expect(g).not.toContain('Stryker');
   });
 });
@@ -97,8 +98,8 @@ describe('vista de líneas: avisos y etiqueta', () => {
   it('con tres periodos válidos, propuesta, figura con su nombre y conclusión', () => {
     const v = vistaLineasExp(TRES, 'IPC', 'Ocupados');
     expect(v.startsWith(propuestaLineasExp(3, '2024', '2026'))).toBe(true);
-    expect(v).toContain('data-chart-type="lines" aria-label="Líneas comparadas en el tiempo: IPC y Ocupados">');
-    expect(v).toContain(`${leyendaLineasExp('IPC', 'Ocupados')}${tablaLineasExp(TRES, 'IPC', 'Ocupados')}</figure>`);
+    expect(v).toContain('data-chart-type="lineas" aria-label="Líneas comparadas en el tiempo: IPC y Ocupados">');
+    expect(v).toContain(`${leyendaLineasExp('IPC', 'Ocupados')}${fuentesHtmlExp(['IPC', 'Ocupados'], ['', ''])}${tablaLineasExp(TRES, 'IPC', 'Ocupados')}</figure>`);
     expect(v).toContain('data-testid="chart-conclusion">Relación positiva moderada (r = 0,33): a más IPC suele corresponder más ocupados. Correlación no es causalidad.</p>');
   });
   it('los nombres del Explorador son los visibles', () => {
