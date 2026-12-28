@@ -1,6 +1,6 @@
 import { PARO, RENTA } from './cruce.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
-import { EXPLORADOR_FUNCTIONS, type RutasExp } from './explorador-view.js';
+import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { CHART_FUNCTIONS, CHART_STYLE } from './chart-interaccion.js';
 import { montarVistas } from './explorador-vistas.js';
@@ -20,14 +20,11 @@ export const INDICADORES: ReadonlyArray<readonly [string, string]> = [
   ['poblacion', 'Población'],
 ];
 
-/** Ficheros propios de «cruce» (relativos a la página) y los dos indicadores con datos propios. */
-export const EXPLORADOR_RUTAS: RutasExp = {
-  periodos: `data/cruce/${RENTA}/${PARO}/periodos.json`,
-  cruce: `data/cruce/${RENTA}/${PARO}/`,
-  base: RENTA,
-  otro: PARO,
-  tiempo: { a: 'ipc', b: 'ocupados-total', dir: 'data/cruce/ipc/ocupados-total/' },
-};
+/**
+ * Orden en que se piden los ficheros de «cruce» de un par (el de los datos guardados: renta antes que paro, IPC antes
+ * que ocupados): el par se pide siempre igual sea cual sea el indicador A, y la vista sabe de qué campo sale cada eje.
+ */
+export const EXPLORADOR_ORDEN: readonly string[] = [RENTA, PARO, 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion'];
 
 /** Hoja del Explorador: solo usa tokens de la página. */
 export const EXPLORADOR_STYLE =
@@ -38,7 +35,7 @@ export const EXPLORADOR_STYLE =
   '.exp-lista[hidden]{display:none}.exp-op{padding-block:var(--space-2);padding-inline:var(--space-3);border-radius:var(--radius-md);cursor:pointer;white-space:nowrap}' +
   '.exp-op[aria-selected="true"]{font-weight:700}.exp-op-activa{background:var(--color-table-head);outline:var(--border-width) solid var(--color-accent)}' +
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
-  '.exp-campo>label{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
+  '.exp-medida{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
@@ -67,13 +64,17 @@ const HEADER =
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
 /**
- * Un selector: su etiqueta (`for`), que contiene el nombre (al que apunta `aria-labelledby`, así el `<select>` se llama
- * exactamente así) y el `<select>` (con `inicial` elegido); al lado, fuera de la etiqueta, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
- * «Indicador A» por su etiqueta da un único control.
+/**
+ * Un selector: su etiqueta «Indicador `letra`» (`for`, así solo el `<select>` lleva ese nombre), con el nombre en un `<span>` al que
+ * apunta `aria-labelledby` (el `<select>` se llama exactamente así), el `<select>` (con `inicial` elegido) y, al lado, su listado
+ * visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar «Indicador A» por su
+ * etiqueta da un único control. El `<select>` lleva `testid` y su etiqueta, `alias` (otro nombre del mismo control: Playwright
+ * lleva de la etiqueta a su `<select>` al elegir o leer el valor). Etiqueta y `<select>` van juntos en un envoltorio (con `marca`,
+ * si la hay), fuera del cual queda el listado.
  */
-const selector = (id: string, etiqueta: string, letra: string, testid: string, inicial: string, marca = ''): string =>
-  `<div class="exp-campo"><label for="${id}"${marca}><span id="${id}-nombre">${etiqueta}</span><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
-  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></label>` +
+const selector = (id: string, letra: string, testid: string, alias: string, inicial: string, marca = ''): string =>
+  `<div class="exp-campo"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
+  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Los dos atajos de vista: dispersión (paro frente a renta) y líneas (IPC frente a ocupados totales); eligen el par y lo dibujan. */
@@ -84,7 +85,7 @@ const VISTAS =
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-b', RENTA, ' data-testid="measure-b"')}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA, ' data-testid="measure-b"')}</div>` +
   VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
@@ -96,11 +97,11 @@ ${HEAD}
 </html>
 `;
 
-/** Carga un fichero JSON; un no-2xx es un error. */
-export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
+/** Carga un fichero JSON; un 404 (sin datos en común) es `null` y cualquier otro no-2xx, un error. */
+export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
 
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
-  `montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_RUTAS)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  `montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
 );

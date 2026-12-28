@@ -1,0 +1,321 @@
+{
+ "total_operations_queried": 2,
+ "results_by_operation": [
+  {
+   "operation_id": "155",
+   "queries": [
+    "renta por persona y unidad de consumo por comunidades autónomas",
+    "renta comunidades autónomas"
+   ],
+   "total_tables": 254,
+   "matches": 5,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 49145,
+     "Nombre": "Renta por persona y unidad consumo por comunidades autónomas",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 344,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2008",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Feb 05 11:00:00 CET 2026",
+     "matched_terms": [
+      "renta por persona y unidad de consumo por comunidades autónomas",
+      "renta comunidades autónomas"
+     ]
+    },
+    {
+     "Id": 9947,
+     "Nombre": "Renta por persona y unidad consumo por comunidades autónomas",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 344,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2008",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Feb 05 11:00:00 CET 2026",
+     "matched_terms": [
+      "renta por persona y unidad de consumo por comunidades autónomas",
+      "renta comunidades autónomas"
+     ]
+    },
+    {
+     "Id": 9956,
+     "Nombre": "Personas por decil de renta por unidad de consumo y comunidades autónomas",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 344,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2008",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Feb 05 11:00:00 CET 2026",
+     "matched_terms": [
+      "renta por persona y unidad de consumo por comunidades autónomas",
+      "renta comunidades autónomas"
+     ]
+    },
+    {
+     "Id": 49146,
+     "Nombre": "Renta por hogar por comunidades autónomas",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 344,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2008",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Feb 05 11:00:00 CET 2026",
+     "matched_terms": [
+      "renta comunidades autónomas"
+     ]
+    },
+    {
+     "Id": 9949,
+     "Nombre": "Renta por hogar por comunidades autónomas",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 344,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2008",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Thu Feb 05 11:00:00 CET 2026",
+     "matched_terms": [
+      "renta comunidades autónomas"
+     ]
+    }
+   ]
+  },
+  {
+   "operation_id": "293",
+   "queries": [
+    "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+    "tasa de paro comunidad autónoma"
+   ],
+   "total_tables": 1093,
+   "matches": 15,
+   "filter_mode": "union_of_phrases",
+   "truncated": false,
+   "tables": [
+    {
+     "Id": 14506,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 74999,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 65334,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 72988,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 75803,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 66055,
+     "Nombre": "Tasas de paro por distintos grupos de edad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasas de paro por distintos grupos de edad sexo y comunidad autónoma",
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 67565,
+     "Nombre": "Tasa de paro de las personas entre 16 y 74 años por sexo y Comunidad Autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 67566,
+     "Nombre": "Tasa de paro de las personas entre 16 y 74 años por grupo de edad y Comunidad Autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2021",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 65335,
+     "Nombre": "Tasas de paro de la población de 16 y más años y de la población de 16 a 64 años por sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 65336,
+     "Nombre": "Tasas de paro por nacionalidad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 65276,
+     "Nombre": "Tasas representativas de la incidencia del paro en los hogares con al menos un activo, por proporción de parados y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 3,
+     "FK_Publicacion": 330,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2002",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Tue Oct 27 09:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 65642,
+     "Nombre": "Tasas de paro por sector del nivel de formación alcanzado, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2016",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Mar 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 65740,
+     "Nombre": "Tasas de paro por sector del nivel de formación alcanzado, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 347,
+     "FK_Periodo_ini": 28,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "1420066800000",
+     "Ultima_Modificacion": "Fri May 20 11:00:00 CEST 2016",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 66056,
+     "Nombre": "Tasas de paro de la población de 16 y más años y de la población de 16 a 64 años por sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    },
+    {
+     "Id": 66057,
+     "Nombre": "Tasas de paro por nacionalidad, sexo y comunidad autónoma",
+     "Codigo": "NAC-CCAA",
+     "FK_Periodicidad": 12,
+     "FK_Publicacion": 341,
+     "FK_Periodo_ini": 19,
+     "Anyo_Periodo_ini": "2006",
+     "FechaRef_fin": "null",
+     "Ultima_Modificacion": "Wed Feb 25 11:00:00 CET 2026",
+     "matched_terms": [
+      "tasa de paro comunidad autónoma"
+     ]
+    }
+   ]
+  }
+ ],
+ "next_step": "Step 3: Call ine_select_multiple_table_groups with the selected table ID to identify variables/groups to filter by."
+}

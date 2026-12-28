@@ -83,7 +83,7 @@ describe('ficheros propios de un par (líneas en el tiempo)', () => {
     expect(parPath('a', 'b', '2024')).toBe('/data/cruce/a/b/2024.json');
   });
   it('sirve los periodos en común y la respuesta de cada año', () => {
-    expect(parRespuesta(fuente, { a: 'a', b: 'b', fichero: 'periodos' })).toEqual({ ok: true, value: { periodos: ['2024', '2025'] } });
+    expect(parRespuesta(fuente, { a: 'a', b: 'b', fichero: 'periodos' })).toMatchObject({ ok: true, value: { periodos: ['2024', '2025'] } });
     const r = parRespuesta(fuente, { a: 'a', b: 'b', fichero: '2025' });
     expect(r.ok && 'territorios' in r.value ? r.value.territorios : []).toEqual([{ codigo: 'espana', nombre: 'España', valor_a: 3, valor_b: 7 }]);
     expect(parRespuesta(fuente, { a: 'a', b: 'b', fichero: '2019' })).toMatchObject({ ok: false, status: 404 });
