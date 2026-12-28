@@ -1,0 +1,150 @@
+/**
+ * Lógica del Explorador que corre en el navegador: dos selectores de indicador y, si los dos indicadores tienen al menos
+ * 3 territorios en común en un mismo periodo, un gráfico de dispersión por territorio con un punto por territorio.
+ * Los datos salen solo de la respuesta de «cruce» del fichero propio (el último periodo común de la lista de periodos).
+ *
+ * Cada función es autocontenida (solo usa otras funciones de esta lista): EXPLORADOR_FUNCTIONS las publica tal cual
+ * como el script de la página, así que el código que se prueba aquí es el que ejecuta el navegador.
+ */
+
+/** Territorio de una respuesta de «cruce»: sus dos valores y su nombre. */
+export interface TerritorioCruce {
+  nombre: string;
+  valor_a: number;
+  valor_b: number;
+}
+
+/** Lo que usa la página de una respuesta de «cruce». */
+export interface CruceExp {
+  periodo: string;
+  territorios: TerritorioCruce[];
+}
+
+/** Rutas (relativas a la página) de los ficheros de «cruce» y los dos indicadores que tienen datos propios. */
+export interface RutasExp {
+  periodos: string;
+  cruce: string;
+  base: string;
+  otro: string;
+}
+
+/** Elemento del documento que usa el script. */
+export interface ElementoExp {
+  value: string;
+  innerHTML: string;
+  addEventListener(tipo: 'change', fn: () => void): void;
+}
+
+/** Documento: solo se busca por id. */
+export interface DocExp {
+  getElementById(id: string): ElementoExp | null;
+}
+
+/** Cargador de un fichero JSON (ruta relativa a la página). */
+export type CargadorExp = (ruta: string) => Promise<unknown>;
+
+/** Texto sin caracteres que el HTML interprete. */
+export function escExp(texto: string): string {
+  return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Valor con una cifra decimal como mucho, con coma decimal. */
+export function cifraExp(v: number): string {
+  return String(Math.round(v * 10) / 10).replace('.', ',');
+}
+
+/** Posición de `v` entre `min` y `max` mapeada a [desde, hasta]; con un solo valor, el centro. */
+export function posExp(v: number, min: number, max: number, desde: number, hasta: number): number {
+  return max === min ? (desde + hasta) / 2 : desde + ((v - min) / (max - min)) * (hasta - desde);
+}
+
+/** Aviso (sin gráfico) con el texto dado. */
+export function avisoExp(texto: string): string {
+  return `<p class="exp-aviso" data-testid="explorador-aviso" role="status">${escExp(texto)}</p>`;
+}
+
+/** Cómo se cruzan A y B: directo (A es el de la base), invertido (A es el otro) o nulo si no hay datos propios del par. */
+export function parejaExp(a: string, b: string, rutas: RutasExp): 'directo' | 'invertido' | null {
+  if (a === rutas.base && b === rutas.otro) return 'directo';
+  return a === rutas.otro && b === rutas.base ? 'invertido' : null;
+}
+
+/** Un punto del gráfico: un círculo con el nombre del territorio y sus dos valores. */
+export function puntoExp(t: TerritorioCruce, x: number, y: number, vx: number, vy: number): string {
+  const titulo = `${escExp(t.nombre)}: ${cifraExp(vx)}; ${cifraExp(vy)}`;
+  return `<circle class="exp-punto" data-testid="explorador-punto" cx="${x}" cy="${y}" r="6"><title>${titulo}</title></circle>`;
+}
+
+/** Gráfico de dispersión (SVG): un punto por territorio, con la escala de cada eje entre su mínimo y su máximo. */
+export function graficoExp(ts: TerritorioCruce[], invertido: boolean, nombreX: string, nombreY: string): string {
+  const xs = ts.map((t) => (invertido ? t.valor_b : t.valor_a));
+  const ys = ts.map((t) => (invertido ? t.valor_a : t.valor_b));
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const puntos = ts.map((t, i) => puntoExp(t, posExp(xs[i] ?? 0, x0, x1, 80, 600), posExp(ys[i] ?? 0, y0, y1, 280, 30), xs[i] ?? 0, ys[i] ?? 0)).join('');
+  const rotulo = (x: number, y: number, ancla: string, texto: string, clase: string): string => `<text class="${clase}" x="${x}" y="${y}" text-anchor="${ancla}">${escExp(texto)}</text>`;
+  const ejes =
+    '<line class="exp-eje" x1="60" y1="300" x2="620" y2="300"/><line class="exp-eje" x1="60" y1="20" x2="60" y2="300"/>' +
+    rotulo(80, 318, 'start', cifraExp(x0), 'exp-marca') +
+    rotulo(600, 318, 'end', cifraExp(x1), 'exp-marca') +
+    rotulo(54, 280, 'end', cifraExp(y0), 'exp-marca') +
+    rotulo(54, 34, 'end', cifraExp(y1), 'exp-marca') +
+    rotulo(340, 346, 'middle', nombreX, 'exp-titulo-eje') +
+    rotulo(14, 160, 'middle', nombreY, 'exp-titulo-eje').replace('<text ', '<text transform="rotate(-90 14 160)" ');
+  return `<svg class="exp-svg" data-testid="explorador-grafico" viewBox="0 0 640 360" role="img" aria-label="Dispersión por territorio: ${escExp(nombreX)} frente a ${escExp(nombreY)}">${ejes}${puntos}</svg>`;
+}
+
+/** Texto que dice que se propone el gráfico de dispersión por territorio. */
+export function propuestaExp(n: number, periodo: string): string {
+  return `<p class="exp-propuesta" data-testid="explorador-propuesta">Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los ${n} territorios en común, con los datos de ${escExp(periodo)}.</p>`;
+}
+
+/** Vista de una respuesta de «cruce»: la propuesta y el gráfico si hay al menos 3 territorios en común; si no, un aviso. */
+export function vistaExp(c: CruceExp, invertido: boolean, nombreA: string, nombreB: string): string {
+  if (c.territorios.length < 3) return avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+  const [nx, ny] = invertido ? [nombreB, nombreA] : [nombreA, nombreB];
+  return propuestaExp(c.territorios.length, c.periodo) + `<div class="exp-grafico">${graficoExp(c.territorios, invertido, nx, ny)}</div>`;
+}
+
+/** Último periodo de la lista de periodos comunes (`{ periodos: [...] }`); undefined si no hay ninguno. */
+export function ultimoExp(lista: unknown): string | undefined {
+  const periodos = (lista as { periodos?: unknown } | null)?.periodos;
+  return Array.isArray(periodos) ? (periodos[periodos.length - 1] as string | undefined) : undefined;
+}
+
+/** Descarga la respuesta de «cruce» del periodo más reciente en común y la pinta en `salida`; los fallos se avisan. */
+export function pintarExp(salida: ElementoExp, cargar: CargadorExp, rutas: RutasExp, modo: 'directo' | 'invertido', nombreA: string, nombreB: string, vigente: () => boolean): Promise<void> {
+  return cargar(rutas.periodos)
+    .then((lista) => {
+      const periodo = ultimoExp(lista);
+      if (periodo === undefined) throw new Error('sin periodos');
+      return cargar(`${rutas.cruce}${periodo}.json`);
+    })
+    .then((c) => {
+      if (vigente()) salida.innerHTML = vistaExp(c as CruceExp, modo === 'invertido', nombreA, nombreB);
+    })
+    .catch(() => {
+      if (vigente()) salida.innerHTML = avisoExp('No se han podido cargar los datos del cruce.');
+    });
+}
+
+/** Monta el Explorador: al cambiar cualquiera de los dos selectores, propone y dibuja el cruce (o avisa). */
+export function montarExp(doc: DocExp, cargar: CargadorExp, rutas: RutasExp, nombres: Record<string, string>): void {
+  const a = doc.getElementById('exp-a');
+  const b = doc.getElementById('exp-b');
+  const salida = doc.getElementById('exp-salida');
+  if (a === null || b === null || salida === null) return;
+  let pedido = 0;
+  const actualizar = (): void => {
+    const mio = ++pedido;
+    const modo = parejaExp(a.value, b.value, rutas);
+    if (a.value === b.value) salida.innerHTML = avisoExp('Elige dos indicadores distintos para compararlos.');
+    else if (modo === null) salida.innerHTML = avisoExp('No hay al menos 3 territorios en común para estos dos indicadores, así que no se propone ningún gráfico.');
+    else void pintarExp(salida, cargar, rutas, modo, nombres[a.value] ?? a.value, nombres[b.value] ?? b.value, () => mio === pedido);
+  };
+  a.addEventListener('change', actualizar);
+  b.addEventListener('change', actualizar);
+  actualizar();
+}
+
+/** Funciones del script, en orden. */
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, parejaExp, puntoExp, graficoExp, propuestaExp, vistaExp, ultimoExp, pintarExp, montarExp];

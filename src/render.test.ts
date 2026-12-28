@@ -176,7 +176,7 @@ describe('key figure', () => {
     expect(PAGE_STYLE).toContain('.phrase{background:var(--color-surface);color:var(--color-text);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-block:var(--space-4)}');
     expect(PAGE_STYLE).toContain('.key-figure{font-size:var(--font-size-figure);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}');
     expect(PAGE_STYLE).toContain('.key-figure--gain{color:var(--color-gain)}.key-figure--loss{color:var(--color-loss)}');
-    expect(PAGE_STYLE).toContain('margin-block:var(--space-4)}.phrase .key-figure{margin-bottom:var(--space-2)}');
+    expect(PAGE_STYLE).toContain('margin-block:var(--space-4)}.phrase>p:last-child');
     expect(PAGE_STYLE).toContain(',.phrase p,figure{margin:var(--space-0)}');
   });
 });

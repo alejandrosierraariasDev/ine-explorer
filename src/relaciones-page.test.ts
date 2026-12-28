@@ -13,7 +13,7 @@ const between = (html: string, a: string, b: string): string => html.slice(html.
 describe('enlace «Relaciones» de la portada', () => {
   const page = renderPage('frase', '<figure></figure>');
   it('va una sola vez en la cabecera, detrás del nav de anclas, hacia la página de Relaciones', () => {
-    expect(PAGES_LINK).toBe('<a href=relaciones.html>Relaciones</a>');
+    expect(PAGES_LINK).toBe('<a href=relaciones.html>Relaciones</a><a href=explorador.html>Explorador</a>');
     expect(RELACIONES_PATH).toBe(`/${'relaciones.html'}`);
     expect(page.split('>Relaciones</a>')).toHaveLength(2);
     expect(page).toContain(`</nav>${PAGES_LINK}</header>`);

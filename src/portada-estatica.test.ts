@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { mcpGrabado } from './grabado.js';
 import { ENLACES_DOCS, portadaEstatica, portadaPublicada } from './portada-estatica.js';
+import { PAGES_LINK } from './render.js';
 import { mount, type Doc, type Nodo } from './relaciones-view.js';
 import { buildPage, htmlOf } from './server.js';
 
@@ -10,7 +11,7 @@ import { buildPage, htmlOf } from './server.js';
 const fixture = (name: string): string => readFileSync(new URL(`../tests/fixtures/portada-estatica/${name}`, import.meta.url), 'utf8');
 const NOW = new Date('2026-12-20T00:00:00Z');
 const grabado = { url: 'grabado:', fetcher: mcpGrabado() };
-const CABECERA = '<header><a href=relaciones.html>Relaciones</a></header>';
+const CABECERA = `<header>${PAGES_LINK}</header>`;
 
 describe('portada publicada (FACT-55)', () => {
   it('es la portada de la app con las respuestas grabadas, icono relativo y enlaces a los documentos (documento de referencia)', async () => {
@@ -25,7 +26,7 @@ describe('portada publicada (FACT-55)', () => {
 
   it('pone el icono relativo y añade los enlaces al final de la cabecera, sin tocar lo demás', () => {
     expect(portadaEstatica(`<link href="/favicon.svg">${CABECERA}<main>$&</main>`)).toBe(
-      `<link href="favicon.svg"><header><a href=relaciones.html>Relaciones</a>${ENLACES_DOCS}</header><main>$&</main>`,
+      `<link href="favicon.svg"><header>${PAGES_LINK}${ENLACES_DOCS}</header><main>$&</main>`,
     );
     expect(ENLACES_DOCS).toBe(
       '<a href="serie.html" data-testid="serie-doc-enlace">Consulta «serie»</a><a href="contrato.html" data-testid="enlace-contrato">Contrato de las consultas</a>',
@@ -33,7 +34,7 @@ describe('portada publicada (FACT-55)', () => {
   });
 
   it('inserta el texto tal cual, sin interpretar patrones de sustitución', () => {
-    expect(portadaEstatica(`<i>$'</i><link href="/favicon.svg">${CABECERA}`)).toBe(`<i>$'</i><link href="favicon.svg"><header><a href=relaciones.html>Relaciones</a>${ENLACES_DOCS}</header>`);
+    expect(portadaEstatica(`<i>$'</i><link href="/favicon.svg">${CABECERA}`)).toBe(`<i>$'</i><link href="favicon.svg"><header>${PAGES_LINK}${ENLACES_DOCS}</header>`);
   });
 
   it.each([
