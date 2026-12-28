@@ -62,20 +62,20 @@ const HEADER =
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
 /**
- * Un selector: su etiqueta (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
+ * Un selector: su etiqueta «Indicador `letra`» (`for`, así solo el `<select>` lleva ese nombre), el `<select>` (con `inicial` elegido) y, al
  * lado, su listado visible (vacío y oculto hasta abrirlo). El listado se llama «Opciones …», no como el selector: buscar
  * «Indicador A» por su etiqueta da un único control. El `<select>` lleva `testid` y su etiqueta, `alias` (otro nombre del
  * mismo control: Playwright lleva de la etiqueta a su `<select>` al elegir o leer el valor).
  */
-const selector = (id: string, etiqueta: string, letra: string, testid: string, alias: string, inicial: string): string =>
-  `<div class="exp-campo"><label for="${id}" data-testid="${alias}">${etiqueta}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
+const selector = (id: string, letra: string, testid: string, alias: string, inicial: string): string =>
+  `<div class="exp-campo"><label for="${id}" data-testid="${alias}">Indicador ${letra}</label><select id="${id}" data-testid="${testid}" aria-expanded="false" aria-controls="${id}-lista">` +
   `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector('exp-a', 'Indicador A', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'Indicador B', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA)}</div>` +
+  `<div class="exp-controles">${selector('exp-a', 'A', 'explorer-indicator-a', 'selector-indicador-a', PARO)}${selector('exp-b', 'B', 'explorer-indicator-b', 'selector-indicador-b', RENTA)}</div>` +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
