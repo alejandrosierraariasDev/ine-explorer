@@ -34,7 +34,15 @@ describe('historial: atrás y adelante recargan la vista cuando cambia la query'
 
 const montar = (search: string) => {
   const oy = new Map<string, Array<() => void>>();
-  const el = (value: string) => ({ value, innerHTML: '', addEventListener: (t: string, f: () => void) => oy.set(t + value, [...(oy.get(t + value) ?? []), f]), dispatchEvent: vi.fn(() => true) });
+  const el = (value: string) => ({
+    value,
+    innerHTML: '',
+    addEventListener: (t: string, f: () => void) => oy.set(t + value, [...(oy.get(t + value) ?? []), f]),
+    dispatchEvent: vi.fn((e: Event) => {
+      oy.get(e.type + value)?.forEach((f) => f());
+      return true;
+    }),
+  });
   const a = el('x');
   const b = el('y');
   const casillas: Array<CasillaExp & { fire(): void }> = ['p', 'q', 'r', 's'].map((v) => {
@@ -68,6 +76,7 @@ describe('casillas del Explorador: cambios', () => {
     expect([m.a.value, m.b.value]).toEqual(['p', 'q']);
     expect(m.a.dispatchEvent).toHaveBeenCalledTimes(1);
     expect(m.replace).toHaveBeenCalledWith(null, '', '/e?indicadores=p%2Cq%2Cr#h');
+    expect(m.casillas.map((c) => c.checked)).toEqual([true, true, true, false]);
   });
   it('desmarcar deja los selectores con lo que queda y un cambio de selector reajusta las casillas', () => {
     const m = montar('?indicadores=p,q,r');

@@ -469,17 +469,25 @@ export function montarCasillasExp(doc: { getElementById(id: string): (ElementoEx
   const marcar = (lista: string[]): void => casillas.forEach((c) => (c.checked = lista.includes(c.value)));
   marcar(win.location.search.includes('indicadores=') ? indicadoresDeUrlExp(win.location.search, validos) : [a.value, b.value]);
   const elegidos = (): string[] => ordenCasillasExp(casillas.filter((c) => c.checked).map((c) => c.value), [a.value, b.value]);
+  let desdeCasilla = false;
   casillas.forEach((c) =>
     c.addEventListener('change', () => {
       const lista = elegidos();
       a.value = lista[0] ?? '';
       b.value = lista[1] ?? '';
-      a.dispatchEvent(new Event('change'));
+      desdeCasilla = true;
+      try {
+        a.dispatchEvent(new Event('change'));
+      } finally {
+        desdeCasilla = false;
+      }
       const { pathname, search, hash } = win.location;
       win.history.replaceState(null, '', `${pathname}${consultaIndicadoresExp(search, lista)}${hash}`);
     }),
   );
-  const alCambiarSelector = (): void => marcar([a.value, b.value]);
+  const alCambiarSelector = (): void => {
+    if (!desdeCasilla) marcar([a.value, b.value]);
+  };
   a.addEventListener('change', alCambiarSelector);
   b.addEventListener('change', alCambiarSelector);
 }
