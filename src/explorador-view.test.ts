@@ -392,3 +392,23 @@ describe('partirFuenteExp', () => {
     expect(fuentesExp({ periodo: '1', territorios: [], indicador_a: { fuente: 'FA' }, fuente: 'X; Y' }, false)).toEqual(['FA', 'Y']);
   });
 });
+
+describe('montar: con un selector en «Ninguno»', () => {
+  const ELIGE = avisoExp('Elige dos indicadores para compararlos.');
+  it('con A, B o los dos vacíos pide elegir dos y no carga nada', () => {
+    for (const [a, b] of [['', 'renta'], ['renta', ''], ['', '']] as const) {
+      const { salida, cargar } = montar(a, b);
+      expect(salida.innerHTML).toBe(ELIGE);
+      expect(cargar).not.toHaveBeenCalled();
+    }
+  });
+  it('al elegir el que faltaba, pide el par', () => {
+    const cargar = vi.fn(conPeriodos());
+    const { ea, salida } = montar('', 'paro', cargar);
+    expect(salida.innerHTML).toBe(ELIGE);
+    ea.value = 'renta';
+    ea.cambios[0]?.();
+    expect(salida.innerHTML).toBe(cargandoExp());
+    expect(cargar).toHaveBeenCalledWith('data/cruce/renta/paro/periodos.json');
+  });
+});

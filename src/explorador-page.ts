@@ -82,9 +82,12 @@ interface SelectorExp {
   readonly marca?: string;
 }
 
+/** Primera opción de cada selector: ningún indicador elegido (como «Todo» en el periodo de IPC). */
+export const NINGUNO = '<option value="">Ninguno</option>';
+
 const selector = ({ id, letra, testid, alias, inicial, marca = '' }: SelectorExp): string =>
   `<div class="exp-campo"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
-  `${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
+  `${NINGUNO}${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 
 /** Los dos atajos de vista: dispersión (paro frente a renta) y líneas (IPC frente a ocupados totales); eligen el par y lo dibujan. */
