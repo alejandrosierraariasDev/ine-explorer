@@ -1,5 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { DISPERSION_FILTROS_PATH, DISPERSION_FILTROS_SCRIPT, elegirTerritorio, guardarFiltros, iniciarDispersionFiltros, montarFiltros, prepararVista, territoriosDe } from './dispersion-filtros.js';
 
 const PUNTOS = ['Madrid', 'Cataluña', 'Madrid'].map((t) => `<g data-testid="scatter-point" data-territorio="${t}" aria-pressed="false"></g>`).join('');
@@ -66,6 +67,7 @@ describe('dispersión: script y marcas', () => {
 describe('dispersión: script publicado', () => {
   it('el script publicado aplica la dirección y la actualiza', () => {
     const w = pagina('https://sitio.test/relaciones.html?territorio=Madrid&periodo=2022').window;
+    conAyudantesDeMutacion(w as unknown as Record<string, unknown>, DISPERSION_FILTROS_SCRIPT);
     w.eval(DISPERSION_FILTROS_SCRIPT);
     expect(sel(w, 'rel-dispersion-territorio').value).toBe('Madrid');
     expect(sel(w, 'rel-dispersion-anio').value).toBe('2022');
