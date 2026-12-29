@@ -273,6 +273,8 @@ describe('activarChart: ratón sin gesto y figuras anidadas', () => {
 
 describe('hoja de la interacción: cada trozo', () => {
   it('lleva el anuncio oculto, el foco de los puntos y los botones de vista', () => {
+    expect(CHART_STYLE.startsWith('<style>.chart-caja{position:relative;min-width:0}.chart-tip{position:absolute;z-index:1;pointer-events:none;width:max-content;max-width:100%;background:var(--color-text);color:var(--color-bg);font-variant-numeric:tabular-nums;font-weight:700;border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}.chart-tip[hidden]{display:none}.chart-anuncio{')).toBe(true);
+    expect(CHART_STYLE.endsWith('</style>')).toBe(true);
     expect(CHART_STYLE).toContain('.chart-anuncio{position:absolute;inline-size:var(--border-width);block-size:var(--border-width);overflow:hidden;clip-path:inset(50%);white-space:nowrap}');
     expect(CHART_STYLE).toContain('[data-testid="chart-point"]{cursor:pointer;outline:none}[data-testid="chart-point"]:focus-visible,[data-testid="chart-point"].chart-activo{stroke:var(--color-accent);stroke-width:calc(var(--border-width) * 3)}');
     expect(CHART_STYLE).toContain('.exp-vistas{display:flex;flex-wrap:wrap;gap:var(--space-2)}.exp-vista{font:inherit;');

@@ -1073,7 +1073,7 @@ export function heatLeerSel(filtros: HeatFiltros): HeatSel {
 }
 
 /** Lo elegido en la dirección (`paro_territorio` repetido, `paro_desde`, `paro_hasta`); lo que no existe se ignora y queda lo de partida. */
-export function heatDesdeUrl(search: string, full: HeatGrid): HeatSel {
+export function heatDesdeUrl(search: string | undefined, full: HeatGrid): HeatSel {
   const p = new URLSearchParams(search);
   const ult = full.periodos.length - 1;
   const pos = (v: string | null, otro: number): number => {
@@ -1104,7 +1104,7 @@ export function heatGuardar(win: HeatWin, full: HeatGrid, sel: HeatSel): void {
 export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void, win?: HeatWin): void {
   const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
   if (filtros === null || !('addEventListener' in filtros)) return;
-  const ini = heatDesdeUrl(win?.location?.search ?? '', full);
+  const ini = heatDesdeUrl(win?.location?.search, full);
   filtros.innerHTML = heatControls(full, ini.desde, ini.hasta, ini.idx);
   const mensaje = doc.getElementById('heat-mensaje');
   const revisa = (): HeatSel | null => {
@@ -1286,7 +1286,7 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   const avisos = doc.getElementById('heat-avisos');
   try {
     const full = heatGrid(await load(url), 1000);
-    const ini = heatDesdeUrl(win.location?.search ?? '', full);
+    const ini = heatDesdeUrl(win.location?.search, full);
     let g = heatFilter(full, ini.idx, ini.desde, ini.hasta);
     const caja = doc.getElementById('heat-leyenda');
     const draw = (): void => {

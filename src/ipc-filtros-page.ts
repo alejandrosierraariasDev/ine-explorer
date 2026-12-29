@@ -107,7 +107,7 @@ export function montarFiltros(doc: Document, win: Window, territorios: string[])
     guardar(win, { periodo: selAnio.value });
   });
   doc.getElementById('rel-todo')?.addEventListener('click', () => {
-    selAnio.value = '';
+    selAnio.selectedIndex = 0;
     guardar(win, { periodo: '' });
   });
   if (anio !== '') fijarTramo(win, desde, hasta, anio);
