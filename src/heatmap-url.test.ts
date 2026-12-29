@@ -91,6 +91,9 @@ describe('controles y dirección en una página real', () => {
     expect(Array.from(doc.querySelectorAll<HTMLInputElement>('input')).map((c) => c.checked)).toEqual([true, true, true]);
     expect([(doc.querySelector('[data-testid="quarter-start"]') as HTMLSelectElement).value, (doc.querySelector('[data-testid="quarter-end"]') as HTMLSelectElement).value]).toEqual(['2', '13']);
   });
+});
+
+describe('montaje y controles de la cuadrícula', () => {
   it('mountHeatmap sin búsqueda en la dirección dibuja los últimos 12 trimestres', async () => {
     const dom = new JSDOM('<body><div id="heat-grid"></div><div id="heat-filtros"></div><div id="heat-tabla"></div></body>');
     const w: HeatWin = { addEventListener: () => undefined };

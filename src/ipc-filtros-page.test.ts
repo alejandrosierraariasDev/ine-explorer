@@ -126,6 +126,9 @@ describe('filtros del IPC: cambios de filtro y dirección', () => {
     expect(avisos).toBe(1);
   });
 
+});
+
+describe('filtros del IPC: «Ver todo» y dirección compartida', () => {
   it('«Ver todo» quita el periodo de la dirección y del selector', () => {
     const w = pagina('https://sitio.test/?periodo=2023&territorio=Madrid').window;
     montarFiltros(w.document, w, TERRITORIOS);
