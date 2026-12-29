@@ -64,8 +64,8 @@ describe('filtros del IPC: montaje y valores por defecto', () => {
     expect(valor(w, 'rel-desde')).toBe('2022-11');
     expect((w.document.getElementById('ipc-filtro-aviso') as HTMLElement).hidden).toBe(true);
     expect(w.location.href).toBe('https://sitio.test/index.html');
-    expect(w.document.querySelector('[data-testid="ipc-view"] h2')?.textContent).toBe('IPC');
-    expect((w.document.querySelector('[data-testid="ipc-view"]') as HTMLElement).style.display).toBe('contents');
+    expect(w.document.querySelector('[data-testid="vista-ipc"] h2')?.textContent).toBe('IPC');
+    expect((w.document.querySelector('[data-testid="vista-ipc"]') as HTMLElement).style.display).toBe('contents');
   });
 
   it('los valores no válidos de la dirección se ignoran', () => {
@@ -83,7 +83,7 @@ describe('filtros del IPC: casos límite del montaje', () => {
     const html = `<main><div class="rel-zoom"><select id="rel-desde">${opts}</select><select id="rel-hasta">${opts}</select></div></main>`;
     const w = new JSDOM(`<body>${html}</body>`, { url: 'https://sitio.test/' }).window;
     expect(montarFiltros(w.document, w, TERRITORIOS)).toBe(true);
-    expect(w.document.querySelector('[data-testid="ipc-view"]')).toBeNull();
+    expect(w.document.querySelector('[data-testid="vista-ipc"]')).toBeNull();
     expect(valor(w, 'ipc-territorio')).toBe('España');
     const v = new JSDOM(`<body>${html}</body>`).window;
     const antes = v.document.body.innerHTML;

@@ -73,7 +73,7 @@ export function envolverVista(doc: Document): void {
   const seccion = doc.getElementById('ipc');
   if (seccion === null) return;
   const vista = doc.createElement('div');
-  vista.setAttribute('data-testid', 'ipc-view');
+  vista.setAttribute('data-testid', 'vista-ipc');
   vista.style.display = 'contents';
   while (seccion.firstChild !== null) vista.appendChild(seccion.firstChild);
   seccion.appendChild(vista);

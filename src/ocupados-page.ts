@@ -100,9 +100,9 @@ export const SECCION_RELACIONES = { marco: RELACIONES_MARCO, script: DISPERSION_
 
 /** Bloque de los ocupados por sector: título, descripción y, donde dice `<!--cuerpo-->`, los datos o el aviso. */
 export const AREAS_MARCO =
-  '<div class="oc-bloque" data-testid="relaciones-ocupados"><div class="oc-bloque" data-testid="grafico-trimestres"><h3>Ocupados por sector</h3>' +
+  '<div class="oc-hueco" data-testid="vista-areas-sector"><div class="oc-bloque" data-testid="relaciones-ocupados"><div class="oc-bloque" data-testid="grafico-trimestres"><h3>Ocupados por sector</h3>' +
   '<p class="oc-sub">Ocupados por sector (agricultura, industria, construcción y servicios), España, por trimestre, en miles de personas o como % del total.</p>' +
-  '<!--cuerpo--></div></div>';
+  '<!--cuerpo--></div></div></div>';
 
 const NOMBRES = SECTORES.map((s) => s.nombre);
 
