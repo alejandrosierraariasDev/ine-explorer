@@ -137,3 +137,9 @@
   s.src = 'ipc-filtros.js';
   document.head.appendChild(s);
 })();
+
+// Marca de prueba del enlace a «Relaciones» de la cabecera (FACT-88).
+(function () {
+  var a = document.querySelector('header a[href="relaciones.html"]');
+  if (a) a.setAttribute('data-testid', 'nav-relaciones');
+})();

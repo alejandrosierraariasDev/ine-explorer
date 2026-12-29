@@ -20,6 +20,7 @@ import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
 import { paroGrabadoEstado, piramideGrabada, rentaParoGrabada } from './grabado.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
+import { DISPERSION_FILTROS_PATH, DISPERSION_FILTROS_SCRIPT } from './dispersion-filtros.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
 import { GRAFICOS_DEMO_HTML, GRAFICOS_DEMO_PATH } from './graficos-demo.js';
 import { EXPLORADOR_HTML, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH } from './explorador-page.js';
@@ -229,6 +230,7 @@ ASSETS.set(GRAFICOS_DEMO_PATH, GRAFICOS_DEMO);
 ASSETS.set(`${GRAFICOS_DEMO_PATH}/`, GRAFICOS_DEMO);
 ASSETS.set(EXPLORADOR_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORADOR_SCRIPT });
 ASSETS.set(RELACIONES_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: CLIENT_SCRIPT });
+ASSETS.set(DISPERSION_FILTROS_PATH, { type: 'text/javascript; charset=utf-8', body: DISPERSION_FILTROS_SCRIPT });
 ASSETS.set(DISPERSION_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: DISPERSION_SCRIPT });
 // Gráfico del IPC de la portada: lo carga public/explore.js y lee la consulta «serie».
 ASSETS.set(PORTADA_IPC_PATH, { type: 'text/javascript; charset=utf-8', body: PORTADA_IPC_SCRIPT });
