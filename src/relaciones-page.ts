@@ -57,16 +57,19 @@ const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
   '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
 
+/** La vista de la dispersión: su selector de año (oculto hasta tener años), la caja del gráfico y su detalle (frase, fuente y tabla). */
+export const DISPERSION_VISTA = dispersionDetalle(
+  '<div data-testid="vista-principal">' +
+    '<label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label>' +
+    scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
+    '</div>',
+);
+
 /** Gráfico de dispersión de renta y paro por territorio: la caja del componente de dispersión del sistema de gráficos (src/chart.ts), que el script dibuja con la consulta «cruce». */
 export const DISPERSION =
   '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
   '<div class="rel-card" data-testid="seccion-relaciones">' +
-  dispersionDetalle(
-    '<div data-testid="dispersion-renta-paro">' +
-      '<label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label>' +
-      scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
-      '</div>',
-  ) +
+  DISPERSION_VISTA +
   PIRAMIDE_HUECO +
   '</div></section>' +
   `<script src="${DISPERSION_SCRIPT_PATH.slice(1)}" defer></script>` +

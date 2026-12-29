@@ -30,9 +30,14 @@ const crear = (search: string) => {
 
 describe('dirección del Explorador', () => {
   it('lee solo indicadores válidos', () => {
-    expect(indicadoresDeUrlExp('?indicadores=p,zz,q', ['p', 'q'])).toEqual(['p', 'q']);
-    expect(indicadoresDeUrlExp('', ['p'])).toEqual([]);
-    expect(indicadoresDeUrlExp('?indicadores=paro,renta-media,zz', ['paro', 'renta-media'])).toEqual(['paro', 'renta-media']);
+    expect(indicadoresDeUrlExp('?indicadores=p,q', ['p', 'q'], ['x', 'y'])).toEqual(['p', 'q']);
+    expect(indicadoresDeUrlExp('', ['p'], ['x', 'y'])).toEqual(['', '']);
+    expect(indicadoresDeUrlExp('?indicadores=p', ['p', 'q'], ['x', 'y'])).toEqual(['p', '']);
+  });
+  it('un indicador que no existe o está mal formado pasa al de inicio y el válido se mantiene', () => {
+    expect(indicadoresDeUrlExp('?indicadores=valor-inexistente,q', ['p', 'q'], ['x', 'y'])).toEqual(['x', 'q']);
+    expect(indicadoresDeUrlExp('?indicadores=p,%%%', ['p', 'q'], ['x', 'y'])).toEqual(['p', 'y']);
+    expect(indicadoresDeUrlExp('?indicadores=,q', ['p', 'q'], ['x', 'y'])).toEqual(['', 'q']);
   });
   it('escribe la query; los vacíos («Ninguno») no cuentan y sin ninguno queda indicadores= vacío', () => {
     expect(consultaIndicadoresExp('?z=1', ['p', 'q'])).toBe('?z=1&indicadores=p%2Cq');
@@ -40,11 +45,11 @@ describe('dirección del Explorador', () => {
     expect(consultaIndicadoresExp('', ['', 'q'])).toBe('?indicadores=q');
     expect(consultaIndicadoresExp('?indicadores=p', ['', ''])).toBe('?indicadores=');
     expect(consultaIndicadoresExp('?z=1&indicadores=p', [])).toBe('?z=1&indicadores=');
-    expect(indicadoresDeUrlExp('?indicadores=', ['p'])).toEqual([]);
+    expect(indicadoresDeUrlExp('?indicadores=', ['p'], ['x', 'y'])).toEqual(['', '']);
   });
   it('restaura y guarda al cambiar', () => {
     const c = crear('?indicadores=p,q');
-    montarUrlExp(c.doc, c.win, ['p', 'q']);
+    montarUrlExp(c.doc, c.win, ['p', 'q'], []);
     expect([c.a.value, c.b.value]).toEqual(['p', 'q']);
     c.a.value = 'q';
     c.oyentes[0]?.();
@@ -53,10 +58,10 @@ describe('dirección del Explorador', () => {
   });
   it('sin parámetros no cambia los selectores; sin selectores no hace nada', () => {
     const c = crear('');
-    montarUrlExp(c.doc, c.win, ['p']);
+    montarUrlExp(c.doc, c.win, ['p'], []);
     expect([c.a.value, c.b.value]).toEqual(['x', 'y']);
     const vacio = { getElementById: () => null };
-    montarUrlExp(vacio, c.win, ['p']);
+    montarUrlExp(vacio, c.win, ['p'], []);
     expect(c.oyentes).toHaveLength(2);
   });
 });
@@ -64,18 +69,18 @@ describe('dirección del Explorador', () => {
 describe('dirección del Explorador: sin indicadores elegidos', () => {
   it('con indicadores= vacío deja los dos en «Ninguno»; con uno, B en «Ninguno»', () => {
     const c = crear('?indicadores=');
-    montarUrlExp(c.doc, c.win, ['p', 'q']);
+    montarUrlExp(c.doc, c.win, ['p', 'q'], []);
     expect([c.a.value, c.b.value]).toEqual(['', '']);
     const uno = crear('?indicadores=q');
-    montarUrlExp(uno.doc, uno.win, ['p', 'q']);
+    montarUrlExp(uno.doc, uno.win, ['p', 'q'], []);
     expect([uno.a.value, uno.b.value]).toEqual(['q', '']);
     const malo = crear('?indicadores=zz,p');
-    montarUrlExp(malo.doc, malo.win, ['p', 'q']);
-    expect([malo.a.value, malo.b.value]).toEqual(['p', '']);
+    montarUrlExp(malo.doc, malo.win, ['p', 'q'], []);
+    expect([malo.a.value, malo.b.value]).toEqual(['x', 'p']);
   });
   it('quitar B y luego A deja la misma dirección que abrir sin ninguno', () => {
     const c = crear('?indicadores=p,q');
-    montarUrlExp(c.doc, c.win, ['p', 'q']);
+    montarUrlExp(c.doc, c.win, ['p', 'q'], []);
     c.b.value = '';
     c.oyentes[1]?.();
     c.win.location.search = '?indicadores=p';

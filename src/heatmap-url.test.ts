@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { heatConectar, heatDesdeUrl, heatGrid, heatGuardar, heatControls, mountHeatmap } from './heatmap-view.js';
-import type { HeatDoc, HeatFiltros, HeatSel, HeatWin } from './heatmap-view.js';
+import type { HeatFiltros, HeatSel, HeatWin } from './heatmap-view.js';
 
 const quarters = Array.from({ length: 14 }, (_, i) => `${2022 + Math.floor((i + 2) / 4)}T${((i + 2) % 4) + 1}`);
 const data = { territorios: ['Andalucía', 'Madrid, Comunidad de', 'Ceuta'].map((nombre, t) => ({ nombre, datos: quarters.map((periodo, i) => ({ periodo, valor: t * 10 + i })) })) };
@@ -60,11 +60,11 @@ describe('controles y dirección en una página real', () => {
     const doc = dom.window.document;
     const { w, urls } = win('?paro_territorio=Ceuta&paro_desde=2023T2');
     const aplicadas: HeatSel[] = [];
-    heatConectar(doc as unknown as HeatDoc, full, (sel) => aplicadas.push(sel), w);
+    heatConectar(doc, full, (sel) => aplicadas.push(sel), w);
     const filtros = doc.getElementById('heat-filtros') as unknown as HeatFiltros & HTMLElement;
     const checks = Array.from(filtros.querySelectorAll('input')) as HTMLInputElement[];
     expect(checks.map((c) => c.checked)).toEqual([false, false, true]);
-    expect((doc.querySelector('[data-testid="filtro-cambio-calor"]') as HTMLSelectElement).value).toBe('3');
+    expect((doc.querySelector('[data-testid="filtro-periodo"]') as HTMLSelectElement).value).toBe(quarters[3]);
     (checks[1] as HTMLInputElement).checked = true;
     filtros.dispatchEvent(new dom.window.Event('change'));
     expect(urls).toHaveLength(1);
@@ -72,24 +72,34 @@ describe('controles y dirección en una página real', () => {
     expect(urls[0]).toContain('paro_territorio=Ceuta');
     expect(aplicadas).toEqual([{ idx: [1, 2], desde: 3, hasta: 13 }]);
   });
-  it('un filtro no válido no cambia la dirección', () => {
+  it('un filtro no válido se escribe igualmente en la dirección, pero no se aplica', () => {
     const dom = new JSDOM('<body><div id="heat-filtros"></div></body>');
     const doc = dom.window.document;
     const { w, urls } = win('');
     const aplica = vi.fn();
-    heatConectar(doc as unknown as HeatDoc, full, aplica, w);
+    heatConectar(doc, full, aplica, w);
     const filtros = doc.getElementById('heat-filtros') as HTMLElement;
     filtros.querySelectorAll<HTMLInputElement>('input').forEach((c) => (c.checked = false));
     filtros.dispatchEvent(new dom.window.Event('change'));
-    expect(urls).toEqual([]);
+    expect(urls).toEqual([`/p?paro_desde=${quarters[2]}&paro_hasta=${quarters[13]}#h`]);
     expect(aplica).not.toHaveBeenCalled();
   });
   it('sin ventana parte de los últimos 12 trimestres y de todos los territorios', () => {
     const dom = new JSDOM('<body><div id="heat-filtros"></div></body>');
-    heatConectar(dom.window.document as unknown as HeatDoc, full, () => undefined);
+    heatConectar(dom.window.document, full, () => undefined);
     const doc = dom.window.document;
     expect(Array.from(doc.querySelectorAll<HTMLInputElement>('input')).map((c) => c.checked)).toEqual([true, true, true]);
-    expect([(doc.querySelector('[data-testid="filtro-cambio-calor"]') as HTMLSelectElement).value, (doc.querySelector('[data-testid="quarter-end"]') as HTMLSelectElement).value]).toEqual(['2', '13']);
+    expect([(doc.querySelector('[data-testid="filtro-periodo"]') as HTMLSelectElement).value, (doc.querySelector('[data-testid="filtro-tramo"]') as HTMLSelectElement).value]).toEqual([quarters[2], quarters[13]]);
+  });
+  it('sin ventana, cambiar un filtro lo aplica igualmente (no hay dirección que escribir)', () => {
+    const dom = new JSDOM('<body><div id="heat-filtros"></div></body>');
+    const doc = dom.window.document;
+    const aplicadas: HeatSel[] = [];
+    heatConectar(doc, full, (sel) => aplicadas.push(sel));
+    const filtros = doc.getElementById('heat-filtros') as HTMLElement;
+    (filtros.querySelectorAll<HTMLInputElement>('input')[0] as HTMLInputElement).checked = false;
+    filtros.dispatchEvent(new dom.window.Event('change'));
+    expect(aplicadas).toEqual([{ idx: [1, 2], desde: 2, hasta: 13 }]);
   });
 });
 
@@ -97,13 +107,13 @@ describe('montaje y controles de la cuadrícula', () => {
   it('mountHeatmap sin búsqueda en la dirección dibuja los últimos 12 trimestres', async () => {
     const dom = new JSDOM('<body><div id="heat-grid"></div><div id="heat-filtros"></div><div id="heat-tabla"></div></body>');
     const w: HeatWin = { addEventListener: () => undefined };
-    await mountHeatmap(dom.window.document as unknown as HeatDoc, () => Promise.resolve(data), w, () => null);
+    await mountHeatmap(dom.window.document, () => Promise.resolve(data), w, () => null);
     expect(dom.window.document.querySelectorAll('[data-testid="paro-cell"]')).toHaveLength(36);
   });
   it('mountHeatmap dibuja solo lo de la dirección', async () => {
     const dom = new JSDOM('<body><div id="heat-grid"></div><div id="heat-filtros"></div><div id="heat-tabla"></div></body>');
     const { w } = win('?paro_territorio=Ceuta&paro_desde=2023T2&paro_hasta=2023T4');
-    await mountHeatmap(dom.window.document as unknown as HeatDoc, () => Promise.resolve(data), w, () => null);
+    await mountHeatmap(dom.window.document, () => Promise.resolve(data), w, () => null);
     expect(dom.window.document.querySelectorAll('[data-testid="paro-cell"]')).toHaveLength(3);
   });
   it('heatControls marca solo las casillas dadas', () => {

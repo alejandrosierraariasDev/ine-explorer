@@ -7,6 +7,7 @@ import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT, EXPLORADOR_SECCION, EXPLORADOR_STYL
 import { pocosDatosExp, graficoExp, pintarExp, type TerritorioCruce } from './explorador-view.js';
 import { CHART_STYLE } from './chart-interaccion.js';
 import { FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
+import { VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
 import { createApp } from './server.js';
 
 const VALORES = ['ipc', 'tasa-paro', 'renta-neta-media-persona', 'ocupados-total', 'ocupados-sector', 'poblacion'];
@@ -26,10 +27,17 @@ const SECCION =
   '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select></div><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
   '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
-  `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
+  `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div>` +
+  '<div class="exp-campo"><div class="exp-medida"><label for="exp-territorio">Territorio</label><select id="exp-territorio" data-testid="filtro-territorio"><option value="">Todos</option>' +
+  '<option value="Andalucía">Andalucía</option><option value="Aragón">Aragón</option><option value="Asturias, Principado de">Asturias, Principado de</option><option value="Balears, Illes">Balears, Illes</option>' +
+  '<option value="Canarias">Canarias</option><option value="Cantabria">Cantabria</option><option value="Castilla y León">Castilla y León</option><option value="Castilla - La Mancha">Castilla - La Mancha</option>' +
+  '<option value="Cataluña">Cataluña</option><option value="Comunitat Valenciana">Comunitat Valenciana</option><option value="Extremadura">Extremadura</option><option value="Galicia">Galicia</option>' +
+  '<option value="Madrid, Comunidad de">Madrid, Comunidad de</option><option value="Murcia, Región de">Murcia, Región de</option><option value="Navarra, Comunidad Foral de">Navarra, Comunidad Foral de</option>' +
+  '<option value="País Vasco">País Vasco</option><option value="Rioja, La">Rioja, La</option><option value="Ceuta">Ceuta</option><option value="Melilla">Melilla</option></select></div></div>' +
+  '<div class="exp-campo"><div class="exp-medida"><label for="exp-periodo">Periodo</label><select id="exp-periodo" data-testid="filtro-periodo"><option value="">Más reciente</option></select></div></div></div>' +
   CASILLAS +
   VISTAS +
-  '<div id="exp-salida" aria-live="polite"></div></section>';
+  '<div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></section>';
 const STYLE =
   '<style>:root{--exp-measure:65ch;--exp-duration:200ms;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
@@ -54,7 +62,8 @@ const STYLE =
   '.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
-  '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}</style>';
+  '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}' +
+  '.exp-punto[data-elegido="true"]{fill-opacity:1;stroke:var(--color-text);stroke-width:3px}.exp-tabla th[data-elegido="true"]{color:var(--color-accent);text-decoration:underline;text-underline-offset:.2em}</style>';
 
 describe('Explorador: marcado exacto', () => {
   it('los valores de las opciones son los seis indicadores', () => {
@@ -74,9 +83,9 @@ describe('Explorador: marcado exacto', () => {
         '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
         '<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="favicon.svg">' +
-        `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}${CHART_STYLE}</head>\n` +
+        `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}${CHART_STYLE}${VISTAS_NAV_STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>' +
-        `<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
+        `<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
     );
   });
 });

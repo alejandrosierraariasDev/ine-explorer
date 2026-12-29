@@ -6,6 +6,7 @@ import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './ren
 import { CHART_FUNCTIONS, CHART_STYLE } from './chart-interaccion.js';
 import { montarVistas } from './explorador-vistas.js';
 import { scriptOf } from './relaciones-view.js';
+import { VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
 
 /** Rutas de la página y de su script. */
 export const EXPLORADOR_PATH = '/explorador.html';
@@ -25,6 +26,29 @@ export const INDICADORES: ReadonlyArray<readonly [string, string]> = [
  * Orden en que se piden los ficheros de «cruce» de un par (el de los datos guardados: renta antes que paro, IPC antes
  * que ocupados): el par se pide siempre igual sea cual sea el indicador A, y la vista sabe de qué campo sale cada eje.
  */
+/** Territorios del filtro de territorio: los de los datos de «cruce» (17 comunidades autónomas, Ceuta y Melilla), con el nombre del INE. */
+export const TERRITORIOS_EXP: readonly string[] = [
+  'Andalucía',
+  'Aragón',
+  'Asturias, Principado de',
+  'Balears, Illes',
+  'Canarias',
+  'Cantabria',
+  'Castilla y León',
+  'Castilla - La Mancha',
+  'Cataluña',
+  'Comunitat Valenciana',
+  'Extremadura',
+  'Galicia',
+  'Madrid, Comunidad de',
+  'Murcia, Región de',
+  'Navarra, Comunidad Foral de',
+  'País Vasco',
+  'Rioja, La',
+  'Ceuta',
+  'Melilla',
+];
+
 export const EXPLORADOR_ORDEN: readonly string[] = [RENTA, PARO, 'ipc', 'ocupados-total', 'ocupados-sector', 'poblacion'];
 
 /** Hoja del Explorador: solo usa tokens de la página. */
@@ -52,13 +76,14 @@ export const EXPLORADOR_STYLE =
   '.exp-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}' +
   '.exp-eje{stroke:var(--color-axis);stroke-width:var(--border-width)}.exp-marca{fill:var(--color-text-muted);font-size:var(--font-size-axis);font-variant-numeric:tabular-nums}' +
   '.exp-titulo-eje{fill:var(--color-text);font-size:var(--font-size-axis);font-weight:700}' +
-  '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}</style>';
+  '.exp-punto{fill:var(--color-series-ipc);fill-opacity:.8;stroke:var(--color-bg);stroke-width:var(--border-width)}' +
+  '.exp-punto[data-elegido="true"]{fill-opacity:1;stroke:var(--color-text);stroke-width:3px}.exp-tabla th[data-elegido="true"]{color:var(--color-accent);text-decoration:underline;text-underline-offset:.2em}</style>';
 
 const HEAD =
   '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
-  `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}${CHART_STYLE}</head>`;
+  `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}${CHART_STYLE}${VISTAS_NAV_STYLE}</head>`;
 
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
@@ -96,6 +121,14 @@ const VISTAS =
   '<div class="exp-vistas" role="group" aria-label="Vista"><button type="button" class="exp-vista" data-testid="view-scatter" data-a="tasa-paro" data-b="renta-neta-media-persona">Dispersión por territorio</button>' +
   '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
 
+/** Lista de un filtro (territorio o periodo): su etiqueta y el `<select>` con su marca de prueba y sus opciones. */
+const filtroExp = (id: string, etiqueta: string, testid: string, opciones: string): string =>
+  `<div class="exp-campo"><div class="exp-medida"><label for="${id}">${etiqueta}</label><select id="${id}" data-testid="${testid}">${opciones}</select></div></div>`;
+
+/** Filtros de territorio («Todos» y cada territorio) y de periodo («Más reciente»; el script añade los periodos en común del par). */
+export const FILTROS_EXP =
+  filtroExp('exp-territorio', 'Territorio', 'filtro-territorio', ['<option value="">Todos</option>', ...TERRITORIOS_EXP.map((t) => `<option value="${t}">${t}</option>`)].join('')) +
+  filtroExp('exp-periodo', 'Periodo', 'filtro-periodo', '<option value="">Más reciente</option>');
 /** Casillas de los indicadores elegibles: marcados los dos de inicio (paro y renta); el script las mantiene al día con los selectores y la dirección. */
 const CASILLAS =
   '<fieldset class="exp-indicadores" data-testid="explorador-indicadores"><legend>Indicadores elegidos</legend>' +
@@ -105,24 +138,27 @@ const CASILLAS =
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorador-selector-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorador-selector-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}</div>` +
+  `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorador-selector-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorador-selector-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}${FILTROS_EXP}</div>` +
   CASILLAS +
   VISTAS +
-  '<div id="exp-salida" aria-live="polite"></div></section>';
+  '<div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
 export const EXPLORADOR_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;
 
 /** Carga un fichero JSON; un 404 (sin datos en común) es `null` y cualquier otro no-2xx, un error. */
 export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
 
+/** Indicadores que pueden ir en la dirección del Explorador (JSON): sus valores, en el orden de los selectores. */
+const VALIDOS_EXP = JSON.stringify(INDICADORES.map(([v]) => v));
+
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
-  `montarUrlExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))});montarCasillasExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))});`,
+  `montarUrlExp(document,window,${VALIDOS_EXP},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${VALIDOS_EXP});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
 ) + HISTORIAL_SNIPPET;

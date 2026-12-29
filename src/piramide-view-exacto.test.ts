@@ -40,9 +40,9 @@ const LEYENDA =
 const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
 const CONTROLES =
   '<div class="pir-controles" role="group" aria-label="Elegir territorio y años" data-testid="filtros-piramide">' +
-  '<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-cambio-piramide"><option value="espana" selected>España</option></select></label>' +
-  '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="pyramid-range"><option value="2002" selected>2002</option><option value="2024" disabled>2024</option></select></label>' +
-  '<label class="pir-campo">Año final<select class="pir-select" data-testid="pyramid-period"><option value="2002" disabled>2002</option><option value="2024" selected>2024</option></select></label></div>';
+  '<label class="pir-campo" data-testid="filtro-cambio-piramide">Territorio<select class="pir-select" data-testid="filtro-territorio"><option value="espana" selected>España</option></select></label>' +
+  '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="filtro-tramo"><option value="2002" selected>2002</option><option value="2024" disabled>2024</option></select></label>' +
+  '<label class="pir-campo">Año final<select class="pir-select" data-testid="filtro-periodo"><option value="2002" disabled>2002</option><option value="2024" selected>2024</option></select></label></div>';
 const enDom = (h: string): string => h.replace(/ (selected|disabled)>/g, ' $1="">').replace(/width:([\d.]+)%/g, (_m, n: string) => `width: ${String(Number(n))}%;`);
 const html = (notas: string, montada = false): string =>
   (montada ? enDom : (h: string) => h)(htmlBase(notas)).replace(montada ? 'class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad 100+"' : '\u0000', 'class="pir-fila" tabindex="0" role="group" aria-label="Grupo de edad 100+"');
@@ -59,7 +59,7 @@ const htmlBase = (notas: string): string =>
   '<caption>Población por grupo de edad y sexo, España, 2002 y 2024</caption>' +
   '<thead><tr><th scope="col">Grupo de edad</th><th scope="col">Hombres 2002</th><th scope="col">Mujeres 2002</th><th scope="col">Hombres 2024</th><th scope="col">Mujeres 2024</th></tr></thead>' +
   '<tbody><tr><th scope="row">0-4</th><td>100</td><td>90</td><td>50</td><td>40</td></tr><tr><th scope="row">100+</th><td>10</td><td>12</td><td>20</td><td>200</td></tr></tbody></table></div></div></div>';
-const ERROR = '<p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p>';
+const ERROR = '<div class="pir-error" data-testid="mensaje-error"><p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p></div>';
 
 describe('marcado exacto de la pirámide', () => {
   it('cada lado lleva su clase, sus marcas de prueba, sus anchos y su etiqueta accesible', () => {

@@ -146,11 +146,27 @@ describe('marcas de la página', () => {
     expect(EXPLORADOR_HTML.match(/type="checkbox"/g) ?? []).toHaveLength(6);
     expect(EXPLORADOR_HTML.match(/type="checkbox" value="[^"]*" checked/g) ?? []).toHaveLength(2);
   });
-  it('public/explore.js añade a la portada los enlaces a las vistas y marca el del Explorador', () => {
+  it('public/explore.js añade a la portada los enlaces a las vistas, con el de las áreas también como «nav-sectores»', () => {
     const document = ejecutarExplore('<main><p><a href=explorador.html>Explorador</a></p></main>');
     const marcas = Array.from(document.querySelectorAll('[data-testid^="nav-"]'), (a) => a.getAttribute('data-testid'));
-    expect(marcas).toEqual(['nav-explorador', 'nav-ipc', 'nav-dispersion', 'nav-calor', 'nav-sectores', 'nav-piramide']);
+    expect(marcas).toEqual(['nav-ipc', 'nav-dispersion', 'nav-calor', 'nav-sectores', 'nav-areas', 'nav-piramide', 'nav-explorador']);
     expect(document.querySelectorAll('[data-testid^="nav-"][href]')).toHaveLength(6);
+    expect(document.querySelector('[data-testid="nav-sectores"] a')?.getAttribute('href')).toBe('areas.html');
+    expect(document.querySelectorAll('[data-testid="vistas-nav"] a')).toHaveLength(6);
+  });
+  it('los enlaces a las vistas no son otra navegación y el del Explorador de <main> pasa al bloque, sin duplicarse', () => {
+    const document = ejecutarExplore('<main><h1>t</h1><p><a href=explorador.html>Explorador</a></p></main>');
+    expect(document.querySelectorAll('nav')).toHaveLength(0);
+    const bloque = document.querySelector('[data-testid="vistas-nav"]');
+    expect([bloque?.getAttribute('role'), bloque?.getAttribute('aria-label')]).toEqual(['group', 'Vistas']);
+    expect(Array.from(document.querySelectorAll('a[href="explorador.html"]'), (a) => a.getAttribute('data-testid'))).toEqual(['nav-explorador']);
+    expect(document.querySelector('main')?.innerHTML.startsWith('<h1>t</h1><div')).toBe(true);
+    expect(document.querySelectorAll('main p')).toHaveLength(0);
+  });
+  it('un enlace al Explorador con más contenido a su lado deja ese contenido donde estaba', () => {
+    const document = ejecutarExplore('<main><p>Ver <a href=explorador.html>Explorador</a></p></main>');
+    expect(document.querySelector('main p')?.textContent).toBe('Ver ');
+    expect(document.querySelectorAll('a[href="explorador.html"]')).toHaveLength(1);
   });
   it('sin <main> el script de enlaces no hace nada', () => {
     const document = ejecutarExplore('');

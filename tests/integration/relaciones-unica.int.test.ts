@@ -72,7 +72,7 @@ function portada(base: string): { html: () => string; nodo: (id: string) => Nodo
   const run = async (orden: string[]): Promise<void> => {
     for (const s of orden) await runServed(await (await fetch(`${base}/${s}`)).text(), document, fetchLocal, win);
     await vi.waitFor(() => expect(doc).toContain('data-testid="relaciones-ocupados"'), { timeout: 4000 });
-    await vi.waitFor(() => expect(doc).toContain('data-testid="heatmap-section"'), { timeout: 4000 });
+    await vi.waitFor(() => expect(doc).toContain('data-testid="vista-principal"'), { timeout: 4000 });
     await vi.waitFor(() => expect(cargados).toHaveLength(1));
     await Promise.all(cargados);
   };
@@ -94,7 +94,7 @@ describe('portada: una sola sección «Relaciones»', () => {
       expect(contar(html, '<h2 id="relaciones-titulo">Relaciones</h2>')).toBe(1);
       expect(contar(html, 'data-testid="seccion-relaciones"')).toBe(1);
       expect(p.scripts).toEqual(['relaciones-dispersion.js']);
-      const posiciones = ['relaciones-conclusion', 'relaciones-grafico', 'relaciones-fuente', 'relaciones-tabla', 'heatmap-section', 'relaciones-ocupados'].map((h) => html.indexOf(`data-testid="${h}"`));
+      const posiciones = ['relaciones-conclusion', 'relaciones-grafico', 'relaciones-fuente', 'relaciones-tabla', 'vista-principal', 'relaciones-ocupados'].map((h) => html.indexOf(`data-testid="${h}"`));
       expect(posiciones.every((i) => i > html.indexOf('data-testid="seccion-relaciones"'))).toBe(true);
       expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones);
       await vi.waitFor(() => expect(p.nodo('rel-conclusion')?.textContent).toMatch(/^En 2022, la relación entre la renta y el paro/), { timeout: 3000 });

@@ -16,7 +16,7 @@ const selector = (id: string): HTMLSelectElement => document.getElementById(id) 
 const montar = (): void => {
   document.body.innerHTML = EXPLORADOR_SECCION;
   const doc = document as unknown as Parameters<typeof montarCasillasExp>[0] & Parameters<typeof montarUrlExp>[0];
-  montarUrlExp(doc, window, VALIDOS);
+  montarUrlExp(doc, window, VALIDOS, []);
   montarCasillasExp(doc, window, VALIDOS);
 };
 

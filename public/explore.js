@@ -166,28 +166,41 @@
   });
 })();
 
-// Enlaces de la portada a las vistas con atrás y adelante, con sus marcas de prueba (FACT-93).
+// Enlaces a la página propia de cada vista, sin filtros en la dirección (FACT-94): cada una se abre con sus valores por defecto
+// (los mismos de la navegación «Vistas» de esas páginas, src/vistas-nav.ts). El de las áreas va dentro de la marca
+// «nav-sectores» (FACT-93), y el bloque lleva la marca «vistas-nav». No es otro <nav>: la portada tiene una sola
+// navegación, la de su cabecera. El enlace al Explorador que ya hubiera en <main> pasa al bloque (no se duplica).
 (function () {
-  var m = document.querySelector('main');
-  if (!m) {
-    return;
-  }
-  var e = m.querySelector('a[href="explorador.html"]');
-  if (e) {
-    e.setAttribute('data-testid', 'nav-explorador');
-  }
-  var p = document.createElement('p');
-  p.setAttribute('data-testid', 'vistas-nav');
-  p.innerHTML = [
-    ['ipc', '#ipc', 'IPC'],
-    ['dispersion', 'relaciones.html', 'Dispersión renta-paro'],
-    ['calor', '#relaciones', 'Calor del paro'],
-    ['sectores', '#relaciones', 'Ocupados por sector'],
-    ['piramide', '#relaciones', 'Pirámide de población'],
-  ]
-    .map(function (v) {
-      return '<a href="' + v[1] + '" data-testid="nav-' + v[0] + '">' + v[2] + '</a>';
-    })
-    .join(' ');
-  m.appendChild(p);
+  var main = document.querySelector('main');
+  if (!main) return;
+  var vistas = [
+    ['nav-ipc', 'ipc.html', 'IPC'],
+    ['nav-dispersion', 'dispersion.html', 'Renta y paro'],
+    ['nav-calor', 'calor.html', 'Paro por trimestre'],
+    ['nav-areas', 'areas.html', 'Empleo por sector', 'nav-sectores'],
+    ['nav-piramide', 'piramide.html', 'Pirámide de población'],
+    ['nav-explorador', 'explorador.html', 'Explorador']
+  ];
+  var nav = document.createElement('div');
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', 'Vistas');
+  nav.setAttribute('data-testid', 'vistas-nav');
+  nav.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-4);margin-block:var(--space-6)';
+  vistas.forEach(function (v) {
+    var a = (v[0] === 'nav-explorador' && main.querySelector('a[href="explorador.html"]')) || document.createElement('a');
+    var antes = a.parentNode;
+    a.href = v[1];
+    a.textContent = v[2];
+    a.setAttribute('data-testid', v[0]);
+    if (v[3]) {
+      var envoltorio = document.createElement('span');
+      envoltorio.setAttribute('data-testid', v[3]);
+      envoltorio.appendChild(a);
+      nav.appendChild(envoltorio);
+    } else {
+      nav.appendChild(a);
+    }
+    if (antes && antes !== main && !antes.firstChild) antes.parentNode.removeChild(antes);
+  });
+  main.appendChild(nav);
 })();

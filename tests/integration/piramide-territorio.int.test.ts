@@ -45,19 +45,28 @@ describe('consulta piramide de un territorio', () => {
     expect(body.grupos).toHaveLength(21);
     expect(body.grupos[2]).toEqual({ grupo: '10-14', hombres: [valorCcaa(2, 0, 2010), valorCcaa(2, 0, 2020)], mujeres: [valorCcaa(2, 1, 2010), valorCcaa(2, 1, 2020)] });
   });
-  it('un año sin datos, dos años iguales o una comunidad que la tabla no trae dan 503', async () => {
+  it('un año sin datos, dos años iguales o una comunidad que la tabla no trae (y sin años grabados) dan 503', async () => {
     start();
     expect((await fetch(`${base()}/data/piramide/galicia.json?anio1=1999&anio2=2020`)).status).toBe(503);
     expect((await fetch(`${base()}/data/piramide/galicia.json?anio1=2010&anio2=2010`)).status).toBe(503);
-    expect((await fetch(`${base()}/data/piramide/madrid.json`)).status).toBe(503);
+    expect((await fetch(`${base()}/data/piramide/madrid.json?anio1=2010&anio2=2020`)).status).toBe(503);
+  });
+  it('una comunidad que el INE no da se sirve con su pirámide grabada, marcada como no actualizada (FACT-94)', async () => {
+    start();
+    const res = await fetch(`${base()}/data/piramide/madrid.json`);
+    const body = (await res.json()) as Piramide;
+    expect([res.status, body.territorio, body.anios, body.anios_disponibles]).toEqual([200, 'Madrid', [1971, 2026], [1971, 1991, 2011, 2026]]);
+    expect(JSON.parse(String(res.headers.get('x-ipc-estado')))).toMatchObject({ fallo: true });
   });
   it('un territorio desconocido o años a medias no los atiende la consulta', async () => {
     start();
     expect((await fetch(`${base()}/data/piramide/atlantida.json`)).status).toBe(404);
     expect((await fetch(`${base()}/data/piramide/galicia.json?anio1=2010`)).status).toBe(404);
   });
-  it('si falla el INE para el territorio, 503 y los selectores pueden seguir pidiendo otra cosa', async () => {
+  it('si falla el INE para el territorio: sus años grabados se sirven con su pirámide grabada y los demás dan 503', async () => {
     app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('caído')) }).listen(0);
-    expect((await fetch(`${base()}/data/piramide/galicia.json`)).status).toBe(503);
+    const grabada = await fetch(`${base()}/data/piramide/galicia.json?anio1=1991&anio2=2011`);
+    expect([grabada.status, ((await grabada.json()) as Piramide).anios]).toEqual([200, [1991, 2011]]);
+    expect((await fetch(`${base()}/data/piramide/galicia.json?anio1=2010&anio2=2020`)).status).toBe(503);
   });
 });

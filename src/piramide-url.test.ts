@@ -29,6 +29,7 @@ describe('pirDeUrl', () => {
   it('lee territorio, periodo y tramo', () => {
     expect(pirDeUrl('?territorio=Madrid&periodo=2021&tramo=2010', TERR, base)).toEqual({ slug: 'madrid', anios: [2010, 2021] });
     expect(pirDeUrl('?territorio=Madrid', TERR, base)).toEqual({ slug: 'madrid', anios: [2000, 2020] });
+    expect(pirDeUrl('?territorio=madrid', TERR, base)).toEqual({ slug: 'madrid', anios: [2000, 2020] });
     expect(pirDeUrl('?periodo=2021', TERR, base)).toEqual({ slug: 'espana', anios: [2000, 2021] });
     expect(pirDeUrl('?tramo=2010', TERR, base)).toEqual({ slug: 'espana', anios: [2010, 2020] });
   });
@@ -90,14 +91,14 @@ describe('montarPiramide con dirección', () => {
 
   it('marca el sitio como vista de pirámide', async () => {
     const { dom } = await montar('');
-    expect(dom.window.document.querySelector('#relaciones-piramide')?.getAttribute('data-testid')).toBe('pyramid-view');
+    expect(dom.window.document.querySelector('#relaciones-piramide')?.getAttribute('data-testid')).toBe('vista-principal');
   });
   it('abre la dirección con sus filtros', async () => {
     const { dom, urls } = await montar('?territorio=Madrid&periodo=2021&tramo=2010');
     expect(urls[1]).toBe('data/piramide/madrid.json?anio1=2010&anio2=2021');
-    expect(val(dom, 'filtro-cambio-piramide')).toBe('madrid');
-    expect(val(dom, 'pyramid-period')).toBe('2021');
-    expect(val(dom, 'pyramid-range')).toBe('2010');
+    expect(val(dom, 'filtro-territorio')).toBe('madrid');
+    expect(val(dom, 'filtro-periodo')).toBe('2021');
+    expect(val(dom, 'filtro-tramo')).toBe('2010');
   });
   it('sin parámetros hace una sola descarga y no toca la dirección', async () => {
     const { urls, pushes } = await montar('');
@@ -106,16 +107,16 @@ describe('montarPiramide con dirección', () => {
   });
   it('al cambiar un filtro escribe la dirección', async () => {
     const { dom, pushes } = await montar('?territorio=Madrid&periodo=2021');
-    const sel = dom.window.document.querySelector('[data-testid="pyramid-range"]') as HTMLSelectElement;
+    const sel = dom.window.document.querySelector('[data-testid="filtro-tramo"]') as HTMLSelectElement;
     sel.value = '2010';
     sel.dispatchEvent(new dom.window.Event('change'));
     expect(pushes).toEqual(['/relaciones?territorio=Madrid&periodo=2021&tramo=2010']);
   });
 });
 
-const TERR_HTML = '<select data-testid="filtro-cambio-piramide"><option value="espana">España</option><option value="madrid">Madrid</option></select>';
+const TERR_HTML = '<select data-testid="filtro-territorio"><option value="espana">España</option><option value="madrid">Madrid</option></select>';
 const bloqueSin = (territorio: boolean, search: string): { ctl: PirControl; doc: Document; load: ReturnType<typeof vi.fn> } => {
-  const dom = new JSDOM(`<div data-testid="piramide-bloque">${territorio ? TERR_HTML : ''}<select data-testid="pyramid-range"></select><select data-testid="pyramid-period"></select></div>`);
+  const dom = new JSDOM(`<div data-testid="piramide-bloque">${territorio ? TERR_HTML : ''}<select data-testid="filtro-tramo"></select><select data-testid="filtro-periodo"></select></div>`);
   const doc = dom.window.document;
   const el = doc.querySelector('[data-testid="piramide-bloque"]');
   const load = vi.fn(() => Promise.resolve({ datos: base, estado: null }));
@@ -130,26 +131,26 @@ describe('pirAplicarUrl', () => {
   it('sin anios_disponibles rellena con los años de los datos', () => {
     const { ctl, doc, load } = bloqueSin(true, '?territorio=Madrid');
     pirAplicarUrl(ctl, { ...base, anios_disponibles: undefined });
-    expect(selector(doc, 'filtro-cambio-piramide').value).toBe('madrid');
-    expect(opciones(doc, 'pyramid-range')).toEqual(['2000', '2020']);
-    expect(opciones(doc, 'pyramid-period')).toEqual(['2000', '2020']);
-    expect(selector(doc, 'pyramid-range').value).toBe('2000');
-    expect(selector(doc, 'pyramid-period').value).toBe('2020');
+    expect(selector(doc, 'filtro-territorio').value).toBe('madrid');
+    expect(opciones(doc, 'filtro-tramo')).toEqual(['2000', '2020']);
+    expect(opciones(doc, 'filtro-periodo')).toEqual(['2000', '2020']);
+    expect(selector(doc, 'filtro-tramo').value).toBe('2000');
+    expect(selector(doc, 'filtro-periodo').value).toBe('2020');
     expect(load).not.toHaveBeenCalled();
   });
   it('sin selector de territorio rellena igualmente los años', () => {
     const { ctl, doc } = bloqueSin(false, '?periodo=2021&tramo=2010');
     expect(() => pirAplicarUrl(ctl, base)).not.toThrow();
-    expect(opciones(doc, 'pyramid-range')).toEqual(['2000', '2010', '2020', '2021']);
-    expect(selector(doc, 'pyramid-range').value).toBe('2010');
-    expect(selector(doc, 'pyramid-period').value).toBe('2021');
+    expect(opciones(doc, 'filtro-tramo')).toEqual(['2000', '2010', '2020', '2021']);
+    expect(selector(doc, 'filtro-tramo').value).toBe('2010');
+    expect(selector(doc, 'filtro-periodo').value).toBe('2021');
   });
   it('sin parámetros no toca los selectores', () => {
     const { ctl, doc } = bloqueSin(true, '');
     pirAplicarUrl(ctl, base);
-    expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
-    expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
-    expect(selector(doc, 'filtro-cambio-piramide').value).toBe('espana');
+    expect(selector(doc, 'filtro-tramo').options).toHaveLength(0);
+    expect(selector(doc, 'filtro-periodo').options).toHaveLength(0);
+    expect(selector(doc, 'filtro-territorio').value).toBe('espana');
   });
 });
 
@@ -160,9 +161,9 @@ describe('pirAplicarUrl sin dirección', () => {
       ctl.win = win;
       pirAplicarUrl(ctl, base);
       expect(load).not.toHaveBeenCalled();
-      expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
-      expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
-      expect(selector(doc, 'filtro-cambio-piramide').value).toBe('espana');
+      expect(selector(doc, 'filtro-tramo').options).toHaveLength(0);
+      expect(selector(doc, 'filtro-periodo').options).toHaveLength(0);
+      expect(selector(doc, 'filtro-territorio').value).toBe('espana');
     }
   });
 });

@@ -57,8 +57,8 @@ for (const width of [375, 768, 1280]) {
     await expect(page.getByTestId('chart-figure').getByTestId('heatmap')).toHaveCount(1);
     await expect(terr.getByRole('checkbox')).toHaveCount(19);
     for (const n of NOMBRES.map((x) => x.split(',')[0] as string)) if (!['Madrid', 'Ceuta', 'Melilla'].includes(n)) await terr.getByRole('checkbox', { name: n, exact: true }).uncheck();
-    await page.getByTestId('filtro-cambio-calor').selectOption({ index: 4 });
-    await page.getByTestId('quarter-end').selectOption({ index: 7 });
+    await page.getByTestId('filtros-calor').getByTestId('filtro-periodo').selectOption({ index: 4 });
+    await page.getByTestId('filtros-calor').getByTestId('filtro-tramo').selectOption({ index: 7 });
     await aplicar(page);
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
     await expect(grid.getByTestId('heatmap-col-label')).toHaveCount(4);
@@ -68,18 +68,18 @@ for (const width of [375, 768, 1280]) {
     await expect(page.getByTestId('heatmap-table-col')).toHaveCount(4);
     await expect(page.getByTestId('filter-message')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await page.getByTestId('filtro-cambio-calor').selectOption({ index: 9 });
+    await page.getByTestId('filtros-calor').getByTestId('filtro-periodo').selectOption({ index: 9 });
     await aplicar(page);
     await expect(page.getByTestId('filter-message')).toContainText('no válido');
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
-    await page.getByTestId('filtro-cambio-calor').selectOption({ index: 0 });
+    await page.getByTestId('filtros-calor').getByTestId('filtro-periodo').selectOption({ index: 0 });
     for (const n of ['Madrid', 'Ceuta', 'Melilla']) await terr.getByRole('checkbox', { name: n, exact: true }).uncheck();
     await expect(page.getByTestId('filter-message')).toContainText('al menos 1 territorio');
     await aplicar(page);
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(1);
     await expect(grid.getByTestId('heatmap-cell')).toHaveCount(8);
     for (const n of NOMBRES.map((x) => x.split(',')[0] as string)) await terr.getByRole('checkbox', { name: n, exact: true }).check();
-    await page.getByTestId('quarter-end').selectOption({ index: 11 });
+    await page.getByTestId('filtros-calor').getByTestId('filtro-tramo').selectOption({ index: 11 });
     await aplicar(page);
     await expect(grid.getByTestId('heatmap-row')).toHaveCount(19);
     await expect(grid.getByTestId('heatmap-col-label')).toHaveCount(12);
@@ -100,7 +100,7 @@ test('las celdas se animan solo con opacidad, en 400 ms o menos, y sin animació
 test('cada cambio válido actualiza a la vez la dirección y la cuadrícula: la dirección abierta en otra ventana muestra lo mismo', async ({ page, browser }) => {
   await open(page, 1280);
   await page.getByTestId('territory-filter').getByRole('checkbox', { name: 'Andalucía', exact: true }).uncheck();
-  await page.getByTestId('filtro-cambio-calor').selectOption({ index: 11 });
+  await page.getByTestId('filtros-calor').getByTestId('filtro-periodo').selectOption({ index: 11 });
   await expect(page).toHaveURL(/paro_desde=2026T4/);
   const grid = page.getByTestId('heatmap-grid');
   await expect(grid.getByTestId('heatmap-row')).toHaveCount(18);

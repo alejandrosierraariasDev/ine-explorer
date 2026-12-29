@@ -829,6 +829,11 @@ export interface HeatSel {
   idx: number[];
   desde: number;
   hasta: number;
+  /**
+   * Solo en la página propia de la cuadrícula, que tiene la lista de un territorio: el elegido en ella (nombre corto), o
+   * cadena vacía con «Todos» (se ven los marcados en las casillas). Sin la lista, no está.
+   */
+  territorio?: string;
 }
 
 export interface HeatDoc {
@@ -1047,34 +1052,61 @@ export function heatFilter(g: HeatGrid, idx: number[], i: number, j: number): He
 
 /** Qué falla en el filtro (vacío si es válido): sin territorios, o inicio del rango posterior al fin. */
 export function heatMensaje(sel: HeatSel): string {
-  if (sel.idx.length === 0) return 'Elige al menos 1 territorio.';
+  if (sel.idx.length === 0 && (sel.territorio ?? '') === '') return 'Elige al menos 1 territorio.';
   return sel.desde > sel.hasta ? 'Rango no válido: el inicio es posterior al fin.' : '';
 }
 
-/** Controles del filtro: una casilla por territorio y dos listas de trimestres (inicio y fin), con `desde` y `hasta` elegidos. */
-export function heatControls(g: HeatGrid, desde: number, hasta: number, marcadas?: number[]): string {
+/**
+ * Controles del filtro: una casilla por territorio, dos listas de trimestres (inicio y fin, cada opción con su código de
+ * trimestre, el mismo que va a la dirección), con `desde` y `hasta` elegidos y, si se da `territorio` (en la página propia
+ * de la cuadrícula), la lista de un territorio («Todos», cadena vacía, o uno) con él elegido.
+ */
+export function heatControls(g: HeatGrid, desde: number, hasta: number, marcadas?: number[], territorio?: string): string {
   const checks = g.filas.map((f, k) => `<label><input type="checkbox" value="${k}"${marcadas === undefined || marcadas.includes(k) ? ' checked' : ''}> ${heatEsc(shortName(f.nombre))}</label>`).join('');
-  const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
+  const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${p}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
+  const nombres = ['', ...g.filas.map((f) => heatEsc(shortName(f.nombre)))];
+  const terr = nombres.map((n) => `<option value="${n}"${n === territorio ? ' selected' : ''}>${n === '' ? 'Todos' : n}</option>`).join('');
+  const lista = territorio === undefined ? '' : `<label>Territorio <select data-testid="filtro-territorio">${terr}</select></label>`;
   return (
-    `<fieldset class="heat-campo" data-testid="filtro-territorio"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
-    `<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="filtro-cambio-calor">${opts(desde)}</select></label>` +
-    `<label data-testid="filtro-tramo">Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
+    `<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
+    `<div class="heat-rango"><label data-testid="filtro-cambio-calor">Desde <select data-testid="filtro-periodo">${opts(desde)}</select></label>` +
+    `<label>Hasta <select data-testid="filtro-tramo">${opts(hasta)}</select></label>` +
+    lista +
     '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>'
   );
 }
 
-/** Lo elegido ahora en los controles: casillas marcadas (por posición) y las dos listas de trimestres. */
-export function heatLeerSel(filtros: HeatFiltros): HeatSel {
+/**
+ * Lo elegido ahora en los controles: casillas marcadas (por posición), las dos listas de trimestres (su posición en
+ * `periodos`) y, si la hay y no es «Todos», la lista del territorio.
+ */
+export function heatLeerSel(filtros: HeatFiltros, periodos: string[]): HeatSel {
   const idx: number[] = [];
   Array.from(filtros.querySelectorAll('[data-testid="territory-filter"] input')).forEach((c, k) => {
     if (c.checked === true) idx.push(k);
   });
-  const listas = Array.from(filtros.querySelectorAll('select'));
-  return { idx, desde: Number((listas[0] as { value: string }).value), hasta: Number((listas[1] as { value: string }).value) };
+  const [desde, hasta, terr] = Array.from(filtros.querySelectorAll('select'), (l) => l.value);
+  const sel: HeatSel = { idx, desde: periodos.indexOf(desde as string), hasta: periodos.indexOf(hasta as string) };
+  if (terr !== undefined) sel.territorio = terr;
+  return sel;
 }
 
-/** Lo elegido en la dirección (`paro_territorio` repetido, `paro_desde`, `paro_hasta`); lo que no existe se ignora y queda lo de partida. */
-export function heatDesdeUrl(search: string | undefined, full: HeatGrid): HeatSel {
+/** Filas que se ven: la del territorio elegido en su lista o, sin él, las marcadas en las casillas. */
+export function heatFilas(full: HeatGrid, sel: HeatSel): number[] {
+  const k = full.filas.findIndex((f) => shortName(f.nombre) === sel.territorio);
+  return k < 0 ? sel.idx : [k];
+}
+
+/** Cuadrícula de lo elegido; con el inicio después del fin, el tramo entre los dos. */
+export function heatAplicar(full: HeatGrid, sel: HeatSel): HeatGrid {
+  return heatFilter(full, heatFilas(full, sel), Math.min(sel.desde, sel.hasta), Math.max(sel.desde, sel.hasta));
+}
+
+/**
+ * Lo elegido en la dirección (`paro_territorio` repetido, `paro_desde`, `paro_hasta` y, con la lista de un territorio,
+ * `territorio`); lo que no existe se ignora y queda lo de partida («Todos» en el territorio).
+ */
+export function heatDesdeUrl(search: string | undefined, full: HeatGrid, conTerritorio = false): HeatSel {
   const p = new URLSearchParams(search);
   const ult = full.periodos.length - 1;
   const pos = (v: string | null, otro: number): number => {
@@ -1083,10 +1115,17 @@ export function heatDesdeUrl(search: string | undefined, full: HeatGrid): HeatSe
   };
   const nombres = p.getAll('paro_territorio');
   const idx = full.filas.flatMap((f, k) => (nombres.includes(shortName(f.nombre)) ? [k] : []));
-  return { idx: idx.length === 0 ? full.filas.map((_, k) => k) : idx, desde: pos(p.get('paro_desde'), Math.max(0, ult - 11)), hasta: pos(p.get('paro_hasta'), ult) };
+  const sel: HeatSel = { idx: idx.length === 0 ? full.filas.map((_, k) => k) : idx, desde: pos(p.get('paro_desde'), Math.max(0, ult - 11)), hasta: pos(p.get('paro_hasta'), ult) };
+  if (conTerritorio) sel.territorio = full.filas.map((f) => shortName(f.nombre)).find((n) => n === p.get('territorio')) ?? '';
+  return sel;
 }
 
-/** Escribe en la dirección lo elegido (sin recargar): los territorios solo si no son todos, y el tramo siempre. */
+/** ¿Es la página propia de la cuadrícula (la que tiene la lista de un territorio)? */
+export function heatConTerritorio(doc: HeatDoc): boolean {
+  return doc.getElementById('vista-calor') !== null;
+}
+
+/** Escribe en la dirección lo elegido (sin recargar): los territorios marcados solo si no son todos, el elegido en su lista si lo hay, y el tramo siempre. */
 export function heatGuardar(win: HeatWin, full: HeatGrid, sel: HeatSel): void {
   if (win.location === undefined || win.history === undefined) return;
   const p = new URLSearchParams(win.location.search);
@@ -1094,28 +1133,30 @@ export function heatGuardar(win: HeatWin, full: HeatGrid, sel: HeatSel): void {
   if (sel.idx.length < full.filas.length) sel.idx.forEach((k) => p.append('paro_territorio', shortName((full.filas[k] as { nombre: string }).nombre)));
   p.set('paro_desde', full.periodos[sel.desde] as string);
   p.set('paro_hasta', full.periodos[sel.hasta] as string);
+  if (sel.territorio === '') p.delete('territorio');
+  else if (sel.territorio !== undefined) p.set('territorio', sel.territorio);
   win.history.pushState(null, '', `${win.location.pathname}?${p.toString()}${win.location.hash}`);
 }
 
 /**
  * Pone los controles del filtro (si la página tiene su hueco) con lo de la dirección (o los últimos 12 trimestres): cada
- * cambio válido se escribe en la dirección y se aplica a la vez (`aplica`), para que la dirección y la cuadrícula muestren
- * siempre lo mismo; si no vale, se explica y se conserva la última cuadrícula aplicada. El botón «Aplicar filtro» también aplica.
+ * cambio se escribe en la dirección (también uno que no vale, para que la dirección diga siempre lo elegido) y, si vale,
+ * se aplica (`aplica`); si no vale, se explica y se conserva la última cuadrícula aplicada. El botón «Aplicar filtro» también aplica.
  */
 export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void, win?: HeatWin): void {
   const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
   if (filtros === null || !('addEventListener' in filtros)) return;
-  const ini = heatDesdeUrl(win?.location?.search, full);
-  filtros.innerHTML = heatControls(full, ini.desde, ini.hasta, ini.idx);
+  const ini = heatDesdeUrl(win?.location?.search, full, heatConTerritorio(doc));
+  filtros.innerHTML = heatControls(full, ini.desde, ini.hasta, ini.idx, ini.territorio);
   const mensaje = doc.getElementById('heat-mensaje');
   const revisa = (): HeatSel | null => {
-    const sel = heatLeerSel(filtros);
+    const sel = heatLeerSel(filtros, full.periodos);
     const texto = heatMensaje(sel);
     if (mensaje !== null) {
       mensaje.innerHTML = texto;
       mensaje.hidden = texto === '';
     }
-    if (texto === '' && win !== undefined) heatGuardar(win, full, sel);
+    if (win !== undefined) heatGuardar(win, full, sel);
     return texto === '' ? sel : null;
   };
   const intenta = (sel: HeatSel | null): void => {
@@ -1287,8 +1328,8 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   const avisos = doc.getElementById('heat-avisos');
   try {
     const full = heatGrid(await load(url), 1000);
-    const ini = heatDesdeUrl(win.location?.search, full);
-    let g = heatFilter(full, ini.idx, ini.desde, ini.hasta);
+    const ini = heatDesdeUrl(win.location?.search, full, heatConTerritorio(doc));
+    let g = heatAplicar(full, ini);
     const caja = doc.getElementById('heat-leyenda');
     const draw = (): void => {
       const ancho = grid.clientWidth ?? 0;
@@ -1306,7 +1347,7 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
     pinta();
     if (avisos !== null) avisos.innerHTML = heatAvisos(estado()) + heatHuecos(g);
     heatConectar(doc, full, (sel) => {
-      g = heatFilter(full, sel.idx, sel.desde, sel.hasta);
+      g = heatAplicar(full, sel);
       pinta();
     }, win);
     win.addEventListener('resize', draw);

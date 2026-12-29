@@ -22,7 +22,7 @@ describe('tarjeta de la cuadrícula', () => {
 
 describe('sección «Relaciones» de la portada', () => {
   it('es un bloque con la marca de la zona y la tarjeta de la cuadrícula, sin script propio, para la sección común', () => {
-    expect(HEAT_PORTADA_HTML).toBe(`<div class="rel-card heat-card oc-bloque" data-testid="heatmap-section">${heatFigure('h3', true)}</div>`);
+    expect(HEAT_PORTADA_HTML).toBe(`<div class="rel-card heat-card oc-bloque" data-testid="vista-principal">${heatFigure('h3', true)}</div>`);
     expect(HEAT_PORTADA_HTML).not.toContain('id="relaciones"');
     expect(HEAT_PORTADA_HTML).not.toContain('<script');
     for (const id of ['id="heat-conclusion"', 'id="heat-tabla"', 'data-testid="source"']) expect(HEAT_PORTADA_HTML).toContain(id);

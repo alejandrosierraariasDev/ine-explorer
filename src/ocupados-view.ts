@@ -786,14 +786,14 @@ export async function cargarConReintento(load: (url: string) => Promise<unknown>
 
 /** Hueco del cuerpo del bloque: primero el aviso de carga; al llegar la respuesta, los datos o el aviso de error. */
 export function cuerpoCargando(): string {
-  return `<div class="oc-cuerpo" id="oc-cuerpo">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
+  return `<div class="oc-cuerpo" id="oc-cuerpo" data-testid="vista-principal">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
 }
 
 /** Selector de territorio: un <select> con España (la elegida, salvo que se indique otra) y las comunidades autónomas. */
 export function selectorHtml(territorios: Territorio[], elegido: string | undefined = territorios[0]?.slug): string {
   if (territorios.length === 0) return '';
   const opciones = territorios.map((t) => `<option value="${t.slug}"${t.slug === elegido ? ' selected' : ''}>${t.nombre}</option>`).join('');
-  return `<div data-testid="filtros-sectores"><label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="filtro-cambio-sectores">${opciones}</select></label></div>`;
+  return `<div data-testid="filtros-sectores"><label class="oc-territorio" data-testid="filtro-cambio-sectores">Territorio <select class="oc-select" id="oc-territorio" data-testid="filtro-territorio">${opciones}</select></label></div>`;
 }
 
 /** Filtros de la dirección (mismos nombres que la vista del IPC): territorio (por su nombre), periodo (año o tramo) y serie (sectores visibles). */
@@ -803,11 +803,14 @@ export interface FiltrosUrl {
   serie: string;
 }
 
-/** Los filtros de la dirección de la página: el territorio solo si es uno de los del selector; sin dirección, los por defecto. */
+/**
+ * Los filtros de la dirección de la página: el territorio solo si es uno de los del selector (por su nombre, el que se
+ * escribe, o por el valor de su opción); sin dirección, los por defecto.
+ */
 export function leerFiltros(win: WinAreas, territorios: Territorio[]): FiltrosUrl {
   const url = new URLSearchParams(win.location?.search);
-  const nombre = valido(url.get('territorio'), territorios.map((t) => t.nombre));
-  return { slug: territorios.find((t) => t.nombre === nombre)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: url.get('serie') ?? '' };
+  const pedido = url.get('territorio');
+  return { slug: territorios.find((t) => t.nombre === pedido || t.slug === pedido)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: url.get('serie') ?? '' };
 }
 
 /** Escribe en la dirección (como la vista del IPC: query, `pushState`) los filtros cambiados; sin historial, no hace nada. */
@@ -853,6 +856,14 @@ export function tramoDePeriodo(filas: Fila[], periodo: string): [number, number]
   return i < 0 || j <= i ? null : normalizarTramo([i, j], filas.length);
 }
 
+/**
+ * Periodo válido de la dirección para estos datos: un año de la lista se conserva tal cual (aunque sus trimestres sean
+ * toda la serie); un tramo, como lo escribe el gráfico; uno que no existe, vacío («Toda la serie»).
+ */
+export function periodoValido(filas: Fila[], periodo: string): string {
+  return aniosAreas(filas).includes(periodo) ? periodo : periodoDeTramo(filas, tramoDePeriodo(filas, periodo));
+}
+
 /** Sectores ocultos según la serie de la dirección: «ninguna» los oculta todos; una lista deja ver solo los suyos; sin sectores válidos, ninguno oculto. */
 export function ocultosDeSerie(serie: string): string[] {
   if (serie === 'ninguna') return ids();
@@ -880,13 +891,24 @@ export interface Resultado {
   estado: string | null | undefined;
 }
 
-/** Pone en el cuerpo del bloque los datos con su gráfico , o el aviso de la capa de datos y sin gráfico. */
-export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: { vigente: () => boolean; filtros: FiltrosUrl }): void {
+/** Lo que acompaña a una pintura: si sigue vigente y los filtros de la dirección. */
+export interface ContextoAreas {
+  vigente: () => boolean;
+  filtros: FiltrosUrl;
+}
+
+/** Contexto de una pintura con, tras cada cambio en el gráfico, qué hacer con el periodo nuevo. */
+export interface ContextoPintura extends ContextoAreas {
+  trasPeriodo: (periodo: string) => void;
+}
+
+/** Pone en el cuerpo del bloque los datos con su gráfico , o el aviso de la capa de datos y sin gráfico; tras cada cambio de tramo, `ctx.trasPeriodo` con su periodo. */
+export function pintarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: ContextoPintura): void {
   const filtros = ctx.filtros;
   const cuerpo = doc.getElementById('oc-cuerpo');
   if (cuerpo === null) return;
   const aviso = avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso');
-  cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="aviso-carga">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado);
+  cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="mensaje-error">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado);
   if (r.filas.length === 0) return;
   const inicio = { tramo: tramoDePeriodo(r.filas, filtros.periodo), ocultos: ocultosDeSerie(filtros.serie) };
   dibujar(doc, r.filas, piezas.nombres, win, { vigente: ctx.vigente, inicio, alCambiar: (estado) => {
@@ -895,7 +917,58 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
     filtros.periodo = periodo;
     filtros.serie = serieElegida;
     guardarFiltros(win, { periodo, serie: serieElegida });
+    ctx.trasPeriodo(periodo);
   } });
+}
+
+/**
+ * Lista del periodo de la página propia de las áreas: «Toda la serie» (vacío), cada año con al menos dos trimestres y, si el
+ * elegido es otro tramo («AAAATn-AAAATn»), ese tramo. El valor de cada opción es el periodo que va a la dirección.
+ */
+export function periodoAreasHtml(filas: Fila[], elegido: string): string {
+  const anios = aniosAreas(filas);
+  const valores = ['', ...anios, ...(elegido === '' || anios.includes(elegido) ? [] : [elegido])];
+  const ops = valores.map((v) => `<option value="${v}"${v === elegido ? ' selected' : ''}>${v === '' ? 'Toda la serie' : v}</option>`).join('');
+  return `<label class="oc-territorio">Periodo <select class="oc-select" id="oc-periodo" data-testid="filtro-periodo">${ops}</select></label>`;
+}
+
+/** Pone la lista del periodo en su hueco (solo lo tiene la página propia de las áreas) y, al elegir, llama a `alElegir`. */
+export function ponerPeriodoAreas(doc: Doc, filas: Fila[], periodo: string, alElegir: (periodo: string) => void): void {
+  const hueco = doc.getElementById('areas-periodo');
+  if (hueco === null) return;
+  hueco.innerHTML = periodoAreasHtml(filas, periodo);
+  const lista = doc.getElementById('oc-periodo') as Nodo & { value: string };
+  lista.addEventListener('change', () => alElegir(lista.value));
+}
+
+/**
+ * Pinta los datos (o el aviso) y, con datos, la lista del periodo de la página propia con el periodo válido de la dirección
+ * (uno que no existe pasa a «Toda la serie»). Elegir en ella un periodo lo escribe en la dirección y redibuja con su tramo;
+ * mover el tramo en el gráfico la vuelve a poner con el periodo nuevo.
+ */
+export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: ContextoAreas): void {
+  const conPeriodo: ContextoPintura = { ...ctx, trasPeriodo: (periodo) => poner(periodo) };
+  const poner = (periodo: string): void => ponerPeriodoAreas(doc, r.filas, periodo, (elegido) => {
+    ctx.filtros.periodo = elegido;
+    guardarFiltros(win, { periodo: elegido });
+    pintarOcupados(doc, piezas, r, win, conPeriodo);
+  });
+  pintarOcupados(doc, piezas, r, win, conPeriodo);
+  if (r.filas.length > 0) poner(periodoValido(r.filas, ctx.filtros.periodo));
+}
+
+/** Bloquea la lista del periodo mientras llegan los datos de otro territorio: sus años aún son los del anterior. */
+export function bloquearPeriodo(doc: Doc): void {
+  const lista: (Nodo & { disabled?: boolean }) | null = doc.getElementById('oc-periodo');
+  if (lista !== null) lista.disabled = true;
+}
+
+/** Con los datos de otro territorio, un periodo que no tienen pasa al válido (el mostrado) también en la dirección. */
+export function corregirPeriodo(win: WinAreas, filas: Fila[], filtros: FiltrosUrl): void {
+  const periodo = periodoValido(filas, filtros.periodo);
+  if (filas.length === 0 || periodo === filtros.periodo) return;
+  filtros.periodo = periodo;
+  guardarFiltros(win, { periodo });
 }
 
 /**
@@ -934,12 +1007,15 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
     guardarFiltros(win, { territorio: slug === piezas.territorios?.[0]?.slug ? '' : piezas.territorios?.find((t) => t.slug === slug)?.nombre ?? '' });
     const cuerpo = doc.getElementById('oc-cuerpo');
     if (cuerpo !== null) cuerpo.innerHTML = avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando');
+    bloquearPeriodo(doc);
     const datos = slug === inicialSlug && inicial.filas.length > 0 ? Promise.resolve(inicial) : leer(urlTerritorio(url, slug), 1);
     void datos.then((r) => {
-      if (testigo === mio) mostrarOcupados(doc, piezas, r, win, { vigente: () => testigo === mio, filtros });
+      if (testigo !== mio) return;
+      corregirPeriodo(win, r.filas, filtros);
+      mostrarOcupados(doc, piezas, r, win, { vigente: () => testigo === mio, filtros });
     });
   });
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, pintarOcupados, periodoAreasHtml, ponerPeriodoAreas, mostrarOcupados, bloquearPeriodo, corregirPeriodo, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, periodoValido, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];

@@ -42,10 +42,11 @@ describe('heatControls', () => {
     expect(html.match(/type="checkbox"/g)).toHaveLength(3);
     expect(html).toContain('<label><input type="checkbox" value="1" checked> Madrid</label>');
     expect(html).toContain('data-testid="territory-filter"');
-    expect(html).toContain('<select data-testid="filtro-cambio-calor">');
-    expect(html).toContain('<select data-testid="quarter-end">');
-    expect(html).toContain(`<option value="2" selected>${quarters[2]?.slice(4)} ${quarters[2]?.slice(0, 4)}</option>`);
-    expect(html).toContain('<option value="13" selected>');
+    expect(html).toContain('<label data-testid="filtro-cambio-calor">Desde <select data-testid="filtro-periodo">');
+    expect(html).toContain('<select data-testid="filtro-tramo">');
+    expect(html).toContain(`<option value="${quarters[2]}" selected>${quarters[2]?.slice(4)} ${quarters[2]?.slice(0, 4)}</option>`);
+    expect(html).toContain(`<option value="${quarters[13]}" selected>`);
+    expect(html).not.toContain('filtro-territorio');
     expect(html.match(/ selected>/g)).toHaveLength(2);
     expect(html.endsWith('</select></label><button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>')).toBe(true);
   });
@@ -59,15 +60,17 @@ describe('heatHuecos', () => {
   });
 });
 
+/** Código del trimestre de la posición `i` (las listas llevan el código como valor). */
+const q = (i: string): string => quarters[Number(i)] as string;
 const caja = (checked: boolean[], desde: string, hasta: string): HeatFiltros => ({
   innerHTML: '',
   addEventListener: vi.fn(),
-  querySelectorAll: (sel: string) => (sel === 'select' ? [{ value: desde }, { value: hasta }] : checked.map((c) => ({ checked: c, value: '' }))),
+  querySelectorAll: (sel: string) => (sel === 'select' ? [{ value: q(desde) }, { value: q(hasta) }] : checked.map((c) => ({ checked: c, value: '' }))),
 });
 
 describe('heatLeerSel', () => {
   it('lee las casillas marcadas y las listas', () => {
-    expect(heatLeerSel(caja([true, false, true], '2', '5'))).toEqual({ idx: [0, 2], desde: 2, hasta: 5 });
+    expect(heatLeerSel(caja([true, false, true], '2', '5'), full.periodos)).toEqual({ idx: [0, 2], desde: 2, hasta: 5 });
   });
 });
 
@@ -83,7 +86,7 @@ const montar = async (conFiltros = true, datos: unknown = data) => {
   const mensaje: HeatNodo = { innerHTML: '', hidden: true };
   let estado = [true, true, true];
   let rango = ['2', '13'];
-  const filtros: HeatFiltros = { ...caja([], '', ''), querySelectorAll: (sel: string) => (sel === 'select' ? rango.map((value) => ({ value })) : estado.map((c) => ({ checked: c, value: '' }))) };
+  const filtros: HeatFiltros = { ...caja([], '', ''), querySelectorAll: (sel: string) => (sel === 'select' ? rango.map((value) => ({ value: q(value) })) : estado.map((c) => ({ checked: c, value: '' }))) };
   const nodes: Record<string, HeatNodo | null> = { 'heat-grid': grid, 'heat-tabla': tabla, 'heat-conclusion': frase, 'heat-avisos': avisos, 'heat-mensaje': mensaje, 'heat-filtros': conFiltros ? filtros : null };
   await mountHeatmap({ getElementById: (id: string) => nodes[id] ?? null }, () => Promise.resolve(datos), { addEventListener: vi.fn() }, () => null);
   const cambiar = (): void => escucha(filtros, 'change')();

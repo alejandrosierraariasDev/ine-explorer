@@ -67,7 +67,7 @@ describe('cuadrícula de calor en la portada servida', () => {
     expect(requested).toEqual(['data/comparar/paro-ccaa.json']);
     expect(main).toHaveLength(1);
     expect(main[0]).toContain('id="relaciones"');
-    expect(main[0]).toContain('data-testid="heatmap-section"');
+    expect(main[0]).toContain('data-testid="vista-principal"');
     // FACT-63: es la sección común, con la dispersión de renta y paro (su script se carga al crearla).
     expect(main[0]).toContain('data-testid="seccion-relaciones"');
     for (const hook of ['relaciones-conclusion', 'relaciones-fuente', 'relaciones-tabla', 'relaciones-grafico']) expect(main[0]?.split(`data-testid="${hook}"`)).toHaveLength(2);

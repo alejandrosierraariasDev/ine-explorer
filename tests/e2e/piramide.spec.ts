@@ -44,9 +44,9 @@ test('los hombres van a la izquierda de su etiqueta y las mujeres a la derecha, 
 
 test('los selectores de territorio y de año están y los dos años no pueden ser el mismo', async ({ page }) => {
   await page.goto('relaciones.html');
-  await expect(page.getByTestId('filtro-cambio-piramide')).toHaveValue('espana');
-  const inicio = page.getByTestId('pyramid-range');
-  const final = page.getByTestId('pyramid-period');
+  await expect(page.getByTestId('piramide-bloque').getByTestId('filtro-territorio')).toHaveValue('espana');
+  const inicio = page.getByTestId('piramide-bloque').getByTestId('filtro-tramo');
+  const final = page.getByTestId('piramide-bloque').getByTestId('filtro-periodo');
   await expect(page.getByTestId('pyramid-chart')).toBeVisible();
   const primero = await inicio.inputValue();
   const ultimo = await final.inputValue();

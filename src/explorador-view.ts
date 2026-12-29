@@ -318,6 +318,12 @@ export interface PeticionExp {
   nombreB: string;
   orden: readonly string[];
   vigente: () => boolean;
+  /** Periodo pedido (si el par no lo tiene, se usa el último en común). */
+  periodo?: string;
+  /** Territorio elegido: se marca en la vista. */
+  territorio?: string;
+  /** Recibe los periodos en común del par en cuanto se conocen. */
+  alPeriodos?: (periodos: string[]) => void;
 }
 
 /**
@@ -343,18 +349,49 @@ export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string
   const par = parExp(p.a, p.b, p.orden);
   return cargar(rutaParExp(par, 'periodos')).then((lista) => {
     const periodos = periodosExp(lista);
+    p.alPeriodos?.(periodos);
     const ultimo = periodos[periodos.length - 1];
     if (ultimo === undefined) return Promise.resolve(pocosDatosExp());
-    const leer = lectorExp(cargar, par, crucesExp(lista));
-    return leer(ultimo).then((c) => decidirExp(leer, par, periodos, c as CruceExp | null, p));
+    return elegidoExp(lectorExp(cargar, par, crucesExp(lista)), par, periodos, p);
   });
+}
+
+/**
+ * Vista del periodo pedido si el par lo tiene y da para la dispersión (3 o más territorios); si no, la de siempre, con el
+ * último periodo en común (`periodos` no está vacía).
+ */
+export function elegidoExp(leer: CargadorExp, par: ParExp, periodos: string[], p: PeticionExp): Promise<string> {
+  const ultimo = periodos[periodos.length - 1] as string;
+  const pedido = periodos.find((x) => x === p.periodo) ?? ultimo;
+  return leer(pedido).then((c) => {
+    const cruce = c as CruceExp | null;
+    if (pedido === ultimo || (cruce !== null && cruce.territorios.length >= 3)) return decidirExp(leer, par, periodos, cruce, p);
+    return leer(ultimo).then((u) => decidirExp(leer, par, periodos, u as CruceExp | null, p));
+  });
+}
+
+/** Marca en la vista (puntos y filas de la tabla) el territorio elegido; sin territorio, la deja igual. */
+export function marcarTerritorioExp(html: string, territorio: string): string {
+  if (territorio === '') return html;
+  const t = escExp(territorio);
+  return html
+    .split(`data-label="${t}"`)
+    .join(`data-label="${t}" data-elegido="true"`)
+    .split(`<th scope="row">${t}</th>`)
+    .join(`<th scope="row" data-elegido="true">${t}</th>`);
+}
+
+/** Opciones de la lista del periodo: «Más reciente» (vacío, la de por defecto) y los periodos en común del par, con `elegido`. */
+export function opcionesPeriodoExp(periodos: string[], elegido: string): string {
+  return ['', ...periodos].map((v) => `<option value="${escExp(v)}"${v === elegido ? ' selected' : ''}>${v === '' ? 'Más reciente' : escExp(v)}</option>`).join('');
 }
 
 /** Pinta en `salida` la vista del par si la petición sigue vigente; los fallos de carga se avisan. Resuelve si cargó bien. */
 export function pintarExp(salida: ElementoExp, cargar: CargadorExp, p: PeticionExp): Promise<boolean> {
   return cruceParExp(cargar, p)
     .then((html) => {
-      if (p.vigente()) salida.innerHTML = html;
+      const t = p.territorio;
+      if (p.vigente()) salida.innerHTML = t === undefined ? html : marcarTerritorioExp(html, t);
       return true;
     })
     .catch(() => {
@@ -364,24 +401,34 @@ export function pintarExp(salida: ElementoExp, cargar: CargadorExp, p: PeticionE
 }
 
 /**
- * Monta el Explorador: al cambiar cualquiera de los dos selectores, pide los datos del par y propone y dibuja el cruce
- * (o avisa). Si el par elegido es el mismo que el último pedido (un `change` sin cambio real), no se vuelve a pedir; tras
- * un fallo de carga, sí.
+ * Monta el Explorador: al cambiar cualquiera de los dos selectores (o el territorio o el periodo), pide los datos del par
+ * y propone y dibuja el cruce (o avisa). Si lo elegido es lo mismo que lo último pedido (un `change` sin cambio real), no
+ * se vuelve a pedir; tras un fallo de carga, sí. El periodo de la dirección (`search`) se pide si el par lo tiene; la lista
+ * del periodo se rellena con los periodos en común del par (uno que no tiene pasa a «Más reciente»).
  */
-export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly string[], nombres: Record<string, string>): void {
+export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly string[], nombres: Record<string, string>, search?: string): void {
   const a = doc.getElementById('exp-a');
   const b = doc.getElementById('exp-b');
   const salida = doc.getElementById('exp-salida');
   if (a === null || b === null || salida === null) return;
+  const terr = doc.getElementById('exp-territorio');
+  const per = doc.getElementById('exp-periodo');
+  let deseado = new URLSearchParams(search).get('periodo') ?? '';
   let vigente: object = {};
   let pedido: string | undefined;
   const actualizar = (): void => {
-    const par = `${a.value}|${b.value}`;
+    const territorio = terr?.value;
+    const par = `${a.value}|${b.value}|${territorio}|${deseado}`;
     if (par === pedido) return;
     pedido = par;
     const mio = {};
     vigente = mio;
-    const peticion = { a: a.value, b: b.value, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, orden, vigente: () => mio === vigente };
+    const alPeriodos = (ps: string[]): void => {
+      if (per === null || mio !== vigente) return;
+      deseado = ps.includes(deseado) ? deseado : '';
+      per.innerHTML = opcionesPeriodoExp(ps, deseado);
+    };
+    const peticion = { a: a.value, b: b.value, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, orden, vigente: () => mio === vigente, periodo: deseado, territorio, alPeriodos };
     if (a.value === '' || b.value === '') {
       salida.innerHTML = avisoExp('Elige dos indicadores para compararlos.');
       return;
@@ -397,6 +444,11 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
   };
   a.addEventListener('change', actualizar);
   b.addEventListener('change', actualizar);
+  terr?.addEventListener('change', actualizar);
+  per?.addEventListener('change', () => {
+    deseado = per.value;
+    actualizar();
+  });
   actualizar();
 }
 
@@ -406,10 +458,16 @@ export interface VentanaExp {
   history: { pushState(estado: unknown, titulo: string, url: string): void };
 }
 
-/** Indicadores de la dirección (`?indicadores=a,b`) que existen en `validos`; los demás se ignoran. */
-export function indicadoresDeUrlExp(search: string, validos: string[]): string[] {
-  const valor = new URLSearchParams(search).get('indicadores');
-  return valor === null ? [] : valor.split(',').filter((v) => validos.includes(v));
+/**
+ * Indicadores de la dirección (`?indicadores=a,b`), uno por selector: el vacío («Ninguno») y los que existen en `validos` se
+ * respetan; el que no existe (o está mal formado) pasa al de inicio de su selector y los demás se mantienen.
+ */
+export function indicadoresDeUrlExp(search: string, validos: string[], inicio: string[]): string[] {
+  const partes = (new URLSearchParams(search).get('indicadores') ?? '').split(',');
+  return inicio.map((defecto, i) => {
+    const v = partes[i] ?? '';
+    return v === '' || validos.includes(v) ? v : defecto;
+  });
 }
 
 /**
@@ -423,17 +481,56 @@ export function consultaIndicadoresExp(search: string, elegidos: string[]): stri
 }
 
 /**
- * Pone en los selectores los indicadores de la dirección (sin el parámetro, quedan los de inicio; los que falten, en
- * «Ninguno») y, al cambiar cualquiera, escribe la dirección sin recargar.
+ * Territorio y periodo de la dirección: cada uno, si es uno de los suyos (`territorios`, `periodos`); si no existe o está mal
+ * formado, el de por defecto (cadena vacía: «Todos» y «Más reciente»), sin tocar el otro.
  */
-export function montarUrlExp(doc: DocExp, win: VentanaExp, validos: string[]): void {
+export function filtrosDeUrlExp(search: string, territorios: string[], periodos: string[]): { territorio: string; periodo: string } {
+  return { territorio: valorDeUrlExp(search, 'territorio', territorios), periodo: valorDeUrlExp(search, 'periodo', periodos) };
+}
+
+/** Valor de `clave` en la dirección si es uno de `validos`; si no existe o está mal formado, el de por defecto (cadena vacía). */
+export function valorDeUrlExp(search: string, clave: string, validos: string[]): string {
+  const pedido = new URLSearchParams(search).get(clave);
+  return validos.find((v) => v === pedido) ?? '';
+}
+
+/** Query con el territorio y el periodo elegidos (los vacíos, los de por defecto, no van), conservando el resto de parámetros. */
+export function consultaFiltrosExp(search: string, territorio: string, periodo: string): string {
+  const p = new URLSearchParams(search);
+  for (const [clave, valor] of [['territorio', territorio], ['periodo', periodo]] as const) {
+    p.delete(clave);
+    if (valor !== '') p.set(clave, valor);
+  }
+  return `?${p.toString()}`;
+}
+
+/** Pone en la lista del territorio el de la dirección (uno que no existe deja «Todos») y escribe la dirección en cada cambio del territorio o del periodo. */
+export function montarFiltrosUrlExp(doc: DocExp, win: VentanaExp, territorios: string[]): void {
+  const terr = doc.getElementById('exp-territorio');
+  const per = doc.getElementById('exp-periodo');
+  if (terr === null || per === null) return;
+  terr.value = valorDeUrlExp(win.location.search, 'territorio', territorios);
+  const guardar = (): void => {
+    const { pathname, search, hash } = win.location;
+    win.history.pushState(null, '', `${pathname}${consultaFiltrosExp(search, terr.value, per.value)}${hash}`);
+  };
+  terr.addEventListener('change', guardar);
+  per.addEventListener('change', guardar);
+}
+
+/**
+ * Pone en los selectores los indicadores de la dirección (sin el parámetro, quedan los de inicio; los que falten, en
+ * «Ninguno») y, al cambiar cualquiera, escribe la dirección sin recargar. Con `territorios`, también el territorio y el periodo.
+ */
+export function montarUrlExp(doc: DocExp, win: VentanaExp, validos: string[], territorios: string[]): void {
+  montarFiltrosUrlExp(doc, win, territorios);
   const a = doc.getElementById('exp-a');
   const b = doc.getElementById('exp-b');
   if (a === null || b === null) return;
   if (new URLSearchParams(win.location.search).has('indicadores')) {
-    const [ia, ib] = indicadoresDeUrlExp(win.location.search, validos);
-    a.value = ia ?? '';
-    b.value = ib ?? '';
+    const [ia, ib] = indicadoresDeUrlExp(win.location.search, validos, [a.value, b.value]);
+    a.value = ia as string;
+    b.value = ib as string;
   }
   const guardar = (): void => {
     const { pathname, search, hash } = win.location;
@@ -465,9 +562,10 @@ export function montarCasillasExp(doc: { getElementById(id: string): (ElementoEx
   const a = doc.getElementById('exp-a');
   const b = doc.getElementById('exp-b');
   const casillas = Array.from(doc.querySelectorAll('[data-testid="explorador-indicadores"] input'));
-  if (a === null || b === null || casillas.length === 0) return;
+  if (a === null || b === null) return;
   const marcar = (lista: string[]): void => casillas.forEach((c) => (c.checked = lista.includes(c.value)));
-  marcar(win.location.search.includes('indicadores=') ? indicadoresDeUrlExp(win.location.search, validos) : [a.value, b.value]);
+  const deUrl = String(new URLSearchParams(win.location.search).get('indicadores')).split(',').filter((v) => validos.includes(v));
+  marcar(win.location.search.includes('indicadores=') ? deUrl : [a.value, b.value]);
   const elegidos = (): string[] => ordenCasillasExp(casillas.filter((c) => c.checked).map((c) => c.value), [a.value, b.value]);
   let desdeCasilla = false;
   casillas.forEach((c) =>
@@ -493,4 +591,4 @@ export function montarCasillasExp(doc: { getElementById(id: string): (ElementoEx
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, elegidoExp, marcarTerritorioExp, opcionesPeriodoExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, filtrosDeUrlExp, valorDeUrlExp, consultaFiltrosExp, montarFiltrosUrlExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];
