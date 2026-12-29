@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
-import { montarPiramide, pirDeUrl, pirGuardar, type PirWin } from './piramide-view.js';
+import { describe, expect, it, vi } from 'vitest';
+import { montarPiramide, pirAplicarUrl, pirDeUrl, pirGuardar, type PirControl, type PirWin } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
 
 const datos = (territorio: string, anios: [number, number]): Piramide => ({
@@ -110,5 +110,45 @@ describe('montarPiramide con dirección', () => {
     sel.value = '2010';
     sel.dispatchEvent(new dom.window.Event('change'));
     expect(pushes).toEqual(['/relaciones?territorio=Madrid&periodo=2021&tramo=2010']);
+  });
+});
+
+const TERR_HTML = '<select data-testid="pyramid-territory"><option value="espana">España</option><option value="madrid">Madrid</option></select>';
+const bloqueSin = (territorio: boolean, search: string): { ctl: PirControl; doc: Document; load: ReturnType<typeof vi.fn> } => {
+  const dom = new JSDOM(`<div data-testid="piramide-bloque">${territorio ? TERR_HTML : ''}<select data-testid="pyramid-range"></select><select data-testid="pyramid-period"></select></div>`);
+  const doc = dom.window.document;
+  const el = doc.querySelector('[data-testid="piramide-bloque"]');
+  const load = vi.fn(() => Promise.resolve({ datos: base, estado: null }));
+  const win = { MutationObserver: class {}, location: { search, pathname: '/', hash: '' } } as unknown as PirWin;
+  const ctl: PirControl = { bloque: el as unknown as PirControl['bloque'], piezas, load, n: 0, win };
+  return { ctl, doc, load };
+};
+const selector = (doc: Document, id: string): HTMLSelectElement => doc.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement;
+const opciones = (doc: Document, id: string): string[] => Array.from(selector(doc, id).options).map((o) => o.value);
+
+describe('pirAplicarUrl', () => {
+  it('sin anios_disponibles rellena con los años de los datos', () => {
+    const { ctl, doc, load } = bloqueSin(true, '?territorio=Madrid');
+    pirAplicarUrl(ctl, { ...base, anios_disponibles: undefined });
+    expect(selector(doc, 'pyramid-territory').value).toBe('madrid');
+    expect(opciones(doc, 'pyramid-range')).toEqual(['2000', '2020']);
+    expect(opciones(doc, 'pyramid-period')).toEqual(['2000', '2020']);
+    expect(selector(doc, 'pyramid-range').value).toBe('2000');
+    expect(selector(doc, 'pyramid-period').value).toBe('2020');
+    expect(load).not.toHaveBeenCalled();
+  });
+  it('sin selector de territorio rellena igualmente los años', () => {
+    const { ctl, doc } = bloqueSin(false, '?periodo=2021&tramo=2010');
+    expect(() => pirAplicarUrl(ctl, base)).not.toThrow();
+    expect(opciones(doc, 'pyramid-range')).toEqual(['2000', '2010', '2020', '2021']);
+    expect(selector(doc, 'pyramid-range').value).toBe('2010');
+    expect(selector(doc, 'pyramid-period').value).toBe('2021');
+  });
+  it('sin parámetros no toca los selectores', () => {
+    const { ctl, doc } = bloqueSin(true, '');
+    pirAplicarUrl(ctl, base);
+    expect(selector(doc, 'pyramid-range').options.length).toBe(0);
+    expect(selector(doc, 'pyramid-period').options.length).toBe(0);
+    expect(selector(doc, 'pyramid-territory').value).toBe('espana');
   });
 });
