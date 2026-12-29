@@ -470,7 +470,9 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const ocupados = createOcupadosCache(serieTtlOf(env));
   const ocupadosTerritorios = createOcupadosTerritorios(serieTtlOf(env));
   const { piramide, piramideTerritorios } = piramideCachesOf(env);
-  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios, piramide, piramideTerritorios }).listen(portOf(env));
+  const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios, piramide, piramideTerritorios }).listen(portOf(env), () => {
+    console.log(`app escuchando en el puerto ${portOf(env)}; /health responde 200 cuando la portada está lista`);
+  });
   const limit = Date.now() + WARMUP_BUDGET_MS;
   const giveUp = (): boolean => !server.listening || Date.now() >= limit;
   // Uno detrás de otro, para no competir por el MCP recién arrancado: la portada, la tasa de paro de la cuadrícula, la

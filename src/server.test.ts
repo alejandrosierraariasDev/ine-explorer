@@ -93,8 +93,11 @@ describe('server routes', () => {
     vi.stubGlobal('fetch', fetchMock);
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const port = await freePort();
+    const listo = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const s = start({ INE_MCP_URL: 'https://x', PORT: String(port) });
     servers.push(s);
+    await vi.waitFor(() => expect(listo).toHaveBeenCalledWith(`app escuchando en el puerto ${port}; /health responde 200 cuando la portada está lista`), { timeout: 1500, interval: 5 });
+    listo.mockRestore();
     await vi.waitFor(() => expect(err).toHaveBeenCalled(), { timeout: 1500, interval: 5 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]).toEqual(['https://x', expect.anything()]);
