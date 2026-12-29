@@ -115,6 +115,17 @@ Rendimiento del gráfico frente a la versión anterior: `tests/fixtures/baseline
 
 Fases de calidad: el stack es `typescript` (`qa/stack.json`) y `qa/run-phases.sh` ejecuta las fases F1–F8 de `qa/phases/typescript/`: F1 análisis estático, seguridad y dependencias; F2 unitarias, cobertura y mutación (Stryker); F3 integración y contratos; F4 contrato y seguridad de API; F5 comportamiento de API (F4 y F5 no miden nada porque no hay API: `qa/gates.json` tiene `"api": false`); F6 rendimiento (k6, Lighthouse); F7 interfaz (Playwright y accesibilidad con axe); F8 sin herramientas. `qa/evaluate_gates.py` evalúa los resultados contra `qa/gates.json`; `qa/` es propiedad del QE.
 
+## Presupuesto de LCP
+
+La portada tiene un presupuesto de LCP (Largest Contentful Paint) de **2,5 s**, medido con Lighthouse en perfil móvil. Tras medir con Lighthouse, la CI ejecuta:
+
+```bash
+npm run check:lcp -- <informe.json | carpeta con lhr-*.json>
+# o bien: LIGHTHOUSE_REPORT=<informe.json> npm run check:lcp   (sin nada, lee .lighthouseci/)
+```
+
+Siempre escribe la cifra en segundos (`LCP de la portada (Lighthouse, móvil): 2,1 s`). Si el LCP es **estrictamente mayor** que 2,5 s, escribe `Se superó el presupuesto de LCP de 2,5 s por 0,6 s` (el exceso, con un decimal y como mínimo 0,1 s) y sale con código 1, así que la entrega no sigue. Con 2,5 s exactos o menos sale con 0. Con una carpeta usa la mediana de los `lhr-*.json`. No hace falta construir antes: el script importa `src/lcp-budget.ts` directamente (Node 22 quita los tipos). El paso debe ir sin `continue-on-error`, y los pasos de entrega deben depender de él.
+
 ## Estructura del código
 
 - `src/`: código del servidor y sus tests.

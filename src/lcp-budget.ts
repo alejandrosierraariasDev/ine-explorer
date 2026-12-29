@@ -1,4 +1,7 @@
-/** Presupuesto de LCP de la portada: lógica pura que usa scripts/lcp-budget.mjs en la integración continua. */
+/** Presupuesto de LCP de la portada: lógica que usa scripts/lcp-budget.mjs (npm run check:lcp) en la integración continua. */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
 export const LCP_BUDGET_S = 2.5;
 
 export interface LcpVerdict {
@@ -41,4 +44,37 @@ export const lcpMsOf = (lhr: unknown): number => {
   const v = (lhr as { audits?: Record<string, { numericValue?: unknown }> } | null)?.audits?.['largest-contentful-paint']?.numericValue;
   if (typeof v !== 'number') throw new Error('El informe de Lighthouse no trae el LCP');
   return v;
+};
+
+const readLhr = (file: string): number => lcpMsOf(JSON.parse(readFileSync(file, 'utf8')));
+
+/** LCP (ms) de un informe LHR suelto o la mediana de los lhr-*.json de una carpeta. */
+export const readLcpMs = (path: string): number => {
+  if (statSync(path).isFile()) return readLhr(path);
+  const files = readdirSync(path).filter((f) => /^lhr-.*\.json$/.test(f));
+  return medianLcpMs(files.map((f) => readLhr(join(path, f))));
+};
+
+/** Ruta de entrada: argumento, luego LIGHTHOUSE_REPORT, luego .lighthouseci. */
+export const lcpInputPath = (argv: readonly string[], env: Readonly<Record<string, string | undefined>>): string =>
+  argv[2] ?? env['LIGHTHOUSE_REPORT'] ?? '.lighthouseci';
+
+export interface LcpOutput {
+  log(line: string): void;
+  error(line: string): void;
+}
+
+/** Muestra la cifra siempre y devuelve el código de salida: 1 si se supera el presupuesto o no hay medición. */
+export const runLcpCheck = (path: string, out: LcpOutput): number => {
+  try {
+    const v = evaluateLcp(msToSeconds(readLcpMs(path)));
+    out.log(v.log);
+    if (v.ok) return 0;
+    out.log(v.message);
+    out.error(`::error::${v.message}`);
+    return 1;
+  } catch (e) {
+    out.error(`::error::${(e as Error).message}`);
+    return 1;
+  }
 };

@@ -9,7 +9,8 @@
     "start": "node scripts/start.mjs",
     "test": "vitest run",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:lcp": "node scripts/lcp-budget.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
