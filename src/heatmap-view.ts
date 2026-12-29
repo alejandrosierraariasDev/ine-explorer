@@ -39,7 +39,10 @@ import {
   heatFilter,
   heatNum,
   heatLeerSel,
+  heatFilas,
+  heatAplicar,
   heatDesdeUrl,
+  heatConTerritorio,
   heatGuardar,
   heatMensaje,
   heatGrid,
@@ -86,6 +89,9 @@ export {
   heatFilter,
   heatNum,
   heatLeerSel,
+  heatFilas,
+  heatAplicar,
+  heatConTerritorio,
   heatDesdeUrl,
   heatGuardar,
   heatMensaje,
@@ -104,7 +110,7 @@ export {
 };
 export type { HeatDoc, HeatEl, HeatEstado, HeatEvento, HeatFiltros, HeatSel, HeatGrid, HeatLayout, HeatNodo, HeatRow, HeatWin } from './relaciones-view.js';
 
-export const HEAT_FUNCTIONS = [n1, frame, ejeX, etiquetaY, ejeY, leyenda, dmy, leerEstado, avisoFallo, heatNum, isQuarter, heatEsc, lastQuarters, heatGrid, heatColor, heatValue, shortName, heatLayout, heatCell, heatRow, heatXMarks, heatLegend, heatLegendSvg, heatSvg, heatAvisos, heatMark, heatColLabels, heatNames, heatTable, heatConclusion, heatHuecos, heatFilter, heatMensaje, heatControls, heatLeerSel, heatDesdeUrl, heatGuardar, heatConectar, heatComa, heatCapas, heatFoco, heatTexto, heatMarcar, heatColocar, heatIndicador, heatMostrar, heatPintar, heatMover, heatInteractuar, mountHeatmap];
+export const HEAT_FUNCTIONS = [n1, frame, ejeX, etiquetaY, ejeY, leyenda, dmy, leerEstado, avisoFallo, heatNum, isQuarter, heatEsc, lastQuarters, heatGrid, heatColor, heatValue, shortName, heatLayout, heatCell, heatRow, heatXMarks, heatLegend, heatLegendSvg, heatSvg, heatAvisos, heatMark, heatColLabels, heatNames, heatTable, heatConclusion, heatHuecos, heatFilter, heatMensaje, heatControls, heatLeerSel, heatFilas, heatAplicar, heatDesdeUrl, heatConTerritorio, heatGuardar, heatConectar, heatComa, heatCapas, heatFoco, heatTexto, heatMarcar, heatColocar, heatIndicador, heatMostrar, heatPintar, heatMover, heatInteractuar, mountHeatmap];
 
 /** Lector de ficheros del mismo sitio: guarda el estado de la descarga en `heatEstado` (no toca el del IPC). */
 export const HEAT_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);heatEstado=r.headers.get('x-ipc-estado');return r.json()})}";

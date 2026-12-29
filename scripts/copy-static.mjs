@@ -23,6 +23,7 @@ import { DISPERSION_FILTROS_SCRIPT } from '../dist/dispersion-filtros.js';
 import { IPC_FILTROS_SCRIPT } from '../dist/ipc-filtros-page.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 import { PARO_PATHS } from '../dist/comparar.js';
+import { VISTAS_DOCS } from '../dist/vistas-page.js';
 import { writeParo } from './paro-files.mjs';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
@@ -40,6 +41,8 @@ writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
 // Página «Explorador» y su script: leen data/cruce/ (renta y paro), como la dispersión de «Relaciones».
 writeFileSync('dist/explorador.html', EXPLORADOR_HTML);
 writeFileSync('dist/explorador.js', EXPLORADOR_SCRIPT);
+// Página propia de cada vista (FACT-94): ipc.html, dispersion.html, calor.html, areas.html y piramide.html, con sus scripts.
+for (const [ruta, doc] of VISTAS_DOCS) writeFileSync(`dist${ruta}`, doc);
 // Gráfico de ejemplo del sistema de gráficos (/graficos/demo): con y sin extensión, y como carpeta.
 mkdirSync('dist/graficos/demo', { recursive: true });
 writeFileSync('dist/graficos/demo.html', GRAFICOS_DEMO_HTML);

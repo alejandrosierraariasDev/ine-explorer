@@ -803,11 +803,14 @@ export interface FiltrosUrl {
   serie: string;
 }
 
-/** Los filtros de la dirección de la página: el territorio solo si es uno de los del selector; sin dirección, los por defecto. */
+/**
+ * Los filtros de la dirección de la página: el territorio solo si es uno de los del selector (por su nombre, el que se
+ * escribe, o por el valor de su opción); sin dirección, los por defecto.
+ */
 export function leerFiltros(win: WinAreas, territorios: Territorio[]): FiltrosUrl {
   const url = new URLSearchParams(win.location?.search);
-  const nombre = valido(url.get('territorio'), territorios.map((t) => t.nombre));
-  return { slug: territorios.find((t) => t.nombre === nombre)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: url.get('serie') ?? '' };
+  const pedido = url.get('territorio');
+  return { slug: territorios.find((t) => t.nombre === pedido || t.slug === pedido)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: url.get('serie') ?? '' };
 }
 
 /** Escribe en la dirección (como la vista del IPC: query, `pushState`) los filtros cambiados; sin historial, no hace nada. */
@@ -880,8 +883,19 @@ export interface Resultado {
   estado: string | null | undefined;
 }
 
-/** Pone en el cuerpo del bloque los datos con su gráfico , o el aviso de la capa de datos y sin gráfico. */
-export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: { vigente: () => boolean; filtros: FiltrosUrl }): void {
+/** Lo que acompaña a una pintura: si sigue vigente y los filtros de la dirección. */
+export interface ContextoAreas {
+  vigente: () => boolean;
+  filtros: FiltrosUrl;
+}
+
+/** Contexto de una pintura con, tras cada cambio en el gráfico, qué hacer con el periodo nuevo. */
+export interface ContextoPintura extends ContextoAreas {
+  trasPeriodo: (periodo: string) => void;
+}
+
+/** Pone en el cuerpo del bloque los datos con su gráfico , o el aviso de la capa de datos y sin gráfico; tras cada cambio de tramo, `ctx.trasPeriodo` con su periodo. */
+export function pintarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: ContextoPintura): void {
   const filtros = ctx.filtros;
   const cuerpo = doc.getElementById('oc-cuerpo');
   if (cuerpo === null) return;
@@ -895,7 +909,44 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
     filtros.periodo = periodo;
     filtros.serie = serieElegida;
     guardarFiltros(win, { periodo, serie: serieElegida });
+    ctx.trasPeriodo(periodo);
   } });
+}
+
+/**
+ * Lista del periodo de la página propia de las áreas: «Toda la serie» (vacío), cada año con al menos dos trimestres y, si el
+ * elegido es otro tramo («AAAATn-AAAATn»), ese tramo. El valor de cada opción es el periodo que va a la dirección.
+ */
+export function periodoAreasHtml(filas: Fila[], elegido: string): string {
+  const anios = aniosAreas(filas);
+  const valores = ['', ...anios, ...(elegido === '' || anios.includes(elegido) ? [] : [elegido])];
+  const ops = valores.map((v) => `<option value="${v}"${v === elegido ? ' selected' : ''}>${v === '' ? 'Toda la serie' : v}</option>`).join('');
+  return `<label class="oc-territorio">Periodo <select class="oc-select" id="oc-periodo" data-testid="filtro-periodo">${ops}</select></label>`;
+}
+
+/** Pone la lista del periodo en su hueco (solo lo tiene la página propia de las áreas) y, al elegir, llama a `alElegir`. */
+export function ponerPeriodoAreas(doc: Doc, filas: Fila[], periodo: string, alElegir: (periodo: string) => void): void {
+  const hueco = doc.getElementById('areas-periodo');
+  if (hueco === null) return;
+  hueco.innerHTML = periodoAreasHtml(filas, periodo);
+  const lista = doc.getElementById('oc-periodo') as Nodo & { value: string };
+  lista.addEventListener('change', () => alElegir(lista.value));
+}
+
+/**
+ * Pinta los datos (o el aviso) y, con datos, la lista del periodo de la página propia con el periodo válido de la dirección
+ * (uno que no existe pasa a «Toda la serie»). Elegir en ella un periodo lo escribe en la dirección y redibuja con su tramo;
+ * mover el tramo en el gráfico la vuelve a poner con el periodo nuevo.
+ */
+export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: ContextoAreas): void {
+  const conPeriodo: ContextoPintura = { ...ctx, trasPeriodo: (periodo) => poner(periodo) };
+  const poner = (periodo: string): void => ponerPeriodoAreas(doc, r.filas, periodo, (elegido) => {
+    ctx.filtros.periodo = elegido;
+    guardarFiltros(win, { periodo: elegido });
+    pintarOcupados(doc, piezas, r, win, conPeriodo);
+  });
+  pintarOcupados(doc, piezas, r, win, conPeriodo);
+  if (r.filas.length > 0) poner(periodoDeTramo(r.filas, tramoDePeriodo(r.filas, ctx.filtros.periodo)));
 }
 
 /**
@@ -942,4 +993,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, pintarOcupados, periodoAreasHtml, ponerPeriodoAreas, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];

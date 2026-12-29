@@ -443,11 +443,12 @@ export function pirGuardar(win: PirWin | undefined, sel: PirSeleccion, territori
   win.history.pushState(null, '', win.location.pathname + '?' + p.toString() + win.location.hash);
 }
 
-/** Selección pedida por la dirección (los valores que no existen se ignoran) si difiere de la de partida; si no, null. */
+/** Selección pedida por la dirección (el territorio por su nombre o por el valor de su opción; los valores que no existen se ignoran) si difiere de la de partida; si no, null. */
 export function pirDeUrl(search: string, territorios: PirTerritorio[], datos: Piramide): PirSeleccion | null {
   const p = new URLSearchParams(search);
   const disponibles = datos.anios_disponibles ?? datos.anios;
-  const slug = territorios.find((t) => t.nombre === p.get('territorio'))?.slug ?? 'espana';
+  const pedido = p.get('territorio');
+  const slug = territorios.find((t) => t.nombre === pedido || t.slug === pedido)?.slug ?? 'espana';
   const valido = (clave: string, defecto: number): number => (disponibles.includes(Number(p.get(clave))) ? Number(p.get(clave)) : defecto);
   const anios: [number, number] = [valido('tramo', datos.anios[0]), valido('periodo', datos.anios[1])];
   if (slug === 'espana' && anios[0] === datos.anios[0] && anios[1] === datos.anios[1]) return null;

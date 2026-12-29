@@ -144,16 +144,17 @@
   if (a) a.setAttribute('data-testid', 'nav-relaciones');
 })();
 
-// Enlaces a cada vista sin filtros en la dirección (FACT-94): cada una se abre con sus valores por defecto.
+// Enlaces a la página propia de cada vista, sin filtros en la dirección (FACT-94): cada una se abre con sus valores por defecto
+// (los mismos de la navegación «Vistas» de esas páginas, src/vistas-nav.ts).
 (function () {
   var main = document.querySelector('main');
   if (!main) return;
   var vistas = [
-    ['nav-ipc', './', 'IPC'],
-    ['nav-dispersion', 'relaciones.html', 'Renta y paro'],
-    ['nav-calor', './', 'Calor del paro'],
-    ['nav-areas', './', 'Empleo por sector'],
-    ['nav-piramide', './', 'Pirámide de población'],
+    ['nav-ipc', 'ipc.html', 'IPC'],
+    ['nav-dispersion', 'dispersion.html', 'Renta y paro'],
+    ['nav-calor', 'calor.html', 'Paro por trimestre'],
+    ['nav-areas', 'areas.html', 'Empleo por sector'],
+    ['nav-piramide', 'piramide.html', 'Pirámide de población'],
     ['nav-explorador', 'explorador.html', 'Explorador']
   ];
   var nav = document.createElement('nav');

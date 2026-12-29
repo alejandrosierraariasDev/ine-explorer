@@ -13,8 +13,8 @@ describe('controles del filtro de la cuadrícula', () => {
   it('casillas y listas exactas', () => {
     expect(heatControls(grid(), 0, 1)).toBe(
       '<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter"><label><input type="checkbox" value="0" checked> Madrid</label><label><input type="checkbox" value="1" checked> Ceuta</label></div></fieldset>' +
-        '<div class="heat-rango"><label>Desde <select data-testid="filtro-periodo"><option value="0" selected>T1 2024</option><option value="1">T2 2024</option></select></label>' +
-        '<label>Hasta <select data-testid="filtro-tramo"><option value="0">T1 2024</option><option value="1" selected>T2 2024</option></select></label>' +
+        '<div class="heat-rango"><label>Desde <select data-testid="filtro-periodo"><option value="2024T1" selected>T1 2024</option><option value="2024T2">T2 2024</option></select></label>' +
+        '<label>Hasta <select data-testid="filtro-tramo"><option value="2024T1">T1 2024</option><option value="2024T2" selected>T2 2024</option></select></label>' +
         '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>',
     );
   });
@@ -22,7 +22,7 @@ describe('controles del filtro de la cuadrícula', () => {
     const dom = new JSDOM(`<body><div id="f"><input type="checkbox">${heatControls(grid(), 0, 1)}</div></body>`);
     const doc = dom.window.document;
     (doc.querySelector('[data-testid="territory-filter"] input') as HTMLInputElement).checked = false;
-    expect(heatLeerSel(doc.getElementById('f') as unknown as HeatFiltros)).toEqual({ idx: [1], desde: 0, hasta: 1 });
+    expect(heatLeerSel(doc.getElementById('f') as unknown as HeatFiltros, grid().periodos)).toEqual({ idx: [1], desde: 0, hasta: 1 });
   });
 });
 
@@ -33,7 +33,7 @@ function cuadricula(): { doc: Document; win: JSDOM['window']; raiz: Element; cel
   const doc = dom.window.document;
   const raiz = doc.getElementById('g');
   if (raiz === null) throw new Error('sin cuadrícula');
-  heatInteractuar(raiz as unknown as Parameters<typeof heatInteractuar>[0]);
+  heatInteractuar(raiz);
   return { doc, win: dom.window, raiz, celda: (r, c) => doc.querySelector(`[data-testid="paro-cell"][data-row="${r}"][data-col="${c}"]`) as Element };
 }
 

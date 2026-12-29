@@ -21,7 +21,7 @@ function pagina() {
   const filtros = {
     ...nodo(),
     addEventListener: (tipo: string, f: Escucha) => escuchas.set(tipo, f),
-    querySelectorAll: (s: string) => (s === 'select' ? [{ value: sel.desde }, { value: sel.hasta }] : sel.marcadas.map((checked) => ({ checked, value: '' }))),
+    querySelectorAll: (s: string) => (s === 'select' ? [{ value: PERIODOS[Number(sel.desde)] as string }, { value: PERIODOS[Number(sel.hasta)] as string }] : sel.marcadas.map((checked) => ({ checked, value: '' }))),
   };
   const nodes: Record<string, unknown> = { 'heat-grid': nodo(), 'heat-tabla': nodo(), 'heat-conclusion': nodo(), 'heat-avisos': nodo(), 'heat-mensaje': nodo(), 'heat-filtros': filtros };
   const doc = { getElementById: (id: string) => nodes[id] ?? null };

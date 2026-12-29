@@ -36,6 +36,7 @@ import { createPiramideCache, createPiramideTerritorios, pedidoDe, servePiramide
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
+import { VISTAS_DOCS } from './vistas-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -226,6 +227,12 @@ const EXPLORADOR: Asset = { type: 'text/html; charset=utf-8', body: EXPLORADOR_H
 ASSETS.set(EXPLORADOR_PATH, EXPLORADOR);
 ASSETS.set(EXPLORADOR_PATH.replace('.html', ''), EXPLORADOR);
 const GRAFICOS_DEMO: Asset = { type: 'text/html; charset=utf-8', body: GRAFICOS_DEMO_HTML };
+// Página propia de cada vista (FACT-94), también sin extensión: fijas, como «Relaciones»; leen los mismos datos.
+for (const [path, body] of VISTAS_DOCS) {
+  const vista: Asset = { type: 'text/html; charset=utf-8', body };
+  ASSETS.set(path, vista);
+  ASSETS.set(path.replace('.html', ''), vista);
+}
 ASSETS.set(GRAFICOS_DEMO_PATH, GRAFICOS_DEMO);
 ASSETS.set(`${GRAFICOS_DEMO_PATH}/`, GRAFICOS_DEMO);
 ASSETS.set(EXPLORADOR_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORADOR_SCRIPT });
