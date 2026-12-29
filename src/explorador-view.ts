@@ -396,5 +396,42 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
   actualizar();
 }
 
+/** Ventana mínima para leer y escribir la dirección (query, como la vista IPC). */
+export interface VentanaExp {
+  location: { pathname: string; search: string; hash: string };
+  history: { pushState(estado: unknown, titulo: string, url: string): void };
+}
+
+/** Indicadores de la dirección (`?indicadores=a,b`) que existen en `validos`; los demás se ignoran. */
+export function indicadoresDeUrlExp(search: string, validos: string[]): string[] {
+  const valor = new URLSearchParams(search).get('indicadores') ?? '';
+  return valor.split(',').filter((v) => validos.includes(v));
+}
+
+/** Query con los indicadores elegidos (sin ninguno, sin el parámetro), conservando el resto de parámetros. */
+export function consultaIndicadoresExp(search: string, elegidos: string[]): string {
+  const p = new URLSearchParams(search);
+  if (elegidos.length === 0) p.delete('indicadores');
+  else p.set('indicadores', elegidos.join(','));
+  const q = p.toString();
+  return q === '' ? '' : `?${q}`;
+}
+
+/** Pone en los selectores los indicadores de la dirección y, al cambiar cualquiera, escribe la dirección sin recargar. */
+export function montarUrlExp(doc: DocExp, win: VentanaExp, validos: string[]): void {
+  const a = doc.getElementById('exp-a');
+  const b = doc.getElementById('exp-b');
+  if (a === null || b === null) return;
+  const [ia, ib] = indicadoresDeUrlExp(win.location.search, validos);
+  if (ia !== undefined) a.value = ia;
+  if (ib !== undefined) b.value = ib;
+  const guardar = (): void => {
+    const { pathname, search, hash } = win.location;
+    win.history.pushState(null, '', `${pathname}${consultaIndicadoresExp(search, [a.value, b.value])}${hash}`);
+  };
+  a.addEventListener('change', guardar);
+  b.addEventListener('change', guardar);
+}
+
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, montarUrlExp];
