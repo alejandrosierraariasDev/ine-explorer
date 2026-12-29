@@ -2,7 +2,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { AREAS_MARCO, AREAS_STYLE, SECCION_RELACIONES } from './ocupados-page.js';
 import { TERRITORIOS } from './ocupados.js';
-import { anioDeTramo, aniosAreas, guardarFiltros, leerFiltros, montarAreas, ocultosDeSerie, periodoDeTramo, selectorHtml, serieDe, tramoDeAnio, tramoDePeriodo, type DocAreas, type Fila, type PiezasAreas, type WinAreas } from './ocupados-view.js';
+import { anioDeTramo, aniosAreas, aplicarInicio, guardarFiltros, leerFiltros, montarAreas, ocultosDeSerie, periodoDeTramo, selectorHtml, serieDe, tramoDeAnio, tramoDePeriodo, type DocAreas, type Fila, type PiezasAreas, type WinAreas } from './ocupados-view.js';
 
 const NOMBRES = ['Agricultura', 'Industria', 'Construcción', 'Servicios'];
 const fila = (periodo: string, k = 0): Fila => ({ periodo, agricultura: 800 + k, industria: 3000 + k, construccion: 1500 + k, servicios: 17000 + k });
@@ -120,6 +120,25 @@ describe('ayudas de HTML y de la dirección', () => {
     expect(() => guardarFiltros({} as WinAreas, { periodo: '2020' })).not.toThrow();
     expect(() => guardarFiltros({ location: { search: '' } } as unknown as WinAreas, { periodo: '2020' })).not.toThrow();
   });
+  it('guardarFiltros no escribe con historial pero sin dirección', () => {
+    const pushState = vi.fn();
+    guardarFiltros({ history: { pushState } } as unknown as WinAreas, { periodo: '2020' });
+    expect(pushState).not.toHaveBeenCalled();
+  });
+  it('aplicarInicio refresca la tabla una vez', () => {
+    const dom = new JSDOM('<body></body>');
+    const refrescar = vi.fn();
+    aplicarInicio(dom.window.document as unknown as Parameters<typeof aplicarInicio>[0], FILAS, { unidad: 'miles', ocultos: [], tramo: null }, null, refrescar);
+    expect(refrescar).toHaveBeenCalledTimes(1);
+  });
+  it('un territorio que no está en la lista no se escribe en la dirección', async () => {
+    const dom = pagina('https://sitio.test/index.html?territorio=Madrid');
+    await ejecutar(dom);
+    const w = dom.window;
+    elegir(w, 'oc-territorio', 'narnia');
+    expect(sel(w, 'oc-territorio').value).toBe('');
+    expect(query(w).get('territorio')).toBeNull();
+  });
 });
 
 describe('la vista de áreas apiladas escribe territorio y periodo en la dirección', () => {
@@ -234,6 +253,9 @@ describe('la vista de áreas apiladas se abre desde la dirección', () => {
     expect(pulsado(w, 'industria')).toBe('false');
     expect(pulsado(w, 'servicios')).toBe('true');
     expect(w.document.getElementById('oc-tabla-datos')?.textContent).toContain('17');
+    const tabla = w.document.getElementById('oc-tabla-datos')?.textContent ?? '';
+    expect(tabla).not.toContain('3004');
+    expect(tabla).not.toContain('3.004');
     expect(w.location.href).toBe(url);
   });
   it('abrir la dirección con un tramo y varios sectores los restaura sin escribir en el historial', async () => {

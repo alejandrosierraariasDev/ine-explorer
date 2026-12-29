@@ -720,23 +720,23 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, op
     const tabla = doc.getElementById('oc-tabla-datos');
     if (tabla !== null) tabla.innerHTML = tablaAreas(filas, nombres, estado.unidad, estado.ocultos);
   };
-  if (opciones.inicio !== undefined) aplicarInicio(doc, filas, estado, wrap, refrescarTabla);
+  aplicarInicio(doc, filas, estado, wrap, refrescarTabla);
   const trasTramo = (): void => {
     pintar(true);
     ocultar?.();
     actualizarTramo(doc, filas, estado);
     opciones.alCambiar?.(estado);
   };
-  const trasControles = (): void => {
+  const trasControles = (w: Elem): void => {
     pintar(true);
     ocultar?.();
-    if (wrap !== null) marcarControles(wrap, estado);
+    marcarControles(w, estado);
     refrescarTabla();
     opciones.alCambiar?.(estado);
   };
   conectarTramo(doc, filas, estado, trasTramo);
-  wrap?.addEventListener('click', (e) => {
-    if (pulsar(e, estado)) trasControles();
+  if (wrap !== null) wrap.addEventListener('click', (e) => {
+    if (pulsar(e, estado)) trasControles(wrap);
   });
   win.addEventListener('resize', () => {
     if (!vigente()) return;
@@ -805,7 +805,7 @@ export interface FiltrosUrl {
 
 /** Los filtros de la dirección de la página: el territorio solo si es uno de los del selector; sin dirección, los por defecto. */
 export function leerFiltros(win: WinAreas, territorios: Territorio[]): FiltrosUrl {
-  const url = new URLSearchParams(win.location?.search ?? '');
+  const url = new URLSearchParams(win.location?.search);
   const nombre = valido(url.get('territorio'), territorios.map((t) => t.nombre));
   return { slug: territorios.find((t) => t.nombre === nombre)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: url.get('serie') ?? '' };
 }
@@ -825,7 +825,7 @@ export function aniosAreas(filas: Fila[]): string[] {
 export function tramoDeAnio(filas: Fila[], anio: string): [number, number] | null {
   const i = filas.findIndex((f) => f.periodo.startsWith(anio));
   const j = filas.map((f) => f.periodo.startsWith(anio)).lastIndexOf(true);
-  return anio === '' || i < 0 ? null : normalizarTramo([i, j], filas.length);
+  return i < 0 ? null : normalizarTramo([i, j], filas.length);
 }
 
 /** Año cuyos trimestres son justo el tramo; si no es el de ningún año (o no hay tramo), cadena vacía. */
@@ -881,8 +881,8 @@ export interface Resultado {
 }
 
 /** Pone en el cuerpo del bloque los datos con su gráfico , o el aviso de la capa de datos y sin gráfico. */
-export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: { vigente: () => boolean; filtros?: FiltrosUrl }): void {
-  const filtros = ctx.filtros ?? { slug: '', periodo: '', serie: '' };
+export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: { vigente: () => boolean; filtros: FiltrosUrl }): void {
+  const filtros = ctx.filtros;
   const cuerpo = doc.getElementById('oc-cuerpo');
   if (cuerpo === null) return;
   const aviso = avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso');

@@ -170,7 +170,7 @@ describe('mostrarOcupados', () => {
   it('sin cuerpo no hace nada', () => {
     const doc = { getElementById: () => null } as unknown as DocAreas;
     const r: Resultado = { data: ESP, filas: ESP.datos, estado: null };
-    expect(() => mostrarOcupados(doc, PIEZAS, r, sinAyuda(), { vigente: () => true })).not.toThrow();
+    expect(() => mostrarOcupados(doc, PIEZAS, r, sinAyuda(), { vigente: () => true, filtros: { slug: 'espana', periodo: '', serie: '' } })).not.toThrow();
   });
 });
 
