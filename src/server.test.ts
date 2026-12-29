@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
+import { createServer, type AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPage, createApp, createPageCache, loadFresh, logCall, portOf, serieTtlOf, start, ttlOf, warmUntilReady, warmUp, WARMUP_BUDGET_MS, WARMUP_CRUCE_INTENTOS, WARMUP_PAUSE_MS } from './server.js';
 import type { Fetcher } from './mcp.js';
@@ -47,6 +47,15 @@ async function ready(s: { address: () => unknown }, realFetch: typeof fetch): Pr
   return base;
 }
 
+/** Un puerto libre que da el sistema, para no chocar con otro proceso que use uno fijo. */
+async function freePort(): Promise<number> {
+  const srv = createServer();
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+  const { port } = srv.address() as AddressInfo;
+  await new Promise((r) => srv.close(r));
+  return port;
+}
+
 async function get(path: string, method = 'GET') {
   const { fetcher, calls } = fakeMcp();
   const app = createApp({ url: 'u', fetcher }).listen(0);
@@ -83,14 +92,15 @@ describe('server routes', () => {
     const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
     vi.stubGlobal('fetch', fetchMock);
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const s = start({ INE_MCP_URL: 'https://x', PORT: '18431' });
+    const port = await freePort();
+    const s = start({ INE_MCP_URL: 'https://x', PORT: String(port) });
     servers.push(s);
-    await vi.waitFor(() => expect(err).toHaveBeenCalled());
+    await vi.waitFor(() => expect(err).toHaveBeenCalled(), { timeout: 1500, interval: 5 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]).toEqual(['https://x', expect.anything()]);
     vi.unstubAllGlobals();
     err.mockRestore();
-    expect((s.address() as AddressInfo).port).toBe(18431);
+    expect((s.address() as AddressInfo).port).toBe(port);
     expect(portOf({})).toBe(8080);
     expect(portOf({ PORT: '9' })).toBe(9);
     const spy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
