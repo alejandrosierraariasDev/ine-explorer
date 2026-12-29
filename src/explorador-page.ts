@@ -154,8 +154,11 @@ ${HEAD}
 /** Carga un fichero JSON; un 404 (sin datos en común) es `null` y cualquier otro no-2xx, un error. */
 export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}";
 
+/** Indicadores que pueden ir en la dirección del Explorador (JSON): sus valores, en el orden de los selectores. */
+const VALIDOS_EXP = JSON.stringify(INDICADORES.map(([v]) => v));
+
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
-  `montarUrlExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
+  `montarUrlExp(document,window,${VALIDOS_EXP},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${VALIDOS_EXP});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
 ) + HISTORIAL_SNIPPET;

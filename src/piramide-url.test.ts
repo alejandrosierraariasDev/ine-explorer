@@ -29,6 +29,7 @@ describe('pirDeUrl', () => {
   it('lee territorio, periodo y tramo', () => {
     expect(pirDeUrl('?territorio=Madrid&periodo=2021&tramo=2010', TERR, base)).toEqual({ slug: 'madrid', anios: [2010, 2021] });
     expect(pirDeUrl('?territorio=Madrid', TERR, base)).toEqual({ slug: 'madrid', anios: [2000, 2020] });
+    expect(pirDeUrl('?territorio=madrid', TERR, base)).toEqual({ slug: 'madrid', anios: [2000, 2020] });
     expect(pirDeUrl('?periodo=2021', TERR, base)).toEqual({ slug: 'espana', anios: [2000, 2021] });
     expect(pirDeUrl('?tramo=2010', TERR, base)).toEqual({ slug: 'espana', anios: [2010, 2020] });
   });

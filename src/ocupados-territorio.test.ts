@@ -182,3 +182,20 @@ describe('montarAreas en un documento sin eventos en el selector', () => {
     expect(cuerpo.innerHTML).toContain('2026-T2');
   });
 });
+
+describe('montarAreas: periodo de la dirección al cambiar de territorio', () => {
+  it('un año que el territorio nuevo no tiene se quita también de la dirección', async () => {
+    const { doc, elegir } = entorno();
+    const location = { pathname: '/areas.html', search: '?periodo=2026', hash: '' };
+    const pushState = (_e: unknown, _t: string, u: string): void => {
+      location.search = u.slice(location.pathname.length);
+    };
+    const win = { addEventListener: vi.fn(), location, history: { pushState }, document: { title: '' } } as unknown as WinAreas;
+    const otroAnio = { datos: [fila('2025-T1', 10), fila('2025-T2', 10)] };
+    const carga = (u: string): Promise<unknown> => Promise.resolve(u === 'd/andalucia.json' ? otroAnio : ESP);
+    await montarAreas(doc, PIEZAS, 'd/espana.json', carga, win);
+    elegir('andalucia');
+    await vaciar();
+    expect(location.search).toBe('?territorio=Andaluc%C3%ADa');
+  });
+});

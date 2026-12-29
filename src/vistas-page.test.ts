@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta } from '../tests/vistas-dom.js';
 import { createApp } from './server.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
-import { RELACIONES_STYLE } from './relaciones-page.js';
+import { DISPERSION_VISTA, RELACIONES_STYLE } from './relaciones-page.js';
+import { PIRAMIDE_HUECO } from './piramide-page.js';
 import { AREAS_STYLE } from './ocupados-page.js';
 import { VISTAS, VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
 import { HISTORIAL_SNIPPET } from './historial.js';
@@ -88,5 +89,27 @@ describe('montadas con sus scripts', () => {
     for (const m of ['filtro-territorio', 'filtro-periodo', 'vista-principal']) expect(cuenta(v.doc, m), m).toBe(1);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
     expect((v.doc.querySelector('[data-testid="filtro-territorio"]') as HTMLSelectElement).value).toBe('España');
+  });
+});
+
+const tarjeta = (id: string, titulo: string, contenido: string): string =>
+  `<section class="oc-section" id="${id}" aria-labelledby="${id}-titulo"><div class="oc-card"><h2 id="${id}-titulo">${titulo}</h2>${contenido}</div></section>`;
+
+describe('títulos, entradillas y huecos de cada vista', () => {
+  it('son exactamente los de cada página', () => {
+    expect(VISTAS_PAGINAS.map((v) => [v.titulo, v.lede])).toEqual([
+      ['IPC general de España', 'Variación anual del IPC general, mes a mes, por territorio y periodo.'],
+      ['Renta y paro por comunidad autónoma', 'Renta neta media por persona frente a la tasa de paro, un punto por territorio.'],
+      ['Tasa de paro por comunidad y trimestre', 'Cuadrícula de calor de la tasa de paro de cada comunidad autónoma, trimestre a trimestre.'],
+      ['Empleo por sector económico', 'Ocupados por sector (agricultura, industria, construcción y servicios), trimestre a trimestre.'],
+      ['Pirámide de población', 'Población por sexo y edad, de un territorio, entre dos años.'],
+    ]);
+    expect(VISTAS_PAGINAS.map((v) => v.cuerpo)).toEqual([
+      '',
+      `<section class="rel-card" aria-label="Renta y paro por comunidad autónoma"><div class="rel-card">${DISPERSION_VISTA}</div></section>`,
+      tarjeta('vista-calor', 'Cuadrícula de calor del paro', '<div class="oc-hueco" id="relaciones-calor"></div>'),
+      tarjeta('vista-areas', 'Áreas apiladas por sector', '<div class="vista-filtros" id="areas-periodo"></div><div class="oc-hueco" id="relaciones-ocupados"></div>'),
+      tarjeta('relaciones', 'Relaciones', PIRAMIDE_HUECO),
+    ]);
   });
 });

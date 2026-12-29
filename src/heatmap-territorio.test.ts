@@ -32,6 +32,7 @@ describe('lista de territorio de la cuadrícula', () => {
     expect(heatFilas(full, { idx: [0, 2], desde: 0, hasta: 1, territorio: 'Ceuta' })).toEqual([2]);
     expect(heatFilas(full, { idx: [0, 2], desde: 0, hasta: 1, territorio: '' })).toEqual([0, 2]);
     expect(heatFilas(full, { idx: [1], desde: 0, hasta: 1 })).toEqual([1]);
+    expect(heatFilas(full, { idx: [1, 2], desde: 0, hasta: 1, territorio: 'Andalucía' })).toEqual([0]);
   });
   it('heatAplicar: con el inicio después del fin dibuja el tramo entre los dos', () => {
     const g = heatAplicar(full, { idx: [0, 1, 2], desde: 3, hasta: 1, territorio: 'Madrid' });
