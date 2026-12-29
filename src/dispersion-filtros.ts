@@ -77,10 +77,8 @@ export function montarFiltros(doc: Document, win: Window, selT: HTMLSelectElemen
     guardarActual();
   });
   selA.addEventListener('change', guardarActual);
-  if (territorio !== '') {
-    selT.value = territorio;
-    elegirTerritorio(doc, win, territorio);
-  }
+  selT.value = territorio;
+  elegirTerritorio(doc, win, territorio);
   if (anio !== '' && anio !== selA.value) {
     selA.value = anio;
     selA.dispatchEvent(new Evento('change'));

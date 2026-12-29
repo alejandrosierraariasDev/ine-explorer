@@ -37,6 +37,10 @@ describe('dispersión: script y marcas', () => {
     expect(d.getElementById('rel-dispersion-anio')?.getAttribute('data-testid')).toBe('filter-periodo');
     const grupo = d.querySelector('[data-testid="scatter-filters"]') as HTMLElement;
     expect(grupo.getAttribute('role')).toBe('group');
+    expect((d.querySelector('[data-testid="scatter-view"]') as HTMLElement).style.display).toBe('contents');
+    expect(grupo.getAttribute('aria-label')).toBe('Filtros de la dispersión');
+    expect(grupo.style.display).toBe('flex');
+    expect(grupo.style.flexWrap).toBe('wrap');
     expect(grupo.contains(t) && grupo.contains(d.getElementById('rel-dispersion-control'))).toBe(true);
     expect(d.querySelector('[data-testid="scatter-view"]')?.contains(d.querySelector('[data-testid="dispersion-renta-paro"]'))).toBe(true);
     expect(d.querySelector('[data-testid="scatter-view"]')?.contains(grupo)).toBe(true);
@@ -47,6 +51,24 @@ describe('dispersión: script y marcas', () => {
     const w = pagina('https://sitio.test/relaciones.html', '').window;
     const t = prepararVista(w.document) as HTMLSelectElement;
     expect(montarFiltros(w.document, w, t)).toBe(false);
+  });
+
+  it('montarFiltros no hace nada si falta solo una de las dos listas', () => {
+    for (const [puntos, anios] of [['', ANIOS], [PUNTOS, '']]) {
+      const w = pagina('https://sitio.test/relaciones.html', puntos, anios).window;
+      const t = prepararVista(w.document) as HTMLSelectElement;
+      expect(montarFiltros(w.document, w, t)).toBe(false);
+      expect(t.options).toHaveLength(1);
+    }
+  });
+
+  it('el script publicado aplica la dirección y la actualiza', () => {
+    const w = pagina('https://sitio.test/relaciones.html?territorio=Madrid&periodo=2022').window;
+    w.eval(DISPERSION_FILTROS_SCRIPT);
+    expect(sel(w, 'rel-dispersion-territorio').value).toBe('Madrid');
+    expect(sel(w, 'rel-dispersion-anio').value).toBe('2022');
+    cambiar(w, 'rel-dispersion-territorio', 'Cataluña');
+    expect(w.location.search).toBe('?territorio=Catalu%C3%B1a&periodo=2022');
   });
 });
 
@@ -70,8 +92,11 @@ describe('dispersión: escribir la dirección', () => {
 
   it('cada cambio de filtro cambia la dirección y la mantiene entera', () => {
     const w = pagina().window;
+    const clics: string[] = [];
+    w.document.addEventListener('click', (e) => clics.push((e.target as Element).getAttribute('data-territorio') as string));
     iniciarDispersionFiltros(w.document, w);
     expect(Array.from(sel(w, 'rel-dispersion-territorio').options, (o) => o.value)).toEqual(['', 'Madrid', 'Cataluña']);
+    expect(sel(w, 'rel-dispersion-territorio').innerHTML).toBe('<option value="">Todos</option><option value="Madrid">Madrid</option><option value="Cataluña">Cataluña</option>');
     const d0 = w.location.href;
     cambiar(w, 'rel-dispersion-territorio', 'Madrid');
     const d1 = w.location.href;
@@ -80,6 +105,8 @@ describe('dispersión: escribir la dirección', () => {
     cambiar(w, 'rel-dispersion-anio', '2022');
     expect(w.location.href).not.toBe(d1);
     expect(w.location.search).toBe('?territorio=Madrid&periodo=2022');
+    cambiar(w, 'rel-dispersion-territorio', 'Cataluña');
+    expect(clics).toEqual(['Madrid', 'Cataluña']);
   });
 });
 

@@ -12,6 +12,8 @@ import { COMPARAR_PATH } from './comparar.js';
 import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
 import { PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
 import { DATA_PATH, UPDATE_PATH } from './ipc-route.js';
+import { DISPERSION_FILTROS_PATH, DISPERSION_FILTROS_SCRIPT } from './dispersion-filtros.js';
+import { HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 
@@ -780,10 +782,16 @@ describe('scripts de los filtros del IPC y de la pirámide', () => {
     expect([f.res.status, f.res.headers.get('content-type'), f.text]).toEqual([200, 'text/javascript; charset=utf-8', IPC_FILTROS_SCRIPT]);
     const p = await get(PIRAMIDE_SCRIPT_PATH);
     expect([p.res.status, p.res.headers.get('content-type'), p.text]).toEqual([200, 'text/javascript; charset=utf-8', PIRAMIDE_SCRIPT]);
+    const r = await get(DISPERSION_FILTROS_PATH);
+    expect([r.res.status, r.res.headers.get('content-type'), r.text]).toEqual([200, 'text/javascript; charset=utf-8', DISPERSION_FILTROS_SCRIPT]);
+    const h = await get(HEAT_PORTADA_PATH);
+    expect([h.res.status, h.res.headers.get('content-type'), h.text]).toEqual([200, 'text/javascript; charset=utf-8', HEAT_PORTADA_SCRIPT]);
   });
   it('un POST que no es la descarga a demanda da el 404 de cualquier ruta desconocida, sin llamar al INE', async () => {
     expect(UPDATE_PATH).toBe('/api/ipc/actualizar');
     const d = await get(DATA_PATH, 'POST');
     expect([d.res.status, d.text, d.calls.length]).toEqual([404, 'Not found', 0]);
+    const u = await get(UPDATE_PATH, 'PUT');
+    expect([u.res.status, u.text, u.calls.length]).toEqual([404, 'Not found', 0]);
   });
 });
