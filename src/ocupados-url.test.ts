@@ -2,7 +2,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { AREAS_MARCO, AREAS_STYLE, SECCION_RELACIONES } from './ocupados-page.js';
 import { TERRITORIOS } from './ocupados.js';
-import { anioDeTramo, aniosAreas, guardarFiltros, leerFiltros, montarAreas, ocultosDeSerie, selectorHtml, serieDe, tramoDeAnio, type DocAreas, type Fila, type PiezasAreas, type WinAreas } from './ocupados-view.js';
+import { anioDeTramo, aniosAreas, guardarFiltros, leerFiltros, montarAreas, ocultosDeSerie, periodoDeTramo, selectorHtml, serieDe, tramoDeAnio, tramoDePeriodo, type DocAreas, type Fila, type PiezasAreas, type WinAreas } from './ocupados-view.js';
 
 const NOMBRES = ['Agricultura', 'Industria', 'Construcción', 'Servicios'];
 const fila = (periodo: string, k = 0): Fila => ({ periodo, agricultura: 800 + k, industria: 3000 + k, construccion: 1500 + k, servicios: 17000 + k });
@@ -60,13 +60,42 @@ describe('ayudas de periodo y serie', () => {
     expect(anioDeTramo(FILAS, null)).toBe('');
     expect(anioDeTramo(FILAS, undefined)).toBe('');
   });
+  it('periodoDeTramo: vacío sin tramo, el año si es exacto y, si no, los dos extremos', () => {
+    expect(periodoDeTramo(FILAS, null)).toBe('');
+    expect(periodoDeTramo(FILAS, undefined)).toBe('');
+    expect(periodoDeTramo(FILAS, [4, 7])).toBe('2020');
+    expect(periodoDeTramo(FILAS, [1, 7])).toBe('2019T2-2020T4');
+    expect(periodoDeTramo(FILAS, [0, 4])).toBe('2019T1-2020T1');
+  });
+  it('tramoDePeriodo lee un año o un tramo AAAATn-AAAATn; lo demás es null', () => {
+    expect(tramoDePeriodo(FILAS, '2020')).toEqual([4, 7]);
+    expect(tramoDePeriodo(FILAS, '2019T2-2020T4')).toEqual([1, 7]);
+    expect(tramoDePeriodo(FILAS, '2019T1-2020T1')).toEqual([0, 4]);
+    expect(tramoDePeriodo(FILAS, '2020T1-2021T1')).toEqual([4, 8]);
+    expect(tramoDePeriodo(FILAS, '2019T1-2021T1')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '2020T4-2019T2')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '2020T1-2020T1')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '1999T1-2020T1')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '2019T2-2030T1')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '2019T2-2020T1-2020T4')).toBeNull();
+    expect(tramoDePeriodo(FILAS, 'x2019T2-2020T1')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '2019T2')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '1999')).toBeNull();
+    expect(tramoDePeriodo(FILAS, '')).toBeNull();
+  });
   it('ocultosDeSerie y serieDe son inversas', () => {
     expect(ocultosDeSerie('')).toEqual([]);
     expect(ocultosDeSerie('industria')).toEqual(['agricultura', 'construccion', 'servicios']);
-    expect(serieDe(['agricultura', 'construccion', 'servicios'])).toBe('industria');
+    expect(ocultosDeSerie('servicios,industria')).toEqual(['agricultura', 'construccion']);
+    expect(ocultosDeSerie('agricultura,industria,construccion')).toEqual(['servicios']);
+    expect(ocultosDeSerie('ninguna')).toEqual(['agricultura', 'industria', 'construccion', 'servicios']);
+    expect(ocultosDeSerie('otra,industria,x')).toEqual(['agricultura', 'construccion', 'servicios']);
+    expect(ocultosDeSerie('otra,x')).toEqual([]);
     expect(serieDe([])).toBe('');
-    expect(serieDe(['agricultura'])).toBe('');
-    expect(serieDe(['agricultura', 'industria', 'construccion', 'servicios'])).toBe('');
+    expect(serieDe(['agricultura'])).toBe('industria,construccion,servicios');
+    expect(serieDe(['agricultura', 'construccion'])).toBe('industria,servicios');
+    expect(serieDe(['agricultura', 'construccion', 'servicios'])).toBe('industria');
+    expect(serieDe(['agricultura', 'industria', 'construccion', 'servicios'])).toBe('ninguna');
   });
 });
 
@@ -80,7 +109,7 @@ describe('ayudas de HTML y de la dirección', () => {
   it('leerFiltros lee territorio por su nombre, periodo y serie; ignora lo que no existe; sin dirección, los por defecto', () => {
     const t = [...TERRITORIOS];
     expect(leerFiltros({ location: { search: '?territorio=Madrid&periodo=2020&serie=industria' }, addEventListener: () => undefined }, t)).toEqual({ slug: 'madrid', periodo: '2020', serie: 'industria' });
-    expect(leerFiltros({ location: { search: '?territorio=Narnia&serie=x' } } as unknown as WinAreas, t)).toEqual({ slug: 'espana', periodo: '', serie: '' });
+    expect(leerFiltros({ location: { search: '?territorio=Narnia&serie=x,industria' } } as unknown as WinAreas, t)).toEqual({ slug: 'espana', periodo: '', serie: 'x,industria' });
     expect(leerFiltros({} as WinAreas, t)).toEqual({ slug: 'espana', periodo: '', serie: '' });
     expect(leerFiltros({} as WinAreas, [])).toEqual({ slug: '', periodo: '', serie: '' });
   });
@@ -108,20 +137,30 @@ describe('la vista de áreas apiladas escribe territorio y periodo en la direcci
     expect(dom.window.location.search).toBe('?territorio=Madrid');
     expect(dom.window.location.pathname).toBe('/index.html');
   });
-  it('al llevar el tramo a los trimestres de un año la dirección lleva ese año; con otro tramo se quita', async () => {
+  it('al mover un asa la dirección lleva el tramo; si son los trimestres de un año, ese año', async () => {
     const dom = pagina('https://sitio.test/index.html');
     await ejecutar(dom);
     const w = dom.window;
     const d0 = w.location.href;
-    tecla(w, 'ini', 'ArrowRight', 4);
-    expect(w.location.search).toBe('');
-    tecla(w, 'fin', 'ArrowLeft');
+    tecla(w, 'ini', 'ArrowRight');
     expect(w.location.href).not.toBe(d0);
+    expect(w.location.search).toBe('?periodo=2019T2-2021T1');
+    tecla(w, 'ini', 'ArrowRight', 3);
+    expect(w.location.search).toBe('?periodo=2020T1-2021T1');
+    tecla(w, 'fin', 'ArrowLeft');
     expect(w.location.search).toBe('?periodo=2020');
     expect(valor(w, 'oc-asa-ini')).toBe('4');
     expect(valor(w, 'oc-asa-fin')).toBe('7');
     tecla(w, 'fin', 'ArrowLeft');
-    expect(w.location.search).toBe('');
+    expect(w.location.search).toBe('?periodo=2020T1-2020T3');
+  });
+  it('con el territorio ya en la dirección, mover el asa final añade el tramo', async () => {
+    const dom = pagina('https://sitio.test/index.html?territorio=Madrid');
+    await ejecutar(dom);
+    const w = dom.window;
+    tecla(w, 'fin', 'ArrowLeft');
+    expect(query(w).get('territorio')).toBe('Madrid');
+    expect(w.location.search).toBe('?territorio=Madrid&periodo=2019T1-2020T4');
   });
   it('no añade controles: el bloque solo tiene territorio, unidad y leyenda', async () => {
     const dom = pagina('https://sitio.test/index.html?periodo=2020&serie=servicios');
@@ -135,19 +174,22 @@ describe('la vista de áreas apiladas escribe territorio y periodo en la direcci
 });
 
 describe('la vista de áreas apiladas escribe la serie y conserva los filtros', () => {
-  it('al dejar un solo sector en la leyenda la dirección lo lleva y se conserva el territorio', async () => {
+  it('cada cambio de la leyenda escribe los sectores visibles y se conserva el territorio', async () => {
     const dom = pagina('https://sitio.test/index.html');
     await ejecutar(dom);
     const w = dom.window;
     elegir(w, 'oc-territorio', 'madrid');
     await vi.waitFor(() => expect(w.document.querySelector('[data-boton="servicios"]')).not.toBeNull());
-    pulsarLeyenda(w, 'agricultura', 'industria');
-    expect(w.location.search).toBe('?territorio=Madrid');
-    pulsarLeyenda(w, 'construccion');
-    expect(w.location.search).toBe('?territorio=Madrid&serie=servicios');
+    pulsarLeyenda(w, 'agricultura');
+    expect(w.location.search).toBe('?territorio=Madrid&serie=industria%2Cconstruccion%2Cservicios');
+    expect(query(w).get('serie')).toBe('industria,construccion,servicios');
+    pulsarLeyenda(w, 'industria', 'construccion');
+    expect(query(w).get('serie')).toBe('servicios');
     expect(pulsado(w, 'agricultura')).toBe('false');
     expect(pulsado(w, 'servicios')).toBe('true');
-    pulsarLeyenda(w, 'industria');
+    pulsarLeyenda(w, 'servicios');
+    expect(query(w).get('serie')).toBe('ninguna');
+    pulsarLeyenda(w, 'agricultura', 'industria', 'construccion', 'servicios');
     expect(w.location.search).toBe('?territorio=Madrid');
   });
   it('territorio, periodo y serie van juntos en la dirección', async () => {
@@ -188,6 +230,26 @@ describe('la vista de áreas apiladas se abre desde la dirección', () => {
     expect(w.document.getElementById('oc-tabla-datos')?.textContent).toContain('17');
     expect(w.location.href).toBe(url);
   });
+  it('abrir la dirección con un tramo y varios sectores los restaura sin escribir en el historial', async () => {
+    const url = 'https://sitio.test/index.html?territorio=Madrid&periodo=2019T3-2020T3&serie=industria,servicios';
+    const dom = pagina(url);
+    const push = vi.spyOn(dom.window.history, 'pushState');
+    await ejecutar(dom);
+    const w = dom.window;
+    expect(valor(w, 'oc-asa-ini')).toBe('2');
+    expect(valor(w, 'oc-asa-fin')).toBe('6');
+    expect(pulsado(w, 'agricultura')).toBe('false');
+    expect(pulsado(w, 'construccion')).toBe('false');
+    expect(pulsado(w, 'industria')).toBe('true');
+    expect(pulsado(w, 'servicios')).toBe('true');
+    expect(push).not.toHaveBeenCalled();
+    expect(w.location.href).toBe(url);
+  });
+  it('abrir con serie=ninguna oculta todos los sectores', async () => {
+    const dom = pagina('https://sitio.test/index.html?serie=ninguna');
+    await ejecutar(dom);
+    for (const id of ['agricultura', 'industria', 'construccion', 'servicios']) expect(pulsado(dom.window, id)).toBe('false');
+  });
   it('un periodo o serie inválidos en la dirección se ignoran', async () => {
     const dom = pagina('https://sitio.test/index.html?periodo=1999&serie=otra&territorio=Narnia');
     const load = await ejecutar(dom);
@@ -205,13 +267,24 @@ describe('la vista de áreas apiladas se abre desde la dirección', () => {
     expect(w.location.search).toBe('?serie=servicios');
     expect(valor(w, 'oc-asa-ini')).toBe('0');
   });
-  it('mover un asa tras abrir con un año lo quita; volver a ese año lo pone', async () => {
+  it('mover un asa tras abrir con un año escribe el tramo; volver a ese año lo pone', async () => {
     const dom = pagina('https://sitio.test/index.html?periodo=2020');
     await ejecutar(dom);
     const w = dom.window;
     tecla(w, 'fin', 'ArrowRight');
-    expect(w.location.search).toBe('');
+    expect(w.location.search).toBe('?periodo=2020T1-2021T1');
     tecla(w, 'fin', 'ArrowLeft');
     expect(w.location.search).toBe('?periodo=2020');
+  });
+  it('conserva un tramo no anual al cambiar de territorio', async () => {
+    const dom = pagina('https://sitio.test/index.html?periodo=2019T2-2020T2&serie=industria,servicios');
+    await ejecutar(dom);
+    const w = dom.window;
+    elegir(w, 'oc-territorio', 'galicia');
+    await vi.waitFor(() => expect(valor(w, 'oc-asa-ini')).toBe('1'));
+    expect(valor(w, 'oc-asa-fin')).toBe('5');
+    expect(query(w).get('periodo')).toBe('2019T2-2020T2');
+    expect(query(w).get('serie')).toBe('industria,servicios');
+    expect(query(w).get('territorio')).toBe('Galicia');
   });
 });

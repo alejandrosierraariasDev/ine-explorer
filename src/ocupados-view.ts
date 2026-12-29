@@ -796,7 +796,7 @@ export function selectorHtml(territorios: Territorio[], elegido: string | undefi
   return `<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="areas-sector-filtro-territorio">${opciones}</select></label>`;
 }
 
-/** Filtros de la dirección (mismos nombres que la vista del IPC): territorio (por su nombre), periodo (año) y serie (sector). */
+/** Filtros de la dirección (mismos nombres que la vista del IPC): territorio (por su nombre), periodo (año o tramo) y serie (sectores visibles). */
 export interface FiltrosUrl {
   slug: string;
   periodo: string;
@@ -807,7 +807,7 @@ export interface FiltrosUrl {
 export function leerFiltros(win: WinAreas, territorios: Territorio[]): FiltrosUrl {
   const url = new URLSearchParams(win.location?.search ?? '');
   const nombre = valido(url.get('territorio'), territorios.map((t) => t.nombre));
-  return { slug: territorios.find((t) => t.nombre === nombre)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: valido(url.get('serie'), ids()) };
+  return { slug: territorios.find((t) => t.nombre === nombre)?.slug ?? territorios[0]?.slug ?? '', periodo: url.get('periodo') ?? '', serie: url.get('serie') ?? '' };
 }
 
 /** Escribe en la dirección (como la vista del IPC: query, `pushState`) los filtros cambiados; sin historial, no hace nada. */
@@ -837,15 +837,35 @@ export function anioDeTramo(filas: Fila[], tramo: [number, number] | null | unde
   return anios[0] ?? '';
 }
 
-/** Sectores que se ocultan para ver solo la serie `serie` (ninguno si es cadena vacía). */
-export function ocultosDeSerie(serie: string): string[] {
-  return serie === '' ? Array.of<string>() : ids().filter((id) => id !== serie);
+/** Periodo de la dirección para un tramo: vacío sin tramo, el año si son justo sus trimestres, o «AAAATn-AAAATn». */
+export function periodoDeTramo(filas: Fila[], tramo: [number, number] | null | undefined): string {
+  if (tramo === null || tramo === undefined) return '';
+  const anio = anioDeTramo(filas, tramo);
+  return anio !== '' ? anio : `${trimestreEje((filas[tramo[0]] as Fila).periodo)}-${trimestreEje((filas[tramo[1]] as Fila).periodo)}`;
 }
 
-/** Serie que se ve sola (la única no oculta); si se ven varias, cadena vacía. */
+/** Tramo de un periodo de la dirección (un año o «AAAATn-AAAATn», por sus trimestres); null si no es válido o es toda la serie. */
+export function tramoDePeriodo(filas: Fila[], periodo: string): [number, number] | null {
+  if (aniosAreas(filas).includes(periodo)) return tramoDeAnio(filas, periodo);
+  const partes = periodo.split('-').map((p) => filas.findIndex((f) => trimestreEje(f.periodo) === p));
+  if (partes.length !== 2) return null;
+  const [i, j] = partes as [number, number];
+  return i < 0 || j <= i ? null : normalizarTramo([i, j], filas.length);
+}
+
+/** Sectores ocultos según la serie de la dirección: «ninguna» los oculta todos; una lista deja ver solo los suyos; sin sectores válidos, ninguno oculto. */
+export function ocultosDeSerie(serie: string): string[] {
+  if (serie === 'ninguna') return ids();
+  const lista = serie.split(',');
+  const vistas = ids().filter((id) => lista.includes(id));
+  return vistas.length === 0 ? Array.of<string>() : ids().filter((id) => !vistas.includes(id));
+}
+
+/** Serie de la dirección: vacía si se ven todos los sectores, «ninguna» si no se ve ninguno y, si no, los visibles separados por comas. */
 export function serieDe(ocultos: string[]): string {
   const vistas = ids().filter((id) => !ocultos.includes(id));
-  return vistas.length === 1 ? String(vistas[0]) : '';
+  if (vistas.length === 0) return 'ninguna';
+  return vistas.length === ids().length ? '' : vistas.join(',');
 }
 
 /** Ruta de la consulta de un territorio: la de España con su trozo cambiado. */
@@ -866,16 +886,15 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
   const cuerpo = doc.getElementById('oc-cuerpo');
   if (cuerpo === null) return;
   const aviso = avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso');
-  const periodo = valido(filtros.periodo, aniosAreas(r.filas));
   cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="aviso-carga">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado);
   if (r.filas.length === 0) return;
-  const inicio = { tramo: tramoDeAnio(r.filas, periodo), ocultos: ocultosDeSerie(filtros.serie) };
+  const inicio = { tramo: tramoDePeriodo(r.filas, filtros.periodo), ocultos: ocultosDeSerie(filtros.serie) };
   dibujar(doc, r.filas, piezas.nombres, win, { vigente: ctx.vigente, inicio, alCambiar: (estado) => {
-    const anio = anioDeTramo(r.filas, estado.tramo);
+    const periodo = periodoDeTramo(r.filas, estado.tramo);
     const serieElegida = serieDe(estado.ocultos);
-    filtros.periodo = anio;
+    filtros.periodo = periodo;
     filtros.serie = serieElegida;
-    guardarFiltros(win, { periodo: anio, serie: serieElegida });
+    guardarFiltros(win, { periodo, serie: serieElegida });
   } });
 }
 
@@ -923,4 +942,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];
