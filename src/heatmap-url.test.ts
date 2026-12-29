@@ -12,7 +12,9 @@ function win(search: string): { w: HeatWin; urls: string[] } {
   const w: HeatWin = {
     addEventListener: () => undefined,
     location: { pathname: '/p', search, hash: '#h' },
-    history: { pushState: (_s, _t, u) => void urls.push(u) },
+    history: { pushState: (_s, _t, u) => {
+      urls.push(u);
+    } },
   };
   return { w, urls };
 }
@@ -68,7 +70,7 @@ describe('controles y dirección en una página real', () => {
     const aplica = vi.fn();
     heatConectar(doc as unknown as HeatDoc, full, aplica, w);
     const filtros = doc.getElementById('heat-filtros') as HTMLElement;
-    (filtros.querySelectorAll('input') as NodeListOf<HTMLInputElement>).forEach((c) => (c.checked = false));
+    filtros.querySelectorAll<HTMLInputElement>('input').forEach((c) => (c.checked = false));
     filtros.dispatchEvent(new dom.window.Event('change'));
     expect(urls).toEqual([]);
     expect(aplica).not.toHaveBeenCalled();
