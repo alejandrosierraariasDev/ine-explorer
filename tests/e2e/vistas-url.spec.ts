@@ -29,7 +29,10 @@ const VISTAS: ReadonlyArray<readonly [string, readonly string[]]> = [
 ];
 
 /** La dirección de los datos de España de una de un territorio (con o sin años): la muestra de España sirve para todos. */
-const deEspana = (url: string): string => url.replace(/[a-z-]+\.json(\?.*)?$/, 'espana.json');
+const deEspana = (url: string): string => {
+  const ruta = url.split('?')[0] ?? url;
+  return `${ruta.slice(0, ruta.lastIndexOf('/') + 1)}espana.json`;
+};
 
 /** Los años servidos y, entre el primero y el último, dos más: así cada lista de años tiene otro que elegir. */
 const masAnios = (anios: number[]): number[] => {
