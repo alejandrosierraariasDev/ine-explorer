@@ -65,7 +65,11 @@ describe('filtros del IPC: montaje y valores por defecto', () => {
     expect((w.document.getElementById('ipc-filtro-aviso') as HTMLElement).hidden).toBe(true);
     expect(w.location.href).toBe('https://sitio.test/index.html');
     expect(w.document.querySelector('[data-testid="vista-principal"] h2')?.textContent).toBe('IPC');
-    expect((w.document.querySelector('[data-testid="vista-principal"]') as HTMLElement).style.display).toBe('contents');
+    const vista = w.document.querySelector('[data-testid="vista-principal"]') as HTMLElement;
+    expect(vista.style.display).toBe('grid');
+    expect(vista.style.gap).toBe('var(--space-4)');
+    expect(vista.style.minWidth).toBe('0px');
+    expect(vista.parentElement?.id).toBe('ipc');
   });
 
   it('los valores no válidos de la dirección se ignoran', () => {

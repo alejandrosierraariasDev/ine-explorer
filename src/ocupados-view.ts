@@ -949,6 +949,20 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
   if (r.filas.length > 0) poner(periodoDeTramo(r.filas, tramoDePeriodo(r.filas, ctx.filtros.periodo)));
 }
 
+/** Bloquea la lista del periodo mientras llegan los datos de otro territorio: sus años aún son los del anterior. */
+export function bloquearPeriodo(doc: Doc): void {
+  const lista = doc.getElementById('oc-periodo') as (Nodo & { disabled?: boolean }) | null;
+  if (lista !== null) lista.disabled = true;
+}
+
+/** Con los datos de otro territorio, un periodo que no tienen pasa al válido (el mostrado) también en la dirección. */
+export function corregirPeriodo(win: WinAreas, filas: Fila[], filtros: FiltrosUrl): void {
+  const periodo = periodoDeTramo(filas, tramoDePeriodo(filas, filtros.periodo));
+  if (filas.length === 0 || periodo === filtros.periodo) return;
+  filtros.periodo = periodo;
+  guardarFiltros(win, { periodo });
+}
+
 /**
  * Sección «Relaciones» de la portada: añade enseguida la hoja a la cabecera y el bloque de los ocupados (título, selector
  * de territorio y aviso de carga) a la sección «Relaciones» común (`enRelaciones`, que la crea si aún no está); después
@@ -985,12 +999,15 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
     guardarFiltros(win, { territorio: slug === piezas.territorios?.[0]?.slug ? '' : piezas.territorios?.find((t) => t.slug === slug)?.nombre ?? '' });
     const cuerpo = doc.getElementById('oc-cuerpo');
     if (cuerpo !== null) cuerpo.innerHTML = avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando');
+    bloquearPeriodo(doc);
     const datos = slug === inicialSlug && inicial.filas.length > 0 ? Promise.resolve(inicial) : leer(urlTerritorio(url, slug), 1);
     void datos.then((r) => {
-      if (testigo === mio) mostrarOcupados(doc, piezas, r, win, { vigente: () => testigo === mio, filtros });
+      if (testigo !== mio) return;
+      corregirPeriodo(win, r.filas, filtros);
+      mostrarOcupados(doc, piezas, r, win, { vigente: () => testigo === mio, filtros });
     });
   });
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, pintarOcupados, periodoAreasHtml, ponerPeriodoAreas, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, pintarOcupados, periodoAreasHtml, ponerPeriodoAreas, mostrarOcupados, bloquearPeriodo, corregirPeriodo, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];

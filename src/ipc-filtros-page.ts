@@ -68,13 +68,18 @@ export function guardar(win: Window, cambios: Record<string, string>): void {
   win.history.pushState(null, win.document.title, `${pathname}${consulta(search, cambios)}${hash}`);
 }
 
-/** Envuelve el contenido de la sección del IPC en el contenedor de la vista (sin efecto en la maquetación). */
+/**
+ * Envuelve el contenido de la sección del IPC en el contenedor de la vista. Es una caja propia (con tamaño medible)
+ * que repite la retícula de la tarjeta (`.rel-card`: grid, mismo hueco), así que la maquetación no cambia.
+ */
 export function envolverVista(doc: Document): void {
   const seccion = doc.getElementById('ipc');
   if (seccion === null) return;
   const vista = doc.createElement('div');
   vista.setAttribute('data-testid', 'vista-principal');
-  vista.style.display = 'contents';
+  vista.style.display = 'grid';
+  vista.style.gap = 'var(--space-4)';
+  vista.style.minWidth = '0';
   while (seccion.firstChild !== null) vista.appendChild(seccion.firstChild);
   seccion.appendChild(vista);
 }

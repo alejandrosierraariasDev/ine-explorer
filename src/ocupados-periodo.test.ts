@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { abrirVista, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
-import { leerFiltros, periodoAreasHtml, ponerPeriodoAreas, type Fila, type WinAreas } from './ocupados-view.js';
+import { bloquearPeriodo, corregirPeriodo, leerFiltros, periodoAreasHtml, ponerPeriodoAreas, type Fila, type WinAreas } from './ocupados-view.js';
 
 // FACT-94: la página propia de las áreas apiladas (areas.html) tiene, además del territorio, la lista del periodo: «Toda la
 // serie» o un año; se escribe en la dirección como `periodo` y uno que no existe abre con «Toda la serie», sin error.
@@ -67,5 +67,51 @@ describe('página de las áreas con su lista del periodo', () => {
     (v.doc.querySelector('[data-testid="tramo-ver-todos"]') as HTMLButtonElement).click();
     expect(filtro(v.doc, 'filtro-periodo').value).toBe('');
     expect(new URLSearchParams(v.dom.window.location.search).get('periodo')).toBeNull();
+  });
+});
+
+describe('lista del periodo de las áreas al cambiar de territorio', () => {
+  const win = (search: string): { w: WinAreas; urls: string[] } => {
+    const urls: string[] = [];
+    const location = { pathname: '/areas.html', search, hash: '' };
+    const w = { location, history: { pushState: (_e: unknown, _t: string, u: string) => urls.push(u) }, document: { title: '' } } as unknown as WinAreas;
+    return { w, urls };
+  };
+  it('bloquearPeriodo deshabilita la lista; sin lista no hace nada', () => {
+    const doc = new JSDOM('<div id="areas-periodo"></div>').window.document;
+    ponerPeriodoAreas(doc, FILAS, '2024', () => undefined);
+    bloquearPeriodo(doc);
+    expect((doc.getElementById('oc-periodo') as HTMLSelectElement).disabled).toBe(true);
+    const vacio = new JSDOM('<div></div>').window.document;
+    bloquearPeriodo(vacio);
+    expect(vacio.body.innerHTML).toBe('<div></div>');
+  });
+  it('corregirPeriodo pasa a «Toda la serie» un año que el territorio no tiene y lo quita de la dirección', () => {
+    const { w, urls } = win('?territorio=Madrid&periodo=2022');
+    const filtros = { slug: 'madrid', periodo: '2022', serie: '' };
+    corregirPeriodo(w, FILAS, filtros);
+    expect(filtros.periodo).toBe('');
+    expect(urls).toEqual(['/areas.html?territorio=Madrid']);
+  });
+  it('corregirPeriodo deja el periodo válido (año o tramo) y no toca la dirección; sin datos tampoco', () => {
+    for (const periodo of ['2025', '2024T2-2025T1', '']) {
+      const { w, urls } = win(`?periodo=${periodo}`);
+      const filtros = { slug: 'espana', periodo, serie: '' };
+      corregirPeriodo(w, FILAS, filtros);
+      expect([filtros.periodo, urls.length]).toEqual([periodo, 0]);
+    }
+    const { w, urls } = win('?periodo=2022');
+    const filtros = { slug: 'madrid', periodo: '2022', serie: '' };
+    corregirPeriodo(w, [], filtros);
+    expect([filtros.periodo, urls.length]).toEqual(['2022', 0]);
+  });
+  it('en la página, la lista queda bloqueada mientras llegan los datos del territorio y luego conserva el año', async () => {
+    const v = await abrirVista('/areas.html', '?periodo=2025', lista);
+    elegir(v, 'filtro-territorio', 'cataluna');
+    expect(filtro(v.doc, 'filtro-periodo').disabled).toBe(true);
+    await vi.waitFor(() => expect(filtro(v.doc, 'filtro-periodo').disabled).toBe(false), { timeout: 2000, interval: 10 });
+    expect(filtro(v.doc, 'filtro-periodo').value).toBe('2025');
+    expect(new URLSearchParams(v.dom.window.location.search).get('periodo')).toBe('2025');
+    expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
   });
 });
