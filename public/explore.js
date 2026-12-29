@@ -168,7 +168,8 @@
 
 // Enlaces a la página propia de cada vista, sin filtros en la dirección (FACT-94): cada una se abre con sus valores por defecto
 // (los mismos de la navegación «Vistas» de esas páginas, src/vistas-nav.ts). El de las áreas va dentro de la marca
-// «nav-sectores» (FACT-93), y el bloque lleva la marca «vistas-nav».
+// «nav-sectores» (FACT-93), y el bloque lleva la marca «vistas-nav». No es otro <nav>: la portada tiene una sola
+// navegación, la de su cabecera. El enlace al Explorador que ya hubiera en <main> pasa al bloque (no se duplica).
 (function () {
   var main = document.querySelector('main');
   if (!main) return;
@@ -180,12 +181,14 @@
     ['nav-piramide', 'piramide.html', 'Pirámide de población'],
     ['nav-explorador', 'explorador.html', 'Explorador']
   ];
-  var nav = document.createElement('nav');
+  var nav = document.createElement('div');
+  nav.setAttribute('role', 'group');
   nav.setAttribute('aria-label', 'Vistas');
   nav.setAttribute('data-testid', 'vistas-nav');
   nav.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-4);margin-block:var(--space-6)';
   vistas.forEach(function (v) {
-    var a = document.createElement('a');
+    var a = (v[0] === 'nav-explorador' && main.querySelector('a[href="explorador.html"]')) || document.createElement('a');
+    var antes = a.parentNode;
     a.href = v[1];
     a.textContent = v[2];
     a.setAttribute('data-testid', v[0]);
@@ -197,6 +200,7 @@
     } else {
       nav.appendChild(a);
     }
+    if (antes && antes !== main && !antes.firstChild) antes.parentNode.removeChild(antes);
   });
   main.appendChild(nav);
 })();

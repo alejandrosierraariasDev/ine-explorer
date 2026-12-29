@@ -1,10 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 // FACT-94: las 6 vistas que guardan sus filtros en la dirección, cada una en su página propia (se entra por su enlace
 // `nav-*` de la portada). Cada filtro `filtro-*` cambia la dirección; una dirección con un territorio que no existe, o
 // con un periodo o tramo que no existe, abre con el valor por defecto y sin mensaje de error; y nada desborda la página.
 // Los datos de renta y paro se sustituyen en el navegador por unos de prueba (no son cifras del INE), como en
-// relaciones-dispersion.spec.ts: la web publicada sin conexión al INE no los trae.
+// relaciones-dispersion.spec.ts: la web publicada sin conexión al INE no los trae. Los ocupados y la pirámide de otro
+// territorio son los de España, y la pirámide ofrece dos años más entre los suyos (con solo dos, cada lista de años
+// tiene deshabilitado el único otro: el de la otra lista).
 const NOMBRES = ['Andalucía', 'Aragón', 'Canarias', 'Cataluña', 'Galicia', 'Madrid, Comunidad de'];
 const cruce = (periodo: string, d: number): unknown => ({
   periodo,
@@ -26,7 +28,30 @@ const VISTAS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['nav-explorador', ['filtro-territorio', 'filtro-periodo']],
 ];
 
+/** La dirección de los datos de España de una de un territorio (con o sin años): la muestra de España sirve para todos. */
+const deEspana = (url: string): string => url.replace(/[a-z-]+\.json(\?.*)?$/, 'espana.json');
+
+/** Los años servidos y, entre el primero y el último, dos más: así cada lista de años tiene otro que elegir. */
+const masAnios = (anios: number[]): number[] => {
+  const [a, b] = [Math.min(...anios), Math.max(...anios)];
+  return Array.from(new Set([...anios, Math.round(a + (b - a) / 3), Math.round(a + (2 * (b - a)) / 3)])).sort((x, y) => x - y);
+};
+
+/** La pirámide servida de España, con los años pedidos (si se piden) y con más años que elegir. */
+async function piramideDePrueba(r: Route): Promise<void> {
+  const url = new URL(r.request().url());
+  const res = await r.fetch({ url: deEspana(url.href) });
+  if (!res.ok()) return r.fulfill({ response: res });
+  const datos = (await res.json()) as { anios: number[]; anios_disponibles?: number[] };
+  const pedidos = ['anio1', 'anio2'].map((k) => Number(url.searchParams.get(k)));
+  const anios = pedidos.every((a) => a > 0) ? pedidos : datos.anios;
+  return r.fulfill({ json: { ...datos, anios, anios_disponibles: masAnios(datos.anios_disponibles ?? datos.anios) } });
+}
+
 async function datosDePrueba(page: Page): Promise<void> {
+  // Los ocupados y la pirámide de otro territorio son los de España (no dependen de que el INE los sirva en esta prueba).
+  await page.route(/\/data\/ocupados-sector\/(?!espana\.json)[a-z-]+\.json$/, async (r) => r.fulfill({ response: await r.fetch({ url: deEspana(r.request().url()) }) }));
+  await page.route(/\/data\/piramide\/[a-z-]+\.json(\?.*)?$/, piramideDePrueba);
   await page.route('**/data/cruce/renta-neta-media-persona/tasa-paro.json', (r) => r.fulfill({ json: CRUCES['2022'] }));
   await page.route('**/data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', (r) => r.fulfill({ json: { periodos: ['2021', '2022'], cruces: CRUCES } }));
   await page.route(/\/data\/cruce\/renta-neta-media-persona\/tasa-paro\/20\d\d\.json$/, (r) => r.fulfill({ json: CRUCES[r.request().url().slice(-9, -5)] }));
