@@ -147,8 +147,8 @@ describe('pirAplicarUrl', () => {
   it('sin parámetros no toca los selectores', () => {
     const { ctl, doc } = bloqueSin(true, '');
     pirAplicarUrl(ctl, base);
-    expect(selector(doc, 'pyramid-range').options.length).toBe(0);
-    expect(selector(doc, 'pyramid-period').options.length).toBe(0);
+    expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
+    expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
     expect(selector(doc, 'pyramid-territory').value).toBe('espana');
   });
 });
