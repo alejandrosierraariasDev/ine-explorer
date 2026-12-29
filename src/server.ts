@@ -18,7 +18,8 @@ import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
 import { createCruceCache, createCruceParCache, refreshCruce, serveCruce, servePar, serveRentaParo, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
-import { paroGrabadoEstado, piramideGrabada, rentaParoGrabada } from './grabado.js';
+import { paroGrabadoEstado, rentaParoGrabada } from './grabado.js';
+import { piramideGrabadaDe } from './piramide-grabada.js';
 import { DOWNLOAD_DEADLINE_MS, deadlineOf } from './ipc-state.js';
 import { DISPERSION_FILTROS_PATH, DISPERSION_FILTROS_SCRIPT } from './dispersion-filtros.js';
 import { DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH } from './dispersion-view.js';
@@ -350,7 +351,7 @@ function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig[
 
 /** Cachés de la pirámide de `createApp`: las dadas o, si no, unas nuevas con la vigencia por defecto. */
 function piramideConfigOf(config: AppConfig): { piramide: PiramideCache; piramideTerritorios: PiramideTerritorios } {
-  return { piramide: config.piramide ?? createPiramideCache(undefined, undefined, () => piramideGrabada()), piramideTerritorios: config.piramideTerritorios ?? createPiramideTerritorios() };
+  return { piramide: config.piramide ?? createPiramideCache(undefined, undefined, () => piramideGrabadaDe('espana')), piramideTerritorios: config.piramideTerritorios ?? createPiramideTerritorios() };
 }
 
 /**
@@ -443,7 +444,7 @@ export function serieTtlOf(env: NodeJS.ProcessEnv): number {
 
 /** Cachés de la pirámide (España por defecto y cada territorio o par de años), con la vigencia de INE_CACHE_TTL_SECONDS. */
 export function piramideCachesOf(env: NodeJS.ProcessEnv, clock?: () => number): { piramide: PiramideCache; piramideTerritorios: PiramideTerritorios } {
-  return { piramide: createPiramideCache(serieTtlOf(env), clock, () => piramideGrabada()), piramideTerritorios: createPiramideTerritorios(serieTtlOf(env), clock) };
+  return { piramide: createPiramideCache(serieTtlOf(env), clock, () => piramideGrabadaDe('espana')), piramideTerritorios: createPiramideTerritorios(serieTtlOf(env), clock) };
 }
 
 export function logCall(tool: string, series: string): void {

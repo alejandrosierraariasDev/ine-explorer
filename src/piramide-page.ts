@@ -55,7 +55,12 @@ export function conPiramide(html: string): string {
   return html.includes(EXPLORE_TAG) ? html : html.replace('</body>', () => `${PIRAMIDE_TAG}</body>`);
 }
 
-const BOOT = `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1), territorios: TERRITORIOS })},${PIRAMIDE_LOADER},window);`;
+/** Arranque del script: monta la pirámide con sus piezas (en la web estática, con sus ficheros fijos). */
+export const bootPiramide = (fijos: boolean): string =>
+  `montarPiramide(document,${JSON.stringify({ estilo: PIRAMIDE_STYLE, url: PIRAMIDE_PATH.slice(1), territorios: TERRITORIOS, ...(fijos ? { fijos } : {}) })},${PIRAMIDE_LOADER},window);`;
 
-/** Script de la pirámide (/piramide.js). */
-export const PIRAMIDE_SCRIPT = scriptOf(PIRAMIDE_FUNCTIONS, BOOT);
+/** Script de la pirámide (/piramide.js) que sirve la app: pide la consulta «piramide» con sus parámetros. */
+export const PIRAMIDE_SCRIPT = scriptOf(PIRAMIDE_FUNCTIONS, bootPiramide(false));
+
+/** El mismo script en la web estática: pide los ficheros fijos de cada territorio y par de años. */
+export const PIRAMIDE_SCRIPT_ESTATICO = scriptOf(PIRAMIDE_FUNCTIONS, bootPiramide(true));

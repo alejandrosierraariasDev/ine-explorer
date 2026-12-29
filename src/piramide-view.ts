@@ -13,6 +13,8 @@ export interface PiezasPiramide {
   url: string;
   /** España y las comunidades autónomas del selector de territorio. */
   territorios: PirTerritorio[];
+  /** Web estática: cada territorio y par de años es un fichero fijo (data/piramide/<territorio>/<año1>-<año2>.json). */
+  fijos?: boolean;
 }
 
 /** Documento mínimo que usa el montaje. */
@@ -304,7 +306,7 @@ export function pirInteractuar(raiz: PirEl): void {
 
 /** Aviso de la página cuando no se pueden cargar los datos. */
 export function pirError(): string {
-  return '<p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p>';
+  return '<div class="pir-error" data-testid="mensaje-error"><p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p></div>';
 }
 
 /** Dónde va la pirámide: su hueco en «Relaciones», o la tarjeta de la sección «Relaciones» de la portada. */
@@ -360,6 +362,16 @@ export function pirUrl(base: string, slug: string, anios: [number, number] | nul
   return anios === null ? ruta : ruta + '?anio1=' + anios[0] + '&anio2=' + anios[1];
 }
 
+/** Fichero fijo (sin parámetros) de la pirámide de un territorio y dos años: el que publica la web estática. */
+export function pirUrlFija(base: string, slug: string, anios: [number, number]): string {
+  return pirUrl(base, slug + '/' + anios[0] + '-' + anios[1], null);
+}
+
+/** Pirámide de una selección: en la web estática (que no lee los parámetros de la consulta), su fichero fijo; si no, la consulta. */
+export function pirCargar(ctl: PirControl, sel: PirSeleccion): Promise<{ datos: Piramide; estado: unknown }> {
+  return ctl.load(ctl.piezas.fijos === true ? pirUrlFija(ctl.piezas.url, sel.slug, sel.anios) : pirUrl(ctl.piezas.url, sel.slug, sel.anios));
+}
+
 /** Valor de uno de los selectores del bloque. */
 export function pirValorDe(bloque: PirEl, id: string): string {
   return String(bloque.querySelector(`[data-testid="${id}"]`)?.value);
@@ -412,7 +424,7 @@ export async function pirElegir(ctl: PirControl): Promise<void> {
   let html: string;
   let servida: Piramide | null = null;
   try {
-    const { datos, estado } = await ctl.load(pirUrl(ctl.piezas.url, sel.slug, sel.anios));
+    const { datos, estado } = await pirCargar(ctl, sel);
     const s = leerEstado(estado);
     html = pirDatos(datos, s === null ? [] : avisoFallo(s));
     servida = datos;
@@ -502,7 +514,7 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
 }
 
 /** Funciones del script, en orden. */
-export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirReflujo, pirAnimar, pirUrl, pirValorDe, pirLeer, pirBloquear, pirPintar, pirRellenar, pirElegir, pirGuardar, pirDeUrl, pirAplicarUrl, pirEscuchar, montarPiramide];
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirReflujo, pirAnimar, pirUrl, pirUrlFija, pirCargar, pirValorDe, pirLeer, pirBloquear, pirPintar, pirRellenar, pirElegir, pirGuardar, pirDeUrl, pirAplicarUrl, pirEscuchar, montarPiramide];
 
 /** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
 export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";

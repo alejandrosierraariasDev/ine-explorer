@@ -4,7 +4,6 @@ import { renderSerieDoc } from '../dist/serie-page.js';
 import { serieOf } from '../dist/serie.js';
 import { downloadOcupados, downloadOcupadosTerritorio } from '../dist/ocupados-data.js';
 import { comunidadDe, rutaOcupados, TERRITORIOS } from '../dist/ocupados.js';
-import { downloadPiramide } from '../dist/piramide-data.js';
 import { downloadIpc } from '../dist/ipc-data.js';
 import { downloadParo, paroCompararOf } from '../dist/paro-data.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
@@ -115,15 +114,7 @@ if (url) {
   }
 }
 
-// Pirámide de población (ECP, España): con INE_MCP_URL se escribe la descarga; si el INE no la da, se queda la calculada
-// por copy-static.mjs con las respuestas grabadas del MCP real (nunca se inventa).
-if (url) {
-  await downloadPiramide({ url }).then(
-    (piramide) => {
-      mkdirSync('dist/data/piramide', { recursive: true });
-      writeFileSync('dist/data/piramide/espana.json', `${JSON.stringify(piramide, null, 2)}\n`);
-      console.log(`dist/data/piramide/espana.json: ${piramide.grupos.length} grupos, ${piramide.anios.join(' y ')}`);
-    },
-    (e) => console.warn(`dist/data/piramide/espana.json no generado: ${e.message}`),
-  );
-}
+// Pirámide de población: la web estática publica las de copy-static.mjs (respuestas grabadas del MCP real del INE de cada
+// territorio y de sus años, tests/fixtures/pob-anios). No se sobrescribe aquí la de España con la descarga: sus años
+// serían otros que los de los ficheros de los demás territorios y de cada par de años, y el selector ofrecería años sin
+// fichero. La app en vivo sí sirve la descarga del INE.

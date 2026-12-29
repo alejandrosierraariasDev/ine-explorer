@@ -6,6 +6,7 @@ import type { McpOptions } from './mcp.js';
 import { comunidadDe } from './ocupados.js';
 import { downloadPiramide, type Consulta } from './piramide-data.js';
 import type { Piramide } from './piramide.js';
+import { semillaDe } from './piramide-grabada.js';
 
 /** Descarga de la pirámide de un territorio y unos años (por defecto, España con el primer y el último año). */
 export type Descarga = (opts: McpOptions, now: Date) => Promise<Piramide>;
@@ -110,11 +111,11 @@ export function createPiramideTerritorios(ttlMs: number = DEFAULT_TTL_MS, clock?
   return { ttlMs, clock, caches: new Map() };
 }
 
-/** Caché de una consulta: la ya creada o una nueva, en su primer uso. */
-export function cacheDe(t: PiramideTerritorios, clave: string): PiramideCache {
+/** Caché de una consulta: la ya creada o una nueva, en su primer uso (con su dato de partida, si se da). */
+export function cacheDe(t: PiramideTerritorios, clave: string, seed?: () => Promise<Piramide>): PiramideCache {
   let cache = t.caches.get(clave);
   if (cache === undefined) {
-    cache = createPiramideCache(t.ttlMs, t.clock);
+    cache = createPiramideCache(t.ttlMs, t.clock, seed);
     t.caches.set(clave, cache);
   }
   return cache;
@@ -159,8 +160,11 @@ export function pedidoDe(url: string | undefined): Pedido | undefined {
   return { slug, consulta: anios === undefined ? territorio : { ...territorio, anios }, predeterminada: slug === 'espana' && anios === undefined };
 }
 
-/** Consulta de un territorio o de unos años concretos, con su propia caché; 503 si el INE falla y no hay datos anteriores. */
+/**
+ * Consulta de un territorio o de unos años concretos, con su propia caché y, si el territorio y los años están grabados,
+ * con su pirámide grabada como dato de partida (si el INE falla o tarda); 503 si el INE falla y no hay nada que enseñar.
+ */
 export async function servePiramidePedido(opts: McpOptions, t: PiramideTerritorios, pedido: Pedido, res: http.ServerResponse, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   const clave = `${pedido.slug}|${String(pedido.consulta.anios?.join('-'))}`;
-  await servePiramide(opts, cacheDe(t, clave), res, deadlineMs, (o, now) => downloadPiramide(o, now, pedido.consulta));
+  await servePiramide(opts, cacheDe(t, clave, semillaDe(pedido.slug, pedido.consulta.anios)), res, deadlineMs, (o, now) => downloadPiramide(o, now, pedido.consulta));
 }

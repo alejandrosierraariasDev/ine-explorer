@@ -14,11 +14,11 @@ import { CLIENT_SCRIPT } from '../dist/relaciones-view.js';
 import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
 import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
-import { PIRAMIDE_SCRIPT } from '../dist/piramide-page.js';
+import { PIRAMIDE_SCRIPT_ESTATICO } from '../dist/piramide-page.js';
 import { portadaPublicada } from '../dist/portada-estatica.js';
 import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
-import { piramideGrabada } from '../dist/grabado.js';
-import { PIRAMIDE_PATH } from '../dist/piramide.js';
+import { paresGrabados, piramideGrabadaDe } from '../dist/piramide-grabada.js';
+import { TERRITORIOS } from '../dist/ocupados.js';
 import { DISPERSION_FILTROS_SCRIPT } from '../dist/dispersion-filtros.js';
 import { IPC_FILTROS_SCRIPT } from '../dist/ipc-filtros-page.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
@@ -65,11 +65,19 @@ await paroGrabado().then(
 writeFileSync('dist/ipc-portada.js', PORTADA_IPC_SCRIPT);
 // Sección «Relaciones» de la portada (la carga ipc-portada.js): lee data/ocupados-sector/espana.json.
 writeFileSync('dist/relaciones-areas.js', AREAS_SCRIPT);
-// Pirámide de población de «Relaciones» y de la portada: lee data/piramide/espana.json, calculado aquí con las respuestas
-// grabadas del MCP real del INE (tests/fixtures/pob-grabada); fetch-ipc-data.mjs lo rehace con INE_MCP_URL.
-writeFileSync('dist/relaciones-piramide.js', PIRAMIDE_SCRIPT);
-mkdirSync(dirname(`dist${PIRAMIDE_PATH}`), { recursive: true });
-writeFileSync(`dist${PIRAMIDE_PATH}`, `${JSON.stringify(await piramideGrabada(), null, 2)}\n`);
+// Pirámide de población de «Relaciones», de la portada y de piramide.html: lee data/piramide/espana.json y, al elegir
+// otro territorio u otros años, data/piramide/<territorio>/<año1>-<año2>.json (la web estática no lee los parámetros de
+// la consulta: su script pide estos ficheros fijos); data/piramide/<territorio>.json es la de sus años por defecto.
+// Todas se calculan aquí con las respuestas grabadas del MCP real del INE (tests/fixtures/pob-anios): así cada
+// territorio del selector y cada año que ofrece tienen su fichero.
+writeFileSync('dist/relaciones-piramide.js', PIRAMIDE_SCRIPT_ESTATICO);
+for (const { slug } of TERRITORIOS) {
+  mkdirSync(`dist/data/piramide/${slug}`, { recursive: true });
+  writeFileSync(`dist/data/piramide/${slug}.json`, `${JSON.stringify(await piramideGrabadaDe(slug), null, 2)}\n`);
+  for (const anios of paresGrabados()) {
+    writeFileSync(`dist/data/piramide/${slug}/${anios.join('-')}.json`, `${JSON.stringify(await piramideGrabadaDe(slug, anios))}\n`);
+  }
+}
 // Documento de «serie»; sin datos descargados no lleva ejemplo (fetch-ipc-data.mjs lo reescribe con el real).
 writeFileSync('dist/serie.html', renderSerieDoc([]));
 // Contrato de las tres consultas, con el ejemplo precalculado de public/data/comparar (ya copiado a dist).

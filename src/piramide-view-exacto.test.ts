@@ -59,7 +59,7 @@ const htmlBase = (notas: string): string =>
   '<caption>Población por grupo de edad y sexo, España, 2002 y 2024</caption>' +
   '<thead><tr><th scope="col">Grupo de edad</th><th scope="col">Hombres 2002</th><th scope="col">Mujeres 2002</th><th scope="col">Hombres 2024</th><th scope="col">Mujeres 2024</th></tr></thead>' +
   '<tbody><tr><th scope="row">0-4</th><td>100</td><td>90</td><td>50</td><td>40</td></tr><tr><th scope="row">100+</th><td>10</td><td>12</td><td>20</td><td>200</td></tr></tbody></table></div></div></div>';
-const ERROR = '<p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p>';
+const ERROR = '<div class="pir-error" data-testid="mensaje-error"><p class="pir-aviso notice" role="status" data-testid="data-warning">No se han podido cargar los datos de población.</p></div>';
 
 describe('marcado exacto de la pirámide', () => {
   it('cada lado lleva su clase, sus marcas de prueba, sus anchos y su etiqueta accesible', () => {
