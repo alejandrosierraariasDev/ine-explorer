@@ -47,7 +47,7 @@ test('si falta un dato avisa al cargar y el aviso sigue tras filtrar', async ({ 
 });
 
 for (const width of [375, 768, 1280]) {
-  test(`a ${width} px el filtro deja 3 filas × 4 columnas, avisa si no vale y vuelve a 19 × 12`, async ({ page }) => {
+  test(`a ${width} px el filtro deja 3 filas × 4 columnas, avisa si no vale (conserva la última válida) y vuelve a 19 × 12`, async ({ page }) => {
     const errores: string[] = [];
     page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
     await open(page, width);
@@ -76,8 +76,8 @@ for (const width of [375, 768, 1280]) {
     for (const n of ['Madrid', 'Ceuta', 'Melilla']) await terr.getByRole('checkbox', { name: n, exact: true }).uncheck();
     await expect(page.getByTestId('filter-message')).toContainText('al menos 1 territorio');
     await aplicar(page);
-    await expect(grid.getByTestId('heatmap-row')).toHaveCount(3);
-    await expect(grid.getByTestId('heatmap-cell')).toHaveCount(12);
+    await expect(grid.getByTestId('heatmap-row')).toHaveCount(1);
+    await expect(grid.getByTestId('heatmap-cell')).toHaveCount(8);
     for (const n of NOMBRES.map((x) => x.split(',')[0] as string)) await terr.getByRole('checkbox', { name: n, exact: true }).check();
     await page.getByTestId('quarter-end').selectOption({ index: 11 });
     await aplicar(page);
@@ -95,4 +95,24 @@ test('las celdas se animan solo con opacidad, en 400 ms o menos, y sin animació
   expect(parseFloat(await dur())).toBeLessThanOrEqual(0.4);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await nombre()).toBe('none');
+});
+
+test('cada cambio válido actualiza a la vez la dirección y la cuadrícula: la dirección abierta en otra ventana muestra lo mismo', async ({ page, browser }) => {
+  await open(page, 1280);
+  await page.getByTestId('territory-filter').getByRole('checkbox', { name: 'Andalucía', exact: true }).uncheck();
+  await page.getByTestId('quarter-start').selectOption({ index: 11 });
+  await expect(page).toHaveURL(/paro_desde=2026T4/);
+  const grid = page.getByTestId('heatmap-grid');
+  await expect(grid.getByTestId('heatmap-row')).toHaveCount(18);
+  await expect(grid.getByTestId('heatmap-col-label')).toHaveCount(1);
+  const origen = await grid.innerHTML();
+  const otra = await browser.newContext();
+  const copia = await otra.newPage();
+  await copia.route('**/*ine.es/**', (route) => route.abort());
+  await copia.route('**/comparar/paro-ccaa.json', (route) => route.fulfill({ json: DATA }));
+  await copia.setViewportSize({ width: 1280, height: 900 });
+  await copia.goto(page.url());
+  await expect(copia.getByTestId('heatmap-grid').getByTestId('heatmap-row')).toHaveCount(18);
+  expect(await copia.getByTestId('heatmap-grid').innerHTML()).toBe(origen);
+  await otra.close();
 });

@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { heatConectar, heatDesdeUrl, heatGrid, heatGuardar, heatControls, mountHeatmap } from './heatmap-view.js';
-import type { HeatDoc, HeatFiltros, HeatWin } from './heatmap-view.js';
+import type { HeatDoc, HeatFiltros, HeatSel, HeatWin } from './heatmap-view.js';
 
 const quarters = Array.from({ length: 14 }, (_, i) => `${2022 + Math.floor((i + 2) / 4)}T${((i + 2) % 4) + 1}`);
 const data = { territorios: ['Andalucía', 'Madrid, Comunidad de', 'Ceuta'].map((nombre, t) => ({ nombre, datos: quarters.map((periodo, i) => ({ periodo, valor: t * 10 + i })) })) };
@@ -48,7 +48,8 @@ describe('controles y dirección en una página real', () => {
     const dom = new JSDOM('<body><div id="heat-filtros"></div><p id="heat-mensaje" hidden></p></body>');
     const doc = dom.window.document;
     const { w, urls } = win('?paro_territorio=Ceuta&paro_desde=2023T2');
-    heatConectar(doc as unknown as HeatDoc, full, () => undefined, w);
+    const aplicadas: HeatSel[] = [];
+    heatConectar(doc as unknown as HeatDoc, full, (sel) => aplicadas.push(sel), w);
     const filtros = doc.getElementById('heat-filtros') as unknown as HeatFiltros & HTMLElement;
     const checks = Array.from(filtros.querySelectorAll('input')) as HTMLInputElement[];
     expect(checks.map((c) => c.checked)).toEqual([false, false, true]);
@@ -58,16 +59,19 @@ describe('controles y dirección en una página real', () => {
     expect(urls).toHaveLength(1);
     expect(urls[0]).toContain('paro_territorio=Madrid');
     expect(urls[0]).toContain('paro_territorio=Ceuta');
+    expect(aplicadas).toEqual([{ idx: [1, 2], desde: 3, hasta: 13 }]);
   });
   it('un filtro no válido no cambia la dirección', () => {
     const dom = new JSDOM('<body><div id="heat-filtros"></div></body>');
     const doc = dom.window.document;
     const { w, urls } = win('');
-    heatConectar(doc as unknown as HeatDoc, full, () => undefined, w);
+    const aplica = vi.fn();
+    heatConectar(doc as unknown as HeatDoc, full, aplica, w);
     const filtros = doc.getElementById('heat-filtros') as HTMLElement;
     (filtros.querySelectorAll('input') as NodeListOf<HTMLInputElement>).forEach((c) => (c.checked = false));
     filtros.dispatchEvent(new dom.window.Event('change'));
     expect(urls).toEqual([]);
+    expect(aplica).not.toHaveBeenCalled();
   });
   it('mountHeatmap dibuja solo lo de la dirección', async () => {
     const dom = new JSDOM('<body><div id="heat-grid"></div><div id="heat-filtros"></div><div id="heat-tabla"></div></body>');

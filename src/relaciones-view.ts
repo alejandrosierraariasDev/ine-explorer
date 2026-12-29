@@ -1097,9 +1097,9 @@ export function heatGuardar(win: HeatWin, full: HeatGrid, sel: HeatSel): void {
 }
 
 /**
- * Pone los controles del filtro (si la página tiene su hueco) con los últimos 12 trimestres elegidos: al cambiarlos solo
- * se explica lo que no vale; el botón «Aplicar filtro» llama a `aplica` con lo elegido si vale (si no, se conserva la
- * última cuadrícula aplicada).
+ * Pone los controles del filtro (si la página tiene su hueco) con lo de la dirección (o los últimos 12 trimestres): cada
+ * cambio válido se escribe en la dirección y se aplica a la vez (`aplica`), para que la dirección y la cuadrícula muestren
+ * siempre lo mismo; si no vale, se explica y se conserva la última cuadrícula aplicada. El botón «Aplicar filtro» también aplica.
  */
 export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void, win?: HeatWin): void {
   const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
@@ -1117,11 +1117,11 @@ export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel
     if (texto === '' && win !== undefined) heatGuardar(win, full, sel);
     return texto === '' ? sel : null;
   };
-  filtros.addEventListener('change', revisa);
-  filtros.addEventListener('click', (ev) => {
-    const sel = (ev?.target as { tagName?: string } | null | undefined)?.tagName === 'BUTTON' ? revisa() : null;
+  const intenta = (sel: HeatSel | null): void => {
     if (sel !== null) aplica(sel);
-  });
+  };
+  filtros.addEventListener('change', () => intenta(revisa()));
+  filtros.addEventListener('click', (ev) => intenta((ev?.target as { tagName?: string } | null | undefined)?.tagName === 'BUTTON' ? revisa() : null));
 }
 
 /** Tasa con coma decimal, un decimal y « %»: 11.24 → «11,2 %». */
