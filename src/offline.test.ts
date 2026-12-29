@@ -35,6 +35,7 @@ function entorno(red: (url: string) => Promise<Res>) {
   };
   const claimed: boolean[] = [];
   const skipped: boolean[] = [];
+  const llamadas: unknown[] = [];
   const ctx = {
     self: {
       location: { origin: 'http://x' },
@@ -47,7 +48,10 @@ function entorno(red: (url: string) => Promise<Res>) {
     Promise,
     Array,
     Request: class { constructor(public url: string) {} },
-    fetch: (r: unknown) => red(typeof r === 'string' ? r : (r as { url: string }).url),
+    fetch: (r: unknown, init?: unknown) => {
+      llamadas.push(init);
+      return red(typeof r === 'string' ? r : (r as { url: string }).url);
+    },
   };
   vm.runInNewContext(SW_SCRIPT, ctx);
   const pedir = (url: string, method = 'GET'): Promise<Res> | undefined => {
@@ -55,8 +59,37 @@ function entorno(red: (url: string) => Promise<Res>) {
     listeners.get('fetch')?.({ request: { url, method }, respondWith: (p: Promise<Res>) => void (out = p) });
     return out;
   };
-  return { store, listeners, pedir, puts, claimed, skipped };
+  return { store, listeners, pedir, puts, claimed, skipped, llamadas };
 }
+
+describe('service worker con red: siempre revalida con el servidor', () => {
+  it('pide a la red sin usar la caché HTTP del navegador', async () => {
+    const e = entorno(async () => res('x'));
+    await e.pedir('http://x/data/cruce/a/b/2025.json');
+    expect(e.llamadas).toEqual([{ cache: 'no-cache' }]);
+  });
+
+  it('el mensaje de guardado recarga desde el servidor', async () => {
+    const e = entorno(async () => res('x'));
+    let espera: Promise<unknown> | undefined;
+    e.listeners.get('message')?.({ data: { guardar: ['http://x/a'] }, waitUntil: (p: Promise<unknown>) => void (espera = p) });
+    await espera;
+    expect(e.llamadas).toEqual([{ cache: 'reload' }]);
+  });
+
+  it('con datos A y luego B en la misma URL, sin red da B', async () => {
+    const datos = ['A', 'B'];
+    let caida = false;
+    const e = entorno(async () => {
+      if (caida) throw new Error('offline');
+      return res(datos.shift() ?? 'fin');
+    });
+    expect(((await e.pedir('http://x/explorador.json'))!).id).toBe('A');
+    expect(((await e.pedir('http://x/explorador.json'))!).id).toBe('B');
+    caida = true;
+    expect(((await e.pedir('http://x/explorador.json'))!).id).toBe('B');
+  });
+});
 
 describe('service worker', () => {
   it('guarda lo que llega de la red y lo sirve cuando la red falla', async () => {

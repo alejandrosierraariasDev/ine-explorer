@@ -1,7 +1,8 @@
 /**
  * Uso sin conexión (FACT-95). Un service worker propio, sin dependencias ni servicios de pago: responde primero con la red
  * y guarda cada respuesta buena del propio origen; si la red falla (o responde con error) sirve la última guardada. Así
- * la portada, «Relaciones» y «Explorador» abren sin red con los datos de la última visita con conexión.
+ * la portada, «Relaciones» y «Explorador» abren sin red con los datos de la última visita con conexión. Con red, el
+ * worker pide con `cache: 'no-cache'` para revalidar siempre con el servidor y no recibir copias viejas de la caché HTTP.
  */
 export const SW_PATH = '/sw.js';
 export const SW_CACHE = 'ine-explorer-offline-v1';
@@ -10,7 +11,7 @@ export const SW_CACHE = 'ine-explorer-offline-v1';
 export const SW_SCRIPT = `var CACHE='${SW_CACHE}';
 function guardable(r){return r&&r.status===200&&r.type==='basic'}
 function guardar(req,res){var c=res.clone();return caches.open(CACHE).then(function(k){return k.put(req,c)}).catch(function(){})}
-function viaRed(req){return fetch(req).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
+function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
 function respaldo(req){return caches.match(req).then(function(r){return r||caches.match(req,{ignoreSearch:true})})}
 function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return r;throw e})})}
 self.addEventListener('install',function(){self.skipWaiting()});
