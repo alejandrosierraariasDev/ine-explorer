@@ -131,6 +131,7 @@ describe('puntos y teclas', () => {
   });
   it('la hoja sirve solo tokens: sin colores sueltos', () => {
     expect(CHART_STYLE).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+    expect(CHART_STYLE.startsWith('<style>.chart-caja{position:relative;min-width:0}.chart-tip{position:absolute;z-index:1;pointer-events:none;')).toBe(true);
     expect(CHART_STYLE).toContain('@media (prefers-reduced-motion:reduce){.chart-caja,.chart-caja *{animation:none;transition:none}}');
   });
   it('solo los puntos reciben el puntero: líneas y marcas dibujadas encima no los tapan', () => {

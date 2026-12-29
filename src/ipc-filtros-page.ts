@@ -65,7 +65,7 @@ export function fijarTramo(win: Window, desde: HTMLSelectElement, hasta: HTMLSel
 /** Escribe en la dirección los parámetros cambiados, sin recargar. */
 export function guardar(win: Window, cambios: Record<string, string>): void {
   const { pathname, search, hash } = win.location;
-  win.history.pushState(null, '', `${pathname}${consulta(search, cambios)}${hash}`);
+  win.history.pushState(null, win.document.title, `${pathname}${consulta(search, cambios)}${hash}`);
 }
 
 /** Envuelve el contenido de la sección del IPC en el contenedor de la vista (sin efecto en la maquetación). */

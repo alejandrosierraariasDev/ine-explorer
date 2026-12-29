@@ -131,6 +131,7 @@ describe('filtros del IPC: cambios de filtro y dirección', () => {
     montarFiltros(w.document, w, TERRITORIOS);
     (w.document.getElementById('rel-todo') as HTMLElement).click();
     expect(valor(w, 'ipc-periodo')).toBe('');
+    expect((w.document.getElementById('ipc-periodo') as HTMLSelectElement).selectedIndex).toBe(0);
     expect(w.location.search).toBe('?territorio=Madrid');
   });
 
