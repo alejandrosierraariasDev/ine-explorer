@@ -71,10 +71,11 @@ describe('página Explorador: marcado y selectores', () => {
 });
 
 describe('página Explorador: opciones y cabecera', () => {
-  it('cada selector ofrece exactamente los seis indicadores', () => {
+  it('cada selector ofrece «Ninguno» y exactamente los seis indicadores', () => {
     const seis = ['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población'];
-    expect(opciones('exp-a')).toEqual(seis);
-    expect(opciones('exp-b')).toEqual(seis);
+    expect(opciones('exp-a')).toEqual(['Ninguno', ...seis]);
+    expect(opciones('exp-b')).toEqual(['Ninguno', ...seis]);
+    expect(EXPLORADOR_SECCION).toContain('<select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista"><option value="">Ninguno</option><option value="ipc">IPC</option>');
     expect(INDICADORES.map(([, t]) => t)).toEqual(seis);
     expect(EXPLORADOR_SECCION).toContain('<option value="tasa-paro">Tasa de paro</option>');
   });
@@ -94,6 +95,10 @@ describe('página Explorador: script y cargador', () => {
     expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},`);
     expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"Ocupados por sector"');
+    const m = /montarUrlExp\(document,window,(\[[^\]]*\])\)/.exec(EXPLORADOR_SCRIPT);
+    const validos: unknown = JSON.parse(m?.[1] ?? 'null');
+    expect(validos).toEqual(INDICADORES.map((i) => i[0]));
+    expect(validos).toContain('ocupados-sector');
   });
 });
 

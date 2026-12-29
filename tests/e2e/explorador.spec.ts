@@ -24,7 +24,7 @@ async function tabHasta(page: Page, destino: Locator): Promise<void> {
   await expect(destino).toBeFocused();
 }
 
-test('FACT-80: el Explorador se maneja solo con teclado y ofrece los seis indicadores', async ({ page }) => {
+test('FACT-80: el Explorador se maneja solo con teclado y ofrece «Ninguno» y los seis indicadores', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: 'Explorador' }).click();
   await expect(page.getByTestId('explorador')).toBeVisible();
@@ -41,8 +41,8 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los seis indica
   await expect(page.getByTestId('selector-indicador-a')).toHaveValue('tasa-paro');
   await expect(page.getByTestId('selector-indicador-b')).toHaveValue('renta-neta-media-persona');
   await expect(page.getByRole('heading', { name: 'Explorador' })).toBeVisible();
-  await expect(a.locator('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
-  await expect(b.locator('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
+  await expect(a.locator('option')).toHaveText(['Ninguno', 'IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
+  await expect(b.locator('option')).toHaveText(['Ninguno', 'IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
   // De inicio, tasa de paro frente a renta neta media (el par con datos propios de «cruce»).
   await expect(a).toHaveValue('tasa-paro');
   await expect(b).toHaveValue('renta-neta-media-persona');
@@ -51,7 +51,7 @@ test('FACT-80: el Explorador se maneja solo con teclado y ofrece los seis indica
   await page.keyboard.press('ArrowDown');
   // El listado se abre en la propia página (se ve en pantalla) con las seis opciones.
   await expect(listaA).toBeVisible();
-  await expect(listaA.getByRole('option')).toHaveText(['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
+  await expect(listaA.getByRole('option')).toHaveText(['Ninguno', 'IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población']);
   await expect(a).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Enter');
   await expect(a).toHaveValue('renta-neta-media-persona');
@@ -149,3 +149,30 @@ for (const width of [375, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+// FACT-92: los indicadores elegidos quedan en la dirección (`?indicadores=`, en la query como la vista IPC); «Ninguno»
+// quita un indicador, y la dirección sin ninguno es `?indicadores=` (distinta de la base, que abre con los de inicio).
+test('FACT-92: la dirección guarda los indicadores elegidos y se restaura al recargar y en una ventana nueva', async ({ page, browser, baseURL }) => {
+  await page.goto('explorador.html');
+  const a = page.getByTestId('explorador-selector-a');
+  const b = page.getByTestId('explorador-selector-b');
+  await b.selectOption({ label: 'Ninguno' });
+  await a.selectOption({ label: 'Ninguno' });
+  await expect(page).toHaveURL(/\?indicadores=$/);
+  await a.selectOption({ label: 'IPC' });
+  await expect(page).toHaveURL(/\?indicadores=ipc$/);
+  await b.selectOption({ label: 'Población' });
+  await expect(page).toHaveURL(/\?indicadores=ipc%2Cpoblacion$/);
+  await page.reload();
+  await expect(a).toHaveValue('ipc');
+  await expect(b).toHaveValue('poblacion');
+  const otro = await browser.newContext({ baseURL });
+  const nueva = await otro.newPage();
+  await nueva.goto(page.url());
+  await expect(nueva.getByTestId('explorador-selector-a')).toHaveValue('ipc');
+  await expect(nueva.getByTestId('explorador-selector-b')).toHaveValue('poblacion');
+  await nueva.goto('explorador.html?indicadores=');
+  await expect(nueva.getByTestId('explorador-selector-a')).toHaveValue('');
+  await expect(nueva.getByTestId('explorador-selector-b')).toHaveValue('');
+  await otro.close();
+});

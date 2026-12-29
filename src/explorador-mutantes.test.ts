@@ -11,7 +11,7 @@ import { createApp } from './server.js';
 
 const VALORES = ['ipc', 'tasa-paro', 'renta-neta-media-persona', 'ocupados-total', 'ocupados-sector', 'poblacion'];
 const OPCIONES = (inicial: string): string =>
-  ['<option value="ipc">IPC</option>', '<option value="tasa-paro">Tasa de paro</option>', '<option value="renta-neta-media-persona">Renta neta media</option>', '<option value="ocupados-total">Ocupados totales</option>', '<option value="ocupados-sector">Ocupados por sector</option>', '<option value="poblacion">Población</option>']
+  ['<option value="">Ninguno</option>', '<option value="ipc">IPC</option>', '<option value="tasa-paro">Tasa de paro</option>', '<option value="renta-neta-media-persona">Renta neta media</option>', '<option value="ocupados-total">Ocupados totales</option>', '<option value="ocupados-sector">Ocupados por sector</option>', '<option value="poblacion">Población</option>']
     .map((o) => (o.includes(`"${inicial}"`) ? o.replace('">', '" selected>') : o))
     .join('');
 const VISTAS =
@@ -55,7 +55,7 @@ describe('Explorador: marcado exacto', () => {
   it('los valores de las opciones son los seis indicadores', () => {
     expect(INDICADORES.map(([v]) => v)).toEqual(VALORES);
     const doc = new JSDOM(EXPLORADOR_HTML).window.document;
-    for (const id of ['exp-a', 'exp-b']) expect([...doc.querySelectorAll(`#${id} option`)].map((o) => o.getAttribute('value'))).toEqual(VALORES);
+    for (const id of ['exp-a', 'exp-b']) expect([...doc.querySelectorAll(`#${id} option`)].map((o) => o.getAttribute('value'))).toEqual(['', ...VALORES]);
   });
   it('la hoja de estilo es exacta', () => {
     expect(EXPLORADOR_STYLE).toBe(STYLE);

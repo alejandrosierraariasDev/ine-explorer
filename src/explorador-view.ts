@@ -382,6 +382,10 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
     const mio = {};
     vigente = mio;
     const peticion = { a: a.value, b: b.value, nombreA: nombres[a.value] ?? a.value, nombreB: nombres[b.value] ?? b.value, orden, vigente: () => mio === vigente };
+    if (a.value === '' || b.value === '') {
+      salida.innerHTML = avisoExp('Elige dos indicadores para compararlos.');
+      return;
+    }
     if (a.value === b.value) {
       salida.innerHTML = avisoExp('Elige dos indicadores distintos para compararlos.');
       return;
@@ -396,5 +400,48 @@ export function montarExp(doc: DocExp, cargar: CargadorExp, orden: readonly stri
   actualizar();
 }
 
+/** Ventana mínima para leer y escribir la dirección (query, como la vista IPC). */
+export interface VentanaExp {
+  location: { pathname: string; search: string; hash: string };
+  history: { pushState(estado: unknown, titulo: string, url: string): void };
+}
+
+/** Indicadores de la dirección (`?indicadores=a,b`) que existen en `validos`; los demás se ignoran. */
+export function indicadoresDeUrlExp(search: string, validos: string[]): string[] {
+  const valor = new URLSearchParams(search).get('indicadores');
+  return valor === null ? [] : valor.split(',').filter((v) => validos.includes(v));
+}
+
+/**
+ * Query con los indicadores elegidos (los vacíos, «Ninguno», no cuentan), conservando el resto de parámetros. Sin ninguno
+ * queda `indicadores=` vacío: así se distingue de la dirección base, que abre con los indicadores de inicio.
+ */
+export function consultaIndicadoresExp(search: string, elegidos: string[]): string {
+  const p = new URLSearchParams(search);
+  p.set('indicadores', elegidos.filter((v) => v !== '').join(','));
+  return `?${p.toString()}`;
+}
+
+/**
+ * Pone en los selectores los indicadores de la dirección (sin el parámetro, quedan los de inicio; los que falten, en
+ * «Ninguno») y, al cambiar cualquiera, escribe la dirección sin recargar.
+ */
+export function montarUrlExp(doc: DocExp, win: VentanaExp, validos: string[]): void {
+  const a = doc.getElementById('exp-a');
+  const b = doc.getElementById('exp-b');
+  if (a === null || b === null) return;
+  if (new URLSearchParams(win.location.search).has('indicadores')) {
+    const [ia, ib] = indicadoresDeUrlExp(win.location.search, validos);
+    a.value = ia ?? '';
+    b.value = ib ?? '';
+  }
+  const guardar = (): void => {
+    const { pathname, search, hash } = win.location;
+    win.history.pushState(null, '', `${pathname}${consultaIndicadoresExp(search, [a.value, b.value])}${hash}`);
+  };
+  a.addEventListener('change', guardar);
+  b.addEventListener('change', guardar);
+}
+
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, montarUrlExp];

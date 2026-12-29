@@ -46,10 +46,10 @@ describe('pirDeUrl', () => {
 describe('pirGuardar', () => {
   const sel = { slug: 'madrid', anios: [2010, 2021] as [number, number] };
   it('escribe los tres filtros y conserva el resto y el hash', () => {
-    const llamadas: string[] = [];
-    const w = { location: { search: '?idioma=en', pathname: '/relaciones', hash: '#x' }, history: { pushState: (_s: unknown, _t: string, u: string) => llamadas.push(u) } } as unknown as PirWin;
+    const llamadas: unknown[][] = [];
+    const w = { location: { search: '?idioma=en', pathname: '/relaciones', hash: '#x' }, history: { pushState: (s: unknown, t: string, u: string) => llamadas.push([s, t, u]) } } as unknown as PirWin;
     pirGuardar(w, sel, TERR);
-    expect(llamadas).toEqual(['/relaciones?idioma=en&territorio=Madrid&periodo=2021&tramo=2010#x']);
+    expect(llamadas).toEqual([[null, '', '/relaciones?idioma=en&territorio=Madrid&periodo=2021&tramo=2010#x']]);
   });
   it('usa el trozo de ruta si el territorio no está en la lista', () => {
     const llamadas: string[] = [];
@@ -150,5 +150,19 @@ describe('pirAplicarUrl', () => {
     expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
     expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
     expect(selector(doc, 'pyramid-territory').value).toBe('espana');
+  });
+});
+
+describe('pirAplicarUrl sin dirección', () => {
+  it('sin ventana o sin location no toca nada ni descarga', () => {
+    for (const win of [undefined, { MutationObserver: class {} } as unknown as PirWin]) {
+      const { ctl, doc, load } = bloqueSin(true, '?territorio=Madrid&periodo=2021&tramo=2010');
+      ctl.win = win;
+      pirAplicarUrl(ctl, base);
+      expect(load).not.toHaveBeenCalled();
+      expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
+      expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
+      expect(selector(doc, 'pyramid-territory').value).toBe('espana');
+    }
   });
 });
