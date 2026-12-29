@@ -7,6 +7,7 @@
  * con su mismo nombre): CLIENT_SCRIPT las publica tal cual, con su propio texto, como el script de la página. Así el
  * código que se prueba aquí es el que ejecuta el navegador.
  */
+import { HISTORIAL_SNIPPET } from './historial.js';
 import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
 import { activarPuntos, cruceDatos, seleccionarPuntos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
@@ -1056,7 +1057,7 @@ export function heatControls(g: HeatGrid, desde: number, hasta: number, marcadas
   const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
   return (
     `<fieldset class="heat-campo" data-testid="filtro-territorio"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
-    `<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
+    `<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="filtro-cambio-calor">${opts(desde)}</select></label>` +
     `<label data-testid="filtro-tramo">Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
     '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>'
   );
@@ -1361,7 +1362,7 @@ const BOOT = `mount(document,${LOADER},window);`;
 const LINE = '\n';
 
 /** Script de la página «Relaciones» (/relaciones.js). */
-export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT);
+export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT) + HISTORIAL_SNIPPET;
 
 /** Texto de una función para el script: el suyo, con cada nombre importado como su nombre sin más (así se llama en el script). */
 export function fuenteDe(f: (...args: never[]) => unknown): string {

@@ -48,10 +48,10 @@ export function campo(id: string, testid: string, etiqueta: string, opciones: st
  * elegido (cadena vacía) el selector queda en su primera opción, el total nacional, y el aviso oculto.
  */
 export function filtrosHtml(territorios: string[], anios: string[], territorio: string, anio: string): string {
-  const terr = campo('ipc-territorio', 'ipc-filtro-territorio', 'Territorio', territorios.map((t) => [t, t]), territorio);
+  const terr = campo('ipc-territorio', 'filtro-cambio-ipc', 'Territorio', territorios.map((t) => [t, t]), territorio);
   const per = campo('ipc-periodo', 'ipc-filtro-periodo', 'Periodo', [['', 'Todo'], ...anios.map((a) => [a, a])], anio);
   const aviso = `<p class="notice" id="ipc-filtro-aviso" data-testid="ipc-filtro-aviso"${territorio === '' ? ' hidden' : ''}>Solo hay datos del IPC del total nacional: se muestra España.</p>`;
-  return `<div class="rel-zoom" role="group" aria-label="Filtros del IPC">${terr}${per}</div>${aviso}`;
+  return `<div class="rel-zoom" role="group" aria-label="Filtros del IPC" data-testid="filtros-ipc">${terr}${per}</div>${aviso}`;
 }
 
 /** Pone en «Desde» y «Hasta» el primer y el último mes del año (todo el rango si es cadena vacía) y avisa del cambio. */

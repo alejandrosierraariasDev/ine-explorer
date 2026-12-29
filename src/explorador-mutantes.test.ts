@@ -17,12 +17,17 @@ const OPCIONES = (inicial: string): string =>
 const VISTAS =
   '<div class="exp-vistas" role="group" aria-label="Vista"><button type="button" class="exp-vista" data-testid="view-scatter" data-a="tasa-paro" data-b="renta-neta-media-persona">Dispersión por territorio</button>' +
   '<button type="button" class="exp-vista" data-testid="view-lines" data-a="ipc" data-b="ocupados-total">Líneas en el tiempo</button></div>';
+const CASILLAS =
+  '<fieldset class="exp-indicadores" data-testid="explorador-indicadores"><legend>Indicadores elegidos</legend>' +
+  '<label><input type="checkbox" value="ipc"> IPC</label> <label><input type="checkbox" value="tasa-paro" checked> Tasa de paro</label> <label><input type="checkbox" value="renta-neta-media-persona" checked> Renta neta media</label> <label><input type="checkbox" value="ocupados-total"> Ocupados totales</label> <label><input type="checkbox" value="ocupados-sector"> Ocupados por sector</label> <label><input type="checkbox" value="poblacion"> Población</label>' +
+  '</fieldset>';
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
   '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select></div><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
   '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
+  CASILLAS +
   VISTAS +
   '<div id="exp-salida" aria-live="polite"></div></section>';
 const STYLE =

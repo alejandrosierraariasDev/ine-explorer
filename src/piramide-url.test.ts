@@ -95,7 +95,7 @@ describe('montarPiramide con dirección', () => {
   it('abre la dirección con sus filtros', async () => {
     const { dom, urls } = await montar('?territorio=Madrid&periodo=2021&tramo=2010');
     expect(urls[1]).toBe('data/piramide/madrid.json?anio1=2010&anio2=2021');
-    expect(val(dom, 'pyramid-territory')).toBe('madrid');
+    expect(val(dom, 'filtro-cambio-piramide')).toBe('madrid');
     expect(val(dom, 'pyramid-period')).toBe('2021');
     expect(val(dom, 'pyramid-range')).toBe('2010');
   });
@@ -113,7 +113,7 @@ describe('montarPiramide con dirección', () => {
   });
 });
 
-const TERR_HTML = '<select data-testid="pyramid-territory"><option value="espana">España</option><option value="madrid">Madrid</option></select>';
+const TERR_HTML = '<select data-testid="filtro-cambio-piramide"><option value="espana">España</option><option value="madrid">Madrid</option></select>';
 const bloqueSin = (territorio: boolean, search: string): { ctl: PirControl; doc: Document; load: ReturnType<typeof vi.fn> } => {
   const dom = new JSDOM(`<div data-testid="piramide-bloque">${territorio ? TERR_HTML : ''}<select data-testid="pyramid-range"></select><select data-testid="pyramid-period"></select></div>`);
   const doc = dom.window.document;
@@ -130,7 +130,7 @@ describe('pirAplicarUrl', () => {
   it('sin anios_disponibles rellena con los años de los datos', () => {
     const { ctl, doc, load } = bloqueSin(true, '?territorio=Madrid');
     pirAplicarUrl(ctl, { ...base, anios_disponibles: undefined });
-    expect(selector(doc, 'pyramid-territory').value).toBe('madrid');
+    expect(selector(doc, 'filtro-cambio-piramide').value).toBe('madrid');
     expect(opciones(doc, 'pyramid-range')).toEqual(['2000', '2020']);
     expect(opciones(doc, 'pyramid-period')).toEqual(['2000', '2020']);
     expect(selector(doc, 'pyramid-range').value).toBe('2000');
@@ -149,7 +149,7 @@ describe('pirAplicarUrl', () => {
     pirAplicarUrl(ctl, base);
     expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
     expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
-    expect(selector(doc, 'pyramid-territory').value).toBe('espana');
+    expect(selector(doc, 'filtro-cambio-piramide').value).toBe('espana');
   });
 });
 
@@ -162,7 +162,7 @@ describe('pirAplicarUrl sin dirección', () => {
       expect(load).not.toHaveBeenCalled();
       expect(selector(doc, 'pyramid-range').options).toHaveLength(0);
       expect(selector(doc, 'pyramid-period').options).toHaveLength(0);
-      expect(selector(doc, 'pyramid-territory').value).toBe('espana');
+      expect(selector(doc, 'filtro-cambio-piramide').value).toBe('espana');
     }
   });
 });

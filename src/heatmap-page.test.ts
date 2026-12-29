@@ -33,7 +33,7 @@ describe('marcado y hoja de la cuadrícula', () => {
       HEAT_STYLE +
         '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div style="display:contents" data-testid="paro-heatmap"><div class="rel-figure" data-testid="chart-figure">' +
         '<div class="conclusion"><h2 id="heat-titulo">Tasa de paro por comunidad autónoma, en los últimos 12 trimestres</h2></div>' +
-        '<div class="heat-filtros" id="heat-filtros" data-testid="heatmap-filters"></div><p class="notice heat-mensaje" id="heat-mensaje" data-testid="filter-message" role="alert" hidden></p>' +
+        '<div class="heat-filtros" id="heat-filtros" data-testid="filtros-calor"></div><p class="notice heat-mensaje" id="heat-mensaje" data-testid="filter-message" role="alert" hidden></p>' +
         '<div class="rel-chart" id="heat-grid" data-testid="heatmap-grid"><p>Cargando la tasa de paro…</p></div><div class="heat-leyenda" id="heat-leyenda"></div>' +
         '<p class="heat-conclusion" id="heat-conclusion" data-testid="heatmap-conclusion" aria-live="polite"></p><div id="heat-tabla"></div>' +
         '<div class="rel-avisos" id="heat-avisos" role="status" aria-live="polite"></div>' +

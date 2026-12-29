@@ -143,3 +143,5 @@
   var a = document.querySelector('header a[href="relaciones.html"]');
   if (a) a.setAttribute('data-testid', 'nav-relaciones');
 })();
+;(function(){if(typeof location!=='object'||typeof history!=='object')return;var s=location.search;['pushState','replaceState'].forEach(function(m){var f=history[m];history[m]=function(){var r=f.apply(history,arguments);s=location.search;return r}});addEventListener('popstate',function(){if(location.search!==s)location.reload()})})();
+;(function(){var m=document.querySelector('main');if(!m)return;var e=m.querySelector('a[href="explorador.html"]');if(e)e.setAttribute('data-testid','nav-explorador');var p=document.createElement('p');p.setAttribute('data-testid','vistas-nav');p.innerHTML=[['ipc','#ipc','IPC'],['dispersion','relaciones.html','Dispersión renta-paro'],['calor','#relaciones','Calor del paro'],['sectores','#relaciones','Ocupados por sector'],['piramide','#relaciones','Pirámide de población']].map(function(v){return '<a href="'+v[1]+'" data-testid="nav-'+v[0]+'">'+v[2]+'</a>'}).join(' ');m.appendChild(p)})();

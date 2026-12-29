@@ -25,7 +25,7 @@ describe('pirElegir con estado', () => {
   it('con el fallo marcado en el estado pone el aviso con la fecha y los datos servidos', async () => {
     const dom = new JSDOM(`<body><div id="s">${pirHtml(datos('España', [2000, 2020]), [], TERR)}</div></body>`);
     const bloque = dom.window.document.querySelector('[data-testid="piramide-bloque"]') as unknown as PirEl;
-    (bloque.querySelector('[data-testid="pyramid-territory"]') as PirEl).value = 'galicia';
+    (bloque.querySelector('[data-testid="filtro-cambio-piramide"]') as PirEl).value = 'galicia';
     const pedidas: string[] = [];
     const ctl: PirControl = {
       bloque,
@@ -106,7 +106,7 @@ describe('montarPiramide sin las piezas esperadas', () => {
     const bloque = elCon((s) => (s === '[data-testid="piramide-datos"]' ? zona : null), vistos);
     const { doc, html } = docCon(() => bloque);
     await montarPiramide(doc, piezas, load, win);
-    expect(vistos).toEqual(['[data-testid="piramide-datos"]', '[data-testid="piramide"]', '[data-testid="pyramid-territory"]', '[data-testid="pyramid-range"]', '[data-testid="pyramid-period"]']);
+    expect(vistos).toEqual(['[data-testid="piramide-datos"]', '[data-testid="piramide"]', '[data-testid="filtro-cambio-piramide"]', '[data-testid="pyramid-range"]', '[data-testid="pyramid-period"]']);
     expect(html).toHaveLength(1);
   });
 });

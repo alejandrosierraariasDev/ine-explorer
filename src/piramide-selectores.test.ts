@@ -73,8 +73,8 @@ describe('selectores: marcado', () => {
   it('los controles: territorio y los dos años', () => {
     const h = pirControles(TERR, [2000, 2020], { slug: 'galicia', anios: [2000, 2020] });
     expect(h).toBe(
-      '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-        '<label class="pir-campo">Territorio<select class="pir-select" data-testid="pyramid-territory"><option value="espana">España</option><option value="galicia" selected>Galicia</option></select></label>' +
+      '<div class="pir-controles" role="group" aria-label="Elegir territorio y años" data-testid="filtros-piramide">' +
+        '<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-cambio-piramide"><option value="espana">España</option><option value="galicia" selected>Galicia</option></select></label>' +
         '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="pyramid-range"><option value="2000" selected>2000</option><option value="2020" disabled>2020</option></select></label>' +
         '<label class="pir-campo">Año final<select class="pir-select" data-testid="pyramid-period"><option value="2000" disabled>2000</option><option value="2020" selected>2020</option></select></label></div>',
     );
@@ -96,8 +96,8 @@ describe('selectores: comportamiento', () => {
     const { bloque } = await montar(() => Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null }));
     expect(pirLeer(bloque)).toEqual({ slug: 'espana', anios: [2000, 2020] });
     expect(bloque.querySelectorAll('[data-testid="pyramid-range"] option')).toHaveLength(3);
-    expect(bloque.querySelectorAll('[data-testid="pyramid-territory"] option')).toHaveLength(2);
-    expect(pirValorDe(bloque, 'pyramid-territory')).toBe('espana');
+    expect(bloque.querySelectorAll('[data-testid="filtro-cambio-piramide"] option')).toHaveLength(2);
+    expect(pirValorDe(bloque, 'filtro-cambio-piramide')).toBe('espana');
   });
   it('no se puede elegir el mismo año: la opción del otro selector está deshabilitada y se actualiza', async () => {
     const { bloque, dom } = await montar(() => Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null }));
@@ -117,7 +117,7 @@ describe('selectores: comportamiento', () => {
       const m = /galicia/.test(u) ? datos('Galicia', [2010, 2020], 2) : datos('España', [2000, 2020]);
       return Promise.resolve({ datos: m, estado: null });
     });
-    cambiar(dom, 'pyramid-territory', 'galicia');
+    cambiar(dom, 'filtro-cambio-piramide', 'galicia');
     await esperar();
     expect(pedidas).toEqual(['data/piramide/espana.json', 'data/piramide/galicia.json?anio1=2000&anio2=2020']);
     cambiar(dom, 'pyramid-range', '2010');
@@ -133,12 +133,12 @@ describe('selectores: comportamiento', () => {
 describe('selectores: fallos y años iguales', () => {
   it('si fallan los datos: aviso, selectores habilitados; al elegir bien, el aviso desaparece', async () => {
     const { dom, doc } = await montar((u) => (/galicia/.test(u) ? Promise.reject(new Error('x')) : Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null })));
-    cambiar(dom, 'pyramid-territory', 'galicia');
+    cambiar(dom, 'filtro-cambio-piramide', 'galicia');
     await esperar();
     expect(doc.querySelectorAll('[data-testid="data-warning"]')).toHaveLength(1);
     expect(doc.querySelector('[data-testid="pyramid-chart"]')).toBeNull();
-    for (const id of ['pyramid-territory', 'pyramid-range', 'pyramid-period']) expect((doc.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement).disabled).toBe(false);
-    cambiar(dom, 'pyramid-territory', 'espana');
+    for (const id of ['filtro-cambio-piramide', 'pyramid-range', 'pyramid-period']) expect((doc.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement).disabled).toBe(false);
+    cambiar(dom, 'filtro-cambio-piramide', 'espana');
     await esperar();
     expect(doc.querySelector('[data-testid="data-warning"]')).toBeNull();
     expect(doc.querySelector('[data-testid="pyramid-chart"]')).not.toBeNull();
@@ -159,7 +159,7 @@ describe('selectores: peticiones solapadas y casos límite', () => {
   it('una respuesta anterior no pisa a la última petición', async () => {
     const pend: Array<(r: { datos: Piramide; estado: unknown }) => void> = [];
     const { dom, doc } = await montar((u) => (u === piezas.url ? Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null }) : new Promise((r) => pend.push(r))));
-    cambiar(dom, 'pyramid-territory', 'galicia');
+    cambiar(dom, 'filtro-cambio-piramide', 'galicia');
     cambiar(dom, 'pyramid-range', '2010');
     pend[1]?.({ datos: datos('Galicia', [2010, 2020]), estado: null });
     await esperar();
@@ -170,7 +170,7 @@ describe('selectores: peticiones solapadas y casos límite', () => {
   it('un fallo anterior no pisa a la última petición', async () => {
     const pend: Array<{ ok: (r: { datos: Piramide; estado: unknown }) => void; ko: (e: Error) => void }> = [];
     const { dom, doc } = await montar((u) => (u === piezas.url ? Promise.resolve({ datos: datos('España', [2000, 2020]), estado: null }) : new Promise((ok, ko) => pend.push({ ok, ko }))));
-    cambiar(dom, 'pyramid-territory', 'galicia');
+    cambiar(dom, 'filtro-cambio-piramide', 'galicia');
     cambiar(dom, 'pyramid-range', '2010');
     pend[1]?.ok({ datos: datos('Galicia', [2010, 2020]), estado: null });
     await esperar();
@@ -179,7 +179,7 @@ describe('selectores: peticiones solapadas y casos límite', () => {
     expect(doc.querySelector('[data-testid="data-warning"]')).toBeNull();
   });
   it('sin zona de datos no hace nada', async () => {
-    const dom = new JSDOM('<body><div id="b"><select data-testid="pyramid-territory"></select></div></body>');
+    const dom = new JSDOM('<body><div id="b"><select data-testid="filtro-cambio-piramide"></select></div></body>');
     let n = 0;
     const ctl: PirControl = { bloque: dom.window.document.querySelector('#b') as unknown as PirEl, piezas, load: () => (n++, Promise.reject(new Error('x'))), n: 0 };
     await pirElegir(ctl);
@@ -195,7 +195,7 @@ describe('selectores: peticiones solapadas y casos límite', () => {
   it('si la primera carga falla, solo el aviso', async () => {
     const { doc } = await montar(() => Promise.reject(new Error('x')));
     expect(doc.querySelector('[data-testid="data-warning"]')).not.toBeNull();
-    expect(doc.querySelector('[data-testid="pyramid-territory"]')).toBeNull();
+    expect(doc.querySelector('[data-testid="filtro-cambio-piramide"]')).toBeNull();
   });
   it('pirBloquear con un selector que no existe no falla', () => {
     expect(() => pirBloquear(null, 2020)).not.toThrow();

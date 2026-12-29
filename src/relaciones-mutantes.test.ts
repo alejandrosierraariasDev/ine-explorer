@@ -13,7 +13,7 @@ describe('controles del filtro de la cuadrícula', () => {
   it('casillas y listas exactas', () => {
     expect(heatControls(grid(), 0, 1)).toBe(
       '<fieldset class="heat-campo" data-testid="filtro-territorio"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter"><label><input type="checkbox" value="0" checked> Madrid</label><label><input type="checkbox" value="1" checked> Ceuta</label></div></fieldset>' +
-        '<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="quarter-start"><option value="0" selected>T1 2024</option><option value="1">T2 2024</option></select></label>' +
+        '<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="filtro-cambio-calor"><option value="0" selected>T1 2024</option><option value="1">T2 2024</option></select></label>' +
         '<label data-testid="filtro-tramo">Hasta <select data-testid="quarter-end"><option value="0">T1 2024</option><option value="1" selected>T2 2024</option></select></label>' +
         '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>',
     );
