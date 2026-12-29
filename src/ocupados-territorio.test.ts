@@ -47,7 +47,7 @@ describe('selectorHtml', () => {
   });
   it('lista las opciones y deja la primera (España) elegida', () => {
     const h = selectorHtml(TERR);
-    expect(h).toContain('data-testid="areas-sector-filtro-territorio"');
+    expect(h).toContain('data-testid="filtro-territorio"');
     expect(h).toContain('<option value="espana" selected>España</option>');
     expect(h).toContain('<option value="cataluna">Cataluña</option>');
     expect(h.match(/selected/g)).toHaveLength(1);
@@ -64,12 +64,12 @@ describe('montarAreas con selector de territorio', () => {
   it('pone el selector en el bloque', async () => {
     const { doc, main } = entorno();
     await montarAreas(doc, PIEZAS, 'd/espana.json', load, sinAyuda());
-    expect(main[0]).toContain('data-testid="areas-sector-filtro-territorio"');
+    expect(main[0]).toContain('data-testid="filtro-territorio"');
   });
   it('sin territorios no hay selector ni cambio', async () => {
     const { doc, main } = entorno();
     await montarAreas(doc, { ...PIEZAS, territorios: undefined }, 'd/espana.json', load, sinAyuda());
-    expect(main[0]).not.toContain('areas-sector-filtro-territorio');
+    expect(main[0]).not.toContain('filtro-territorio');
   });
   it('al elegir una comunidad pide su consulta y pinta sus datos; al volver a España, los de la carga inicial sin pedir otra vez', async () => {
     load.mockClear();
@@ -113,7 +113,7 @@ describe('montarAreas con selector de territorio: fallos', () => {
     elegir('galicia');
     await vaciar();
     expect(load).toHaveBeenCalledTimes(2);
-    expect(cuerpo.innerHTML).toContain('data-testid="aviso-carga"');
+    expect(cuerpo.innerHTML).toContain('data-testid="mensaje-error"');
     elegir('andalucia');
     await vaciar();
     expect(cuerpo.innerHTML).toContain('62,5 %');
@@ -123,7 +123,7 @@ describe('montarAreas con selector de territorio: fallos', () => {
     const { doc, cuerpo, elegir } = entorno();
     const fallo = vi.fn().mockRejectedValueOnce(new Error("x")).mockRejectedValueOnce(new Error("x")).mockRejectedValueOnce(new Error("x")).mockResolvedValue(ESP);
     await montarAreas(doc, PIEZAS, 'd/espana.json', fallo, { addEventListener: vi.fn() });
-    expect(cuerpo.innerHTML).toContain('aviso-carga');
+    expect(cuerpo.innerHTML).toContain('mensaje-error');
     elegir('espana');
     await vaciar();
     expect(cuerpo.innerHTML).toContain('40,0 %');

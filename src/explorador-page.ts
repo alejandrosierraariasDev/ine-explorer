@@ -100,7 +100,7 @@ export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
   `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorador-selector-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorador-selector-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}</div>` +
   VISTAS +
-  '<div id="exp-salida" aria-live="polite"></div></section>';
+  '<div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></section>';
 
 /** Página «Explorador»: marcado fijo; el script pone la propuesta y el gráfico. */
 export const EXPLORADOR_HTML = `<!doctype html>

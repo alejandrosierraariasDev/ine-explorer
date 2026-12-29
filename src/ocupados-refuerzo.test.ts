@@ -40,7 +40,7 @@ describe('selectorHtml: salida exacta', () => {
       { nombre: 'Galicia', slug: 'galicia' },
     ];
     expect(selectorHtml(terr)).toBe(
-      '<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="areas-sector-filtro-territorio"><option value="espana" selected>España</option><option value="galicia">Galicia</option></select></label>',
+      '<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="filtro-territorio"><option value="espana" selected>España</option><option value="galicia">Galicia</option></select></label>',
     );
   });
 });

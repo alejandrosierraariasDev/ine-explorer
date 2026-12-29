@@ -1055,9 +1055,9 @@ export function heatControls(g: HeatGrid, desde: number, hasta: number, marcadas
   const checks = g.filas.map((f, k) => `<label><input type="checkbox" value="${k}"${marcadas === undefined || marcadas.includes(k) ? ' checked' : ''}> ${heatEsc(shortName(f.nombre))}</label>`).join('');
   const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
   return (
-    `<fieldset class="heat-campo" data-testid="filtro-territorio"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
-    `<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
-    `<label data-testid="filtro-tramo">Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
+    `<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
+    `<div class="heat-rango"><label>Desde <select data-testid="filtro-periodo">${opts(desde)}</select></label>` +
+    `<label>Hasta <select data-testid="filtro-tramo">${opts(hasta)}</select></label>` +
     '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>'
   );
 }

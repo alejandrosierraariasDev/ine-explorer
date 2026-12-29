@@ -24,7 +24,7 @@ const SECCION =
   '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div></div>` +
   VISTAS +
-  '<div id="exp-salida" aria-live="polite"></div></section>';
+  '<div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></section>';
 const STYLE =
   '<style>:root{--exp-measure:65ch;--exp-duration:200ms;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +

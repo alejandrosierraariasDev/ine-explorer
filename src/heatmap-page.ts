@@ -60,6 +60,6 @@ export function heatFigure(tag: 'h2' | 'h3', extras = false): string {
  */
 export const HEAT_SECTION =
   HEAT_STYLE +
-  '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="heatmap-section"><div style="display:contents" data-testid="paro-heatmap">' +
+  '<section class="rel-card heat-card" aria-labelledby="heat-titulo" data-testid="vista-principal"><div style="display:contents" data-testid="paro-heatmap">' +
   heatFigure('h2', true) +
   `</div><script src="${HEAT_SCRIPT_PATH.slice(1)}" defer></script></section>`;

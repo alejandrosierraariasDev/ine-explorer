@@ -8,7 +8,7 @@ const ANIOS = '<option value="2021">2021</option><option value="2022">2022</opti
 
 function pagina(url = 'https://sitio.test/relaciones.html', puntos = PUNTOS, anios = ANIOS, conVista = true): JSDOM {
   const vista = conVista
-    ? `<div data-testid="dispersion-renta-paro"><label id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select">${anios}</select></label><div id="rel-dispersion">${puntos}</div></div>`
+    ? `<div data-testid="vista-principal"><label id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select">${anios}</select></label><div id="rel-dispersion">${puntos}</div></div>`
     : '';
   return new JSDOM(`<body><main><div id="x">${vista}</div></main></body>`, { url, runScripts: 'outside-only' });
 }
@@ -34,8 +34,8 @@ describe('dispersión: script y marcas', () => {
   it('prepararVista agrupa los filtros con sus marcas y deja el selector de año', () => {
     const d = pagina().window.document;
     const t = prepararVista(d) as HTMLSelectElement;
-    expect(t.getAttribute('data-testid')).toBe('filter-territorio');
-    expect(d.getElementById('rel-dispersion-anio')?.getAttribute('data-testid')).toBe('filter-periodo');
+    expect(t.getAttribute('data-testid')).toBe('filtro-territorio');
+    expect(d.getElementById('rel-dispersion-anio')?.getAttribute('data-testid')).toBe('filtro-periodo');
     const grupo = d.querySelector('[data-testid="scatter-filters"]') as HTMLElement;
     expect(grupo.getAttribute('role')).toBe('group');
     expect((d.querySelector('[data-testid="scatter-view"]') as HTMLElement).style.display).toBe('contents');
@@ -43,7 +43,7 @@ describe('dispersión: script y marcas', () => {
     expect(grupo.style.display).toBe('flex');
     expect(grupo.style.flexWrap).toBe('wrap');
     expect(grupo.contains(t) && grupo.contains(d.getElementById('rel-dispersion-control'))).toBe(true);
-    expect(d.querySelector('[data-testid="scatter-view"]')?.contains(d.querySelector('[data-testid="dispersion-renta-paro"]'))).toBe(true);
+    expect(d.querySelector('[data-testid="scatter-view"]')?.contains(d.querySelector('[data-testid="vista-principal"]'))).toBe(true);
     expect(d.querySelector('[data-testid="scatter-view"]')?.contains(grupo)).toBe(true);
     expect(prepararVista(pagina(undefined, undefined, undefined, false).window.document)).toBeNull();
   });

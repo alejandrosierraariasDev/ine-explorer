@@ -44,7 +44,7 @@ export const HEAT_PORTADA_STYLE =
 export const HEAT_PORTADA_ESTILO = RELACIONES_STYLE.replace(HEADER_RULES, '') + HEAT_STYLE + HEAT_PORTADA_STYLE + AREAS_STYLE;
 
 /** Bloque de la cuadrícula en la sección «Relaciones» de la portada: su tarjeta, con su frase, su tabla y su fuente. */
-export const HEAT_PORTADA_HTML = '<div class="rel-card heat-card oc-bloque" data-testid="heatmap-section">' + heatFigure('h3', true) + '</div>';
+export const HEAT_PORTADA_HTML = '<div class="rel-card heat-card oc-bloque" data-testid="vista-principal">' + heatFigure('h3', true) + '</div>';
 
 /** Funciones del script: las del mapa de calor del sistema de gráficos y el montaje en la portada. */
 export const HEAT_PORTADA_FUNCTIONS = [...HEAT_FUNCTIONS, enRelaciones, montarCalor];

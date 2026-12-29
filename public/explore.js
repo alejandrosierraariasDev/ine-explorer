@@ -143,3 +143,28 @@
   var a = document.querySelector('header a[href="relaciones.html"]');
   if (a) a.setAttribute('data-testid', 'nav-relaciones');
 })();
+
+// Enlaces a cada vista sin filtros en la dirección (FACT-94): cada una se abre con sus valores por defecto.
+(function () {
+  var main = document.querySelector('main');
+  if (!main) return;
+  var vistas = [
+    ['nav-ipc', './', 'IPC'],
+    ['nav-dispersion', 'relaciones.html', 'Renta y paro'],
+    ['nav-calor', './', 'Calor del paro'],
+    ['nav-areas', './', 'Empleo por sector'],
+    ['nav-piramide', './', 'Pirámide de población'],
+    ['nav-explorador', 'explorador.html', 'Explorador']
+  ];
+  var nav = document.createElement('nav');
+  nav.setAttribute('aria-label', 'Vistas');
+  nav.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-4);margin-block:var(--space-6)';
+  vistas.forEach(function (v) {
+    var a = document.createElement('a');
+    a.href = v[1];
+    a.textContent = v[2];
+    a.setAttribute('data-testid', v[0]);
+    nav.appendChild(a);
+  });
+  main.appendChild(nav);
+})();

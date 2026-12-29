@@ -786,14 +786,14 @@ export async function cargarConReintento(load: (url: string) => Promise<unknown>
 
 /** Hueco del cuerpo del bloque: primero el aviso de carga; al llegar la respuesta, los datos o el aviso de error. */
 export function cuerpoCargando(): string {
-  return `<div class="oc-cuerpo" id="oc-cuerpo">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
+  return `<div class="oc-cuerpo" id="oc-cuerpo" data-testid="vista-principal">${avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando')}</div>`;
 }
 
 /** Selector de territorio: un <select> con España (la elegida, salvo que se indique otra) y las comunidades autónomas. */
 export function selectorHtml(territorios: Territorio[], elegido: string | undefined = territorios[0]?.slug): string {
   if (territorios.length === 0) return '';
   const opciones = territorios.map((t) => `<option value="${t.slug}"${t.slug === elegido ? ' selected' : ''}>${t.nombre}</option>`).join('');
-  return `<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="areas-sector-filtro-territorio">${opciones}</select></label>`;
+  return `<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="filtro-territorio">${opciones}</select></label>`;
 }
 
 /** Filtros de la dirección (mismos nombres que la vista del IPC): territorio (por su nombre), periodo (año o tramo) y serie (sectores visibles). */
@@ -886,7 +886,7 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
   const cuerpo = doc.getElementById('oc-cuerpo');
   if (cuerpo === null) return;
   const aviso = avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso');
-  cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="aviso-carga">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado);
+  cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="mensaje-error">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado);
   if (r.filas.length === 0) return;
   const inicio = { tramo: tramoDePeriodo(r.filas, filtros.periodo), ocultos: ocultosDeSerie(filtros.serie) };
   dibujar(doc, r.filas, piezas.nombres, win, { vigente: ctx.vigente, inicio, alCambiar: (estado) => {

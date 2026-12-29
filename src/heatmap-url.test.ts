@@ -64,7 +64,7 @@ describe('controles y dirección en una página real', () => {
     const filtros = doc.getElementById('heat-filtros') as unknown as HeatFiltros & HTMLElement;
     const checks = Array.from(filtros.querySelectorAll('input')) as HTMLInputElement[];
     expect(checks.map((c) => c.checked)).toEqual([false, false, true]);
-    expect((doc.querySelector('[data-testid="quarter-start"]') as HTMLSelectElement).value).toBe('3');
+    expect((doc.querySelector('[data-testid="filtro-periodo"]') as HTMLSelectElement).value).toBe('3');
     (checks[1] as HTMLInputElement).checked = true;
     filtros.dispatchEvent(new dom.window.Event('change'));
     expect(urls).toHaveLength(1);
@@ -89,7 +89,7 @@ describe('controles y dirección en una página real', () => {
     heatConectar(dom.window.document as unknown as HeatDoc, full, () => undefined);
     const doc = dom.window.document;
     expect(Array.from(doc.querySelectorAll<HTMLInputElement>('input')).map((c) => c.checked)).toEqual([true, true, true]);
-    expect([(doc.querySelector('[data-testid="quarter-start"]') as HTMLSelectElement).value, (doc.querySelector('[data-testid="quarter-end"]') as HTMLSelectElement).value]).toEqual(['2', '13']);
+    expect([(doc.querySelector('[data-testid="filtro-periodo"]') as HTMLSelectElement).value, (doc.querySelector('[data-testid="filtro-tramo"]') as HTMLSelectElement).value]).toEqual(['2', '13']);
   });
 });
 

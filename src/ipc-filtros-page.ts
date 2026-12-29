@@ -48,8 +48,8 @@ export function campo(id: string, testid: string, etiqueta: string, opciones: st
  * elegido (cadena vacía) el selector queda en su primera opción, el total nacional, y el aviso oculto.
  */
 export function filtrosHtml(territorios: string[], anios: string[], territorio: string, anio: string): string {
-  const terr = campo('ipc-territorio', 'ipc-filtro-territorio', 'Territorio', territorios.map((t) => [t, t]), territorio);
-  const per = campo('ipc-periodo', 'ipc-filtro-periodo', 'Periodo', [['', 'Todo'], ...anios.map((a) => [a, a])], anio);
+  const terr = campo('ipc-territorio', 'filtro-territorio', 'Territorio', territorios.map((t) => [t, t]), territorio);
+  const per = campo('ipc-periodo', 'filtro-periodo', 'Periodo', [['', 'Todo'], ...anios.map((a) => [a, a])], anio);
   const aviso = `<p class="notice" id="ipc-filtro-aviso" data-testid="ipc-filtro-aviso"${territorio === '' ? ' hidden' : ''}>Solo hay datos del IPC del total nacional: se muestra España.</p>`;
   return `<div class="rel-zoom" role="group" aria-label="Filtros del IPC">${terr}${per}</div>${aviso}`;
 }
@@ -73,7 +73,7 @@ export function envolverVista(doc: Document): void {
   const seccion = doc.getElementById('ipc');
   if (seccion === null) return;
   const vista = doc.createElement('div');
-  vista.setAttribute('data-testid', 'vista-ipc');
+  vista.setAttribute('data-testid', 'vista-principal');
   vista.style.display = 'contents';
   while (seccion.firstChild !== null) vista.appendChild(seccion.firstChild);
   seccion.appendChild(vista);

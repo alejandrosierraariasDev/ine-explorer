@@ -406,10 +406,16 @@ export interface VentanaExp {
   history: { pushState(estado: unknown, titulo: string, url: string): void };
 }
 
-/** Indicadores de la dirección (`?indicadores=a,b`) que existen en `validos`; los demás se ignoran. */
-export function indicadoresDeUrlExp(search: string, validos: string[]): string[] {
-  const valor = new URLSearchParams(search).get('indicadores');
-  return valor === null ? [] : valor.split(',').filter((v) => validos.includes(v));
+/**
+ * Indicadores de la dirección (`?indicadores=a,b`), uno por selector: el vacío («Ninguno») y los que existen en `validos` se
+ * respetan; el que no existe (o está mal formado) pasa al de inicio de su selector y los demás se mantienen.
+ */
+export function indicadoresDeUrlExp(search: string, validos: string[], inicio: string[]): string[] {
+  const partes = (new URLSearchParams(search).get('indicadores') ?? '').split(',');
+  return inicio.map((defecto, i) => {
+    const v = partes[i] ?? '';
+    return v === '' || validos.includes(v) ? v : defecto;
+  });
 }
 
 /**
@@ -431,9 +437,9 @@ export function montarUrlExp(doc: DocExp, win: VentanaExp, validos: string[]): v
   const b = doc.getElementById('exp-b');
   if (a === null || b === null) return;
   if (new URLSearchParams(win.location.search).has('indicadores')) {
-    const [ia, ib] = indicadoresDeUrlExp(win.location.search, validos);
-    a.value = ia ?? '';
-    b.value = ib ?? '';
+    const [ia, ib] = indicadoresDeUrlExp(win.location.search, validos, [a.value, b.value]);
+    a.value = ia as string;
+    b.value = ib as string;
   }
   const guardar = (): void => {
     const { pathname, search, hash } = win.location;

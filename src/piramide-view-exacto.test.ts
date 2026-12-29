@@ -40,9 +40,9 @@ const LEYENDA =
 const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
 const CONTROLES =
   '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-  '<label class="pir-campo">Territorio<select class="pir-select" data-testid="pyramid-territory"><option value="espana" selected>España</option></select></label>' +
-  '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="pyramid-range"><option value="2002" selected>2002</option><option value="2024" disabled>2024</option></select></label>' +
-  '<label class="pir-campo">Año final<select class="pir-select" data-testid="pyramid-period"><option value="2002" disabled>2002</option><option value="2024" selected>2024</option></select></label></div>';
+  '<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-territorio"><option value="espana" selected>España</option></select></label>' +
+  '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="filtro-tramo"><option value="2002" selected>2002</option><option value="2024" disabled>2024</option></select></label>' +
+  '<label class="pir-campo">Año final<select class="pir-select" data-testid="filtro-periodo"><option value="2002" disabled>2002</option><option value="2024" selected>2024</option></select></label></div>';
 const enDom = (h: string): string => h.replace(/ (selected|disabled)>/g, ' $1="">').replace(/width:([\d.]+)%/g, (_m, n: string) => `width: ${String(Number(n))}%;`);
 const html = (notas: string, montada = false): string =>
   (montada ? enDom : (h: string) => h)(htmlBase(notas)).replace(montada ? 'class="pir-fila" tabindex="-1" role="group" aria-label="Grupo de edad 100+"' : '\u0000', 'class="pir-fila" tabindex="0" role="group" aria-label="Grupo de edad 100+"');

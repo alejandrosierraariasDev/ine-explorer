@@ -36,8 +36,8 @@ describe('ayudas de la dirección', () => {
   it('campo y filtrosHtml marcan lo elegido y las marcas de prueba', () => {
     expect(campo('i', 't', 'E', [['a', 'A'], ['b', 'B']], 'b')).toBe('<label for="i">E</label><select id="i" data-testid="t"><option value="a">A</option><option value="b" selected>B</option></select>');
     const html = filtrosHtml(TERRITORIOS, ['2023'], 'Madrid', '2023');
-    expect(html).toContain('data-testid="ipc-filtro-territorio"');
-    expect(html).toContain('data-testid="ipc-filtro-periodo"');
+    expect(html).toContain('data-testid="filtro-territorio"');
+    expect(html).toContain('data-testid="filtro-periodo"');
     expect(html).toContain('<option value="Madrid" selected>Madrid</option>');
     expect(html).toContain('<option value="2023" selected>2023</option>');
     expect(html).toContain('<option value="">Todo</option>');
@@ -64,8 +64,8 @@ describe('filtros del IPC: montaje y valores por defecto', () => {
     expect(valor(w, 'rel-desde')).toBe('2022-11');
     expect((w.document.getElementById('ipc-filtro-aviso') as HTMLElement).hidden).toBe(true);
     expect(w.location.href).toBe('https://sitio.test/index.html');
-    expect(w.document.querySelector('[data-testid="vista-ipc"] h2')?.textContent).toBe('IPC');
-    expect((w.document.querySelector('[data-testid="vista-ipc"]') as HTMLElement).style.display).toBe('contents');
+    expect(w.document.querySelector('[data-testid="vista-principal"] h2')?.textContent).toBe('IPC');
+    expect((w.document.querySelector('[data-testid="vista-principal"]') as HTMLElement).style.display).toBe('contents');
   });
 
   it('los valores no válidos de la dirección se ignoran', () => {
@@ -83,7 +83,7 @@ describe('filtros del IPC: casos límite del montaje', () => {
     const html = `<main><div class="rel-zoom"><select id="rel-desde">${opts}</select><select id="rel-hasta">${opts}</select></div></main>`;
     const w = new JSDOM(`<body>${html}</body>`, { url: 'https://sitio.test/' }).window;
     expect(montarFiltros(w.document, w, TERRITORIOS)).toBe(true);
-    expect(w.document.querySelector('[data-testid="vista-ipc"]')).toBeNull();
+    expect(w.document.querySelector('[data-testid="vista-principal"]')).toBeNull();
     expect(valor(w, 'ipc-territorio')).toBe('España');
     const v = new JSDOM(`<body>${html}</body>`).window;
     const antes = v.document.body.innerHTML;
@@ -193,8 +193,8 @@ describe('filtros del IPC: marcado exacto', () => {
   it('filtrosHtml: grupo con nombre accesible, etiquetas, opciones y aviso', () => {
     expect(filtrosHtml(['España', 'Madrid'], ['2023'], 'Madrid', '')).toBe(
       '<div class="rel-zoom" role="group" aria-label="Filtros del IPC">' +
-        '<label for="ipc-territorio">Territorio</label><select id="ipc-territorio" data-testid="ipc-filtro-territorio"><option value="España">España</option><option value="Madrid" selected>Madrid</option></select>' +
-        '<label for="ipc-periodo">Periodo</label><select id="ipc-periodo" data-testid="ipc-filtro-periodo"><option value="" selected>Todo</option><option value="2023">2023</option></select>' +
+        '<label for="ipc-territorio">Territorio</label><select id="ipc-territorio" data-testid="filtro-territorio"><option value="España">España</option><option value="Madrid" selected>Madrid</option></select>' +
+        '<label for="ipc-periodo">Periodo</label><select id="ipc-periodo" data-testid="filtro-periodo"><option value="" selected>Todo</option><option value="2023">2023</option></select>' +
         '</div><p class="notice" id="ipc-filtro-aviso" data-testid="ipc-filtro-aviso">Solo hay datos del IPC del total nacional: se muestra España.</p>',
     );
   });

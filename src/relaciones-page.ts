@@ -62,7 +62,7 @@ export const DISPERSION =
   '<section class="rel-card" aria-label="Renta y paro por comunidad autónoma" data-testid="relaciones-seccion"><h2>Renta y paro por comunidad autónoma</h2>' +
   '<div class="rel-card" data-testid="seccion-relaciones">' +
   dispersionDetalle(
-    '<div data-testid="dispersion-renta-paro">' +
+    '<div data-testid="vista-principal">' +
       '<label class="rel-disp-anio" id="rel-dispersion-control" hidden>Año <select id="rel-dispersion-anio" data-testid="dispersion-year-select"></select></label>' +
       scatterFigure('rel-dispersion', '<p class="rel-disp-note" id="rel-dispersion-aviso" role="status">Cargando los datos de renta y paro…</p>') +
       '</div>',

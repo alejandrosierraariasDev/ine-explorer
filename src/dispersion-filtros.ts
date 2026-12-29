@@ -26,7 +26,7 @@ export function territoriosDe(doc: Document): string[] {
  * de año que ya tiene. Devuelve el selector de territorio, o null si la página no trae la dispersión con su selector de año.
  */
 export function prepararVista(doc: Document): HTMLSelectElement | null {
-  const bloque = doc.querySelector('[data-testid="dispersion-renta-paro"]');
+  const bloque = doc.querySelector('[data-testid="vista-principal"]');
   const control = doc.getElementById('rel-dispersion-control');
   const anio = doc.getElementById('rel-dispersion-anio');
   if (bloque === null || control === null || anio === null || bloque.parentNode === null) return null;
@@ -39,9 +39,9 @@ export function prepararVista(doc: Document): HTMLSelectElement | null {
   grupo.setAttribute('role', 'group');
   grupo.setAttribute('aria-label', 'Filtros de la dispersión');
   grupo.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-4)';
-  grupo.insertAdjacentHTML('beforeend', '<label class="rel-disp-anio" for="rel-dispersion-territorio">Territorio <select id="rel-dispersion-territorio" data-testid="filter-territorio"><option value="">Todos</option></select></label>');
+  grupo.insertAdjacentHTML('beforeend', '<label class="rel-disp-anio" for="rel-dispersion-territorio">Territorio <select id="rel-dispersion-territorio" data-testid="filtro-territorio"><option value="">Todos</option></select></label>');
   grupo.appendChild(control);
-  anio.setAttribute('data-testid', 'filter-periodo');
+  anio.setAttribute('data-testid', 'filtro-periodo');
   vista.appendChild(grupo);
   vista.appendChild(bloque);
   return doc.getElementById('rel-dispersion-territorio') as HTMLSelectElement;
