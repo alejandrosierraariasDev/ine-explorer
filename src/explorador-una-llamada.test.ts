@@ -50,12 +50,12 @@ describe('cruceParExp: una sola llamada a «cruce» decide', () => {
     for (const t of ['grafico-propuesto', 'valor-r', 'frase-relacion']) expect(cuenta(html, t)).toBe(0);
     expect(pedidas).toEqual([`${DIR}periodos.json`]);
   });
-  it('con 3 territorios en el último periodo: la dispersión con 3 puntos y r, con 1 llamada', async () => {
+  it('con 3 territorios en el último periodo: la lista decide la dispersión (3 puntos y r) y se pide su periodo a la red', async () => {
     const pedidas: string[] = [];
     const html = await cruceParExp(cargador(lista(['2023', '2024'], 3), pedidas), pet('paro', 'renta'));
     expect([cuenta(html, 'grafico-propuesto'), cuenta(html, 'grafico-punto'), cuenta(html, 'valor-r')]).toEqual([1, 3, 1]);
     expect(html).not.toContain(AVISO);
-    expect(pedidas).toEqual([`${DIR}periodos.json`]);
+    expect(pedidas).toEqual([`${DIR}periodos.json`, `${DIR}2024.json`]);
   });
   it('con 2 territorios y 4 periodos: las líneas en el tiempo con r, con 1 llamada', async () => {
     const pedidas: string[] = [];
@@ -130,6 +130,6 @@ describe('montarExp: fallos de una pareja ya sustituida', () => {
     await espera();
     a.fn?.();
     await espera();
-    expect(pedidas).toEqual([`${DIR}periodos.json`, 'data/cruce/renta/ipc/periodos.json']);
+    expect(pedidas.filter((r) => r.endsWith('/periodos.json'))).toEqual([`${DIR}periodos.json`, 'data/cruce/renta/ipc/periodos.json']);
   });
 });
