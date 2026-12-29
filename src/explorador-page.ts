@@ -82,7 +82,7 @@ interface SelectorExp {
   readonly marca?: string;
 }
 
-/** Primera opción de cada selector: ningún indicador elegido (como «Todo» en el periodo de IPC). */
+/** Primera opción de cada selector: ningún indicador elegido (mismo patrón que la opción vacía del periodo de IPC). */
 export const NINGUNO = '<option value="">Ninguno</option>';
 
 const selector = ({ id, letra, testid, alias, inicial, marca = '' }: SelectorExp): string =>

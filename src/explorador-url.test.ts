@@ -4,12 +4,25 @@ import { consultaIndicadoresExp, indicadoresDeUrlExp, montarUrlExp } from './exp
 type Fn = () => void;
 const crear = (search: string) => {
   const oyentes: Fn[] = [];
-  const el = (value: string) => ({ value, innerHTML: '', addEventListener: (_t: 'change', f: Fn) => void oyentes.push(f) });
+  const el = (value: string) => ({
+    value,
+    innerHTML: '',
+    addEventListener: (_t: 'change', f: Fn) => {
+      oyentes.push(f);
+    },
+  });
   const a = el('x');
   const b = el('y');
   const urls: string[] = [];
-  const win = { location: { pathname: '/explorador.html', search, hash: '#h' }, history: { pushState: (_e: unknown, _t: string, u: string) => void urls.push(u) } };
-  const doc = { getElementById: (id: string) => (id === 'exp-a' ? a : id === 'exp-b' ? b : null) };
+  const pushState = (_e: unknown, _t: string, u: string) => {
+    urls.push(u);
+  };
+  const win = { location: { pathname: '/explorador.html', search, hash: '#h' }, history: { pushState } };
+  const porId = new Map([
+    ['exp-a', a],
+    ['exp-b', b],
+  ]);
+  const doc = { getElementById: (id: string) => porId.get(id) ?? null };
   return { a, b, urls, win, doc, oyentes };
 };
 
