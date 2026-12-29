@@ -34,7 +34,7 @@ describe('ayudas de la dirección', () => {
     expect(valido(null, [''])).toBe('');
   });
   it('campo y filtrosHtml marcan lo elegido y las marcas de prueba', () => {
-    expect(campo('i', 't', 'E', [['a', 'A'], ['b', 'B']], 'b')).toBe('<label for="i">E</label><select id="i" data-testid="t"><option value="a">A</option><option value="b" selected>B</option></select>');
+    expect(campo({ id: 'i', testid: 't' }, 'E', [['a', 'A'], ['b', 'B']], 'b')).toBe('<label for="i">E</label><select id="i" data-testid="t"><option value="a">A</option><option value="b" selected>B</option></select>');
     const html = filtrosHtml(TERRITORIOS, ['2023'], 'Madrid', '2023');
     expect(html).toContain('data-testid="filtro-territorio"');
     expect(html).toContain('data-testid="filtro-periodo"');

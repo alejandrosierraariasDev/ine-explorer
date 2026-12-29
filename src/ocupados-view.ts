@@ -959,7 +959,7 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
 
 /** Bloquea la lista del periodo mientras llegan los datos de otro territorio: sus años aún son los del anterior. */
 export function bloquearPeriodo(doc: Doc): void {
-  const lista = doc.getElementById('oc-periodo') as (Nodo & { disabled?: boolean }) | null;
+  const lista: (Nodo & { disabled?: boolean }) | null = doc.getElementById('oc-periodo');
   if (lista !== null) lista.disabled = true;
 }
 

@@ -37,8 +37,15 @@ export function valido(valor: string | null, validos: string[]): string {
   return validos.find((v) => v === valor) ?? '';
 }
 
+/** Identificadores de un campo: el del selector, su marca de prueba y, opcional, la marca de prueba de su etiqueta. */
+export interface IdsCampo {
+  id: string;
+  testid: string;
+  marca?: string;
+}
+
 /** Etiqueta y selector; cada opción es [valor, texto]. Con `marca`, la etiqueta lleva también esa marca de prueba. */
-export function campo(id: string, testid: string, etiqueta: string, opciones: string[][], elegido: string, marca = ''): string {
+export function campo({ id, testid, marca = '' }: IdsCampo, etiqueta: string, opciones: string[][], elegido: string): string {
   const ops = opciones.map(([v, t]) => `<option value="${v}"${v === elegido ? ' selected' : ''}>${t}</option>`).join('');
   const deEtiqueta = marca === '' ? '' : ` data-testid="${marca}"`;
   return `<label for="${id}"${deEtiqueta}>${etiqueta}</label><select id="${id}" data-testid="${testid}">${ops}</select>`;
@@ -49,8 +56,8 @@ export function campo(id: string, testid: string, etiqueta: string, opciones: st
  * elegido (cadena vacía) el selector queda en su primera opción, el total nacional, y el aviso oculto.
  */
 export function filtrosHtml(territorios: string[], anios: string[], territorio: string, anio: string): string {
-  const terr = campo('ipc-territorio', 'filtro-territorio', 'Territorio', territorios.map((t) => [t, t]), territorio, 'filtro-cambio-ipc');
-  const per = campo('ipc-periodo', 'filtro-periodo', 'Periodo', [['', 'Todo'], ...anios.map((a) => [a, a])], anio);
+  const terr = campo({ id: 'ipc-territorio', testid: 'filtro-territorio', marca: 'filtro-cambio-ipc' }, 'Territorio', territorios.map((t) => [t, t]), territorio);
+  const per = campo({ id: 'ipc-periodo', testid: 'filtro-periodo' }, 'Periodo', [['', 'Todo'], ...anios.map((a) => [a, a])], anio);
   const aviso = `<p class="notice" id="ipc-filtro-aviso" data-testid="ipc-filtro-aviso"${territorio === '' ? ' hidden' : ''}>Solo hay datos del IPC del total nacional: se muestra España.</p>`;
   return `<div class="rel-zoom" role="group" aria-label="Filtros del IPC" data-testid="filtros-ipc">${terr}${per}</div>${aviso}`;
 }
