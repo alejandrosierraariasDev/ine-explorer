@@ -36,7 +36,8 @@ describe('dispersión: script y marcas', () => {
     const t = prepararVista(d) as HTMLSelectElement;
     expect(t.getAttribute('data-testid')).toBe('filtro-territorio');
     expect(d.getElementById('rel-dispersion-anio')?.getAttribute('data-testid')).toBe('filtro-periodo');
-    const grupo = d.querySelector('[data-testid="scatter-filters"]') as HTMLElement;
+    expect(d.querySelector('label[for="rel-dispersion-territorio"]')?.getAttribute('data-testid')).toBe('filtro-cambio-dispersion');
+    const grupo = d.querySelector('[data-testid="filtros-dispersion"]') as HTMLElement;
     expect(grupo.getAttribute('role')).toBe('group');
     expect((d.querySelector('[data-testid="scatter-view"]') as HTMLElement).style.display).toBe('contents');
     expect(grupo.getAttribute('aria-label')).toBe('Filtros de la dispersión');

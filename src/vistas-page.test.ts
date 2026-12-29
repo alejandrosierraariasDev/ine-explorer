@@ -7,6 +7,7 @@ import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './ren
 import { RELACIONES_STYLE } from './relaciones-page.js';
 import { AREAS_STYLE } from './ocupados-page.js';
 import { VISTAS, VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
+import { HISTORIAL_SNIPPET } from './historial.js';
 import { VISTA_STYLE, VISTAS_DOCS, VISTAS_PAGINAS, vistaDoc } from './vistas-page.js';
 
 // FACT-94: una página propia por vista, con la navegación entre las seis vistas y solo los scripts de la suya.
@@ -36,7 +37,7 @@ describe('páginas de las vistas', () => {
         '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrada"><meta name="theme-color" content="#121416">' +
         `<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">${TYPE_STYLE}<title>Título · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>' +
-        `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script></body>\n</html>\n`,
+        `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
     );
     expect(VISTA_STYLE).toBe('<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}.oc-hueco[data-testid="vista-principal"]{display:grid;gap:var(--space-4);min-width:0}</style>');
   });

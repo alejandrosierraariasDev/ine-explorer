@@ -73,8 +73,8 @@ describe('selectores: marcado', () => {
   it('los controles: territorio y los dos años', () => {
     const h = pirControles(TERR, [2000, 2020], { slug: 'galicia', anios: [2000, 2020] });
     expect(h).toBe(
-      '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-        '<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-territorio"><option value="espana">España</option><option value="galicia" selected>Galicia</option></select></label>' +
+      '<div class="pir-controles" role="group" aria-label="Elegir territorio y años" data-testid="filtros-piramide">' +
+        '<label class="pir-campo" data-testid="filtro-cambio-piramide">Territorio<select class="pir-select" data-testid="filtro-territorio"><option value="espana">España</option><option value="galicia" selected>Galicia</option></select></label>' +
         '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="filtro-tramo"><option value="2000" selected>2000</option><option value="2020" disabled>2020</option></select></label>' +
         '<label class="pir-campo">Año final<select class="pir-select" data-testid="filtro-periodo"><option value="2000" disabled>2000</option><option value="2020" selected>2020</option></select></label></div>',
     );

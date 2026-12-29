@@ -42,7 +42,7 @@ export const HEAT_TITLE = 'Tasa de paro por comunidad autónoma, en los últimos
  */
 export function heatFigure(tag: 'h2' | 'h3', extras = false): string {
   const frase = extras ? '<p class="heat-conclusion" id="heat-conclusion" data-testid="heatmap-conclusion" aria-live="polite"></p>' : '';
-  const filtros = extras ? '<div class="heat-filtros" id="heat-filtros" data-testid="heatmap-filters"></div><p class="notice heat-mensaje" id="heat-mensaje" data-testid="filter-message" role="alert" hidden></p>' : '';
+  const filtros = extras ? '<div class="heat-filtros" id="heat-filtros" data-testid="filtros-calor"></div><p class="notice heat-mensaje" id="heat-mensaje" data-testid="filter-message" role="alert" hidden></p>' : '';
   const tabla = extras ? '<div id="heat-tabla"></div>' : '';
   const marca = extras ? ' data-testid="source"' : '';
   return (

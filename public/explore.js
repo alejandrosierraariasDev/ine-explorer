@@ -144,8 +144,31 @@
   if (a) a.setAttribute('data-testid', 'nav-relaciones');
 })();
 
+// Atrás y adelante (FACT-93): las vistas escriben la dirección con pushState o replaceState; si al volver por el
+// historial la consulta es otra, se recarga la página para mostrar los filtros de esa entrada.
+(function () {
+  if (typeof location !== 'object' || typeof history !== 'object') {
+    return;
+  }
+  var s = location.search;
+  ['pushState', 'replaceState'].forEach(function (m) {
+    var f = history[m];
+    history[m] = function () {
+      var r = f.apply(history, arguments);
+      s = location.search;
+      return r;
+    };
+  });
+  addEventListener('popstate', function () {
+    if (location.search !== s) {
+      location.reload();
+    }
+  });
+})();
+
 // Enlaces a la página propia de cada vista, sin filtros en la dirección (FACT-94): cada una se abre con sus valores por defecto
-// (los mismos de la navegación «Vistas» de esas páginas, src/vistas-nav.ts).
+// (los mismos de la navegación «Vistas» de esas páginas, src/vistas-nav.ts). El de las áreas va dentro de la marca
+// «nav-sectores» (FACT-93), y el bloque lleva la marca «vistas-nav».
 (function () {
   var main = document.querySelector('main');
   if (!main) return;
@@ -153,19 +176,27 @@
     ['nav-ipc', 'ipc.html', 'IPC'],
     ['nav-dispersion', 'dispersion.html', 'Renta y paro'],
     ['nav-calor', 'calor.html', 'Paro por trimestre'],
-    ['nav-areas', 'areas.html', 'Empleo por sector'],
+    ['nav-areas', 'areas.html', 'Empleo por sector', 'nav-sectores'],
     ['nav-piramide', 'piramide.html', 'Pirámide de población'],
     ['nav-explorador', 'explorador.html', 'Explorador']
   ];
   var nav = document.createElement('nav');
   nav.setAttribute('aria-label', 'Vistas');
+  nav.setAttribute('data-testid', 'vistas-nav');
   nav.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-4);margin-block:var(--space-6)';
   vistas.forEach(function (v) {
     var a = document.createElement('a');
     a.href = v[1];
     a.textContent = v[2];
     a.setAttribute('data-testid', v[0]);
-    nav.appendChild(a);
+    if (v[3]) {
+      var envoltorio = document.createElement('span');
+      envoltorio.setAttribute('data-testid', v[3]);
+      envoltorio.appendChild(a);
+      nav.appendChild(envoltorio);
+    } else {
+      nav.appendChild(a);
+    }
   });
   main.appendChild(nav);
 })();

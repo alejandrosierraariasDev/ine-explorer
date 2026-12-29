@@ -1,5 +1,6 @@
 import { PARO, RENTA } from './cruce.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
+import { HISTORIAL_SNIPPET } from './historial.js';
 import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { CHART_FUNCTIONS, CHART_STYLE } from './chart-interaccion.js';
@@ -128,11 +129,17 @@ const filtroExp = (id: string, etiqueta: string, testid: string, opciones: strin
 export const FILTROS_EXP =
   filtroExp('exp-territorio', 'Territorio', 'filtro-territorio', ['<option value="">Todos</option>', ...TERRITORIOS_EXP.map((t) => `<option value="${t}">${t}</option>`)].join('')) +
   filtroExp('exp-periodo', 'Periodo', 'filtro-periodo', '<option value="">Más reciente</option>');
+/** Casillas de los indicadores elegibles: marcados los dos de inicio (paro y renta); el script las mantiene al día con los selectores y la dirección. */
+const CASILLAS =
+  '<fieldset class="exp-indicadores" data-testid="explorador-indicadores"><legend>Indicadores elegidos</legend>' +
+  INDICADORES.map(([v, t]) => `<label><input type="checkbox" value="${v}"${v === PARO || v === RENTA ? ' checked' : ''}> ${t}</label>`).join(' ') +
+  '</fieldset>';
 
 /** Sección Explorador: los dos selectores (de inicio, tasa de paro frente a renta neta media) y el hueco donde el script propone y dibuja el cruce. */
 export const EXPLORADOR_SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
   `<div class="exp-controles">${selector({ id: 'exp-a', letra: 'A', testid: 'explorador-selector-a', alias: 'selector-indicador-a', inicial: PARO })}${selector({ id: 'exp-b', letra: 'B', testid: 'explorador-selector-b', alias: 'selector-indicador-b', inicial: RENTA, marca: ' data-testid="measure-b"' })}${FILTROS_EXP}</div>` +
+  CASILLAS +
   VISTAS +
   '<div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></section>';
 
@@ -150,5 +157,5 @@ export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){i
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
-  `montarUrlExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))},${JSON.stringify(TERRITORIOS_EXP)});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
-);
+  `montarUrlExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${JSON.stringify(INDICADORES.map(([v]) => v))});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
+) + HISTORIAL_SNIPPET;

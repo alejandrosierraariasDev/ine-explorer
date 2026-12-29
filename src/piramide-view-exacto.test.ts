@@ -39,8 +39,8 @@ const LEYENDA =
   '<li class="pir-entrada" data-testid="piramide-leyenda-entrada"><span class="pir-marca pir-marca-contorno" data-testid="piramide-leyenda-marca-contorno"></span>2002</li></ul>';
 const LADOS = '<div class="pir-lados" aria-hidden="true"><span class="pir-izq">Hombres</span> <span></span> <span class="pir-der">Mujeres</span></div>';
 const CONTROLES =
-  '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-  '<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-territorio"><option value="espana" selected>España</option></select></label>' +
+  '<div class="pir-controles" role="group" aria-label="Elegir territorio y años" data-testid="filtros-piramide">' +
+  '<label class="pir-campo" data-testid="filtro-cambio-piramide">Territorio<select class="pir-select" data-testid="filtro-territorio"><option value="espana" selected>España</option></select></label>' +
   '<label class="pir-campo">Año de inicio<select class="pir-select" data-testid="filtro-tramo"><option value="2002" selected>2002</option><option value="2024" disabled>2024</option></select></label>' +
   '<label class="pir-campo">Año final<select class="pir-select" data-testid="filtro-periodo"><option value="2002" disabled>2002</option><option value="2024" selected>2024</option></select></label></div>';
 const enDom = (h: string): string => h.replace(/ (selected|disabled)>/g, ' $1="">').replace(/width:([\d.]+)%/g, (_m, n: string) => `width: ${String(Number(n))}%;`);

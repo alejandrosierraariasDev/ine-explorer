@@ -201,8 +201,8 @@ export function pirSelectAnio(id: string, etiqueta: string, ctx: { disponibles: 
 export function pirControles(territorios: PirTerritorio[], disponibles: number[], sel: PirSeleccion): string {
   const lista = territorios.map((t) => pirOpcion(t.slug, t.nombre, { elegida: t.slug === sel.slug, bloqueada: false })).join('');
   return (
-    '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-    `<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-territorio">${lista}</select></label>` +
+    '<div class="pir-controles" role="group" aria-label="Elegir territorio y años" data-testid="filtros-piramide">' +
+    `<label class="pir-campo" data-testid="filtro-cambio-piramide">Territorio<select class="pir-select" data-testid="filtro-territorio">${lista}</select></label>` +
     pirSelectAnio('filtro-tramo', 'Año de inicio', { disponibles, elegido: sel.anios[0], otro: sel.anios[1] }) +
     pirSelectAnio('filtro-periodo', 'Año final', { disponibles, elegido: sel.anios[1], otro: sel.anios[0] }) +
     '</div>'
