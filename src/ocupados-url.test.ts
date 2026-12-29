@@ -67,6 +67,9 @@ describe('ayudas de periodo y serie', () => {
     expect(periodoDeTramo(FILAS, [1, 7])).toBe('2019T2-2020T4');
     expect(periodoDeTramo(FILAS, [0, 4])).toBe('2019T1-2020T1');
   });
+});
+
+describe('ayudas de periodo y serie: lectura e inversas', () => {
   it('tramoDePeriodo lee un año o un tramo AAAATn-AAAATn; lo demás es null', () => {
     expect(tramoDePeriodo(FILAS, '2020')).toEqual([4, 7]);
     expect(tramoDePeriodo(FILAS, '2019T2-2020T4')).toEqual([1, 7]);
@@ -154,6 +157,9 @@ describe('la vista de áreas apiladas escribe territorio y periodo en la direcci
     tecla(w, 'fin', 'ArrowLeft');
     expect(w.location.search).toBe('?periodo=2020T1-2020T3');
   });
+});
+
+describe('la vista de áreas apiladas combina filtros y no añade controles', () => {
   it('con el territorio ya en la dirección, mover el asa final añade el tramo', async () => {
     const dom = pagina('https://sitio.test/index.html?territorio=Madrid');
     await ejecutar(dom);
@@ -250,6 +256,9 @@ describe('la vista de áreas apiladas se abre desde la dirección', () => {
     await ejecutar(dom);
     for (const id of ['agricultura', 'industria', 'construccion', 'servicios']) expect(pulsado(dom.window, id)).toBe('false');
   });
+});
+
+describe('la vista de áreas apiladas abierta desde la dirección: tramos y valores inválidos', () => {
   it('un periodo o serie inválidos en la dirección se ignoran', async () => {
     const dom = pagina('https://sitio.test/index.html?periodo=1999&serie=otra&territorio=Narnia');
     const load = await ejecutar(dom);
