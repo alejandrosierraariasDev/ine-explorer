@@ -126,13 +126,23 @@ describe('filtros del IPC: cambios de filtro y dirección', () => {
     expect(avisos).toBe(1);
   });
 
+});
+
+describe('filtros del IPC: «Ver todo» y dirección compartida', () => {
   it('«Ver todo» quita el periodo de la dirección y del selector', () => {
     const w = pagina('https://sitio.test/?periodo=2023&territorio=Madrid').window;
     montarFiltros(w.document, w, TERRITORIOS);
+    const llamadas: unknown[][] = [];
+    const push = w.history.pushState.bind(w.history);
+    w.history.pushState = (s: unknown, t: string, u?: string | URL | null) => {
+      llamadas.push([s, t]);
+      push(s, t, u);
+    };
     (w.document.getElementById('rel-todo') as HTMLElement).click();
     expect(valor(w, 'ipc-periodo')).toBe('');
     expect((w.document.getElementById('ipc-periodo') as HTMLSelectElement).selectedIndex).toBe(0);
     expect(w.location.search).toBe('?territorio=Madrid');
+    expect(llamadas).toEqual([[null, '']]);
   });
 
   it('una dirección con filtros deja el mismo territorio, periodo y tramo', () => {

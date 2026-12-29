@@ -110,23 +110,28 @@ describe('mountHeatmap con filtro', () => {
     expect(filas(m.grid.innerHTML)).toBe(2);
     expect(m.avisos.innerHTML).toBe(aviso);
   });
-  it('cambiar los controles no aplica nada; el botón aplica el filtro a cuadrícula, tabla y conclusión', async () => {
+  it('cambiar los controles a algo válido lo aplica al momento a cuadrícula, tabla y conclusión', async () => {
     const m = await montar();
-    const antes = m.grid.innerHTML;
     m.set([false, true, true], ['4', '7']);
     m.cambiar();
-    expect(m.grid.innerHTML).toBe(antes);
-    m.aplicar({ target: { tagName: 'LABEL' } });
-    m.aplicar({ target: null });
-    escucha(m.filtros, 'click')();
-    expect(m.grid.innerHTML).toBe(antes);
-    m.aplicar();
     expect(filas(m.grid.innerHTML)).toBe(2);
     expect(m.grid.innerHTML.match(/data-testid="heatmap-col-label"/g)).toHaveLength(4);
     expect(m.tabla.innerHTML.match(/heatmap-table-row"/g)).toHaveLength(2);
     expect(m.tabla.innerHTML.match(/heatmap-table-col"/g)).toHaveLength(4);
     expect(m.frase.innerHTML).toBe(heatConclusion(heatFilter(full, [1, 2], 4, 7)));
     expect(m.mensaje).toMatchObject({ innerHTML: '', hidden: true });
+  });
+  it('el botón aplica el filtro; otros clics no aplican nada', async () => {
+    const m = await montar();
+    const antes = m.grid.innerHTML;
+    m.set([false, true, true], ['4', '7']);
+    m.aplicar({ target: { tagName: 'LABEL' } });
+    m.aplicar({ target: null });
+    escucha(m.filtros, 'click')();
+    expect(m.grid.innerHTML).toBe(antes);
+    m.aplicar();
+    expect(filas(m.grid.innerHTML)).toBe(2);
+    expect(m.frase.innerHTML).toBe(heatConclusion(heatFilter(full, [1, 2], 4, 7)));
   });
 });
 
@@ -135,16 +140,15 @@ describe('mountHeatmap con filtro no válido', () => {
     const m = await montar();
     m.set([false, true, true], ['4', '7']);
     m.aplicar();
-    const antes = m.grid.innerHTML;
     for (const e of [[false, false, true], [false, false, false]]) {
       m.set(e, ['4', '7']);
       m.cambiar();
     }
+    const antes = m.grid.innerHTML;
     expect(m.mensaje).toMatchObject({ innerHTML: 'Elige al menos 1 territorio.', hidden: false });
-    expect(m.grid.innerHTML).toBe(antes);
+    expect(filas(antes)).toBe(1);
     m.aplicar();
     expect(m.grid.innerHTML).toBe(antes);
-    expect(filas(m.grid.innerHTML)).toBe(2);
     m.set([true, true, true], ['9', '4']);
     m.aplicar();
     expect(m.mensaje).toMatchObject({ innerHTML: 'Rango no válido: el inicio es posterior al fin.', hidden: false });
@@ -152,8 +156,6 @@ describe('mountHeatmap con filtro no válido', () => {
     m.set([true, true, true], ['2', '13']);
     m.cambiar();
     expect(m.mensaje.hidden).toBe(true);
-    expect(m.grid.innerHTML).toBe(antes);
-    m.aplicar();
     expect(filas(m.grid.innerHTML)).toBe(3);
   });
   it('sin controles en la página, solo dibuja', async () => {

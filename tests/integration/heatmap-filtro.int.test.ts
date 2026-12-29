@@ -41,23 +41,27 @@ async function montar() {
 }
 
 describe('script servido de la cuadrícula con filtro', () => {
-  it('avisa del dato que falta al cargar, aplica solo con el botón y conserva la última cuadrícula válida', async () => {
+  it('avisa del dato que falta al cargar, aplica cada cambio válido (y el botón) y conserva la última cuadrícula válida', async () => {
     const p = await montar();
     expect(cuenta(p.html('heat-grid'), 'heatmap-row')).toBe(4);
     expect(p.html('heat-avisos')).toContain('data-testid="heatmap-aviso">Dato no disponible en el INE: Madrid (T4 2026).');
     expect(p.html('heat-filtros')).toContain('>Aplicar filtro</button>');
     Object.assign(p.sel, { marcadas: [false, true, true, true], desde: '8', hasta: '11' });
     p.fire('change');
-    expect(cuenta(p.html('heat-grid'), 'heatmap-row')).toBe(4);
+    expect(cuenta(p.html('heat-grid'), 'heatmap-row')).toBe(3);
     p.fire('click', { target: { tagName: 'BUTTON' } });
     expect(cuenta(p.html('heat-grid'), 'heatmap-row')).toBe(3);
     expect(cuenta(p.html('heat-grid'), 'heatmap-col-label')).toBe(4);
     expect(cuenta(p.html('heat-tabla'), 'heatmap-table-row')).toBe(3);
-    const valida = p.html('heat-grid');
-    for (const marcadas of [[false, false, true, true], [false, false, false, true], [false, false, false, false]]) {
+    for (const marcadas of [[false, false, true, true], [false, false, false, true]]) {
       Object.assign(p.sel, { marcadas });
       p.fire('change');
     }
+    const valida = p.html('heat-grid');
+    expect(cuenta(valida, 'heatmap-row')).toBe(1);
+    Object.assign(p.sel, { marcadas: [false, false, false, false] });
+    p.fire('change');
+    expect(p.html('heat-grid')).toBe(valida);
     expect(p.mensaje).toEqual({ innerHTML: 'Elige al menos 1 territorio.', hidden: false, clientWidth: 640 });
     p.fire('click', { target: { tagName: 'BUTTON' } });
     expect(p.html('heat-grid')).toBe(valida);
