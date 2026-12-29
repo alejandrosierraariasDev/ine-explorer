@@ -456,7 +456,9 @@ export function pirDeUrl(search: string, territorios: PirTerritorio[], datos: Pi
 
 /** Aplica a los selectores la selección de la dirección y descarga esa pirámide. */
 export function pirAplicarUrl(ctl: PirControl, datos: Piramide): void {
-  const sel = pirDeUrl(ctl.win?.location?.search ?? '', ctl.piezas.territorios, datos);
+  const search = ctl.win?.location?.search;
+  if (search === undefined) return;
+  const sel = pirDeUrl(search, ctl.piezas.territorios, datos);
   if (sel === null) return;
   const territorio = ctl.bloque.querySelector('[data-testid="pyramid-territory"]');
   if (territorio !== null) territorio.value = sel.slug;

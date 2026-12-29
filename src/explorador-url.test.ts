@@ -14,8 +14,10 @@ const crear = (search: string) => {
   const a = el('x');
   const b = el('y');
   const urls: string[] = [];
-  const pushState = (_e: unknown, _t: string, u: string) => {
+  const llamadas: [unknown, string, string][] = [];
+  const pushState = (e: unknown, t: string, u: string) => {
     urls.push(u);
+    llamadas.push([e, t, u]);
   };
   const win = { location: { pathname: '/explorador.html', search, hash: '#h' }, history: { pushState } };
   const porId = new Map([
@@ -23,13 +25,14 @@ const crear = (search: string) => {
     ['exp-b', b],
   ]);
   const doc = { getElementById: (id: string) => porId.get(id) ?? null };
-  return { a, b, urls, win, doc, oyentes };
+  return { a, b, urls, llamadas, win, doc, oyentes };
 };
 
 describe('dirección del Explorador', () => {
   it('lee solo indicadores válidos', () => {
     expect(indicadoresDeUrlExp('?indicadores=p,zz,q', ['p', 'q'])).toEqual(['p', 'q']);
     expect(indicadoresDeUrlExp('', ['p'])).toEqual([]);
+    expect(indicadoresDeUrlExp('?indicadores=paro,renta-media,zz', ['paro', 'renta-media'])).toEqual(['paro', 'renta-media']);
   });
   it('escribe la query; los vacíos («Ninguno») no cuentan y sin ninguno queda indicadores= vacío', () => {
     expect(consultaIndicadoresExp('?z=1', ['p', 'q'])).toBe('?z=1&indicadores=p%2Cq');
@@ -46,6 +49,7 @@ describe('dirección del Explorador', () => {
     c.a.value = 'q';
     c.oyentes[0]?.();
     expect(c.urls).toEqual(['/explorador.html?indicadores=q%2Cq#h']);
+    expect(c.llamadas).toEqual([[null, '', '/explorador.html?indicadores=q%2Cq#h']]);
   });
   it('sin parámetros no cambia los selectores; sin selectores no hace nada', () => {
     const c = crear('');

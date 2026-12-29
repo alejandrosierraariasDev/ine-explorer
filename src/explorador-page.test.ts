@@ -95,6 +95,10 @@ describe('página Explorador: script y cargador', () => {
     expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
     expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},`);
     expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"Ocupados por sector"');
+    const m = /montarUrlExp\(document,window,(\[[^\]]*\])\)/.exec(EXPLORADOR_SCRIPT);
+    const validos: unknown = JSON.parse(m?.[1] ?? 'null');
+    expect(validos).toEqual(INDICADORES.map((i) => i[0]));
+    expect(validos).toContain('ocupados-sector');
   });
 });
 

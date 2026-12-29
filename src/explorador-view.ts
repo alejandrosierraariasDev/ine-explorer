@@ -408,8 +408,8 @@ export interface VentanaExp {
 
 /** Indicadores de la dirección (`?indicadores=a,b`) que existen en `validos`; los demás se ignoran. */
 export function indicadoresDeUrlExp(search: string, validos: string[]): string[] {
-  const valor = new URLSearchParams(search).get('indicadores') ?? '';
-  return valor.split(',').filter((v) => validos.includes(v));
+  const valor = new URLSearchParams(search).get('indicadores');
+  return valor === null ? [] : valor.split(',').filter((v) => validos.includes(v));
 }
 
 /**
