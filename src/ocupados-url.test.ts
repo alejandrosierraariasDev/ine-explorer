@@ -168,3 +168,49 @@ describe('la vista de áreas apiladas escribe y lee su estado de la dirección',
     expect(query(w).has('periodo')).toBe(false);
   });
 });
+
+describe('un año que cubre toda la serie también va a la dirección', () => {
+  const SOLO_2026 = ['2026-T1', '2026-T2', '2026-T3', '2026-T4'].map((p, k) => fila(p, k));
+  const cargar = () => vi.fn().mockResolvedValue({ datos: SOLO_2026, fuente_url: 'https://www.ine.es/x' });
+  it('elegir el único año deja periodo=2026 en la dirección y en el selector', async () => {
+    const dom = pagina('https://sitio.test/index.html?territorio=Madrid');
+    await ejecutar(dom, cargar());
+    elegir(dom.window, 'oc-periodo', '2026');
+    expect(dom.window.location.search).toBe('?territorio=Madrid&periodo=2026');
+    expect(sel(dom.window, 'oc-periodo').value).toBe('2026');
+    elegir(dom.window, 'oc-periodo', '');
+    expect(dom.window.location.search).toBe('?territorio=Madrid');
+    expect(sel(dom.window, 'oc-periodo').value).toBe('');
+  });
+  it('abrir con periodo=2026 y cambiar la serie conserva el periodo', async () => {
+    const dom = pagina('https://sitio.test/index.html?territorio=Madrid&periodo=2026');
+    await ejecutar(dom, cargar());
+    expect(sel(dom.window, 'oc-periodo').value).toBe('2026');
+    elegir(dom.window, 'oc-serie', 'industria');
+    expect(dom.window.location.search).toBe('?territorio=Madrid&periodo=2026&serie=industria');
+    expect(sel(dom.window, 'oc-periodo').value).toBe('2026');
+  });
+  it('mover un asa tras elegir el año vuelve a deducir el periodo del tramo', async () => {
+    const dom = pagina('https://sitio.test/index.html');
+    await ejecutar(dom, cargar());
+    elegir(dom.window, 'oc-periodo', '2026');
+    expect(query(dom.window).get('periodo')).toBe('2026');
+    const asa = dom.window.document.getElementById('oc-asa-ini') as HTMLElement;
+    asa.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(sel(dom.window, 'oc-periodo').value).toBe('');
+    expect(dom.window.location.search).toBe('');
+  });
+  it('mover un asa tras abrir con un año lo quita; volver a ver todo deja «Todo»', async () => {
+    const dom = pagina('https://sitio.test/index.html?periodo=2020');
+    await ejecutar(dom);
+    const asa = dom.window.document.getElementById('oc-asa-fin') as HTMLElement;
+    asa.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(sel(dom.window, 'oc-periodo').value).toBe('');
+    expect(dom.window.location.search).toBe('');
+    elegir(dom.window, 'oc-periodo', '2019');
+    expect(query(dom.window).get('periodo')).toBe('2019');
+    (dom.window.document.querySelector('[data-reset]') as HTMLElement).click();
+    expect(sel(dom.window, 'oc-periodo').value).toBe('');
+    expect(dom.window.location.search).toBe('');
+  });
+});

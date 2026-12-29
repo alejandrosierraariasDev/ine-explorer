@@ -406,6 +406,8 @@ export interface EstadoAreas {
   ocultos: string[];
   /** Tramo elegido: índices del primer y del último trimestre, ambos incluidos; sin él (o null), la serie completa. */
   tramo?: [number, number] | null;
+  /** Año elegido en el filtro de periodo ('' = «Todo»); sin él, el año se deduce del tramo. */
+  periodo?: string | undefined;
 }
 
 /** Coloca la guía vertical del trimestre activo en la abscisa `x` y la hace visible. */
@@ -657,6 +659,7 @@ export function conectarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas, apli
   const sel = doc.getElementById('oc-pista-sel') as unknown as Elem | null;
   const poner = (t: [number, number]): void => {
     estado.tramo = normalizarTramo(t, filas.length);
+    estado.periodo = undefined;
     aplicar();
   };
   if (sup !== null) {
@@ -679,6 +682,7 @@ export function conectarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas, apli
   barra.addEventListener('click', (e) => {
     if ((e.target as Elem).closest('[data-reset]') === null) return;
     estado.tramo = null;
+    estado.periodo = undefined;
     aplicar();
     (doc.getElementById('oc-asa-ini') as unknown as Elem | null)?.focus?.();
   });
@@ -687,7 +691,7 @@ export function conectarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas, apli
 /** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad y a la leyenda. */
 export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vigente: () => boolean = () => true, inicio?: Partial<EstadoAreas>, alCambiar?: (estado: EstadoAreas) => void): void {
   const caja = doc.getElementById('oc-grafico') as Nodo;
-  const estado: EstadoAreas = { unidad: 'miles', ocultos: inicio?.ocultos ?? Array.of<string>(), tramo: inicio?.tramo ?? null };
+  const estado: EstadoAreas = { unidad: 'miles', ocultos: inicio?.ocultos ?? Array.of<string>(), tramo: inicio?.tramo ?? null, periodo: inicio?.periodo };
   // Solo los cambios de la persona (y la aparición) se animan; al cambiar el tamaño de la ventana se redibuja sin animación.
   const pintar = (animar: boolean): void => {
     caja.innerHTML = conAnimacion(graficoAreas(recorte(filas, estado.tramo), caja.clientWidth, nombres, estado.unidad, estado.ocultos), animar);
@@ -722,6 +726,7 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vi
   const periodo = doc.getElementById('oc-periodo') as unknown as (Elem & { value: string }) | null;
   periodo?.addEventListener('change', () => {
     estado.tramo = tramoDeAnio(filas, periodo.value);
+    estado.periodo = periodo.value;
     pintar(true);
     ocultar?.();
     actualizarTramo(doc, filas, estado);
@@ -875,9 +880,9 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
   const periodo = valido(filtros.periodo, aniosAreas(r.filas));
   cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="aviso-carga">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado, filtrosHtml(r.filas, piezas.nombres, periodo, filtros.serie));
   if (r.filas.length === 0) return;
-  const inicio = { tramo: tramoDeAnio(r.filas, periodo), ocultos: ocultosDeSerie(filtros.serie) };
+  const inicio = { tramo: tramoDeAnio(r.filas, periodo), ocultos: ocultosDeSerie(filtros.serie), periodo };
   dibujar(doc, r.filas, piezas.nombres, win, vigente, inicio, (estado) => {
-    const anio = anioDeTramo(r.filas, estado.tramo);
+    const anio = estado.periodo ?? anioDeTramo(r.filas, estado.tramo);
     const serieElegida = serieDe(estado.ocultos);
     const selects: Array<[string, string]> = [['oc-periodo', anio], ['oc-serie', serieElegida]];
     selects.forEach(([id, valor]) => {
