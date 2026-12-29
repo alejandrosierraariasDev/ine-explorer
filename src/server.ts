@@ -13,9 +13,9 @@ import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js
 import { COMPARAR_PATH, PARO_PATHS } from './comparar.js';
 import { CONTRATO_PATH, renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
-import { anioDePath, parDePath, CRUCE_PATH, CRUCE_PERIODOS_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
+import { parDePath, CRUCE_PATH, CRUCE_RENTA_PARO_PATH } from './cruce.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
-import { createCruceCache, createCruceParCache, refreshCruce, serveCruce, servePar, servePeriodos, serveRentaParo, serveRentaParoAnio, type CruceCache } from './cruce-route.js';
+import { createCruceCache, createCruceParCache, refreshCruce, serveCruce, servePar, serveRentaParo, type CruceCache } from './cruce-route.js';
 import { SERIE_DOC_PATH, SERIE_PATH } from './serie.js';
 import { DATA_PATH, UPDATE_PATH, createDataCache, serveData, serveParo, serveSerie, serveUpdate, warmParo, type DataCache, type DataConfig as IpcConfig, type Seed } from './ipc-route.js';
 import { paroGrabadoEstado, piramideGrabada, rentaParoGrabada } from './grabado.js';
@@ -33,6 +33,7 @@ import { createOcupadosCache, createOcupadosTerritorios, refreshOcupados, serveO
 import { conPiramide, PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
 import { createPiramideCache, createPiramideTerritorios, pedidoDe, servePiramide, servePiramidePedido, type PiramideCache, type PiramideTerritorios } from './piramide-route.js';
 import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
+import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
@@ -239,6 +240,7 @@ ASSETS.set(CONTRATO_PATH.replace('.html', ''), CONTRATO);
 ASSETS.set(COMPARAR_PATH, { type: 'application/json; charset=utf-8', body: COMPARAR_JSON });
 ASSETS.set(HEAT_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_SCRIPT });
 // Cuadrícula de calor de la portada (sección «Relaciones»): la carga public/explore.js y lee «comparar territorios».
+ASSETS.set(IPC_FILTROS_PATH, { type: 'text/javascript; charset=utf-8', body: IPC_FILTROS_SCRIPT });
 ASSETS.set(HEAT_PORTADA_PATH, { type: 'text/javascript; charset=utf-8', body: HEAT_PORTADA_SCRIPT });
 // Pirámide de población de «Relaciones» (página y portada): lee la consulta «piramide».
 ASSETS.set(PIRAMIDE_SCRIPT_PATH, { type: 'text/javascript; charset=utf-8', body: PIRAMIDE_SCRIPT });
@@ -271,11 +273,9 @@ function routeCruce(opts: McpOptions, { cruce: completa, crucePar, deadlineMs }:
   if (req.method !== 'GET') return false;
   // La completa, con la de los pares a la que recurrir si no sale bien (periodos, cada año, la consulta y los pares).
   const cruce: CruceCache = { ...completa, par: crucePar };
-  const anio = anioDePath(String(path));
   if (path === CRUCE_PATH) void serveCruce(opts, cruce, query, res, deadlineMs);
   else if (path === CRUCE_RENTA_PARO_PATH) void serveRentaParo(opts, cruce, res, deadlineMs);
-  else if (path === CRUCE_PERIODOS_PATH) void servePeriodos(opts, cruce, res, deadlineMs);
-  else if (anio !== undefined) void serveRentaParoAnio(opts, cruce, anio, res, deadlineMs);
+  // Los periodos y cada año de renta y paro son ficheros del par (renta, paro): `servePar` los sirve de la misma capa de datos.
   else if (parDePath(String(path)) !== undefined) void servePar(opts, cruce, String(path), res, deadlineMs);
   else return false;
   return true;

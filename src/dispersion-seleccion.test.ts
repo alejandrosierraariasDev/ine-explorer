@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { dispersion, type CruceDatos } from './chart.js';
-import { remarcadorDe, type DocDisp, type NodoDisp } from './relaciones-view.js';
+import { montarDispersion, remarcadorDe, type DocDisp, type NodoDisp } from './relaciones-view.js';
 
 const DATOS: CruceDatos = {
   periodo: '2022',
@@ -56,5 +56,21 @@ describe('remarcadorDe', () => {
       remarcar();
     }).not.toThrow();
     expect(oyentes).toEqual([]);
+  });
+});
+
+describe('montarDispersion: la selección sobrevive al redibujo', () => {
+  it('tras elegir un punto y cambiar el ancho, el punto nuevo sigue marcado', async () => {
+    preparar();
+    const oyentes = new Map<string, () => void>();
+    const win = { addEventListener: (t: string, f: () => void) => oyentes.set(t, f), setTimeout: () => undefined };
+    await montarDispersion(document as unknown as DocDisp, () => Promise.resolve(DATOS), win, 'x');
+    const caja = document.getElementById('rel-dispersion') as HTMLElement;
+    const puntos = (): Element[] => Array.from(caja.querySelectorAll('[data-testid="scatter-point"]'));
+    clic(puntos()[1]);
+    const antes = puntos()[1];
+    oyentes.get('resize')?.();
+    expect(puntos()[1]).not.toBe(antes);
+    expect(puntos().map((g) => g.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
   });
 });

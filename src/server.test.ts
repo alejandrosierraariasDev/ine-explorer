@@ -9,6 +9,9 @@ import { renderContratoDoc } from './contrato-page.js';
 import { COMPARAR, COMPARAR_JSON } from './comparar-snapshot.js';
 import { CRUCE_EJEMPLO } from './cruce-snapshot.js';
 import { COMPARAR_PATH } from './comparar.js';
+import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
+import { PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
+import { DATA_PATH, UPDATE_PATH } from './ipc-route.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 
@@ -768,5 +771,19 @@ describe('loadFresh', () => {
     } finally {
       err.mockRestore();
     }
+  });
+});
+
+describe('scripts de los filtros del IPC y de la pirámide', () => {
+  it('se sirven por GET como JavaScript, con su contenido exacto', async () => {
+    const f = await get(IPC_FILTROS_PATH);
+    expect([f.res.status, f.res.headers.get('content-type'), f.text]).toEqual([200, 'text/javascript; charset=utf-8', IPC_FILTROS_SCRIPT]);
+    const p = await get(PIRAMIDE_SCRIPT_PATH);
+    expect([p.res.status, p.res.headers.get('content-type'), p.text]).toEqual([200, 'text/javascript; charset=utf-8', PIRAMIDE_SCRIPT]);
+  });
+  it('un POST que no es la descarga a demanda da el 404 de cualquier ruta desconocida, sin llamar al INE', async () => {
+    expect(UPDATE_PATH).toBe('/api/ipc/actualizar');
+    const d = await get(DATA_PATH, 'POST');
+    expect([d.res.status, d.text, d.calls.length]).toEqual([404, 'Not found', 0]);
   });
 });

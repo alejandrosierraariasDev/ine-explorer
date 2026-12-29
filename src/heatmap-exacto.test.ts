@@ -11,6 +11,14 @@ describe('capas de la cuadrícula: cada una encima de su celda', () => {
     const html = heatCapas(g, L);
     expect(html).toContain('<rect class="heat-capa" data-testid="paro-cell" data-row="2" data-col="3" data-territory="B" data-period="2024T3" data-value="7" data-highlighted="false" data-active="false" x="160" y="32" width="28" height="10"/>');
   });
+  it('las capas de dos celdas van seguidas, sin nada entre ellas', () => {
+    const g = heatGrid({ territorios: [{ nombre: 'A', datos: [{ periodo: '2024T1', valor: 2.5 }, { periodo: '2024T2', valor: 3 }] }] });
+    expect(heatCapas(g, L)).toBe(
+      '<g><rect class="heat-capa" data-testid="paro-cell" data-row="1" data-col="1" data-territory="A" data-period="2024T1" data-value="2.5" data-highlighted="false" data-active="false" x="100" y="20" width="28" height="10"/>' +
+        '<rect class="heat-capa" data-testid="paro-cell" data-row="1" data-col="2" data-territory="A" data-period="2024T2" data-value="3" data-highlighted="false" data-active="false" x="130" y="20" width="28" height="10"/></g>' +
+        '<rect class="heat-indicador" data-testid="paro-focus-indicator" display="none" x="0" y="0" width="1" height="1" fill="none"/>',
+    );
+  });
   it('salida completa de una cuadrícula de una celda', () => {
     const g = heatGrid({ territorios: [{ nombre: 'A', datos: [{ periodo: '2024T1', valor: 2.5 }] }] });
     expect(heatCapas(g, L)).toBe(

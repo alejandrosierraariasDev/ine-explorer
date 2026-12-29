@@ -19,6 +19,7 @@ import { portadaPublicada } from '../dist/portada-estatica.js';
 import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
 import { piramideGrabada } from '../dist/grabado.js';
 import { PIRAMIDE_PATH } from '../dist/piramide.js';
+import { IPC_FILTROS_SCRIPT } from '../dist/ipc-filtros-page.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { writeParo } from './paro-files.mjs';
@@ -49,6 +50,7 @@ writeFileSync('dist/relaciones-dispersion.js', DISPERSION_SCRIPT);
 // INE_MCP_URL. Si las respuestas no dan los 19 territorios, no se publica (nunca se inventa).
 writeFileSync('dist/relaciones-calor.js', HEAT_SCRIPT);
 // La misma cuadrícula en la portada (sección «Relaciones»; la carga explore.js).
+writeFileSync('dist/ipc-filtros.js', IPC_FILTROS_SCRIPT);
 writeFileSync('dist/heatmap-portada.js', HEAT_PORTADA_SCRIPT);
 await paroGrabado().then(
   (comparar) => writeParo(PARO_PATHS, comparar),

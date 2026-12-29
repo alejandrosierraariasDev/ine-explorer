@@ -130,6 +130,16 @@ describe('valorGrupo', () => {
     expect(() => valorGrupo(c, 'mujeres', 5, 2001)).toThrow('todos los grupos');
     expect(() => valorGrupo(c, 'mujeres', 10, 2000)).toThrow('todos los grupos');
   });
+  it('lo que lanza es un Error con el mensaje exacto', () => {
+    let error: unknown;
+    try {
+      valorGrupo(c, 'mujeres', 10, 2000);
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('La tabla de población no trae todos los grupos de edad de los dos sexos');
+  });
 });
 
 describe('piramideOf', () => {
