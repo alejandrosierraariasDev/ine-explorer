@@ -204,3 +204,4 @@
   });
   main.appendChild(nav);
 })();
+;(function(){var s=navigator.serviceWorker;if(!s)return;function enviar(r){if(r.active)r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").map(function(e){return e.name}).filter(function(n){return n.indexOf(location.origin)===0}))})}s.register("sw.js").then(function(){return s.ready}).then(function(r){enviar(r);addEventListener("load",function(){setTimeout(function(){enviar(r)},1500)})}).catch(function(){})})();

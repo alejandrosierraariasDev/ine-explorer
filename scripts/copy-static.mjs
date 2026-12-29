@@ -24,6 +24,7 @@ import { IPC_FILTROS_SCRIPT } from '../dist/ipc-filtros-page.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { VISTAS_DOCS } from '../dist/vistas-page.js';
+import { SW_SCRIPT } from '../dist/offline.js';
 import { writeParo } from './paro-files.mjs';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
@@ -36,6 +37,8 @@ cpSync('public', 'dist', { recursive: true });
 // Con la vuelta al ejemplo: el servidor estático responde a «graficos/demo» (sin extensión) con la portada.
 writeFileSync('dist/index.html', conRutaDemo(await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() })));
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
+// Service worker del uso sin conexión (FACT-95): el mismo que sirve la app.
+writeFileSync('dist/sw.js', SW_SCRIPT);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
 // Página «Explorador» y su script: leen data/cruce/ (renta y paro), como la dispersión de «Relaciones».
