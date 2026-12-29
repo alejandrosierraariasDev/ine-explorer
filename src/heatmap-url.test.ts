@@ -1,0 +1,82 @@
+import { JSDOM } from 'jsdom';
+import { describe, expect, it } from 'vitest';
+import { heatConectar, heatDesdeUrl, heatGrid, heatGuardar, heatControls, mountHeatmap } from './heatmap-view.js';
+import type { HeatDoc, HeatFiltros, HeatWin } from './heatmap-view.js';
+
+const quarters = Array.from({ length: 14 }, (_, i) => `${2022 + Math.floor((i + 2) / 4)}T${((i + 2) % 4) + 1}`);
+const data = { territorios: ['Andalucía', 'Madrid, Comunidad de', 'Ceuta'].map((nombre, t) => ({ nombre, datos: quarters.map((periodo, i) => ({ periodo, valor: t * 10 + i })) })) };
+const full = heatGrid(data, 1000);
+
+function win(search: string): { w: HeatWin; urls: string[] } {
+  const urls: string[] = [];
+  const w: HeatWin = {
+    addEventListener: () => undefined,
+    location: { pathname: '/p', search, hash: '#h' },
+    history: { pushState: (_s, _t, u) => void urls.push(u) },
+  };
+  return { w, urls };
+}
+
+describe('heatDesdeUrl', () => {
+  it('sin parámetros: todos los territorios y los últimos 12 trimestres', () => {
+    expect(heatDesdeUrl('', full)).toEqual({ idx: [0, 1, 2], desde: 2, hasta: 13 });
+  });
+  it('lee territorios y tramo; ignora los que no existen', () => {
+    expect(heatDesdeUrl('?paro_territorio=Madrid&paro_desde=2023T2&paro_hasta=2024T1', full)).toEqual({ idx: [1], desde: 3, hasta: 6 });
+    expect(heatDesdeUrl('?paro_territorio=X&paro_desde=zz&paro_hasta=yy', full)).toEqual({ idx: [0, 1, 2], desde: 2, hasta: 13 });
+  });
+});
+
+describe('heatGuardar', () => {
+  it('escribe territorios (si no son todos) y tramo, conservando el resto de la dirección', () => {
+    const { w, urls } = win('?a=1&paro_territorio=Ceuta');
+    heatGuardar(w, full, { idx: [1], desde: 3, hasta: 5 });
+    expect(urls).toEqual([`/p?a=1&paro_territorio=Madrid&paro_desde=${quarters[3]}&paro_hasta=${quarters[5]}#h`]);
+  });
+  it('con todos los territorios no escribe ninguno', () => {
+    const { w, urls } = win('?paro_territorio=Ceuta');
+    heatGuardar(w, full, { idx: [0, 1, 2], desde: 0, hasta: 1 });
+    expect(urls[0]).toBe(`/p?paro_desde=${quarters[0]}&paro_hasta=${quarters[1]}#h`);
+  });
+  it('sin location o history no hace nada', () => {
+    expect(() => heatGuardar({ addEventListener: () => undefined }, full, { idx: [0], desde: 0, hasta: 1 })).not.toThrow();
+  });
+});
+
+describe('controles y dirección en una página real', () => {
+  it('parte de la dirección y la actualiza al cambiar un filtro', () => {
+    const dom = new JSDOM('<body><div id="heat-filtros"></div><p id="heat-mensaje" hidden></p></body>');
+    const doc = dom.window.document;
+    const { w, urls } = win('?paro_territorio=Ceuta&paro_desde=2023T2');
+    heatConectar(doc as unknown as HeatDoc, full, () => undefined, w);
+    const filtros = doc.getElementById('heat-filtros') as unknown as HeatFiltros & HTMLElement;
+    const checks = Array.from(filtros.querySelectorAll('input')) as HTMLInputElement[];
+    expect(checks.map((c) => c.checked)).toEqual([false, false, true]);
+    expect((doc.querySelector('[data-testid="quarter-start"]') as HTMLSelectElement).value).toBe('3');
+    (checks[1] as HTMLInputElement).checked = true;
+    filtros.dispatchEvent(new dom.window.Event('change'));
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain('paro_territorio=Madrid');
+    expect(urls[0]).toContain('paro_territorio=Ceuta');
+  });
+  it('un filtro no válido no cambia la dirección', () => {
+    const dom = new JSDOM('<body><div id="heat-filtros"></div></body>');
+    const doc = dom.window.document;
+    const { w, urls } = win('');
+    heatConectar(doc as unknown as HeatDoc, full, () => undefined, w);
+    const filtros = doc.getElementById('heat-filtros') as HTMLElement;
+    (filtros.querySelectorAll('input') as NodeListOf<HTMLInputElement>).forEach((c) => (c.checked = false));
+    filtros.dispatchEvent(new dom.window.Event('change'));
+    expect(urls).toEqual([]);
+  });
+  it('mountHeatmap dibuja solo lo de la dirección', async () => {
+    const dom = new JSDOM('<body><div id="heat-grid"></div><div id="heat-filtros"></div><div id="heat-tabla"></div></body>');
+    const { w } = win('?paro_territorio=Ceuta&paro_desde=2023T2&paro_hasta=2023T4');
+    await mountHeatmap(dom.window.document as unknown as HeatDoc, () => Promise.resolve(data), w, () => null);
+    expect(dom.window.document.querySelectorAll('[data-testid="paro-cell"]')).toHaveLength(3);
+  });
+  it('heatControls marca solo las casillas dadas', () => {
+    expect(heatControls(full, 0, 1, [1])).toContain('value="1" checked');
+    expect(heatControls(full, 0, 1, [1])).not.toContain('value="0" checked');
+  });
+});

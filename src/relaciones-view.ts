@@ -836,6 +836,8 @@ export interface HeatDoc {
 
 export interface HeatWin {
   addEventListener(type: string, listener: () => void): void;
+  location?: { pathname: string; search: string; hash: string };
+  history?: { pushState(state: unknown, title: string, url: string): void };
 }
 
 /** ¿Es una tasa con dato (un número finito)? null, undefined, NaN o texto son «sin dato». */
@@ -1049,13 +1051,13 @@ export function heatMensaje(sel: HeatSel): string {
 }
 
 /** Controles del filtro: una casilla por territorio y dos listas de trimestres (inicio y fin), con `desde` y `hasta` elegidos. */
-export function heatControls(g: HeatGrid, desde: number, hasta: number): string {
-  const checks = g.filas.map((f, k) => `<label><input type="checkbox" value="${k}" checked> ${heatEsc(shortName(f.nombre))}</label>`).join('');
+export function heatControls(g: HeatGrid, desde: number, hasta: number, marcadas?: number[]): string {
+  const checks = g.filas.map((f, k) => `<label><input type="checkbox" value="${k}"${marcadas === undefined || marcadas.includes(k) ? ' checked' : ''}> ${heatEsc(shortName(f.nombre))}</label>`).join('');
   const opts = (sel: number): string => g.periodos.map((p, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${p.slice(4)} ${p.slice(0, 4)}</option>`).join('');
   return (
-    `<fieldset class="heat-campo"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
-    `<div class="heat-rango"><label>Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
-    `<label>Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
+    `<fieldset class="heat-campo" data-testid="filtro-territorio"><legend>Territorios</legend><div class="heat-checks" data-testid="territory-filter">${checks}</div></fieldset>` +
+    `<div class="heat-rango"><label data-testid="filtro-periodo">Desde <select data-testid="quarter-start">${opts(desde)}</select></label>` +
+    `<label data-testid="filtro-tramo">Hasta <select data-testid="quarter-end">${opts(hasta)}</select></label>` +
     '<button type="button" class="rel-toggle heat-aplicar" data-testid="heatmap-apply">Aplicar filtro</button></div>'
   );
 }
@@ -1070,16 +1072,40 @@ export function heatLeerSel(filtros: HeatFiltros): HeatSel {
   return { idx, desde: Number((listas[0] as { value: string }).value), hasta: Number((listas[1] as { value: string }).value) };
 }
 
+/** Lo elegido en la dirección (`paro_territorio` repetido, `paro_desde`, `paro_hasta`); lo que no existe se ignora y queda lo de partida. */
+export function heatDesdeUrl(search: string, full: HeatGrid): HeatSel {
+  const p = new URLSearchParams(search);
+  const ult = full.periodos.length - 1;
+  const pos = (v: string | null, otro: number): number => {
+    const k = full.periodos.indexOf(v as string);
+    return k < 0 ? otro : k;
+  };
+  const nombres = p.getAll('paro_territorio');
+  const idx = full.filas.flatMap((f, k) => (nombres.includes(shortName(f.nombre)) ? [k] : []));
+  return { idx: idx.length === 0 ? full.filas.map((_, k) => k) : idx, desde: pos(p.get('paro_desde'), Math.max(0, ult - 11)), hasta: pos(p.get('paro_hasta'), ult) };
+}
+
+/** Escribe en la dirección lo elegido (sin recargar): los territorios solo si no son todos, y el tramo siempre. */
+export function heatGuardar(win: HeatWin, full: HeatGrid, sel: HeatSel): void {
+  if (win.location === undefined || win.history === undefined) return;
+  const p = new URLSearchParams(win.location.search);
+  p.delete('paro_territorio');
+  if (sel.idx.length < full.filas.length) sel.idx.forEach((k) => p.append('paro_territorio', shortName((full.filas[k] as { nombre: string }).nombre)));
+  p.set('paro_desde', full.periodos[sel.desde] as string);
+  p.set('paro_hasta', full.periodos[sel.hasta] as string);
+  win.history.pushState(null, '', `${win.location.pathname}?${p.toString()}${win.location.hash}`);
+}
+
 /**
  * Pone los controles del filtro (si la página tiene su hueco) con los últimos 12 trimestres elegidos: al cambiarlos solo
  * se explica lo que no vale; el botón «Aplicar filtro» llama a `aplica` con lo elegido si vale (si no, se conserva la
  * última cuadrícula aplicada).
  */
-export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void): void {
+export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel) => void, win?: HeatWin): void {
   const filtros = doc.getElementById('heat-filtros') as HeatFiltros | null;
   if (filtros === null || !('addEventListener' in filtros)) return;
-  const hasta = full.periodos.length - 1;
-  filtros.innerHTML = heatControls(full, Math.max(0, hasta - 11), hasta);
+  const ini = heatDesdeUrl(win?.location?.search ?? '', full);
+  filtros.innerHTML = heatControls(full, ini.desde, ini.hasta, ini.idx);
   const mensaje = doc.getElementById('heat-mensaje');
   const revisa = (): HeatSel | null => {
     const sel = heatLeerSel(filtros);
@@ -1088,6 +1114,7 @@ export function heatConectar(doc: HeatDoc, full: HeatGrid, aplica: (sel: HeatSel
       mensaje.innerHTML = texto;
       mensaje.hidden = texto === '';
     }
+    if (texto === '' && win !== undefined) heatGuardar(win, full, sel);
     return texto === '' ? sel : null;
   };
   filtros.addEventListener('change', revisa);
@@ -1259,9 +1286,8 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
   const avisos = doc.getElementById('heat-avisos');
   try {
     const full = heatGrid(await load(url), 1000);
-    const hasta0 = full.periodos.length - 1;
-    const desde0 = Math.max(0, hasta0 - 11);
-    let g = heatFilter(full, full.filas.map((_, k) => k), desde0, hasta0);
+    const ini = heatDesdeUrl(win.location?.search ?? '', full);
+    let g = heatFilter(full, ini.idx, ini.desde, ini.hasta);
     const caja = doc.getElementById('heat-leyenda');
     const draw = (): void => {
       const ancho = grid.clientWidth ?? 0;
@@ -1281,7 +1307,7 @@ export async function mountHeatmap(doc: HeatDoc, load: (url: string) => Promise<
     heatConectar(doc, full, (sel) => {
       g = heatFilter(full, sel.idx, sel.desde, sel.hasta);
       pinta();
-    });
+    }, win);
     win.addEventListener('resize', draw);
   } catch {
     grid.innerHTML = '<p class="notice">No se han podido cargar los datos de la tasa de paro. Vuelve a intentarlo más tarde.</p>';
