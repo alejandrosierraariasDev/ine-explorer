@@ -26,6 +26,7 @@ export interface PirNodo {
   innerHTML: string;
   querySelector(selector: string): PirEl | null;
   insertAdjacentHTML(position: 'beforeend', html: string): void;
+  setAttribute?(name: string, value: string): void;
 }
 
 /** Observador de cambios del documento (MutationObserver) que usa el montaje para esperar a la sección de la portada. */
@@ -36,6 +37,8 @@ export interface PirObservador {
 
 export interface PirWin {
   MutationObserver: new (callback: () => void) => PirObservador;
+  location?: { search: string; pathname: string; hash: string };
+  history?: { pushState(state: unknown, title: string, url: string): void };
 }
 
 /** Elemento del DOM que usa la interacción de la pirámide. */
@@ -199,9 +202,9 @@ export function pirControles(territorios: PirTerritorio[], disponibles: number[]
   const lista = territorios.map((t) => pirOpcion(t.slug, t.nombre, { elegida: t.slug === sel.slug, bloqueada: false })).join('');
   return (
     '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-    `<label class="pir-campo">Territorio<select class="pir-select" data-testid="territory-select">${lista}</select></label>` +
-    pirSelectAnio('year-start-select', 'Año de inicio', { disponibles, elegido: sel.anios[0], otro: sel.anios[1] }) +
-    pirSelectAnio('year-end-select', 'Año final', { disponibles, elegido: sel.anios[1], otro: sel.anios[0] }) +
+    `<label class="pir-campo">Territorio<select class="pir-select" data-testid="pyramid-territory">${lista}</select></label>` +
+    pirSelectAnio('pyramid-range', 'Año de inicio', { disponibles, elegido: sel.anios[0], otro: sel.anios[1] }) +
+    pirSelectAnio('pyramid-period', 'Año final', { disponibles, elegido: sel.anios[1], otro: sel.anios[0] }) +
     '</div>'
   );
 }
@@ -364,7 +367,7 @@ export function pirValorDe(bloque: PirEl, id: string): string {
 
 /** Lo elegido ahora en los tres selectores. */
 export function pirLeer(bloque: PirEl): PirSeleccion {
-  return { slug: pirValorDe(bloque, 'territory-select'), anios: [Number(pirValorDe(bloque, 'year-start-select')), Number(pirValorDe(bloque, 'year-end-select'))] };
+  return { slug: pirValorDe(bloque, 'pyramid-territory'), anios: [Number(pirValorDe(bloque, 'pyramid-range')), Number(pirValorDe(bloque, 'pyramid-period'))] };
 }
 
 /** Deshabilita en un selector de año la opción que es el año del otro. */
@@ -394,13 +397,15 @@ export interface PirControl {
   load: (url: string) => Promise<{ datos: Piramide; estado: unknown }>;
   /** Número de la última petición: una respuesta de otra anterior se descarta. */
   n: number;
+  /** Ventana, para escribir los filtros en la dirección (sin ella no se toca la dirección). */
+  win?: PirWin;
 }
 
 /** Descarga la selección actual y la pone; si falla, pone el aviso de la capa de datos (los selectores siguen operativos). */
 export async function pirElegir(ctl: PirControl): Promise<void> {
   const sel = pirLeer(ctl.bloque);
-  pirBloquear(ctl.bloque.querySelector('[data-testid="year-start-select"]'), sel.anios[1]);
-  pirBloquear(ctl.bloque.querySelector('[data-testid="year-end-select"]'), sel.anios[0]);
+  pirBloquear(ctl.bloque.querySelector('[data-testid="pyramid-range"]'), sel.anios[1]);
+  pirBloquear(ctl.bloque.querySelector('[data-testid="pyramid-period"]'), sel.anios[0]);
   const zona = ctl.bloque.querySelector('[data-testid="piramide-datos"]');
   if (zona === null || sel.anios[0] === sel.anios[1]) return;
   const n = ++ctl.n;
@@ -421,23 +426,58 @@ export async function pirElegir(ctl: PirControl): Promise<void> {
 
 /** Opciones de los dos selectores de año con los años servidos: los elegidos marcados y el del otro selector, deshabilitado. */
 export function pirRellenar(bloque: PirEl, disponibles: number[], anios: [number, number]): void {
-  ['year-start-select', 'year-end-select'].forEach((id, i) => {
+  ['pyramid-range', 'pyramid-period'].forEach((id, i) => {
     const select = bloque.querySelector(`[data-testid="${id}"]`);
     if (select === null) return;
     select.innerHTML = disponibles.map((a) => pirOpcion(String(a), String(a), { elegida: a === anios[i], bloqueada: a === anios[1 - i] })).join('');
   });
 }
 
-/** Conecta los tres selectores con la pirámide. */
+/** Escribe en la dirección el territorio, el periodo (año final) y el tramo (año de inicio) elegidos, conservando el resto, sin recargar. */
+export function pirGuardar(win: PirWin | undefined, sel: PirSeleccion, territorios: PirTerritorio[]): void {
+  if (win === undefined || win.location === undefined || win.history === undefined) return;
+  const p = new URLSearchParams(win.location.search);
+  p.set('territorio', (territorios.find((t) => t.slug === sel.slug) ?? { nombre: sel.slug }).nombre);
+  p.set('periodo', String(sel.anios[1]));
+  p.set('tramo', String(sel.anios[0]));
+  win.history.pushState(null, '', win.location.pathname + '?' + p.toString() + win.location.hash);
+}
+
+/** Selección pedida por la dirección (los valores que no existen se ignoran) si difiere de la de partida; si no, null. */
+export function pirDeUrl(search: string, territorios: PirTerritorio[], datos: Piramide): PirSeleccion | null {
+  const p = new URLSearchParams(search);
+  const disponibles = datos.anios_disponibles ?? datos.anios;
+  const slug = territorios.find((t) => t.nombre === p.get('territorio'))?.slug ?? 'espana';
+  const valido = (clave: string, defecto: number): number => (disponibles.includes(Number(p.get(clave))) ? Number(p.get(clave)) : defecto);
+  const anios: [number, number] = [valido('tramo', datos.anios[0]), valido('periodo', datos.anios[1])];
+  if (slug === 'espana' && anios[0] === datos.anios[0] && anios[1] === datos.anios[1]) return null;
+  return anios[0] === anios[1] ? null : { slug, anios };
+}
+
+/** Aplica a los selectores la selección de la dirección y descarga esa pirámide. */
+export function pirAplicarUrl(ctl: PirControl, datos: Piramide): void {
+  const sel = pirDeUrl(ctl.win?.location?.search ?? '', ctl.piezas.territorios, datos);
+  if (sel === null) return;
+  const territorio = ctl.bloque.querySelector('[data-testid="pyramid-territory"]');
+  if (territorio !== null) territorio.value = sel.slug;
+  pirRellenar(ctl.bloque, datos.anios_disponibles ?? datos.anios, sel.anios);
+  void pirElegir(ctl);
+}
+
+/** Conecta los tres selectores con la pirámide y con la dirección de la página. */
 export function pirEscuchar(ctl: PirControl): void {
-  for (const id of ['territory-select', 'year-start-select', 'year-end-select']) {
-    ctl.bloque.querySelector('[data-testid="' + id + '"]')?.addEventListener('change', () => void pirElegir(ctl));
+  for (const id of ['pyramid-territory', 'pyramid-range', 'pyramid-period']) {
+    ctl.bloque.querySelector('[data-testid="' + id + '"]')?.addEventListener('change', () => {
+      pirGuardar(ctl.win, pirLeer(ctl.bloque), ctl.piezas.territorios);
+      void pirElegir(ctl);
+    });
   }
 }
 
 /** Pone la pirámide en su sitio con los datos de `load` (que guarda el estado de la descarga en `estado`). */
 export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: (url: string) => Promise<{ datos: Piramide; estado: unknown }>, win: PirWin): Promise<void> {
   const sitio = await pirEsperar(doc, win);
+  sitio.setAttribute?.('data-testid', 'pyramid-view');
   doc.head.insertAdjacentHTML('beforeend', piezas.estilo);
   try {
     const { datos, estado } = await load(piezas.url);
@@ -450,14 +490,16 @@ export async function montarPiramide(doc: PirDoc, piezas: PiezasPiramide, load: 
     pirAnimar(zona, []);
     const raiz = zona.querySelector('[data-testid="piramide"]');
     if (raiz !== null) pirInteractuar(raiz);
-    pirEscuchar({ bloque, piezas, load, n: 0 });
+    const ctl = { bloque, piezas, load, n: 0, win };
+    pirEscuchar(ctl);
+    pirAplicarUrl(ctl, datos);
   } catch {
     sitio.insertAdjacentHTML('beforeend', pirError());
   }
 }
 
 /** Funciones del script, en orden. */
-export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirReflujo, pirAnimar, pirUrl, pirValorDe, pirLeer, pirBloquear, pirPintar, pirRellenar, pirElegir, pirEscuchar, montarPiramide];
+export const PIRAMIDE_FUNCTIONS = [dmy, leerEstado, avisoFallo, pirNum, pirMax, pirPct, pirTexto, pirLado, pirFila, pirLeyenda, pirMayor, pirFrase, pirFuente, pirFilaTabla, pirTabla, pirOpcion, pirSelectAnio, pirControles, pirDatos, pirHtml, pirValor, pirDetalle, pirMarcar, pirFilaDe, pirPaso, pirInteractuar, pirError, pirSitio, pirEsperar, pirAnchos, pirReflujo, pirAnimar, pirUrl, pirValorDe, pirLeer, pirBloquear, pirPintar, pirRellenar, pirElegir, pirGuardar, pirDeUrl, pirAplicarUrl, pirEscuchar, montarPiramide];
 
 /** Lector: guarda el estado de la descarga junto al cuerpo (no hay estado global que otra petición pueda pisar). */
 export const PIRAMIDE_LOADER = "function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json().then(function(j){return{datos:j,estado:r.headers.get('x-ipc-estado')}})})}";
