@@ -147,7 +147,7 @@ export const EXPLORADOR_SECCION =
 export const EXPLORADOR_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main>${navVistas('explorador.html')}<section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;
 

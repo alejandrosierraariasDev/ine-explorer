@@ -40,12 +40,16 @@ const masAnios = (anios: number[]): number[] => {
   return Array.from(new Set([...anios, Math.round(a + (b - a) / 3), Math.round(a + (2 * (b - a)) / 3)])).sort((x, y) => x - y);
 };
 
+/** Los datos de España de la pirámide, leídos una sola vez por prueba (no se lee una respuesta ya cerrada). */
+type Piramide = { anios: number[]; anios_disponibles?: number[] };
+let espana: Promise<Piramide | null> | null = null;
+
 /** La pirámide servida de España, con los años pedidos (si se piden) y con más años que elegir. */
 async function piramideDePrueba(r: Route): Promise<void> {
   const url = new URL(r.request().url());
-  const res = await r.fetch({ url: deEspana(url.href) });
-  if (!res.ok()) return r.fulfill({ response: res });
-  const datos = (await res.json()) as { anios: number[]; anios_disponibles?: number[] };
+  espana ??= r.fetch({ url: deEspana(url.href) }).then(async (res) => (res.ok() ? ((await res.json()) as Piramide) : null));
+  const datos = await espana;
+  if (!datos) return r.fulfill({ status: 404 });
   const pedidos = ['anio1', 'anio2'].map((k) => Number(url.searchParams.get(k)));
   const anios = pedidos.every((a) => a > 0) ? pedidos : datos.anios;
   return r.fulfill({ json: { ...datos, anios, anios_disponibles: masAnios(datos.anios_disponibles ?? datos.anios) } });
@@ -76,7 +80,12 @@ async function abrir(page: Page, href: string, filtros: readonly string[], searc
 
 for (const [nav, filtros] of VISTAS) {
   test.describe(`vista de ${nav}`, () => {
-    test.beforeEach(({ page }) => datosDePrueba(page));
+    test.beforeEach(({ page }) => {
+      espana = null;
+      return datosDePrueba(page);
+    });
+    // Al acabar, las respuestas sustituidas que aún estén en curso se descartan sin dar error.
+    test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
     test('entrar por su enlace y cambiar cada filtro cambia la dirección', async ({ page }) => {
       await page.goto('./');
       await page.getByTestId(nav).click();
