@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { abrirVista, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
 import { pirDeUrl } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
+
+beforeAll(prepararVistas, PLAZO_PREPARAR);
 
 // FACT-94: en la página propia de la pirámide (piramide.html, dentro de su sección «Relaciones»), el territorio de la
 // dirección vale por su nombre (el que se escribe) y por el valor de su opción; uno que no existe, o un año que no existe

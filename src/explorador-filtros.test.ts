@@ -1,7 +1,9 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it, vi } from 'vitest';
-import { abrirVista, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
 import { consultaFiltrosExp, cruceParExp, elegidoExp, filtrosDeUrlExp, marcarTerritorioExp, montarExp, montarFiltrosUrlExp, montarUrlExp, opcionesPeriodoExp, parExp, type CruceExp, type DocExp, type PeticionExp, type VentanaExp } from './explorador-view.js';
+
+beforeAll(prepararVistas, PLAZO_PREPARAR);
 
 // FACT-94: el Explorador tiene filtro de territorio («Todos» o uno, que se marca en la vista) y de periodo («Más reciente»
 // o uno de los periodos en común del par); los dos van a la dirección y uno que no existe abre con el de por defecto.

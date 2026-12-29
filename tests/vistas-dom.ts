@@ -20,6 +20,7 @@ import { AREAS_SCRIPT } from '../src/ocupados-page.js';
 import { PIRAMIDE_SCRIPT } from '../src/piramide-page.js';
 import { PIRAMIDE_PATH } from '../src/piramide.js';
 import { SERIE_PATH } from '../src/serie.js';
+import { conAyudantesDeMutacion } from './stryker-jsdom.js';
 import { VISTAS_DOCS } from '../src/vistas-page.js';
 
 /** Origen de las páginas abiertas (https: los datos de prueba no usan el protocolo inseguro). */
@@ -107,7 +108,11 @@ export async function abrirVista(path: string, search: string, lista: (doc: Docu
     push(estado, titulo, url);
   };
   const doc = dom.window.document;
-  for (const s of Array.from(doc.querySelectorAll('script[src]'), (e) => e.getAttribute('src') as string)) w.eval(SCRIPTS[s] as string);
+  for (const s of Array.from(doc.querySelectorAll('script[src]'), (e) => e.getAttribute('src') as string)) {
+    const script = SCRIPTS[s] as string;
+    conAyudantesDeMutacion(w, script);
+    w.eval(script);
+  }
   await vi.waitFor(() => {
     if (!lista(doc)) throw new Error(`${path}${search}: la vista no está lista`);
   }, { timeout: 4000, interval: 10 });
@@ -132,3 +137,15 @@ export function elegir(vista: VistaAbierta, testid: string, valor: string): void
 export function cuenta(doc: Document, testid: string): number {
   return doc.querySelectorAll(`[data-testid="${testid}"]`).length;
 }
+
+/**
+ * Prepara las vistas antes de sus pruebas (en un `beforeAll`, con su propio plazo): carga los datos y abre una página una vez,
+ * para que la primera prueba que abra una vista, sea cual sea el orden, no pague esa preparación dentro de su plazo.
+ */
+export async function prepararVistas(): Promise<void> {
+  await datosVistas();
+  await abrirVista('/areas.html', '', (doc) => doc.querySelector('[data-testid="filtro-territorio"]') !== null);
+}
+
+/** Plazo de la preparación: holgado, porque bajo mutación los scripts van instrumentados. */
+export const PLAZO_PREPARAR = 30_000;

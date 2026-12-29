@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
-import { abrirVista, cuenta } from '../tests/vistas-dom.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta } from '../tests/vistas-dom.js';
 import { createApp } from './server.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { RELACIONES_STYLE } from './relaciones-page.js';
@@ -9,6 +9,8 @@ import { AREAS_STYLE } from './ocupados-page.js';
 import { VISTAS, VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
 import { HISTORIAL_SNIPPET } from './historial.js';
 import { VISTA_STYLE, VISTAS_DOCS, VISTAS_PAGINAS, vistaDoc } from './vistas-page.js';
+
+beforeAll(prepararVistas, PLAZO_PREPARAR);
 
 // FACT-94: una página propia por vista, con la navegación entre las seis vistas y solo los scripts de la suya.
 const MARCAS = ['filtro-territorio', 'filtro-periodo', 'filtro-tramo', 'vista-principal', 'mensaje-error'];

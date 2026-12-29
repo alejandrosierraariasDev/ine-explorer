@@ -91,6 +91,16 @@ describe('controles y dirección en una página real', () => {
     expect(Array.from(doc.querySelectorAll<HTMLInputElement>('input')).map((c) => c.checked)).toEqual([true, true, true]);
     expect([(doc.querySelector('[data-testid="filtro-periodo"]') as HTMLSelectElement).value, (doc.querySelector('[data-testid="filtro-tramo"]') as HTMLSelectElement).value]).toEqual([quarters[2], quarters[13]]);
   });
+  it('sin ventana, cambiar un filtro lo aplica igualmente (no hay dirección que escribir)', () => {
+    const dom = new JSDOM('<body><div id="heat-filtros"></div></body>');
+    const doc = dom.window.document;
+    const aplicadas: HeatSel[] = [];
+    heatConectar(doc, full, (sel) => aplicadas.push(sel));
+    const filtros = doc.getElementById('heat-filtros') as HTMLElement;
+    (filtros.querySelectorAll<HTMLInputElement>('input')[0] as HTMLInputElement).checked = false;
+    filtros.dispatchEvent(new dom.window.Event('change'));
+    expect(aplicadas).toEqual([{ idx: [1, 2], desde: 2, hasta: 13 }]);
+  });
 });
 
 describe('montaje y controles de la cuadrícula', () => {

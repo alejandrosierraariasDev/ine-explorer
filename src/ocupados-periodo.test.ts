@@ -1,8 +1,10 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it, vi } from 'vitest';
-import { abrirVista, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
 import { readFileSync } from 'node:fs';
 import { bloquearPeriodo, corregirPeriodo, leerFiltros, periodoAreasHtml, periodoValido, ponerPeriodoAreas, type Fila, type WinAreas } from './ocupados-view.js';
+
+beforeAll(prepararVistas, PLAZO_PREPARAR);
 
 // FACT-94: la página propia de las áreas apiladas (areas.html) tiene, además del territorio, la lista del periodo: «Toda la
 // serie» o un año; se escribe en la dirección como `periodo` y uno que no existe abre con «Toda la serie», sin error.

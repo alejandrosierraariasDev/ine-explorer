@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { abrirVista, cuenta, elegir, filtro, type VistaAbierta } from '../vistas-dom.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro, type VistaAbierta } from '../vistas-dom.js';
+
+beforeAll(prepararVistas, PLAZO_PREPARAR);
 
 // FACT-94: cada una de las 6 vistas, en su página propia con sus scripts publicados, guarda en la dirección cada filtro al
 // cambiarlo y, al abrir una dirección con un valor que no existe (o mal formado), muestra el de por defecto sin error.
