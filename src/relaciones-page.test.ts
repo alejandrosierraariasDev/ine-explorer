@@ -34,6 +34,8 @@ describe('tabla de la portada en móvil', () => {
 describe('página «Relaciones»', () => {
   it('es un documento en español con su título, su descripción y el icono relativo', () => {
     expect(RELACIONES_HTML.startsWith('<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8">')).toBe(true);
+    expect(RELACIONES_HTML).toContain('<script src="relaciones-filtros.js" defer></script></main>');
+    expect(RELACIONES_HTML).not.toContain('src="/relaciones-filtros.js"');
     expect(RELACIONES_HTML).toContain('<title>Relaciones · IPC general de España, mes a mes</title>');
     expect(RELACIONES_HTML).toContain('<meta name="description" content="Variación anual del IPC general de España, mes a mes, con datos del INE">');
     expect(RELACIONES_HTML).toContain('<link rel="icon" type="image/svg+xml" href="favicon.svg">');
