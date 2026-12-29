@@ -61,7 +61,9 @@ describe('dispersión: script y marcas', () => {
       expect(t.options).toHaveLength(1);
     }
   });
+});
 
+describe('dispersión: script publicado', () => {
   it('el script publicado aplica la dirección y la actualiza', () => {
     const w = pagina('https://sitio.test/relaciones.html?territorio=Madrid&periodo=2022').window;
     w.eval(DISPERSION_FILTROS_SCRIPT);
