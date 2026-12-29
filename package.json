@@ -5,7 +5,8 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-static.mjs && node scripts/fetch-ipc-data.mjs && node scripts/peso-carga.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-static.mjs && node scripts/fetch-ipc-data.mjs",
+    "peso": "node scripts/peso-carga.mjs dist",
     "start": "node scripts/start.mjs",
     "test": "vitest run",
     "lint": "eslint .",

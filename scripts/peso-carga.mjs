@@ -1,17 +1,12 @@
-// Mide el peso gzip de JS+CSS de la carga inicial de la portada (dist/index.html) y falla si supera 200 KB.
-import { readFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
-import { join } from 'node:path';
-import { evaluarPeso, recursosIniciales } from '../dist/peso-carga.js';
+// Paso de peso de la CI (npm run peso, tras npm run build): mide el gzip de JS+CSS de la carga inicial
+// de la portada (<dist>/index.html) y sale con 1 si supera el presupuesto de 200 KB. No forma parte del build.
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const dist = process.argv[2] ?? 'dist';
-const { externos, enLinea } = recursosIniciales(readFileSync(join(dist, 'index.html'), 'utf8'));
-const contenidos = [...enLinea.map((c) => Buffer.from(c)), ...externos.map((ruta) => readFileSync(join(dist, ruta)))];
-const bytes = contenidos.reduce((suma, c) => suma + gzipSync(c, { level: 9 }).length, 0);
-const veredicto = evaluarPeso(bytes);
-console.log(veredicto.linea);
-if (!veredicto.ok) {
-  console.error(veredicto.mensaje);
+const modulo = new URL('../dist/peso-carga.js', import.meta.url);
+if (!existsSync(fileURLToPath(modulo))) {
+  console.error('No se pudo medir el peso de la portada: falta dist/peso-carga.js (ejecuta antes npm run build)');
   process.exit(1);
 }
-console.log(veredicto.mensaje);
+const { pasoDePeso } = await import(modulo.href);
+process.exitCode = pasoDePeso(process.argv[2] ?? 'dist', console);
