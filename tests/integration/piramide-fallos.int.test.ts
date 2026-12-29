@@ -77,16 +77,16 @@ describe('fallo de un territorio', () => {
     });
     app = createApp({ url: 'u', fetcher: fake.fetcher }, undefined, undefined, undefined, { piramideTerritorios: createPiramideTerritorios(1000, () => ahora) }).listen(0);
     const { b, ctl } = await bloqueInicial();
-    elegir(b, 'pyramid-territory', 'galicia');
+    elegir(b, 'filtro-cambio-piramide', 'galicia');
     await pirElegir(ctl);
     expect(aviso(b)).toBeUndefined();
     falla = true;
     ahora += 5000;
     await pirElegir(ctl);
     expect(aviso(b)).toMatch(/^Mostrando el último dato disponible del \d{2}\/\d{2}\/\d{4}: no se pudo actualizar desde el INE$/);
-    for (const id of ['pyramid-territory', 'pyramid-range', 'pyramid-period']) expect(b.querySelector(`[data-testid="${id}"]`)?.getAttribute('disabled')).toBeNull();
+    for (const id of ['filtro-cambio-piramide', 'pyramid-range', 'pyramid-period']) expect(b.querySelector(`[data-testid="${id}"]`)?.getAttribute('disabled')).toBeNull();
     falla = false;
-    elegir(b, 'pyramid-territory', 'andalucia');
+    elegir(b, 'filtro-cambio-piramide', 'andalucia');
     elegir(b, 'pyramid-range', '2010');
     elegir(b, 'pyramid-period', '2020');
     await pirElegir(ctl);
@@ -100,7 +100,7 @@ describe('fallo de un territorio', () => {
     });
     app = createApp({ url: 'u', fetcher: fake.fetcher }).listen(0);
     const { b, ctl } = await bloqueInicial();
-    elegir(b, 'pyramid-territory', 'galicia');
+    elegir(b, 'filtro-cambio-piramide', 'galicia');
     await pirElegir(ctl);
     expect(aviso(b)).toBe('No se han podido cargar los datos de población.');
   });

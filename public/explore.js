@@ -143,3 +143,51 @@
   var a = document.querySelector('header a[href="relaciones.html"]');
   if (a) a.setAttribute('data-testid', 'nav-relaciones');
 })();
+
+// Atrás y adelante (FACT-93): las vistas escriben la dirección con pushState o replaceState; si al volver por el
+// historial la consulta es otra, se recarga la página para mostrar los filtros de esa entrada.
+(function () {
+  if (typeof location !== 'object' || typeof history !== 'object') {
+    return;
+  }
+  var s = location.search;
+  ['pushState', 'replaceState'].forEach(function (m) {
+    var f = history[m];
+    history[m] = function () {
+      var r = f.apply(history, arguments);
+      s = location.search;
+      return r;
+    };
+  });
+  addEventListener('popstate', function () {
+    if (location.search !== s) {
+      location.reload();
+    }
+  });
+})();
+
+// Enlaces de la portada a las vistas con atrás y adelante, con sus marcas de prueba (FACT-93).
+(function () {
+  var m = document.querySelector('main');
+  if (!m) {
+    return;
+  }
+  var e = m.querySelector('a[href="explorador.html"]');
+  if (e) {
+    e.setAttribute('data-testid', 'nav-explorador');
+  }
+  var p = document.createElement('p');
+  p.setAttribute('data-testid', 'vistas-nav');
+  p.innerHTML = [
+    ['ipc', '#ipc', 'IPC'],
+    ['dispersion', 'relaciones.html', 'Dispersión renta-paro'],
+    ['calor', '#relaciones', 'Calor del paro'],
+    ['sectores', '#relaciones', 'Ocupados por sector'],
+    ['piramide', '#relaciones', 'Pirámide de población'],
+  ]
+    .map(function (v) {
+      return '<a href="' + v[1] + '" data-testid="nav-' + v[0] + '">' + v[2] + '</a>';
+    })
+    .join(' ');
+  m.appendChild(p);
+})();

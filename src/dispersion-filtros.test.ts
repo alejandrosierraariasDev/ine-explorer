@@ -34,9 +34,9 @@ describe('dispersión: script y marcas', () => {
   it('prepararVista agrupa los filtros con sus marcas y deja el selector de año', () => {
     const d = pagina().window.document;
     const t = prepararVista(d) as HTMLSelectElement;
-    expect(t.getAttribute('data-testid')).toBe('filter-territorio');
+    expect(t.getAttribute('data-testid')).toBe('filtro-cambio-dispersion');
     expect(d.getElementById('rel-dispersion-anio')?.getAttribute('data-testid')).toBe('filter-periodo');
-    const grupo = d.querySelector('[data-testid="scatter-filters"]') as HTMLElement;
+    const grupo = d.querySelector('[data-testid="filtros-dispersion"]') as HTMLElement;
     expect(grupo.getAttribute('role')).toBe('group');
     expect((d.querySelector('[data-testid="scatter-view"]') as HTMLElement).style.display).toBe('contents');
     expect(grupo.getAttribute('aria-label')).toBe('Filtros de la dispersión');

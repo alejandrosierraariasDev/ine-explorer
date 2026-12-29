@@ -793,7 +793,7 @@ export function cuerpoCargando(): string {
 export function selectorHtml(territorios: Territorio[], elegido: string | undefined = territorios[0]?.slug): string {
   if (territorios.length === 0) return '';
   const opciones = territorios.map((t) => `<option value="${t.slug}"${t.slug === elegido ? ' selected' : ''}>${t.nombre}</option>`).join('');
-  return `<label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="areas-sector-filtro-territorio">${opciones}</select></label>`;
+  return `<div data-testid="filtros-sectores"><label class="oc-territorio">Territorio <select class="oc-select" id="oc-territorio" data-testid="filtro-cambio-sectores">${opciones}</select></label></div>`;
 }
 
 /** Filtros de la dirección (mismos nombres que la vista del IPC): territorio (por su nombre), periodo (año o tramo) y serie (sectores visibles). */

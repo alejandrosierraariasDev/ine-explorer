@@ -35,11 +35,11 @@ export function prepararVista(doc: Document): HTMLSelectElement | null {
   vista.style.display = 'contents';
   bloque.parentNode.insertBefore(vista, bloque);
   const grupo = doc.createElement('div');
-  grupo.setAttribute('data-testid', 'scatter-filters');
+  grupo.setAttribute('data-testid', 'filtros-dispersion');
   grupo.setAttribute('role', 'group');
   grupo.setAttribute('aria-label', 'Filtros de la dispersión');
   grupo.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-4)';
-  grupo.insertAdjacentHTML('beforeend', '<label class="rel-disp-anio" for="rel-dispersion-territorio">Territorio <select id="rel-dispersion-territorio" data-testid="filter-territorio"><option value="">Todos</option></select></label>');
+  grupo.insertAdjacentHTML('beforeend', '<label class="rel-disp-anio" for="rel-dispersion-territorio">Territorio <select id="rel-dispersion-territorio" data-testid="filtro-cambio-dispersion"><option value="">Todos</option></select></label>');
   grupo.appendChild(control);
   anio.setAttribute('data-testid', 'filter-periodo');
   vista.appendChild(grupo);

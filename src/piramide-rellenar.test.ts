@@ -53,7 +53,7 @@ describe('al cambiar de territorio', () => {
       Promise.resolve({ datos: u === piezas.url ? datos('España', [2008, 2024], [2008, 2024]) : datos('Galicia', [2008, 2024], [2008, 2016, 2024]), estado: null });
     await montarPiramide(dom.window.document, piezas, load, win);
     const doc = dom.window.document;
-    const sel = doc.querySelector('[data-testid="pyramid-territory"]') as HTMLSelectElement;
+    const sel = doc.querySelector('[data-testid="filtro-cambio-piramide"]') as HTMLSelectElement;
     sel.value = 'galicia';
     sel.dispatchEvent(new dom.window.Event('change'));
     await new Promise((r) => setTimeout(r, 0));
@@ -67,7 +67,7 @@ describe('al cambiar de territorio', () => {
       Promise.resolve({ datos: u === piezas.url ? datos('España', [2008, 2024], [2008, 2016, 2024]) : datos('Galicia', [2008, 2024]), estado: null });
     await montarPiramide(dom.window.document, piezas, load, win);
     const doc = dom.window.document;
-    const sel = doc.querySelector('[data-testid="pyramid-territory"]') as HTMLSelectElement;
+    const sel = doc.querySelector('[data-testid="filtro-cambio-piramide"]') as HTMLSelectElement;
     sel.value = 'galicia';
     sel.dispatchEvent(new dom.window.Event('change'));
     await new Promise((r) => setTimeout(r, 0));
@@ -79,7 +79,7 @@ describe('al cambiar de territorio', () => {
     await montarPiramide(dom.window.document, piezas, load, win);
     const doc = dom.window.document;
     const antes = doc.querySelector('[data-testid="pyramid-range"]')?.innerHTML;
-    const sel = doc.querySelector('[data-testid="pyramid-territory"]') as HTMLSelectElement;
+    const sel = doc.querySelector('[data-testid="filtro-cambio-piramide"]') as HTMLSelectElement;
     sel.value = 'galicia';
     sel.dispatchEvent(new dom.window.Event('change'));
     await new Promise((r) => setTimeout(r, 0));

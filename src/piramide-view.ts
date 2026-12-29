@@ -201,8 +201,8 @@ export function pirSelectAnio(id: string, etiqueta: string, ctx: { disponibles: 
 export function pirControles(territorios: PirTerritorio[], disponibles: number[], sel: PirSeleccion): string {
   const lista = territorios.map((t) => pirOpcion(t.slug, t.nombre, { elegida: t.slug === sel.slug, bloqueada: false })).join('');
   return (
-    '<div class="pir-controles" role="group" aria-label="Elegir territorio y años">' +
-    `<label class="pir-campo">Territorio<select class="pir-select" data-testid="pyramid-territory">${lista}</select></label>` +
+    '<div class="pir-controles" role="group" aria-label="Elegir territorio y años" data-testid="filtros-piramide">' +
+    `<label class="pir-campo">Territorio<select class="pir-select" data-testid="filtro-cambio-piramide">${lista}</select></label>` +
     pirSelectAnio('pyramid-range', 'Año de inicio', { disponibles, elegido: sel.anios[0], otro: sel.anios[1] }) +
     pirSelectAnio('pyramid-period', 'Año final', { disponibles, elegido: sel.anios[1], otro: sel.anios[0] }) +
     '</div>'
@@ -367,7 +367,7 @@ export function pirValorDe(bloque: PirEl, id: string): string {
 
 /** Lo elegido ahora en los tres selectores. */
 export function pirLeer(bloque: PirEl): PirSeleccion {
-  return { slug: pirValorDe(bloque, 'pyramid-territory'), anios: [Number(pirValorDe(bloque, 'pyramid-range')), Number(pirValorDe(bloque, 'pyramid-period'))] };
+  return { slug: pirValorDe(bloque, 'filtro-cambio-piramide'), anios: [Number(pirValorDe(bloque, 'pyramid-range')), Number(pirValorDe(bloque, 'pyramid-period'))] };
 }
 
 /** Deshabilita en un selector de año la opción que es el año del otro. */
@@ -460,7 +460,7 @@ export function pirAplicarUrl(ctl: PirControl, datos: Piramide): void {
   if (search === undefined) return;
   const sel = pirDeUrl(search, ctl.piezas.territorios, datos);
   if (sel === null) return;
-  const territorio = ctl.bloque.querySelector('[data-testid="pyramid-territory"]');
+  const territorio = ctl.bloque.querySelector('[data-testid="filtro-cambio-piramide"]');
   if (territorio !== null) territorio.value = sel.slug;
   pirRellenar(ctl.bloque, datos.anios_disponibles ?? datos.anios, sel.anios);
   void pirElegir(ctl);
@@ -468,7 +468,7 @@ export function pirAplicarUrl(ctl: PirControl, datos: Piramide): void {
 
 /** Conecta los tres selectores con la pirámide y con la dirección de la página. */
 export function pirEscuchar(ctl: PirControl): void {
-  for (const id of ['pyramid-territory', 'pyramid-range', 'pyramid-period']) {
+  for (const id of ['filtro-cambio-piramide', 'pyramid-range', 'pyramid-period']) {
     ctl.bloque.querySelector('[data-testid="' + id + '"]')?.addEventListener('change', () => {
       pirGuardar(ctl.win, pirLeer(ctl.bloque), ctl.piezas.territorios);
       void pirElegir(ctl);

@@ -443,5 +443,54 @@ export function montarUrlExp(doc: DocExp, win: VentanaExp, validos: string[]): v
   b.addEventListener('change', guardar);
 }
 
+/** Casilla del Explorador: lo mínimo que usa el script. */
+export interface CasillaExp {
+  value: string;
+  checked: boolean;
+  addEventListener(tipo: 'change', f: () => void): void;
+}
+
+/** Los indicadores elegidos, en orden: primero los que ya mostraban los selectores (si siguen marcados) y luego el resto. */
+export function ordenCasillasExp(marcados: string[], actuales: string[]): string[] {
+  const previos = actuales.filter((v) => marcados.includes(v));
+  return previos.concat(marcados.filter((v) => !previos.includes(v)));
+}
+
+/**
+ * Casillas de los indicadores elegibles (`explorador-indicadores`): marcadas las de la dirección (o, sin ella, las de los
+ * dos selectores). Marcar o desmarcar una pone los dos primeros elegidos en los selectores, añade exactamente una entrada al
+ * historial y deja en la dirección todos los elegidos. Al cambiar un selector, las casillas pasan a ser sus dos indicadores.
+ */
+export function montarCasillasExp(doc: { getElementById(id: string): (ElementoExp & { dispatchEvent(e: Event): boolean }) | null; querySelectorAll(s: string): ArrayLike<CasillaExp> }, win: VentanaExp & { history: { replaceState(e: unknown, t: string, u: string): void } }, validos: string[]): void {
+  const a = doc.getElementById('exp-a');
+  const b = doc.getElementById('exp-b');
+  const casillas = Array.from(doc.querySelectorAll('[data-testid="explorador-indicadores"] input'));
+  if (a === null || b === null || casillas.length === 0) return;
+  const marcar = (lista: string[]): void => casillas.forEach((c) => (c.checked = lista.includes(c.value)));
+  marcar(win.location.search.includes('indicadores=') ? indicadoresDeUrlExp(win.location.search, validos) : [a.value, b.value]);
+  const elegidos = (): string[] => ordenCasillasExp(casillas.filter((c) => c.checked).map((c) => c.value), [a.value, b.value]);
+  let desdeCasilla = false;
+  casillas.forEach((c) =>
+    c.addEventListener('change', () => {
+      const lista = elegidos();
+      a.value = lista[0] ?? '';
+      b.value = lista[1] ?? '';
+      desdeCasilla = true;
+      try {
+        a.dispatchEvent(new Event('change'));
+      } finally {
+        desdeCasilla = false;
+      }
+      const { pathname, search, hash } = win.location;
+      win.history.replaceState(null, '', `${pathname}${consultaIndicadoresExp(search, lista)}${hash}`);
+    }),
+  );
+  const alCambiarSelector = (): void => {
+    if (!desdeCasilla) marcar([a.value, b.value]);
+  };
+  a.addEventListener('change', alCambiarSelector);
+  b.addEventListener('change', alCambiarSelector);
+}
+
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, montarUrlExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];

@@ -42,7 +42,7 @@ describe('heatControls', () => {
     expect(html.match(/type="checkbox"/g)).toHaveLength(3);
     expect(html).toContain('<label><input type="checkbox" value="1" checked> Madrid</label>');
     expect(html).toContain('data-testid="territory-filter"');
-    expect(html).toContain('<select data-testid="quarter-start">');
+    expect(html).toContain('<select data-testid="filtro-cambio-calor">');
     expect(html).toContain('<select data-testid="quarter-end">');
     expect(html).toContain(`<option value="2" selected>${quarters[2]?.slice(4)} ${quarters[2]?.slice(0, 4)}</option>`);
     expect(html).toContain('<option value="13" selected>');
