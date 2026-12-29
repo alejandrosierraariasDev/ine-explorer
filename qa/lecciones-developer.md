@@ -930,3 +930,19 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2) Root cause: (a) Under mutation, each function's source text contains calls to Stryker helpers (`stryCov_…`, `stryMutAct_…`, `stryNS_…`). Those helpers live in the module, not in the JSDOM window. The evaluated script throws a ReferenceError, the page never gets ready, and the wait runs out the test's time. (b) v8 does not count code run through `eval` in JSDOM, so for coverage those tests do not exist.
 3) How to fix it: (a) In every helper that evaluates published scripts in JSDOM, call the existing helper first, once per script: `conAyudantesDeMutacion(window, script)` from tests/stryker-jsdom.ts, then `window.eval(script)`. (b) Put expensive shared setup (loading recorded data, the first JSDOM) in a `beforeAll` with its own explicit time limit, so it does not land in whichever test runs first in random order. (c) For each uncovered branch of a published function, call that function directly from the test with a real DOM. For races, control the promises by hand: hold them pending, change the selection, then resolve the old one and check it does not overwrite anything.
 4) How to check before delivering: search the tests for every `eval(` and make sure the helper is called before it. Run the harness config 3 times with different seeds: `QA_VITEST_SUITE=unit QA_VITEST_SEED=n npx vitest run --config qa/phases/typescript/vitest.qa.config.mts`. Then run coverage on the files involved and confirm no line or branch is left uncovered.
+
+## FACT-94
+1) How to spot it: a filter offers options (territories, years) that, when chosen, show «No se han podido cargar…» or leave the filter with only the default values. This usually happens only in the factory environment or in the static build, while unit tests pass. The DOM test harness tends to answer every path with the same sample data (for example, mapping any territory to Spain), which hides the problem.
+2) Root cause: the option list is fixed in the code, but the data behind each option depends on the live service (slow, down, or a simulator without those calls) or on files the static build does not publish. Also, a static server ignores query parameters (?a=1&b=2), so any variant chosen by parameter returns the default file.
+3) How to fix it:
+(a) For every option on the list, have starting data recorded from the real service (run the official MCP locally, follow the 5 steps in the same session, and record only what is needed, e.g. a few years with det=0).
+(b) Compute it with the app's own flow, using a double that replays those recordings. Never write the figures by hand.
+(c) Give each variant's cache its own starting data, and only when the recording covers it. If not, return undefined so it still waits for the service. A starting-data function that rejects would turn a slow download into a 503.
+(d) For the static build, publish one fixed file per option/combination, named by path (<territorio>/<a1>-<a2>.json), plus a variant of the script with a flag to request them. That way the live app and its tests do not change.
+(e) Do not let a build step overwrite one of those files with live data whose options differ from the rest.
+4) How to check before delivering:
+- An integration test that opens the real page in JSDOM against the real server, with a fetcher that always fails, and picks a non-default option and a non-default year. It must draw the chart, with 0 elements marked as an error.
+- Another test with a fake static server that ignores the query string.
+- Start the built app with an unreachable service URL and curl each variant.
+- Run `ls dist/data/...` after `npm run build` and confirm there is one file per option.
+- Time heavy tests (they must stay well under the 2 s limit under mutation), and replace exhaustive loops with a sample when the build already covers everything.
