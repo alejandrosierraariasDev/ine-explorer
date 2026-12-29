@@ -406,8 +406,8 @@ export interface EstadoAreas {
   ocultos: string[];
   /** Tramo elegido: índices del primer y del último trimestre, ambos incluidos; sin él (o null), la serie completa. */
   tramo?: [number, number] | null;
-  /** Año elegido en el filtro de periodo ('' = «Todo»); sin él, el año se deduce del tramo. */
-  periodo?: string | undefined;
+  /** Año elegido en el filtro de periodo ('' = la serie completa); sin él, el año se deduce del tramo. */
+  periodo?: string;
 }
 
 /** Coloca la guía vertical del trimestre activo en la abscisa `x` y la hace visible. */
@@ -688,10 +688,50 @@ export function conectarTramo(doc: Doc, filas: Fila[], estado: EstadoAreas, apli
   });
 }
 
-/** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad y a la leyenda. */
-export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vigente: () => boolean = () => true, inicio?: Partial<EstadoAreas>, alCambiar?: (estado: EstadoAreas) => void): void {
+/** Opciones de `dibujar`: si el gráfico sigue vigente, el estado con que se abre y a quién avisar de cada cambio. */
+export interface OpcionesDibujo {
+  vigente?: () => boolean;
+  inicio?: Partial<EstadoAreas>;
+  alCambiar?: (estado: EstadoAreas) => void;
+}
+
+/** Estado con que se abre la vista: en miles y con lo que traiga `inicio` (sectores ocultos, tramo y periodo). */
+export function estadoInicial(inicio?: Partial<EstadoAreas>): EstadoAreas {
+  return { unidad: 'miles', ocultos: inicio?.ocultos ?? Array.of<string>(), tramo: inicio?.tramo ?? null, periodo: inicio?.periodo };
+}
+
+/** Un desplegable de la página por su id (o null si no está). */
+export function selectorDe(doc: Doc, id: string): (Elem & { value: string }) | null {
+  return doc.getElementById(id) as unknown as (Elem & { value: string }) | null;
+}
+
+/** Atiende a los filtros de periodo (fija el tramo de ese año) y de serie (oculta los demás sectores). */
+export function conectarFiltros(doc: Doc, filas: Fila[], estado: EstadoAreas, tras: { tramo: () => void; serie: () => void }): void {
+  const periodo = selectorDe(doc, 'oc-periodo');
+  periodo?.addEventListener('change', () => {
+    estado.tramo = tramoDeAnio(filas, periodo.value);
+    estado.periodo = periodo.value;
+    tras.tramo();
+  });
+  const serie = selectorDe(doc, 'oc-serie');
+  serie?.addEventListener('change', () => {
+    estado.ocultos = ocultosDeSerie(serie.value);
+    tras.serie();
+  });
+}
+
+/** Deja el tramo, los controles y la tabla como manda el estado con que se abre la vista. */
+export function aplicarInicio(doc: Doc, filas: Fila[], estado: EstadoAreas, wrap: Elem | null, refrescarTabla: () => void): void {
+  actualizarTramo(doc, filas, estado);
+  if (wrap !== null) marcarControles(wrap, estado);
+  refrescarTabla();
+}
+
+/** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad, a la leyenda y a los filtros. */
+export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, opciones: OpcionesDibujo = {}): void {
+  const vigente = opciones.vigente ?? ((): boolean => true);
   const caja = doc.getElementById('oc-grafico') as Nodo;
-  const estado: EstadoAreas = { unidad: 'miles', ocultos: inicio?.ocultos ?? Array.of<string>(), tramo: inicio?.tramo ?? null, periodo: inicio?.periodo };
+  const estado = estadoInicial(opciones.inicio);
   // Solo los cambios de la persona (y la aparición) se animan; al cambiar el tamaño de la ventana se redibuja sin animación.
   const pintar = (animar: boolean): void => {
     caja.innerHTML = conAnimacion(graficoAreas(recorte(filas, estado.tramo), caja.clientWidth, nombres, estado.unidad, estado.ocultos), animar);
@@ -704,43 +744,25 @@ export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, vi
     const tabla = doc.getElementById('oc-tabla-datos');
     if (tabla !== null) tabla.innerHTML = tablaAreas(filas, nombres, estado.unidad, estado.ocultos);
   };
-  if (inicio !== undefined) {
-    actualizarTramo(doc, filas, estado);
-    if (wrap !== null) marcarControles(wrap, estado);
-    refrescarTabla();
-  }
-  conectarTramo(doc, filas, estado, () => {
+  if (opciones.inicio !== undefined) aplicarInicio(doc, filas, estado, wrap, refrescarTabla);
+  const trasTramo = (): void => {
     pintar(true);
     ocultar?.();
     actualizarTramo(doc, filas, estado);
-    alCambiar?.(estado);
-  });
+    opciones.alCambiar?.(estado);
+  };
+  const trasControles = (): void => {
+    pintar(true);
+    ocultar?.();
+    if (wrap !== null) marcarControles(wrap, estado);
+    refrescarTabla();
+    opciones.alCambiar?.(estado);
+  };
+  conectarTramo(doc, filas, estado, trasTramo);
   wrap?.addEventListener('click', (e) => {
-    if (!pulsar(e, estado)) return;
-    pintar(true);
-    ocultar?.();
-    marcarControles(wrap, estado);
-    refrescarTabla();
-    alCambiar?.(estado);
+    if (pulsar(e, estado)) trasControles();
   });
-  const periodo = doc.getElementById('oc-periodo') as unknown as (Elem & { value: string }) | null;
-  periodo?.addEventListener('change', () => {
-    estado.tramo = tramoDeAnio(filas, periodo.value);
-    estado.periodo = periodo.value;
-    pintar(true);
-    ocultar?.();
-    actualizarTramo(doc, filas, estado);
-    alCambiar?.(estado);
-  });
-  const serie = doc.getElementById('oc-serie') as unknown as (Elem & { value: string }) | null;
-  serie?.addEventListener('change', () => {
-    estado.ocultos = ocultosDeSerie(serie.value);
-    pintar(true);
-    ocultar?.();
-    if (wrap !== null) marcarControles(wrap, estado);
-    refrescarTabla();
-    alCambiar?.(estado);
-  });
+  conectarFiltros(doc, filas, estado, { tramo: trasTramo, serie: trasControles });
   win.addEventListener('resize', () => {
     if (!vigente()) return;
     pintar(false);
@@ -851,12 +873,18 @@ export function serieDe(ocultos: string[]): string {
   return vistas.length === 1 ? String(vistas[0]) : '';
 }
 
+/** Una opción de un desplegable, marcada si es la elegida. */
+export function opcionHtml(valor: string, texto: string, elegido: string): string {
+  const marca = valor === elegido ? ' selected' : '';
+  return `<option value="${valor}"${marca}>${texto}</option>`;
+}
+
 /** Selectores de periodo (año) y de serie (sector) de la vista, con el valor elegido; cada opción es [valor, texto]. */
 export function filtrosHtml(filas: Fila[], nombres: string[], periodo: string, serie: string): string {
-  const campo = (id: string, test: string, etiqueta: string, ops: string[][], elegido: string): string =>
-    `<label class="oc-territorio">${etiqueta} <select class="oc-select" id="${id}" data-testid="${test}">${ops.map(([v, t]) => `<option value="${v}"${v === elegido ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const anios = aniosAreas(filas).map((a) => [a, a]);
-  const series = ids().map((id, k) => [id, String(nombres[k])]);
+  const campo = (id: string, test: string, etiqueta: string, ops: Array<[string, string]>, elegido: string): string =>
+    `<label class="oc-territorio">${etiqueta} <select class="oc-select" id="${id}" data-testid="${test}">${ops.map(([v, t]) => opcionHtml(v, t, elegido)).join('')}</select></label>`;
+  const anios = aniosAreas(filas).map((a): [string, string] => [a, a]);
+  const series = ids().map((id, k): [string, string] => [id, String(nombres[k])]);
   return `<div class="oc-control" role="group" aria-label="Filtros de ocupados por sector">${campo('oc-periodo', 'areas-sector-filtro-periodo', 'Periodo', [['', 'Todo'], ...anios], periodo)}${campo('oc-serie', 'areas-sector-filtro-serie', 'Serie', [['', 'Todos los sectores'], ...series], serie)}</div>`;
 }
 
@@ -873,7 +901,8 @@ export interface Resultado {
 }
 
 /** Pone en el cuerpo del bloque los datos con su gráfico (y sus filtros de periodo y serie), o el aviso de la capa de datos y sin gráfico. */
-export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, vigente: () => boolean, filtros: FiltrosUrl = { slug: '', periodo: '', serie: '' }): void {
+export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado, win: WinAreas, ctx: { vigente: () => boolean; filtros?: FiltrosUrl }): void {
+  const filtros = ctx.filtros ?? { slug: '', periodo: '', serie: '' };
   const cuerpo = doc.getElementById('oc-cuerpo');
   if (cuerpo === null) return;
   const aviso = avisoHtml('No se han podido cargar los datos de ocupados por sector. Vuelve a intentarlo más tarde.', 'relaciones-aviso');
@@ -881,7 +910,7 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
   cuerpo.innerHTML = r.filas.length === 0 ? `<div data-testid="aviso-carga">${aviso}</div>` : cuerpoHtml(r.filas, r.data, piezas.nombres, r.estado, filtrosHtml(r.filas, piezas.nombres, periodo, filtros.serie));
   if (r.filas.length === 0) return;
   const inicio = { tramo: tramoDeAnio(r.filas, periodo), ocultos: ocultosDeSerie(filtros.serie), periodo };
-  dibujar(doc, r.filas, piezas.nombres, win, vigente, inicio, (estado) => {
+  dibujar(doc, r.filas, piezas.nombres, win, { vigente: ctx.vigente, inicio, alCambiar: (estado) => {
     const anio = estado.periodo ?? anioDeTramo(r.filas, estado.tramo);
     const serieElegida = serieDe(estado.ocultos);
     const selects: Array<[string, string]> = [['oc-periodo', anio], ['oc-serie', serieElegida]];
@@ -892,7 +921,7 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
     filtros.periodo = anio;
     filtros.serie = serieElegida;
     guardarFiltros(win, { periodo: anio, serie: serieElegida });
-  });
+  } });
 }
 
 /**
@@ -919,7 +948,7 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
   };
   const inicialSlug = filtros.slug;
   const inicial = await leer(inicialSlug === (piezas.territorios?.[0]?.slug ?? '') ? url : urlTerritorio(url, inicialSlug), 3);
-  mostrarOcupados(doc, piezas, inicial, win, () => testigo === inicialTestigo, filtros);
+  mostrarOcupados(doc, piezas, inicial, win, { vigente: () => testigo === inicialTestigo, filtros });
   const selector = doc.getElementById('oc-territorio') as (Partial<Nodo> & { value?: string }) | null;
   // Sin selector que oiga cambios (documento mínimo), solo queda España.
   if (typeof selector?.addEventListener !== 'function') return;
@@ -933,10 +962,10 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
     if (cuerpo !== null) cuerpo.innerHTML = avisoHtml('Cargando los datos de ocupados por sector…', 'relaciones-ocupados-cargando');
     const datos = slug === inicialSlug && inicial.filas.length > 0 ? Promise.resolve(inicial) : leer(urlTerritorio(url, slug), 1);
     void datos.then((r) => {
-      if (testigo === mio) mostrarOcupados(doc, piezas, r, win, () => testigo === mio, filtros);
+      if (testigo === mio) mostrarOcupados(doc, piezas, r, win, { vigente: () => testigo === mio, filtros });
     });
   });
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, ocultosDeSerie, serieDe, filtrosHtml];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, mostrarOcupados, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, ocultosDeSerie, serieDe, filtrosHtml, opcionHtml, estadoInicial, selectorDe, conectarFiltros, aplicarInicio];

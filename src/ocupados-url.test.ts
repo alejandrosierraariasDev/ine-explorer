@@ -16,7 +16,7 @@ function pagina(url: string): JSDOM {
   return new JSDOM('<body><main></main></body>', { url, pretendToBeVisual: true });
 }
 const ejecutar = async (dom: JSDOM, load = vi.fn().mockResolvedValue({ datos: FILAS, fuente_url: 'https://www.ine.es/x' })): Promise<ReturnType<typeof vi.fn>> => {
-  await montarAreas(dom.window.document as unknown as DocAreas, PIEZAS, 'data/ocupados-sector/espana.json', load, dom.window as unknown as WinAreas);
+  await montarAreas(dom.window.document as unknown as DocAreas, PIEZAS, 'data/ocupados-sector/espana.json', load, dom.window);
   return load;
 };
 const sel = (w: W, id: string): HTMLSelectElement => w.document.getElementById(id) as HTMLSelectElement;
@@ -27,7 +27,7 @@ function elegir(w: W, id: string, valor: string): void {
 }
 const query = (w: W): URLSearchParams => new URLSearchParams(w.location.search);
 
-describe('ayudas de los filtros de la dirección', () => {
+describe('ayudas de periodo y serie', () => {
   it('aniosAreas deja solo los años con al menos dos trimestres', () => {
     expect(aniosAreas(FILAS)).toEqual(['2019', '2020']);
     expect(aniosAreas([fila('2019-T1')])).toEqual([]);
@@ -54,6 +54,9 @@ describe('ayudas de los filtros de la dirección', () => {
     expect(serieDe(['agricultura'])).toBe('');
     expect(serieDe(['agricultura', 'industria', 'construccion', 'servicios'])).toBe('');
   });
+});
+
+describe('ayudas de HTML y de la dirección', () => {
   it('filtrosHtml lleva los selectores con sus marcas y lo elegido', () => {
     const h = filtrosHtml(FILAS, NOMBRES, '2020', 'servicios');
     expect(h).toContain('data-testid="areas-sector-filtro-periodo"');
@@ -71,7 +74,7 @@ describe('ayudas de los filtros de la dirección', () => {
   });
   it('leerFiltros lee territorio por su nombre, periodo y serie; ignora lo que no existe; sin dirección, los por defecto', () => {
     const t = [...TERRITORIOS];
-    expect(leerFiltros({ location: { search: '?territorio=Madrid&periodo=2020&serie=industria' }, addEventListener: () => undefined } as unknown as WinAreas, t)).toEqual({ slug: 'madrid', periodo: '2020', serie: 'industria' });
+    expect(leerFiltros({ location: { search: '?territorio=Madrid&periodo=2020&serie=industria' }, addEventListener: () => undefined }, t)).toEqual({ slug: 'madrid', periodo: '2020', serie: 'industria' });
     expect(leerFiltros({ location: { search: '?territorio=Narnia&serie=x' } } as unknown as WinAreas, t)).toEqual({ slug: 'espana', periodo: '', serie: '' });
     expect(leerFiltros({} as WinAreas, t)).toEqual({ slug: 'espana', periodo: '', serie: '' });
     expect(leerFiltros({} as WinAreas, [])).toEqual({ slug: '', periodo: '', serie: '' });
@@ -82,7 +85,7 @@ describe('ayudas de los filtros de la dirección', () => {
   });
 });
 
-describe('la vista de áreas apiladas escribe y lee su estado de la dirección', () => {
+describe('la vista de áreas apiladas escribe territorio y periodo en la dirección', () => {
   it('al cambiar el territorio la dirección lleva su nombre; con España se quita', async () => {
     const dom = pagina('https://sitio.test/index.html');
     await ejecutar(dom);
@@ -113,6 +116,9 @@ describe('la vista de áreas apiladas escribe y lee su estado de la dirección',
     elegir(dom.window, 'oc-periodo', '');
     expect(dom.window.location.search).toBe('');
   });
+});
+
+describe('la vista de áreas apiladas escribe la serie y conserva los filtros', () => {
   it('al cambiar la serie la dirección la lleva y se conserva el territorio', async () => {
     const dom = pagina('https://sitio.test/index.html');
     await ejecutar(dom);
@@ -134,6 +140,9 @@ describe('la vista de áreas apiladas escribe y lee su estado de la dirección',
     expect(sel(dom.window, 'oc-serie').value).toBe('industria');
     expect(query(dom.window).get('territorio')).toBe('Galicia');
   });
+});
+
+describe('la vista de áreas apiladas se abre desde la dirección', () => {
   it('abrir la dirección deja la vista con el mismo territorio, periodo y serie, sin cambiarla', async () => {
     const url = 'https://sitio.test/index.html?territorio=Madrid&periodo=2020&serie=servicios';
     const dom = pagina(url);

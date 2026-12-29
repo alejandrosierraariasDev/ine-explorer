@@ -287,7 +287,7 @@ describe('dibujar', () => {
   it('una gráfica ya no vigente no se repinta al cambiar la ventana', () => {
     const { caja, doc } = entorno();
     const oyentes: Record<string, () => void> = {};
-    dibujar(doc, FILAS, NOMBRES, { addEventListener: (t, l) => (oyentes[t] = l) }, () => false);
+    dibujar(doc, FILAS, NOMBRES, { addEventListener: (t, l) => (oyentes[t] = l) }, { vigente: () => false });
     expect(caja.innerHTML).toContain('viewBox="0 0 700 360"');
     caja.clientWidth = 300;
     oyentes.resize?.();
@@ -498,6 +498,6 @@ describe('graficoAreas: escala y posiciones exactas', () => {
 describe('script de la sección', () => {
   it('publica todas sus funciones, en orden', async () => {
     const { AREAS_FUNCTIONS } = await import('./ocupados-view.js');
-    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'conAnimacion', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas', 'trimestreEje', 'recorte', 'tramoEntre', 'normalizarTramo', 'moverAsa', 'pasoTecla', 'pistaEstilo', 'fijarAsa', 'asaHtml', 'tramoHtml', 'resetHtml', 'marcarAsas', 'actualizarTramo', 'indiceEnGrafico', 'arrastrar', 'arrastrarAsas', 'conectarTramo', 'consulta', 'valido', 'guardar', 'leerFiltros', 'guardarFiltros', 'aniosAreas', 'tramoDeAnio', 'anioDeTramo', 'ocultosDeSerie', 'serieDe', 'filtrosHtml']);
+    expect(AREAS_FUNCTIONS.map((f) => f.name)).toEqual(['ids', 'repartir', 'vistaFila', 'vista', 'valorTexto', 'unidadNombre', 'controlHtml', 'alternar', 'pulsar', 'marcarControles', 'esFila', 'filasDe', 'trimestre', 'cifra', 'total', 'pesoServicios', 'conclusionAreas', 'apilar', 'marco', 'milesTexto', 'etiquetasX', 'n1', 'ticksY', 'ticksDe', 'etiquetaY', 'avisoUltimo', 'graficoAreas', 'conAnimacion', 'totalCifra', 'detalleHtml', 'xDe', 'indiceDe', 'destinoTecla', 'moverGuia', 'conectar', 'leyendaHtml', 'celdaCabecera', 'celda', 'filaTabla', 'tablaAreas', 'enlaceFuente', 'fuenteHtml', 'avisoHtml', 'cuerpoHtml', 'dibujar', 'cargarOcupados', 'esperarEn', 'cargarConReintento', 'enRelaciones', 'cuerpoCargando', 'selectorHtml', 'urlTerritorio', 'mostrarOcupados', 'montarAreas', 'trimestreEje', 'recorte', 'tramoEntre', 'normalizarTramo', 'moverAsa', 'pasoTecla', 'pistaEstilo', 'fijarAsa', 'asaHtml', 'tramoHtml', 'resetHtml', 'marcarAsas', 'actualizarTramo', 'indiceEnGrafico', 'arrastrar', 'arrastrarAsas', 'conectarTramo', 'consulta', 'valido', 'guardar', 'leerFiltros', 'guardarFiltros', 'aniosAreas', 'tramoDeAnio', 'anioDeTramo', 'ocultosDeSerie', 'serieDe', 'filtrosHtml', 'opcionHtml', 'estadoInicial', 'selectorDe', 'conectarFiltros', 'aplicarInicio']);
   });
 });
