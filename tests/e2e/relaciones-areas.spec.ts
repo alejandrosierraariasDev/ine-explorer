@@ -61,7 +61,7 @@ test('solo los controles de territorio, unidad y leyenda: 1 selector, 2 opciones
   const ocupados = seccion.getByTestId('relaciones-ocupados');
   await expect(ocupados.locator(controles)).toHaveCount(7);
   await expect(ocupados.locator('select')).toHaveCount(1);
-  await expect(seccion.getByTestId('selector-territorio')).toHaveValue(/espana|España/i);
+  await expect(seccion.getByTestId('areas-sector-filtro-territorio')).toHaveValue(/espana|España/i);
   await expect(seccion.getByTestId('heatmap-filters').locator(controles)).not.toHaveCount(0);
   const filtro = await seccion.getByTestId('heatmap-filters').locator(controles).count();
   // FACT-79 añade a la pirámide sus 3 selectores (territorio, año de inicio y año final).

@@ -47,7 +47,7 @@ describe('selectorHtml', () => {
   });
   it('lista las opciones y deja la primera (España) elegida', () => {
     const h = selectorHtml(TERR);
-    expect(h).toContain('data-testid="selector-territorio"');
+    expect(h).toContain('data-testid="areas-sector-filtro-territorio"');
     expect(h).toContain('<option value="espana" selected>España</option>');
     expect(h).toContain('<option value="cataluna">Cataluña</option>');
     expect(h.match(/selected/g)).toHaveLength(1);
@@ -64,12 +64,12 @@ describe('montarAreas con selector de territorio', () => {
   it('pone el selector en el bloque', async () => {
     const { doc, main } = entorno();
     await montarAreas(doc, PIEZAS, 'd/espana.json', load, sinAyuda());
-    expect(main[0]).toContain('data-testid="selector-territorio"');
+    expect(main[0]).toContain('data-testid="areas-sector-filtro-territorio"');
   });
   it('sin territorios no hay selector ni cambio', async () => {
     const { doc, main } = entorno();
     await montarAreas(doc, { ...PIEZAS, territorios: undefined }, 'd/espana.json', load, sinAyuda());
-    expect(main[0]).not.toContain('selector-territorio');
+    expect(main[0]).not.toContain('areas-sector-filtro-territorio');
   });
   it('al elegir una comunidad pide su consulta y pinta sus datos; al volver a España, los de la carga inicial sin pedir otra vez', async () => {
     load.mockClear();
@@ -170,7 +170,7 @@ describe('mostrarOcupados', () => {
   it('sin cuerpo no hace nada', () => {
     const doc = { getElementById: () => null } as unknown as DocAreas;
     const r: Resultado = { data: ESP, filas: ESP.datos, estado: null };
-    expect(() => mostrarOcupados(doc, PIEZAS, r, sinAyuda(), () => true)).not.toThrow();
+    expect(() => mostrarOcupados(doc, PIEZAS, r, sinAyuda(), { vigente: () => true, filtros: { slug: 'espana', periodo: '', serie: '' } })).not.toThrow();
   });
 });
 
