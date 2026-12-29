@@ -1,34 +1,66 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HISTORIAL_SNIPPET } from './historial.js';
 import { ordenCasillasExp, montarCasillasExp, type CasillaExp } from './explorador-view.js';
 import { EXPLORADOR_HTML } from './explorador-page.js';
 
+// Los scripts se publican como texto: se ejecutan como lo haría el navegador, con un <script> en un DOM propio.
+const ejecutarEnDom = (codigo: string, html = '', globales: Record<string, unknown> = {}): { doc: Document; errores: unknown[] } => {
+  const errores: unknown[] = [];
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>${html}</body></html>`, {
+    runScripts: 'dangerously',
+    url: 'https://example.test/',
+  });
+  dom.window.addEventListener('error', (e) => errores.push(e.message));
+  Object.assign(dom.window, { __g: globales });
+  const s = dom.window.document.createElement('script');
+  s.textContent = codigo;
+  dom.window.document.head.appendChild(s);
+  return { doc: dom.window.document, errores };
+};
+
+const arrancar = () => {
+  const loc = { search: '?a=1', reload: vi.fn() };
+  const hist = { pushState: vi.fn(), replaceState: vi.fn() };
+  const oyentes = new Map<string, () => void>();
+  const escuchar = (t: string, f: () => void): void => {
+    oyentes.set(t, f);
+  };
+  const envuelto = `(function (location, history, addEventListener) {${HISTORIAL_SNIPPET}})(__g.loc, __g.hist, __g.escuchar);`;
+  const { errores } = ejecutarEnDom(envuelto, '', { loc, hist, escuchar });
+  const popstate = (): void => {
+    oyentes.get('popstate')?.();
+  };
+  return { loc, hist, popstate, errores };
+};
+
 describe('historial: atrás y adelante recargan la vista cuando cambia la query', () => {
   afterEach(() => vi.restoreAllMocks());
-  const arrancar = (): ReturnType<typeof vi.fn> => {
-    const recarga = vi.fn();
-    Object.defineProperty(window, 'location', { configurable: true, value: { search: '?a=1', reload: recarga } });
-    // eslint-disable-next-line no-new-func -- el fragmento se publica como texto: se ejecuta tal cual
-    new Function(HISTORIAL_SNIPPET)();
-    return recarga;
-  };
   it('recarga si la query de la entrada es otra', () => {
-    const recarga = arrancar();
-    (window.location as { search: string }).search = '?a=2';
-    window.dispatchEvent(new Event('popstate'));
-    expect(recarga).toHaveBeenCalledTimes(1);
+    const { loc, popstate, errores } = arrancar();
+    expect(errores).toEqual([]);
+    loc.search = '?a=2';
+    popstate();
+    expect(loc.reload).toHaveBeenCalledTimes(1);
   });
   it('no recarga si solo cambia el ancla, ni tras escribir la dirección con pushState o replaceState', () => {
-    const recarga = arrancar();
-    window.dispatchEvent(new Event('popstate'));
-    (window.location as { search: string }).search = '?a=3';
-    window.history.pushState(null, '', '/');
-    window.dispatchEvent(new Event('popstate'));
-    (window.location as { search: string }).search = '?a=4';
-    window.history.replaceState(null, '', '/');
-    window.dispatchEvent(new Event('popstate'));
-    expect(recarga).not.toHaveBeenCalled();
+    const { loc, hist, popstate } = arrancar();
+    popstate();
+    loc.search = '?a=3';
+    hist.pushState(null, '', '/');
+    popstate();
+    loc.search = '?a=4';
+    hist.replaceState(null, '', '/');
+    popstate();
+    expect(loc.reload).not.toHaveBeenCalled();
+  });
+  it('sin location ni history no escucha nada', () => {
+    const escucha = vi.fn();
+    const envuelto = `(function (location, history, addEventListener) {${HISTORIAL_SNIPPET}})(undefined, undefined, __g.escucha);`;
+    expect(ejecutarEnDom(envuelto, '', { escucha }).errores).toEqual([]);
+    expect(escucha).not.toHaveBeenCalled();
   });
 });
 
@@ -47,11 +79,14 @@ const montar = (search: string) => {
   const b = el('y');
   const casillas: Array<CasillaExp & { fire(): void }> = ['p', 'q', 'r', 's'].map((v) => {
     const fs: Array<() => void> = [];
-    return { value: v, checked: false, addEventListener: (_t: 'change', f: () => void) => void fs.push(f), fire: () => fs.forEach((f) => f()) };
+    return { value: v, checked: false, addEventListener: (_t: 'change', f: () => void) => {
+        fs.push(f);
+      }, fire: () => fs.forEach((f) => f()) };
   });
   const replace = vi.fn();
   const win = { location: { pathname: '/e', search, hash: '#h' }, history: { pushState: vi.fn(), replaceState: replace } };
-  const doc = { getElementById: (id: string) => (id === 'exp-a' ? a : id === 'exp-b' ? b : null), querySelectorAll: () => casillas };
+  const porId: Record<string, ReturnType<typeof el>> = { 'exp-a': a, 'exp-b': b };
+  const doc = { getElementById: (id: string) => porId[id] ?? null, querySelectorAll: () => casillas };
   montarCasillasExp(doc, win, ['p', 'q', 'r', 's']);
   return { a, b, casillas, replace, oy };
 };
@@ -99,26 +134,26 @@ describe('casillas del Explorador: cambios', () => {
   });
 });
 
+const ejecutarExplore = (html: string): Document => {
+  const { doc, errores } = ejecutarEnDom(readFileSync('public/explore.js', 'utf8'), html);
+  expect(errores).toEqual([]);
+  return doc;
+};
+
 describe('marcas de la página', () => {
   it('el Explorador trae las casillas de indicadores, dos marcadas de inicio', () => {
     expect(EXPLORADOR_HTML).toContain('data-testid="explorador-indicadores"');
-    expect((EXPLORADOR_HTML.match(/type="checkbox"/g) ?? []).length).toBe(6);
-    expect((EXPLORADOR_HTML.match(/type="checkbox" value="[^"]*" checked/g) ?? []).length).toBe(2);
+    expect(EXPLORADOR_HTML.match(/type="checkbox"/g) ?? []).toHaveLength(6);
+    expect(EXPLORADOR_HTML.match(/type="checkbox" value="[^"]*" checked/g) ?? []).toHaveLength(2);
   });
-  it('public/explore.js añade a la portada los enlaces a las vistas y marca el del Explorador', async () => {
-    const { readFileSync } = await import('node:fs');
-    document.body.innerHTML = '<main><p><a href=explorador.html>Explorador</a></p></main>';
-    // eslint-disable-next-line no-new-func -- script publicado como texto
-    new Function(readFileSync('public/explore.js', 'utf8'))();
+  it('public/explore.js añade a la portada los enlaces a las vistas y marca el del Explorador', () => {
+    const document = ejecutarExplore('<main><p><a href=explorador.html>Explorador</a></p></main>');
     const marcas = Array.from(document.querySelectorAll('[data-testid^="nav-"]'), (a) => a.getAttribute('data-testid'));
     expect(marcas).toEqual(['nav-explorador', 'nav-ipc', 'nav-dispersion', 'nav-calor', 'nav-sectores', 'nav-piramide']);
     expect(document.querySelectorAll('[data-testid^="nav-"][href]')).toHaveLength(6);
   });
-  it('sin <main> el script de enlaces no hace nada', async () => {
-    const { readFileSync } = await import('node:fs');
-    document.body.innerHTML = '';
-    // eslint-disable-next-line no-new-func -- script publicado como texto
-    new Function(readFileSync('public/explore.js', 'utf8'))();
+  it('sin <main> el script de enlaces no hace nada', () => {
+    const document = ejecutarExplore('');
     expect(document.querySelectorAll('[data-testid^="nav-"]')).toHaveLength(0);
   });
 });
