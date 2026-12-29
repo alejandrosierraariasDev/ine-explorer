@@ -86,9 +86,12 @@ export interface VistaAbierta {
   pedidos: string[];
 }
 
-/** Abre la página `path` con la query `search` y ejecuta sus scripts en orden (como `defer`); espera a que `lista` se cumpla. */
-export async function abrirVista(path: string, search: string, lista: (doc: Document) => boolean): Promise<VistaAbierta> {
-  const mapa = await datosVistas();
+/**
+ * Abre la página `path` con la query `search` y ejecuta sus scripts en orden (como `defer`); espera a que `lista` se cumpla.
+ * `propios` sirve otros datos para algunas rutas (por ejemplo, un territorio con menos trimestres).
+ */
+export async function abrirVista(path: string, search: string, lista: (doc: Document) => boolean, propios: Record<string, unknown> = {}): Promise<VistaAbierta> {
+  const mapa = new Map([...(await datosVistas()), ...Object.entries(propios)]);
   const dom = new JSDOM(documentoDe(path), { runScripts: 'outside-only', url: `${ORIGEN}${path}${search}`, pretendToBeVisual: true });
   const w = dom.window as unknown as { fetch: unknown; eval(s: string): void; history: History };
   const pedidos: string[] = [];

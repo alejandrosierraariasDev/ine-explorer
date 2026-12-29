@@ -856,6 +856,14 @@ export function tramoDePeriodo(filas: Fila[], periodo: string): [number, number]
   return i < 0 || j <= i ? null : normalizarTramo([i, j], filas.length);
 }
 
+/**
+ * Periodo válido de la dirección para estos datos: un año de la lista se conserva tal cual (aunque sus trimestres sean
+ * toda la serie); un tramo, como lo escribe el gráfico; uno que no existe, vacío («Toda la serie»).
+ */
+export function periodoValido(filas: Fila[], periodo: string): string {
+  return aniosAreas(filas).includes(periodo) ? periodo : periodoDeTramo(filas, tramoDePeriodo(filas, periodo));
+}
+
 /** Sectores ocultos según la serie de la dirección: «ninguna» los oculta todos; una lista deja ver solo los suyos; sin sectores válidos, ninguno oculto. */
 export function ocultosDeSerie(serie: string): string[] {
   if (serie === 'ninguna') return ids();
@@ -946,7 +954,7 @@ export function mostrarOcupados(doc: DocAreas, piezas: PiezasAreas, r: Resultado
     pintarOcupados(doc, piezas, r, win, conPeriodo);
   });
   pintarOcupados(doc, piezas, r, win, conPeriodo);
-  if (r.filas.length > 0) poner(periodoDeTramo(r.filas, tramoDePeriodo(r.filas, ctx.filtros.periodo)));
+  if (r.filas.length > 0) poner(periodoValido(r.filas, ctx.filtros.periodo));
 }
 
 /** Bloquea la lista del periodo mientras llegan los datos de otro territorio: sus años aún son los del anterior. */
@@ -957,7 +965,7 @@ export function bloquearPeriodo(doc: Doc): void {
 
 /** Con los datos de otro territorio, un periodo que no tienen pasa al válido (el mostrado) también en la dirección. */
 export function corregirPeriodo(win: WinAreas, filas: Fila[], filtros: FiltrosUrl): void {
-  const periodo = periodoDeTramo(filas, tramoDePeriodo(filas, filtros.periodo));
+  const periodo = periodoValido(filas, filtros.periodo);
   if (filas.length === 0 || periodo === filtros.periodo) return;
   filtros.periodo = periodo;
   guardarFiltros(win, { periodo });
@@ -1010,4 +1018,4 @@ export async function montarAreas(doc: DocAreas, piezas: PiezasAreas, url: strin
 }
 
 /** Funciones del script de la sección, en orden. */
-export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, pintarOcupados, periodoAreasHtml, ponerPeriodoAreas, mostrarOcupados, bloquearPeriodo, corregirPeriodo, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];
+export const AREAS_FUNCTIONS = [ids, repartir, vistaFila, vista, valorTexto, unidadNombre, controlHtml, alternar, pulsar, marcarControles, esFila, filasDe, trimestre, cifra, total, pesoServicios, conclusionAreas, apilar, marco, milesTexto, etiquetasX, n1, ticksY, ticksDe, etiquetaY, avisoUltimo, graficoAreas, conAnimacion, totalCifra, detalleHtml, xDe, indiceDe, destinoTecla, moverGuia, conectar, leyendaHtml, celdaCabecera, celda, filaTabla, tablaAreas, enlaceFuente, fuenteHtml, avisoHtml, cuerpoHtml, dibujar, cargarOcupados, esperarEn, cargarConReintento, enRelaciones, cuerpoCargando, selectorHtml, urlTerritorio, pintarOcupados, periodoAreasHtml, ponerPeriodoAreas, mostrarOcupados, bloquearPeriodo, corregirPeriodo, montarAreas, trimestreEje, recorte, tramoEntre, normalizarTramo, moverAsa, pasoTecla, pistaEstilo, fijarAsa, asaHtml, tramoHtml, resetHtml, marcarAsas, actualizarTramo, indiceEnGrafico, arrastrar, arrastrarAsas, conectarTramo, consulta, valido, guardar, leerFiltros, guardarFiltros, aniosAreas, tramoDeAnio, anioDeTramo, periodoDeTramo, tramoDePeriodo, periodoValido, ocultosDeSerie, serieDe, estadoInicial, aplicarInicio];

@@ -34,7 +34,7 @@ export interface VistaPagina {
 }
 
 /** Hoja de las páginas de vista, detrás de las comunes: el hueco de la lista del periodo de las áreas. */
-export const VISTA_STYLE = '<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}</style>';
+export const VISTA_STYLE = '<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}.oc-hueco[data-testid="vista-principal"]{display:grid;gap:var(--space-4);min-width:0}</style>';
 
 /** Sección de la vista con el marco de «Relaciones» de la portada: su tarjeta, su título y el contenido dado. */
 function seccion(id: string, titulo: string, contenido: string): string {

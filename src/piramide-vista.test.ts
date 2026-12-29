@@ -41,4 +41,10 @@ describe('página de la pirámide', () => {
     expect([filtro(v.doc, 'filtro-territorio').value, filtro(v.doc, 'filtro-tramo').value, filtro(v.doc, 'filtro-periodo').value]).toEqual(['espana', '1971', '2011']);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
   });
+  it('la marca de la vista principal está en la caja que se ve, con la pirámide y sus filtros dentro', async () => {
+    const v = await abrirVista('/piramide.html', '?territorio=territorio-inexistente', lista);
+    const principal = v.doc.querySelector('[data-testid="vista-principal"]') as HTMLElement;
+    expect(v.dom.window.getComputedStyle(principal).display).toBe('grid');
+    for (const t of ['population-pyramid', 'filtro-territorio', 'filtro-tramo', 'filtro-periodo']) expect(principal.querySelector(`[data-testid="${t}"]`), t).not.toBeNull();
+  });
 });
