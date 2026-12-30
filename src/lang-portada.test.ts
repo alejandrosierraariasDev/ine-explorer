@@ -85,23 +85,37 @@ function abrir(): { d: Document; clic: (l: string) => void } {
   return { d, clic: (l) => (d.querySelector(`[data-lang="${l}"]`) as HTMLElement).click() };
 }
 
+// Todo el trabajo pesado (armar el JSDOM, ejecutar el script de idioma y recorrer el árbol) se hace en beforeAll, con
+// su propio límite de tiempo: así cada test solo comprueba y no depende de la carga de la máquina (límite de 2 s).
+let base = { secciones: 0, espanol: 0 };
+let enIngles: string[] = [];
+let vuelta = { antes: '', ingles: '', despues: '' };
+const sinPulsado = (h: string): string => h.replace(/ aria-pressed="(true|false)"/g, '');
+beforeAll(() => {
+  const primero = abrir();
+  const sel = '[data-testid="seccion-ipc"], [data-testid="seccion-relaciones"], [data-testid="relaciones-ocupados"], [data-testid="piramide-bloque"], [data-testid="paro-grid"]';
+  base = { secciones: primero.d.querySelectorAll(sel).length, espanol: enEspanol(primero.d).length };
+  const ingles = abrir();
+  ingles.clic('en');
+  enIngles = enEspanol(ingles.d);
+  const ida = abrir();
+  const antes = ida.d.body.innerHTML;
+  ida.clic('en');
+  const enHtml = ida.d.body.innerHTML;
+  ida.clic('es');
+  vuelta = { antes, ingles: enHtml, despues: ida.d.body.innerHTML };
+}, 20000);
+
 describe('portada en inglés (FACT-100, AC-I18N-3-1 y AC-I18N-3-2)', () => {
   it('la portada armada tiene todas sus secciones y, en español, sus textos', () => {
-    const { d } = abrir();
-    expect(d.querySelectorAll('[data-testid="seccion-ipc"], [data-testid="seccion-relaciones"], [data-testid="relaciones-ocupados"], [data-testid="piramide-bloque"], [data-testid="paro-grid"]')).toHaveLength(5);
-    expect(enEspanol(d).length).toBeGreaterThan(100);
+    expect(base.secciones).toBe(5);
+    expect(base.espanol).toBeGreaterThan(100);
   });
   it('con «English», ningún texto visible ni etiqueta accesible queda en español (salvo los datos del INE)', () => {
-    const { d, clic } = abrir();
-    clic('en');
-    expect(enEspanol(d)).toEqual([]);
+    expect(enIngles).toEqual([]);
   });
   it('con «Español» otra vez, la portada vuelve exactamente a sus textos originales', () => {
-    const { d, clic } = abrir();
-    const antes = d.body.innerHTML;
-    clic('en');
-    expect(d.body.innerHTML).not.toBe(antes);
-    clic('es');
-    expect(d.body.innerHTML.replace(/ aria-pressed="(true|false)"/g, '')).toBe(antes.replace(/ aria-pressed="(true|false)"/g, ''));
+    expect(vuelta.ingles).not.toBe(vuelta.antes);
+    expect(sinPulsado(vuelta.despues)).toBe(sinPulsado(vuelta.antes));
   });
 });
