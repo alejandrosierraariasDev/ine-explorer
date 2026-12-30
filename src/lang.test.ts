@@ -208,7 +208,7 @@ describe('lang.js: frases de la portada armadas con datos (tasa de paro)', () =>
       'Andalusia and Canary Islands',
       'Community of Madrid, 2026Q3: 10.5%',
       'Rioja, 2025Q1: no data',
-      'Legend: from 4.63 % to 32.66 %',
+      'Legend: from 4.63% to 32.66%',
       'Unemployment rate by autonomous community, from 2023Q4 to 2026Q3',
       'Data not available from the INE: Madrid (Q4 2026, Q1 2025); Ceuta.',
     ]);

@@ -27,7 +27,7 @@ test('FACT-85: el ratón y el teclado muestran territorio, A y B en el cuadro y 
   await expect(tip).toBeVisible();
   await expect(tip).toContainText('Madrid');
   await expect(tip).toContainText('7,2');
-  await expect(tip).toContainText('31234,5');
+  await expect(tip).toContainText('31.234,5');
   await puntos.nth(0).focus();
   await page.keyboard.press('ArrowRight');
   await expect(puntos.nth(1)).toBeFocused();

@@ -52,13 +52,13 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
   it('marca la página «Relaciones» y sus tablas, y los enlaces de la navegación', () => {
     const { d } = pagina('Relaciones · IPC', '<nav><a href="./">Portada</a></nav><table><tr><td>1</td></tr></table><table><tr><td>2</td></tr></table>');
     expect(d.querySelectorAll('[data-testid="page-relations"]')).toHaveLength(1);
-    expect(d.querySelectorAll('[data-testid="relations-table"] > table')).toHaveLength(2);
+    expect([...d.querySelectorAll('[data-testid="relations-table"]')].map((t) => t.tagName)).toEqual(['TABLE', 'TABLE']);
     expect(d.querySelector('[data-testid="nav-portada"]')).toBeNull();
   });
   it('marca la página del Explorador y sus tablas', () => {
     const { d } = pagina('Explorador · compara', '<table><tr><td>1</td></tr></table>');
     expect(d.querySelectorAll('[data-testid="page-explorer"]')).toHaveLength(1);
-    expect(d.querySelectorAll('[data-testid="explorer-table"] > table')).toHaveLength(1);
+    expect([...d.querySelectorAll('[data-testid="explorer-table"]')].map((t) => t.tagName)).toEqual(['TABLE']);
   });
   it('convierte la marca de la portada en el enlace «nav-portada», sin estilo de enlace', () => {
     const { d } = abrir('<header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p><nav><a href="#grafico">Gráfico</a></nav></header><main></main>');
@@ -93,5 +93,66 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
     expect(d.querySelectorAll('[data-testid="relations-table"]')).toHaveLength(1);
     expect(d.querySelectorAll('[data-testid="data-notice"]')).toHaveLength(1);
     expect(d.querySelectorAll('[data-testid="page-relations"]')).toHaveLength(1);
+  });
+
+  it('con el título ya en inglés sigue marcando la página y sus tablas', () => {
+    const { d, en } = pagina('Explorador · compara dos indicadores', '<table><tr><td>1</td></tr></table>');
+    en();
+    expect(d.title).toBe('Explorer · compare two indicators');
+    expect(d.querySelectorAll('table[data-testid="explorer-table"]')).toHaveLength(1);
+    expect(d.querySelectorAll('[data-testid="page-explorer"]')).toHaveLength(1);
+    const r = pagina('Relationships · CPI', '<table><tr><td>1</td></tr></table>');
+    expect(r.d.querySelectorAll('table[data-testid="relations-table"]')).toHaveLength(1);
+    expect(pagina('Relacionesx', '<table></table>').d.querySelectorAll('[data-testid="relations-table"]')).toHaveLength(0);
+    expect(pagina('Explorers', '<table></table>').d.querySelectorAll('[data-testid="explorer-table"]')).toHaveLength(0);
+  });
+  it('la marca va en la propia tabla y la que tenía pasa a una caja que la envuelve, también si la tabla se rehace', async () => {
+    const { d } = pagina('Relaciones · IPC', '<div id="c"><table data-testid="tabla-ipc"><tr><td>1</td></tr></table></div>');
+    const tabla = d.querySelector('table');
+    expect(tabla?.getAttribute('data-testid')).toBe('relations-table');
+    expect(tabla?.parentElement?.getAttribute('data-testid')).toBe('tabla-ipc');
+    expect(tabla?.parentElement?.className).toBe('lang-tabla');
+    tabla!.outerHTML = '<table data-testid="tabla-ipc"><tr><td>2</td></tr></table>';
+    await tick();
+    expect(d.querySelectorAll('[data-testid="tabla-ipc"]')).toHaveLength(1);
+    expect(d.querySelectorAll('.lang-tabla')).toHaveLength(1);
+    expect(d.querySelector('.lang-tabla > table')?.getAttribute('data-testid')).toBe('relations-table');
+  });
+});
+
+describe('lang.js: cifras escritas a otra manera (FACT-107)', () => {
+  const CASOS = ['Melilla (18.87 %)', '2018-08 3.2', '13079', '19923 €', '10 100 €', 'datos del 27.11.2026', 't=76125', 'IPC290751', 'ver.2', '2026', '-0.4', '15/11/2026', '105.651', 'año 2021 2022', 'a?b=12345', 'x&y=12345', '#12345', '_12345', 'v12345', '2018-12345', '12345a', '1.5x', '3.25.1', '1,2.5', '9 500 €'];
+  it('con Español pasan al formato español sin tocar fechas, años ni códigos', () => {
+    const { d } = abrir('<main>' + CASOS.map((c) => `<p>${c}</p>`).join('') + '</main>');
+    expect(textos(d, 'main p')).toEqual(['Melilla (18,87 %)', '2018-08 3,2', '13.079', '19.923 €', '10.100 €', 'datos del 27.11.2026', 't=76125', 'IPC290751', 'ver.2', '2026', '-0,4', '15/11/2026', '105.651', 'año 2021 2022', 'a?b=12345', 'x&y=12345', '#12345', '_12345', 'v12345', '2018-12345', '12345a', '1.5x', '3.25.1', '1,2.5', '9.500 €']);
+  });
+  it('con English pasan al formato inglés', () => {
+    const { d, en } = abrir('<main><p>Melilla (18.87 %)</p><p>2018-08 3.2</p><p>13079</p><p>10 100 €</p><p>12.5 %</p><p>1234.5</p></main>');
+    en();
+    expect(textos(d, 'main p')).toEqual(['Melilla (18.87%)', '2018-08 3.2', '13,079', '10,100 €', '12.5%', '1,234.5']);
+  });
+});
+
+describe('lang.js: el idioma viaja en los enlaces internos (FACT-107)', () => {
+  const ENLACES = '<main><a href="relaciones.html">R</a><a href="./?x=1#a">P</a><a href="https://ine.es/x">E</a><a href="#g">G</a><a href="//cdn/x">C</a><a href="mailto:a@b">M</a><a href="explorador.html?lang=en&amp;v=2">X</a></main>';
+  const hrefs = (d: Document): Array<string | null> => [...d.querySelectorAll('main a')].map((a) => a.getAttribute('href'));
+  it('con English los internos llevan lang=en y con Español vuelven a como estaban', () => {
+    const { d, en, es } = abrir(ENLACES);
+    expect(hrefs(d)).toEqual(['relaciones.html', './?x=1#a', 'https://ine.es/x', '#g', '//cdn/x', 'mailto:a@b', 'explorador.html?v=2']);
+    en();
+    expect(hrefs(d)).toEqual(['relaciones.html?lang=en', './?x=1&lang=en#a', 'https://ine.es/x', '#g', '//cdn/x', 'mailto:a@b', 'explorador.html?v=2&lang=en']);
+    expect(d.querySelector('header a')?.getAttribute('href')).toBe('./?lang=en');
+    es();
+    expect(hrefs(d)).toEqual(['relaciones.html', './?x=1#a', 'https://ine.es/x', '#g', '//cdn/x', 'mailto:a@b', 'explorador.html?v=2']);
+    expect(d.querySelector('header a')?.getAttribute('href')).toBe('./');
+  });
+  it('también en los enlaces que se añaden después, y la navegación conserva sus marcas', async () => {
+    const { d, en } = abrir('<header><nav><a href="relaciones.html">R</a><a href="explorador.html">X</a></nav></header><main></main>');
+    en();
+    d.querySelector('main')!.insertAdjacentHTML('beforeend', '<a href="relaciones.html#x">R</a>');
+    await tick();
+    expect(d.querySelector('main a')?.getAttribute('href')).toBe('relaciones.html?lang=en#x');
+    expect(d.querySelector('[data-testid="nav-relaciones"]')?.getAttribute('href')).toBe('relaciones.html?lang=en');
+    expect(d.querySelector('[data-testid="nav-explorador"]')?.getAttribute('href')).toBe('explorador.html?lang=en');
   });
 });
