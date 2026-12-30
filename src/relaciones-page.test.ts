@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
-import { DISPERSION, OCUPADOS, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
+import { DISPERSION, LANG_ALT, OCUPADOS, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
 import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
@@ -43,7 +43,12 @@ describe('página «Relaciones»', () => {
     expect(RELACIONES_HTML).toContain(`${RELACIONES_STYLE}</head>`);
   });
   it('enlaza la portada y se marca a sí misma en la navegación', () => {
-    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>');
+    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav><a class="lang-alt" href="relaciones.html?lang=en" hreflang="en" lang="en">English version</a></header>');
+  });
+  it('lleva un enlace fijo a su versión en inglés, que se oculta con la página ya en inglés', () => {
+    expect(LANG_ALT).toBe('<a class="lang-alt" href="relaciones.html?lang=en" hreflang="en" lang="en">English version</a>');
+    expect(RELACIONES_HTML).toContain(`</nav>${LANG_ALT}</header>`);
+    expect(RELACIONES_STYLE).toContain('.lang-alt{font-size:var(--font-size-small)}html[lang="en"] .lang-alt{display:none}');
   });
   it('pone la frase encima del gráfico y la fuente del INE debajo, dentro de la figura', () => {
     const figure = between(RELACIONES_HTML, '<figure', '</figure>');

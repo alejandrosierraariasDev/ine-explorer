@@ -19,6 +19,7 @@ export const RELACIONES_SCRIPT_PATH = '/relaciones.js';
 export const RELACIONES_STYLE =
   '<style>:root{--rel-measure:65ch;--rel-line-width:2px;--font-size-small:.875rem;--font-size-axis:.75rem;--font-size-lede:1.125rem;--rel-table-max:36rem}' +
   '.brand{text-decoration:none}.site-header nav a[aria-current]{color:var(--color-text);text-decoration-thickness:2px}' +
+  '.lang-alt{font-size:var(--font-size-small)}html[lang="en"] .lang-alt{display:none}' +
   '.lede{color:var(--color-text-muted);font-size:var(--font-size-lede);max-width:var(--rel-measure);margin-block:var(--space-2) var(--space-0)}' +
   '.rel-card{display:grid;gap:var(--space-4);min-width:0}' +
   '.rel-figure{position:relative;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
@@ -54,9 +55,17 @@ const HEAD =
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Relaciones · IPC general de España, mes a mes</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}</head>`;
 
+/**
+ * Enlace fijo a la versión en inglés de «Relaciones» (FACT-103), en el propio documento: el selector de idioma son botones
+ * que pone lang.js, así que sin este enlace nada lleva a la página en inglés a quien la recorre siguiendo enlaces (buscadores,
+ * capturas). Con la página ya en inglés se oculta (sigue en el documento).
+ */
+export const LANG_ALT = '<a class="lang-alt" href="relaciones.html?lang=en" hreflang="en" lang="en">English version</a>';
+
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav>' +
+  LANG_ALT + '</header>';
 
 /** La vista de la dispersión: su selector de año (oculto hasta tener años), la caja del gráfico y su detalle (frase, fuente y tabla). */
 export const DISPERSION_VISTA = dispersionDetalle(
