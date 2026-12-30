@@ -339,13 +339,33 @@
     p.set('lang', lang);
     try { history.pushState(null, '', location.pathname + '?' + p.toString() + location.hash); } catch { /* documento sin dirección propia */ }
   }
+  // FACT-106: el idioma elegido se recuerda en el navegador (localStorage) para las páginas que se abren sin ?lang
+  // (enlaces de la cabecera, recargas, la app sin conexión). La dirección manda sobre lo guardado. Sin almacenamiento,
+  // todo sigue como antes.
+  var CLAVE = 'ine-idioma';
+  function leerGuardado() {
+    try { return localStorage.getItem(CLAVE); } catch { return null; }
+  }
+  function guardarPreferencia(lang) {
+    try { localStorage.setItem(CLAVE, lang); } catch { /* sin almacenamiento */ }
+  }
+  function idiomaInicial() {
+    var deUrl = new URLSearchParams(location.search).get('lang');
+    if (deUrl === 'en' || deUrl === 'es') { guardarPreferencia(deUrl); return deUrl; }
+    if (leerGuardado() !== 'en') return 'es';
+    var p = new URLSearchParams(location.search);
+    p.set('lang', 'en');
+    try { history.replaceState(history.state, '', location.pathname + '?' + p.toString() + location.hash); } catch { /* documento sin dirección propia */ }
+    return 'en';
+  }
   document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
     b.addEventListener('click', function () {
       var lang = b.getAttribute('data-lang');
+      guardarPreferencia(lang);
       guardarIdioma(lang);
       setLang(lang);
     });
   });
   addEventListener('popstate', function () { setLang(idiomaDeUrl()); });
-  setLang(idiomaDeUrl());
+  setLang(idiomaInicial());
 })(document);

@@ -110,7 +110,8 @@ export async function abrirVista(path: string, search: string, lista: (doc: Docu
     push(estado, titulo, url);
   };
   const doc = dom.window.document;
-  for (const s of Array.from(doc.querySelectorAll('script[src]'), (e) => e.getAttribute('src') as string)) {
+  // El respaldo sin conexión (sin-conexion.js, FACT-106) tiene sus propias pruebas: aquí solo cuentan los scripts de la vista.
+  for (const s of Array.from(doc.querySelectorAll('script[src]'), (e) => e.getAttribute('src') as string).filter((x) => x !== 'sin-conexion.js')) {
     const script = SCRIPTS[s] as string;
     conAyudantesDeMutacion(w, script);
     w.eval(script);

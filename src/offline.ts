@@ -64,7 +64,7 @@ export const RESPALDO_SNIPPET =
   'function copia(k,e){return sacar(k).then(function(r){if(r){aviso(r);return r}throw e})}' +
   'function guardar(k,r){var x=r.clone();return poner(k,x).then(function(){return r},function(){return r})}' +
   'function alCargar(){var d=w.document,g=function(){aviso({headers:{get:function(){return d.lastModified}}})};if(d.readyState==="loading"){d.addEventListener("DOMContentLoaded",g)}else{g()}}' +
-  'if(l&&w.document&&w.navigator&&w.navigator.onLine===false){alCargar()}' +
+  'if(w.document&&w.navigator&&w.navigator.onLine===false){alCargar()}' +
   'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET"){return f.call(w,i,o)}' +
   'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):r},function(e){return copia(k,e)})}})(window);';
 

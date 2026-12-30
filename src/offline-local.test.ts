@@ -132,14 +132,25 @@ describe('respaldo en localStorage: página abierta sin red', () => {
     expect(hijos).toEqual(['h', p]);
   });
 
-  it('con red, sin navigator o sin documento no pone el aviso; con caches tampoco (lo pone la copia de los datos)', () => {
+  it('con red, sin navigator o sin documento no pone el aviso', () => {
     const a = documento();
     ventana(sinRed, { localStorage: almacen(), document: a.d, navigator: { onLine: true } });
     ventana(sinRed, { localStorage: almacen(), document: a.d });
     expect(a.hijos).toEqual(['h']);
     expect(() => ventana(sinRed, { localStorage: almacen(), navigator: { onLine: false } })).not.toThrow();
     const b = documento();
-    ventana(sinRed, { caches: {}, localStorage: almacen(), document: b.d, navigator: { onLine: false } });
+    ventana(sinRed, { caches: {}, localStorage: almacen(), document: b.d, navigator: { onLine: true } });
     expect(b.hijos).toEqual(['h']);
+  });
+
+  it('con caches (service worker) y abierta sin red también pone el aviso, una sola vez (FACT-106)', async () => {
+    const b = documento();
+    const v = ventana(sinRed, { caches: { match: () => Promise.resolve(new Response('{}', { headers: { date: FECHA } })) }, document: b.d, navigator: { onLine: false } });
+    expect(b.hijos).toEqual(['h', b.p]);
+    expect(b.p.attrs).toEqual({ role: 'status', 'data-testid': 'notice-offline' });
+    expect(b.p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+    expect(v.llamadas()).toBe(0);
+    await v.pedir('data/x.json');
+    expect(b.hijos).toEqual(['h', b.p]);
   });
 });

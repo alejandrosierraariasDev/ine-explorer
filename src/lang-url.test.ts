@@ -73,3 +73,63 @@ describe('indicador del idioma activo', () => {
     expect(dom.window.document.querySelector('[data-testid="active-language"]')).toBeNull();
   });
 });
+
+// FACT-106: el idioma elegido se recuerda para las páginas que se abren sin ?lang (enlaces, recargas, sin conexión).
+describe('idioma recordado entre páginas (FACT-106)', () => {
+  function abrirCon(url: string, guardado: string | null): JSDOM {
+    const dom = new JSDOM(`<!doctype html><html lang="es"><body><header class="site-header">${LANG_SELECTOR}</header><main><h2>Territorio</h2></main></body></html>`, { url, runScripts: 'outside-only' });
+    if (guardado !== null) dom.window.localStorage.setItem('ine-idioma', guardado);
+    conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
+    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+    return dom;
+  }
+  it('elegir un idioma lo guarda en el navegador', () => {
+    const d = abrirCon('http://x.test/p.html', null);
+    clic(d, 'en');
+    expect(d.window.localStorage.getItem('ine-idioma')).toBe('en');
+    clic(d, 'es');
+    expect(d.window.localStorage.getItem('ine-idioma')).toBe('es');
+  });
+  it('otra página sin ?lang y con «en» guardado abre en inglés y lo pone en la dirección sin añadir entradas', () => {
+    const d = abrirCon('http://x.test/calor.html?territorio=Galicia#a', 'en');
+    expect(lang(d)).toBe('en');
+    expect(d.window.document.querySelector('h2')?.textContent).toBe('Territory');
+    const u = new URL(d.window.location.href);
+    expect([u.pathname, u.searchParams.get('lang'), u.searchParams.get('territorio'), u.hash]).toEqual(['/calor.html', 'en', 'Galicia', '#a']);
+    expect(d.window.history).toHaveLength(1);
+  });
+  it('la dirección manda sobre lo guardado y se guarda', () => {
+    const d = abrirCon('http://x.test/p.html?lang=es', 'en');
+    expect(lang(d)).toBe('es');
+    expect(d.window.localStorage.getItem('ine-idioma')).toBe('es');
+    const e = abrirCon('http://x.test/p.html?lang=en', 'es');
+    expect(lang(e)).toBe('en');
+    expect(e.window.localStorage.getItem('ine-idioma')).toBe('en');
+  });
+  it('sin preferencia, o con una desconocida, abre en español y no toca la dirección', () => {
+    for (const g of [null, 'es', 'EN', 'fr']) {
+      const d = abrirCon('http://x.test/p.html?a=1', g);
+      expect(lang(d), String(g)).toBe('es');
+      expect(d.window.location.href).toBe('http://x.test/p.html?a=1');
+    }
+    const d = abrirCon('http://x.test/p.html?lang=fr', null);
+    expect(lang(d)).toBe('es');
+    expect(d.window.localStorage.getItem('ine-idioma')).toBeNull();
+  });
+  it('atrás a una dirección sin idioma vuelve a español aunque haya preferencia', async () => {
+    const d = abrirCon('http://x.test/p.html', null);
+    clic(d, 'en');
+    d.window.history.back();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(lang(d)).toBe('es');
+  });
+  it('si el almacenamiento falla, todo sigue funcionando', () => {
+    const dom = new JSDOM(`<!doctype html><body><header class="site-header">${LANG_SELECTOR}</header></body>`, { url: 'http://x.test/p.html', runScripts: 'outside-only' });
+    Object.defineProperty(dom.window, 'localStorage', { get: () => { throw new Error('SecurityError'); } });
+    conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
+    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+    expect(lang(dom)).toBe('es');
+    clic(dom, 'en');
+    expect(lang(dom)).toBe('en');
+  });
+});

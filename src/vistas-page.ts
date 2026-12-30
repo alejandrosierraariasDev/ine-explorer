@@ -20,6 +20,7 @@ import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './ren
 import { HISTORIAL_SNIPPET } from './historial.js';
 import { VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
 import { LANG_PATH } from './i18n.js';
+import { SIN_CONEXION_TAG } from './offline.js';
 
 /** Lo que distingue la página de una vista. */
 export interface VistaPagina {
@@ -86,7 +87,7 @@ export const VISTAS_PAGINAS: readonly VistaPagina[] = [
 export function vistaDoc(v: VistaPagina): string {
   const archivo = v.path.slice(1);
   const head =
-    '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    `<head>${SIN_CONEXION_TAG}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="description" content="${v.lede}"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
     `${TYPE_STYLE}<title>${v.titulo} · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>`;
   const header = '<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>';

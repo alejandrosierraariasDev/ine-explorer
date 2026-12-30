@@ -39,7 +39,7 @@ describe('páginas de las vistas', () => {
     const v = { path: '/calor.html', titulo: 'Título', lede: 'Entrada', cuerpo: '<div id="h"></div>', scripts: ['/a.js', '/b.js'] };
     expect(vistaDoc(v)).toBe(
       '<!doctype html>\n<html lang="es">\n' +
-        '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrada"><meta name="theme-color" content="#121416">' +
+        '<head><script src="sin-conexion.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrada"><meta name="theme-color" content="#121416">' +
         `<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">${TYPE_STYLE}<title>Título · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>' +
         `<main>${navVistas('calor.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script src="lang.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
@@ -49,7 +49,11 @@ describe('páginas de las vistas', () => {
   it('cinco páginas, cada una con solo los scripts de su vista y como mucho una marca de cada filtro', () => {
     expect(VISTAS_DOCS.map(([p]) => p)).toEqual(['/ipc.html', '/dispersion.html', '/calor.html', '/areas.html', '/piramide.html']);
     const scripts = VISTAS_DOCS.map(([, html]) => Array.from(new JSDOM(html).window.document.querySelectorAll('script[src]'), (s) => s.getAttribute('src')).join(','));
-    expect(scripts).toEqual(['ipc-portada.js,ipc-filtros.js,lang.js', 'relaciones-dispersion.js,relaciones-filtros.js,lang.js', 'heatmap-portada.js,lang.js', 'relaciones-areas.js,lang.js', 'relaciones-piramide.js,lang.js']);
+    expect(scripts).toEqual(['sin-conexion.js,ipc-portada.js,ipc-filtros.js,lang.js', 'sin-conexion.js,relaciones-dispersion.js,relaciones-filtros.js,lang.js', 'sin-conexion.js,heatmap-portada.js,lang.js', 'sin-conexion.js,relaciones-areas.js,lang.js', 'sin-conexion.js,relaciones-piramide.js,lang.js']);
+    for (const [p, html] of VISTAS_DOCS) {
+      const primero = new JSDOM(html).window.document.head.firstElementChild;
+      expect([primero?.tagName, primero?.getAttribute('src'), primero?.hasAttribute('defer')], p).toEqual(['SCRIPT', 'sin-conexion.js', false]);
+    }
     for (const [p, html] of VISTAS_DOCS) {
       const doc = new JSDOM(html).window.document;
       for (const m of MARCAS) expect(cuenta(doc, m), `${p} ${m}`).toBeLessThanOrEqual(1);
