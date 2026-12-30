@@ -52,4 +52,12 @@ describe('textos propios del Explorador en inglés (FACT-105)', () => {
     p.en();
     expect(String(p.d.body.textContent)).toContain('INE – Otra cosa (https://x.es/t)');
   });
+
+  it('las reglas nuevas solo traducen la frase entera y aceptan fuentes http', () => {
+    const frases = ['xOpciones A', 'Opciones A.', 'xValores por periodo', 'Valores por periodos', 'INE – Índice de Precios de Consumo (http://ine.es/t)',
+      'xProponemos líneas comparadas en el tiempo: una línea por indicador sobre los 8 periodos en común, de 2020 a 2024.'];
+    const p = abrirLang(`<main>${frases.map((f) => `<p>${f}</p>`).join('')}</main>`);
+    p.en();
+    expect(textos(p.d, 'p')).toEqual([frases[0], frases[1], frases[2], frases[3], 'INE – Consumer Price Index (http://ine.es/t)', frases[5]]);
+  });
 });
