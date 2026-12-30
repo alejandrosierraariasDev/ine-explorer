@@ -385,6 +385,15 @@ export function routePiramide(opts: McpOptions, c: { piramide: PiramideCache; pi
   return true;
 }
 
+/**
+ * Caché HTTP de la portada (FACT-97). Con el service worker (contexto seguro) no cuenta: el worker revalida siempre con
+ * el servidor. Sin él (la app abierta por un host sin HTTPS, como `http://app:8080`, o con los workers bloqueados) es lo
+ * único que deja abrir la portada sin red: el navegador solo usa sin red una copia aún vigente. Al recargar con conexión
+ * el navegador revalida el documento, así que los datos nuevos llegan en esa recarga; `last-modified` (la hora de esta
+ * respuesta) es la fecha del aviso «Sin conexión: mostrando datos guardados del …» (`document.lastModified`).
+ */
+export const PORTADA_CACHE_CONTROL = 'private, max-age=300';
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
   const { paro, paroSeed, ocupados, territorios, piramide, piramideTerritorios, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
@@ -409,7 +418,8 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
       const body = htmlOf(page);
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
-        'cache-control': 'no-store',
+        'cache-control': PORTADA_CACHE_CONTROL,
+        'last-modified': new Date().toUTCString(),
         'content-length': body.length,
       });
       res.end(body);
