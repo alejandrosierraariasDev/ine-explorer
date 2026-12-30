@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { buildPage, htmlOf } from '../src/server.js';
+import { buildPage, htmlOf, PORTADA_CACHE_CONTROL } from '../src/server.js';
 import { fakeMcp, fixtures, longFixtures } from './fake.js';
 
 /** Margen de rendimiento (AC-CHART-8-3): el valor de después no supera 1,10 × la base B. */
@@ -143,7 +143,7 @@ export async function serve(pages: Record<string, Buffer>): Promise<Served> {
       res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
       return;
     }
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-length': body.length });
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': PORTADA_CACHE_CONTROL, 'last-modified': new Date().toUTCString(), 'content-length': body.length });
     res.end(body);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

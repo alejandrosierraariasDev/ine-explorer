@@ -135,3 +135,56 @@ describe('respaldo de datos: qué deja pasar sin tocar', () => {
     expect(w.__respaldoIne).toBeUndefined();
   });
 });
+
+function conDocumento(fecha: string | undefined, main = true) {
+  const hijos: unknown[] = ['h'];
+  const p: Record<string, unknown> = { attrs: {}, setAttribute(k: string, v: string) { (p.attrs as Record<string, string>)[k] = v; } };
+  const m = { children: hijos, insertBefore: (n: unknown, ref: unknown) => { hijos.splice(ref === null ? hijos.length : hijos.indexOf(ref), 0, n); } };
+  const document = { querySelector: (q: string) => (q === 'main' && main ? m : null), createElement: () => p };
+  const v = ventana(sinRed);
+  v.w.document = document;
+  const r = { ...res('C'), headers: { get: (k: string) => (k === 'date' ? fecha : null) } };
+  v.store.set(`${O}/carpeta/data/x.json`, r);
+  return { v, p, hijos };
+}
+
+describe('respaldo de datos: aviso sin conexión', () => {
+  it('al servir la copia guardada añade el aviso con la fecha de guardado, una sola vez', async () => {
+    const { v, p, hijos } = conDocumento('Tue, 29 Dec 2026 10:00:00 GMT');
+    await v.pedir('data/x.json');
+    await v.pedir('data/x.json');
+    expect(hijos).toHaveLength(2);
+    expect(hijos[1]).toBe(p);
+    expect(p.className).toBe('notice notice-offline');
+    expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'aviso-sin-conexion' });
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026.');
+  });
+
+  it('con una fecha ilegible o ausente usa la de hoy; sin main no añade nada', async () => {
+    const a = conDocumento('basura');
+    await a.v.pedir('data/x.json');
+    expect(String(a.p.textContent)).toMatch(/^Sin conexión: mostrando datos guardados del \d+\/\d+\/\d{4}\.$/);
+    const b = conDocumento(undefined);
+    await b.v.pedir('data/x.json');
+    expect(String(b.p.textContent)).toContain('Sin conexión');
+    const c = conDocumento('Tue, 29 Dec 2026 10:00:00 GMT', false);
+    await c.v.pedir('data/x.json');
+    expect(c.hijos).toHaveLength(1);
+  });
+
+  it('con una copia sin cabeceras no falla', async () => {
+    const { v, p, hijos } = conDocumento('x');
+    v.store.set(`${O}/carpeta/data/x.json`, res('D'));
+    await v.pedir('data/x.json');
+    expect(hijos[1]).toBe(p);
+  });
+
+  it('con red no hay aviso', async () => {
+    const { v, hijos } = conDocumento('x');
+    const v2 = ventana(bien('A'));
+    v2.w.document = { querySelector: () => ({ children: hijos }) };
+    await v2.pedir('data/x.json');
+    expect(hijos).toHaveLength(1);
+    expect(v.store.size).toBe(1);
+  });
+});
