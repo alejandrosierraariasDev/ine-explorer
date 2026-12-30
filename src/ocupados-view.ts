@@ -706,7 +706,9 @@ export function aplicarInicio(doc: Doc, filas: Fila[], estado: EstadoAreas, wrap
 /** Dibuja el gráfico al ancho de su caja, lo redibuja si cambia la ventana y atiende al control de unidad, a la leyenda y a los filtros. */
 export function dibujar(doc: Doc, filas: Fila[], nombres: string[], win: Win, opciones: OpcionesDibujo = {}): void {
   const vigente = opciones.vigente ?? ((): boolean => true);
-  const caja = doc.getElementById('oc-grafico') as Nodo;
+  const caja: Nodo | null = doc.getElementById('oc-grafico');
+  // Sin caja del gráfico (el cuerpo no se ha podido montar) no hay nada que dibujar ni que oír.
+  if (caja === null) return;
   const estado = estadoInicial(opciones.inicio);
   // Solo los cambios de la persona (y la aparición) se animan; al cambiar el tamaño de la ventana se redibuja sin animación.
   const pintar = (animar: boolean): void => {

@@ -294,6 +294,13 @@ describe('dibujar', () => {
     expect(caja.innerHTML).toContain('viewBox="0 0 700 360"');
     expect(caja.innerHTML).not.toContain('viewBox="0 0 300 240"');
   });
+  it('sin la caja del gráfico no dibuja ni oye la ventana (y no lanza)', () => {
+    const { doc } = entorno();
+    const sinCaja = { ...doc, getElementById: () => null } as unknown as DocAreas;
+    const oyente = vi.fn();
+    expect(() => dibujar(sinCaja, FILAS, NOMBRES, { addEventListener: oyente })).not.toThrow();
+    expect(oyente).not.toHaveBeenCalled();
+  });
 });
 
 describe('montarAreas', () => {
