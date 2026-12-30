@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 // apiladas, con leyenda, frase de conclusión, fuente y tabla, sin interacción. Lee solo la consulta «ocupados-sector».
 const DATOS = '**/data/ocupados-sector/espana.json';
 const SECTORES = ['Agricultura', 'Industria', 'Construcción', 'Servicios'];
+// Las cifras se escriben a la española (FACT-107): punto de miles y coma decimal («15.234,5»).
+const numero = (t: string): number => Number(t.replace(/\./g, '').replace(',', '.'));
 
 async function open(page: Page, width = 1280): Promise<void> {
   await page.setViewportSize({ width, height: 800 });
@@ -25,7 +27,7 @@ test('muestra 4 áreas, una leyenda con los 4 sectores, la frase, la fuente con 
 test('la frase coincide con servicios / total del último trimestre de la tabla', async ({ page }) => {
   await open(page);
   const celdas = await page.getByTestId('ocupados-tabla').locator('tbody tr').last().locator('td').allTextContents();
-  const [a, i, c, s] = celdas.map((t) => Number(t.replace(',', '.')));
+  const [a, i, c, s] = celdas.map(numero);
   const peso = (((s as number) / ((a as number) + (i as number) + (c as number) + (s as number))) * 100).toFixed(1).replace('.', ',');
   await expect(page.getByTestId('ocupados-conclusion')).toContainText(`${peso} %`);
 });
@@ -96,8 +98,8 @@ test('al pasar el ratón sobre un trimestre el detalle trae 4 sectores y el tota
   await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-industria')).toHaveText(ind as string);
   await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-construccion')).toHaveText(c as string);
   await expect(detalle.getByTestId('grafico-ocupados-detalle-valor-servicios')).toHaveText(s as string);
-  const suma = [a, ind, c, s].reduce((t, v) => t + Number((v as string).replace(',', '.')), 0);
-  const total = Number(((await detalle.getByTestId('grafico-ocupados-detalle-valor-total').textContent()) ?? '').replace(',', '.'));
+  const suma = [a, ind, c, s].reduce((t, v) => t + numero(v as string), 0);
+  const total = numero((await detalle.getByTestId('grafico-ocupados-detalle-valor-total').textContent()) ?? '');
   expect(Math.abs(total - suma)).toBeLessThan(0.001);
   await page.mouse.move(2, 2);
   await expect(detalle).toBeHidden();

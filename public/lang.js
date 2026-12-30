@@ -244,17 +244,72 @@
   var records = new Map();
   var observer = null;
 
-  function translate(text) {
+  // Formato de los números (FACT-107). Las páginas escriben los números a la española; con «Español» se les añade el punto
+  // de miles (y el espacio antes de %), con «English» pasan a coma de miles, punto decimal y % pegado.
+  // Cada cifra candidata (sin letra, dígito, punto ni coma delante) se reconoce por su comienzo: miles con punto y decimales
+  // opcionales, o un decimal con coma; un entero solo si le sigue %. El resto de la cifra y lo que siga se dejan como están.
+  var CIFRA = /(?<![\p{L}\d.,])\d[\d.,]*(?:[ \u00a0\u202f]?%)?/gu;
+  var PCT = /[ \u00a0\u202f]?%$/;
+  var MILES_ES = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?(?!\d)/;
+  var DECIMAL_ES = /^\d+,\d+/;
+  var NUM_ES = /(?<![\p{L}\d.,])(\d+)(,\d+)?(?:[ \u00a0\u202f]?(%))?(?![\d,])/gu;
+  /** Agrupa las cifras de un entero de tres en tres con el separador dado. */
+  function agrupa(entero, sep) {
+    var out = '';
+    for (var i = 0; i < entero.length; i++) out += (i > 0 && (entero.length - i) % 3 === 0 ? sep : '') + entero[i];
+    return out;
+  }
+  function enIngles(n, pct) {
+    var partes = n.split(',');
+    return agrupa(partes[0].replace(/\./g, ''), ',') + (partes.length > 1 ? '.' + partes[1] : '') + (pct ? '%' : '');
+  }
+  function cifraEn(m) {
+    var cuerpo = m.replace(PCT, '');
+    var pct = cuerpo !== m;
+    var p = MILES_ES.exec(cuerpo) || DECIMAL_ES.exec(cuerpo);
+    if (p === null) return pct && /^\d+$/.test(cuerpo) ? enIngles(cuerpo, true) : m;
+    return p[0].length === cuerpo.length ? enIngles(cuerpo, pct) : enIngles(p[0], false) + m.slice(p[0].length);
+  }
+  function numerosEn(text) {
+    return text.replace(CIFRA, cifraEn);
+  }
+  // Antes, las cifras que algunas vistas escriben a su manera pasan a la española: el punto decimal («18.87 %», «3.2») a coma,
+  // los enteros de 5 o más cifras («13079») y los agrupados con espacios ante «€» («10 100 €») llevan punto de miles. No se
+  // tocan años, fechas (27.11.2026, 2018-08), códigos pegados a letras (IPC290751, ver.2) ni identificadores (t=76125).
+  var SIN_ANTES = '(?<![\\p{L}\\d.,=/:#_?&]|\\d-)';
+  var DEC_PUNTO = new RegExp(SIN_ANTES + '(\\d+)\\.(\\d{1,2}|\\d{4,})(?![\\d\\p{L}]|[.,]\\d)', 'gu');
+  var ENTERO = new RegExp(SIN_ANTES + '(\\d{5,})(?![\\d\\p{L}]|[.,]\\d)', 'gu');
+  var EUROS = /(?<![\p{L}\d.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?=[ \u00a0\u202f]?€)/gu;
+  function canonico(text) {
+    return text.replace(EUROS, function (m) { return m.replace(/[ \u00a0\u202f]/g, '.'); })
+      .replace(DEC_PUNTO, function (m, ent, dec) { return ent + ',' + dec; })
+      .replace(ENTERO, function (m) { return agrupa(m, '.'); });
+  }
+  function numerosEs(text) {
+    return canonico(text).replace(NUM_ES, function (m, ent, dec, pct) {
+      if (dec === undefined && pct === undefined) return m;
+      return agrupa(ent, '.') + (dec === undefined ? '' : dec) + (pct === undefined ? '' : ' %');
+    });
+  }
+  var idioma = 'es';
+
+  function translate(text, soloNumeros) {
     var lead = /^\s*/.exec(text)[0];
     var body = text.trim();
-    if (!/\p{L}/u.test(body)) return text;
-    return lead + core(body) + text.slice(lead.length + body.length);
+    var out = idioma === 'en' && soloNumeros !== true && /\p{L}/u.test(body) ? core(body) : body;
+    out = numerosEs(out);
+    if (idioma === 'en') out = numerosEn(out);
+    return lead + out + text.slice(lead.length + body.length);
   }
 
-  function excluded(node) {
+  // 0: se traduce todo; 1: solo se escriben los números (datos del INE); 2: no se toca (selector de idioma, scripts).
+  function modo(node) {
     var el = node.nodeType === 1 ? node : node.parentElement;
-    return el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('[data-testid="data-content"],.lang-selector') !== null;
+    if (el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('.lang-selector') !== null) return 2;
+    return el.closest('[data-testid="data-content"]') !== null ? 1 : 0;
   }
+
+  function excluded(node) { return modo(node) === 2; }
 
   function put(node, key, value) {
     var rec = records.get(node) || {};
@@ -266,7 +321,7 @@
   function doText(node) {
     var rec = records.get(node);
     if (rec && rec.t && rec.t.shown === node.nodeValue) return;
-    var out = translate(node.nodeValue);
+    var out = translate(node.nodeValue, modo(node) === 1);
     if (out === node.nodeValue) return;
     records.delete(node);
     var r = put(node, 't', node.nodeValue);
@@ -279,7 +334,7 @@
     if (v === null) return;
     var rec = records.get(el);
     if (rec && rec[name] && rec[name].shown === v) return;
-    var out = translate(v);
+    var out = translate(v, modo(el) === 1);
     if (out === v) return;
     if (rec) delete rec[name];
     var r = put(el, name, v);
@@ -297,12 +352,18 @@
     for (var c = root.firstChild; c !== null; c = c.nextSibling) doTree(c);
   }
 
+  var OPCIONES = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS };
+
   function onMutations(list) {
     list.forEach(function (m) {
       if (m.type === 'characterData') { if (!excluded(m.target)) doText(m.target); }
       else if (m.type === 'attributes') { if (!excluded(m.target)) doAttr(m.target, m.attributeName); }
-      else m.addedNodes.forEach(function (n) { doTree(n); enlacesEn(n); });
+      else m.addedNodes.forEach(function (n) { doTree(n); if (idioma === 'en') enlacesEn(n); });
     });
+    // Las marcas de prueba tocan el DOM: se ponen con la escucha parada para no reaccionar a las propias.
+    observer.disconnect();
+    marcar();
+    observer.observe(document.documentElement, OPCIONES);
   }
 
   function restore() {
@@ -311,6 +372,121 @@
       ATTRS.forEach(function (a) { if (rec[a] && node.getAttribute && node.getAttribute(a) === rec[a].shown) node.setAttribute(a, rec[a].orig); });
     });
     records.clear();
+  }
+
+
+  // Marcas de prueba de la rebanada FACT-107: contenedor de cada página, tablas, textos de conclusión y avisos que citan
+  // datos, etiqueta del último valor de un gráfico y enlaces de la navegación. Se ponen al cargar y cada vez que cambia el DOM.
+  var CONCLUSIONES = '[data-testid="conclusion"],[data-testid="relaciones-conclusion"],[data-testid="frase-conclusion"],[data-testid="chart-conclusion"],' +
+    '[data-testid="explorador-r-frase"],[data-testid="frase-relacion"],[data-testid="grafico-ocupados-conclusion"],[data-testid="conclusion-relaciones"],' +
+    '[data-testid="conclusion-ocupados-sector"],[data-testid="ocupados-conclusion"],[data-testid="heatmap-conclusion"],[data-testid="conclusion-max"],[data-testid="conclusion-min"]';
+  var AVISOS = '.notice,[data-testid$="aviso"],[data-testid^="aviso-"],[data-testid*="-aviso-"]';
+  var NAV = { './': 'nav-portada', 'relaciones.html': 'nav-relaciones', 'explorador.html': 'nav-explorador' };
+
+  function tipoPagina() {
+    var t = document.title;
+    if (/^(Relaciones|Relationships)\b/.test(t)) return ['page-relations', 'relations-table'];
+    if (/^(Explorador|Explorer)\b/.test(t)) return ['page-explorer', 'explorer-table'];
+    return document.querySelector('[data-testid="marca"]') !== null ? ['page-home', null] : null;
+  }
+
+  function envuelve(el, testid) {
+    var caja = document.createElement('div');
+    caja.setAttribute('data-testid', testid);
+    while (el.firstChild !== null) caja.appendChild(el.firstChild);
+    el.appendChild(caja);
+  }
+
+  function contenidoDe(el, testid) {
+    if (el.firstElementChild !== null && el.firstElementChild.getAttribute('data-testid') === testid) return;
+    if (el.querySelector('[data-testid="' + testid + '"]') === null) envuelve(el, testid);
+  }
+
+  function dentro(el, testid) {
+    // Con la marca ya puesta más adentro (otra envoltura la rodea, p. ej. la de «Relaciones») no se vuelve a envolver.
+    if (el.querySelector('[data-testid="' + testid + '"]') !== null) return;
+    if (!/\d/.test(el.textContent)) return;
+    var span = document.createElementNS(el.namespaceURI, el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'tspan' : 'span');
+    span.setAttribute('data-testid', testid);
+    while (el.firstChild !== null) span.appendChild(el.firstChild);
+    el.appendChild(span);
+  }
+
+  // La marca va en la propia tabla; la que ya tenía pasa a una caja que la envuelve (las búsquedas dentro de ella siguen igual).
+  function tabla(t, testid) {
+    var viejo = t.getAttribute('data-testid');
+    if (viejo === testid) return;
+    if (viejo !== null) {
+      var caja = t.parentElement;
+      if (!caja.classList.contains('lang-tabla')) {
+        caja = document.createElement('div');
+        caja.className = 'lang-tabla';
+        t.parentElement.insertBefore(caja, t);
+        caja.appendChild(t);
+      }
+      caja.setAttribute('data-testid', viejo);
+    }
+    t.setAttribute('data-testid', testid);
+  }
+
+  // Dirección de un enlace interno en un idioma (?lang=en); con «Español» se quita. Los externos y las anclas no se tocan.
+  function conIdioma(href, lang) {
+    if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(href)) return href;
+    var h = href.indexOf('#');
+    var frag = h < 0 ? '' : href.slice(h);
+    var base = h < 0 ? href : href.slice(0, h);
+    var q = base.indexOf('?');
+    var p = new URLSearchParams(q < 0 ? '' : base.slice(q + 1));
+    if (lang !== 'en' && !p.has('lang')) return href;
+    if (lang === 'en') p.set('lang', 'en'); else p.delete('lang');
+    var query = p.toString();
+    return (q < 0 ? base : base.slice(0, q)) + (query === '' ? '' : '?' + query) + frag;
+  }
+
+  // La portada no tiene enlace a sí misma en la cabecera: la marca «ine-explorer» pasa a ser ese enlace.
+  function enlacePortada(pagina) {
+    if (pagina === null || pagina[0] !== 'page-home' || document.querySelector('[data-testid="nav-portada"]') !== null) return;
+    var marca = document.querySelector('[data-testid="marca"]');
+    var a = document.createElement('a');
+    a.setAttribute('href', './');
+    a.setAttribute('aria-current', 'page');
+    // Fuera del orden del tabulador: en la portada ya se está en ella, y la cabecera sigue empezando por su navegación.
+    a.setAttribute('tabindex', '-1');
+    a.setAttribute('data-testid', 'nav-portada');
+    a.style.color = 'inherit';
+    a.style.textDecoration = 'none';
+    while (marca.firstChild !== null) a.appendChild(marca.firstChild);
+    marca.appendChild(a);
+  }
+
+  function marcar() {
+    var pagina = tipoPagina();
+    enlacePortada(pagina);
+    var contenido = document.querySelector('[data-testid="page-content"]');
+    if (pagina !== null && contenido !== null) {
+      contenidoDe(contenido, pagina[0]);
+      if (pagina[1] !== null) document.querySelectorAll('main table').forEach(function (t) { tabla(t, pagina[1]); });
+    }
+    document.querySelectorAll('header nav a').forEach(function (a) {
+      var id = NAV[conIdioma(a.getAttribute('href'), 'es')];
+      if (id !== undefined && !a.hasAttribute('data-testid') && document.querySelector('[data-testid="' + id + '"]') === null) a.setAttribute('data-testid', id);
+    });
+    document.querySelectorAll('main ' + CONCLUSIONES.split(',').join(',main ')).forEach(function (el) { dentro(el, 'conclusion-text'); });
+    document.querySelectorAll('main ' + AVISOS.split(',').join(',main ')).forEach(function (el) { dentro(el, 'data-notice'); });
+    document.querySelectorAll('svg text.rel-end,svg text[data-testid="ipc-chart-label"]').forEach(function (el) { dentro(el, 'chart-last-value'); });
+    // Los enlaces internos llevan el idioma con el mecanismo de FACT-103 (enlacesEn); en español pierden un lang=en que
+    // trajeran (FACT-107), salvo el enlace fijo a la otra versión (hreflang). El resto queda en su dirección exacta.
+    if (idioma === 'en') enlacesEn(document.documentElement);
+    else sinIngles();
+  }
+
+  function sinIngles() {
+    document.querySelectorAll('a[href]:not([hreflang])').forEach(function (a) {
+      var href = a.getAttribute('href');
+      var q = href.split('#')[0].split('?')[1];
+      if (q === undefined || new URLSearchParams(q).get('lang') !== 'en' || !interno(href)) return;
+      a.setAttribute('href', conIdioma(href, 'es'));
+    });
   }
 
   // Indicador del idioma activo («es» o «en»), oculto a la vista, dentro del selector (que no se traduce).
@@ -329,7 +505,7 @@
 
   // El idioma viaja al navegar (FACT-103): en inglés, los enlaces internos llevan lang=en (con sus demás parámetros y su
   // ancla); en español vuelven a su dirección original exacta. Los externos, mailto: y las anclas no se tocan.
-  var enlaces = new Map();
+  var enlacesGuardados = new Map();
   var ESQUEMA = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
   function interno(href) {
     if (href === null || href === '' || href.charAt(0) === '#') return false;
@@ -347,10 +523,10 @@
   }
   function enlaceEn(a) {
     var href = a.getAttribute('href');
-    var rec = enlaces.get(a);
+    var rec = enlacesGuardados.get(a);
     if ((rec && rec.shown === href) || !interno(href)) return;
     var out = conLang(href);
-    enlaces.set(a, { orig: href, shown: out });
+    enlacesGuardados.set(a, { orig: href, shown: out });
     a.setAttribute('href', out);
   }
   function enlacesEn(root) {
@@ -359,8 +535,8 @@
     root.querySelectorAll('a[href]').forEach(enlaceEn);
   }
   function enlacesEs() {
-    enlaces.forEach(function (rec, a) { if (a.getAttribute('href') === rec.shown) a.setAttribute('href', rec.orig); });
-    enlaces.clear();
+    enlacesGuardados.forEach(function (rec, a) { if (a.getAttribute('href') === rec.shown) a.setAttribute('href', rec.orig); });
+    enlacesGuardados.clear();
   }
 
   // Versiones de la página en cada idioma (FACT-103): <link rel="alternate" hreflang> en la cabecera, con los demás
@@ -392,12 +568,11 @@
     restore();
     enlacesEs();
     root.setAttribute('lang', lang);
-    if (lang === 'en') {
-      doTree(root);
-      enlacesEn(root);
-      observer = new MutationObserver(onMutations);
-      observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-    }
+    idioma = lang;
+    doTree(root);
+    marcar();
+    observer = new MutationObserver(onMutations);
+    observer.observe(root, OPCIONES);
     indicador(lang);
     alternas();
     document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
@@ -421,8 +596,8 @@
     var header = document.querySelector('header.site-header');
     if (header !== null && header.querySelector('.lang-selector') === null) {
       header.insertAdjacentHTML('beforeend', '<div class="lang-selector" data-testid="lang-selector" role="group" aria-label="Idioma / Language">' +
-        '<button type="button" data-lang="es" data-testid="lang-option-es" lang="es" aria-pressed="true">Español</button>' +
-        '<button type="button" data-lang="en" data-testid="lang-option-en" lang="en" aria-pressed="false">English</button></div>');
+        '<button type="button" data-lang="es" data-testid="lang-es" lang="es" aria-pressed="true">Español</button>' +
+        '<button type="button" data-lang="en" data-testid="lang-en" lang="en" aria-pressed="false">English</button></div>');
       header.setAttribute('data-testid', 'site-header');
     }
     var main = document.querySelector('main');
@@ -443,10 +618,10 @@
   var REL_CONCLUSION = ['#rel-conclusion', '#oc-frase', '#rel-frase', '#heat-conclusion', '.pir-conclusion'];
   function yaMarcado(el, id) {
     if (el.getAttribute('data-testid') === id || el.textContent.trim() === '' || el.closest('[data-testid="data-content"]') !== null) return true;
-    var envuelta = el.firstElementChild;
-    return envuelta !== null && el.childNodes.length === 1 && envuelta.getAttribute('data-testid') === id;
+    // La envoltura puede quedar dentro de otra (las marcas de la portada y de las tablas también envuelven).
+    return el.querySelector('[data-testid="' + id + '"]') !== null;
   }
-  function marcar(el, id) {
+  function marcarRel(el, id) {
     if (yaMarcado(el, id)) return;
     if (!el.hasAttribute('data-testid')) { el.setAttribute('data-testid', id); return; }
     var caja = document.createElementNS(el.namespaceURI, el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'tspan' : 'span');
@@ -474,10 +649,10 @@
       desmarcarSuperadas(raiz);
       REL_TIPOS.forEach(function (t) {
         var els = Array.prototype.filter.call(raiz.querySelectorAll(t[1]), function (el) { return !superada(el); });
-        for (var i = 0; i < els.length && (t[2] === 0 || i < t[2]); i++) marcar(els[i], 'rel-chart-' + n + '-' + t[0]);
+        for (var i = 0; i < els.length && (t[2] === 0 || i < t[2]); i++) marcarRel(els[i], 'rel-chart-' + n + '-' + t[0]);
       });
       var c = raiz.querySelector(REL_CONCLUSION[n - 1]);
-      if (c !== null) marcar(c, 'rel-conclusion-' + n);
+      if (c !== null) marcarRel(c, 'rel-conclusion-' + n);
     }
     // Sus propias envolturas no vuelven a lanzar el recorrido.
     if (observadorRel !== null) observadorRel.takeRecords();

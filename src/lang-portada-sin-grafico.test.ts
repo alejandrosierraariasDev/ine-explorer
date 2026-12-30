@@ -38,7 +38,7 @@ describe('selector de idioma en la portada sin gráfico (FACT-101)', () => {
   });
   it('al elegir English la dirección lleva lang=en y conserva filtros, territorio y periodo', () => {
     const d = portadaSinGrafico(`?${FILTROS}`);
-    (d.querySelector('[data-testid="lang-option-en"]') as HTMLElement).click();
+    (d.querySelector('[data-testid="lang-en"]') as HTMLElement).click();
     const p = new URLSearchParams(d.location.search);
     expect([p.get('lang'), p.get('sexo'), p.get('territorio'), p.get('periodo')]).toEqual(['en', 'mujeres', 'galicia', '2023']);
     expect(activo(d)).toBe('en');

@@ -10,8 +10,8 @@ export const LANG_PATH = '/lang.js';
 /** El selector tal como lo pone lang.js al final de la cabecera: «Español» elegido y «English». */
 export const LANG_SELECTOR =
   '<div class="lang-selector" data-testid="lang-selector" role="group" aria-label="Idioma / Language">' +
-  '<button type="button" data-lang="es" data-testid="lang-option-es" lang="es" aria-pressed="true">Español</button>' +
-  '<button type="button" data-lang="en" data-testid="lang-option-en" lang="en" aria-pressed="false">English</button></div>';
+  '<button type="button" data-lang="es" data-testid="lang-es" lang="es" aria-pressed="true">Español</button>' +
+  '<button type="button" data-lang="en" data-testid="lang-en" lang="en" aria-pressed="false">English</button></div>';
 
 const CARGA = `var s=document.createElement('script');s.src='${LANG_PATH.slice(1)}';document.head.appendChild(s);`;
 

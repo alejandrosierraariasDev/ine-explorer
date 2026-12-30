@@ -43,7 +43,7 @@ describe('página «Relaciones»', () => {
     expect(RELACIONES_HTML).toContain(`${RELACIONES_STYLE}</head>`);
   });
   it('enlaza la portada y se marca a sí misma en la navegación', () => {
-    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav><a class="lang-alt" href="relaciones.html?lang=en" hreflang="en" lang="en">English version</a></header>');
+    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a><a href="explorador.html">Explorador</a></nav><a class="lang-alt" href="relaciones.html?lang=en" hreflang="en" lang="en">English version</a></header>');
   });
   it('lleva un enlace fijo a su versión en inglés, que se oculta con la página ya en inglés', () => {
     expect(LANG_ALT).toBe('<a class="lang-alt" href="relaciones.html?lang=en" hreflang="en" lang="en">English version</a>');

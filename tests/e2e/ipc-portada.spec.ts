@@ -44,7 +44,7 @@ test('con una respuesta de «serie» de tres periodos, el gráfico muestra exact
   await open(page);
   const seccion = page.getByTestId('seccion-ipc');
   await expect(seccion.getByTestId('ipc-periodo')).toHaveText(['2019-04', '2019-05', '2019-06']);
-  await expect(seccion.getByTestId('ipc-valor')).toHaveText(['150.5', '160.5', '170.5']);
+  await expect(seccion.getByTestId('ipc-valor')).toHaveText(['150,5', '160,5', '170,5']);
   expect(await seccion.locator('svg.rel-svg circle').evaluateAll((cs) => cs.map((c) => [c.getAttribute('data-periodo'), c.getAttribute('data-valor')]))).toEqual([
     ['2019-04', '150.5'],
     ['2019-05', '160.5'],

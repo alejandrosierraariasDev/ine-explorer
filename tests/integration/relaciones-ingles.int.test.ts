@@ -150,7 +150,7 @@ describe('«Relaciones» en inglés con el INE sirviendo datos', () => {
       for (let n = 1; n <= 5; n++) for (const t of ['axis', 'label']) expect(de(`rel-chart-${n}-${t}`).filter((s) => s !== '').length).toBeGreaterThan(0);
       expect(de('rel-chart-5-axis')).toEqual(expect.arrayContaining(['0-4', '85+']));
       expect(de('rel-chart-3-axis').some((s) => /^\d{4}$/.test(s))).toBe(true);
-      expect(de('rel-chart-1-axis').some((s) => /^\d+ %$/.test(s))).toBe(true);
+      expect(de('rel-chart-1-axis').some((s) => /^\d+ ?%$/.test(s))).toBe(true);
     }
     expect([...pag(bien.en).d.querySelectorAll('[data-testid="rel-chart-1-label"]')].map((e) => e.textContent)).toContain('Selected territory');
   });
@@ -165,7 +165,9 @@ describe('«Relaciones» en inglés con el INE sirviendo datos', () => {
   });
   it('los datos son los mismos en los dos idiomas', () => {
     expect(datos(pag(bien.en)).length).toBeGreaterThan(0);
-    expect(datos(pag(bien.en))).toEqual(datos(pag(bien.es)));
+    // Desde FACT-107 las cifras se escriben a la inglesa (5.5%, 10,100 €): se comparan los valores, no su escritura.
+    const valor = (t: string, miles: string, coma: string): string => t.split(miles).join('').replace(coma, '.').replace(/[\s\u00a0\u202f%]/gu, '');
+    expect(datos(pag(bien.en)).map((t) => valor(t, ',', '.'))).toEqual(datos(pag(bien.es)).map((t) => valor(t, '.', ',')));
   });
 });
 
