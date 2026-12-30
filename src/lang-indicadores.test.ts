@@ -47,7 +47,9 @@ describe('nombres de indicadores en inglés (FACT-102)', () => {
     debil.en();
     expect(textos(debil.d, 'p')[0]).toContain('Positive weak');
   });
+});
 
+describe('textos con indicadores desconocidos y selector de idioma (FACT-102)', () => {
   it('una conclusión con un indicador desconocido queda como estaba', () => {
     const p = abrirLang('<main><p>Relación positiva fuerte (r = 0,90): a más Foo suele corresponder más IPC. Correlación no es causalidad.</p><p>)Texto</p><p>): a más Foo suele corresponder más IPC. Correlación no es causalidad.</p></main>');
     p.en();
