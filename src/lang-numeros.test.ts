@@ -39,8 +39,9 @@ describe('lang.js: formato de los números (FACT-107)', () => {
   });
 });
 
+const pagina = (titulo: string, cuerpo: string): ReturnType<typeof abrir> => abrir(`<main>${cuerpo}</main>`, true, `<title>${titulo}</title>`);
+
 describe('lang.js: marcas de prueba de FACT-107', () => {
-  const pagina = (titulo: string, cuerpo: string) => abrir(`<main>${cuerpo}</main>`, true, `<title>${titulo}</title>`);
   it('marca la portada, las conclusiones, los avisos y la etiqueta del último valor', () => {
     const { d } = abrir('<p data-testid="marca">x</p><main><p data-testid="conclusion">En 2026, 1.234,5</p><p class="notice">Dato 3,2</p><p class="notice">sin cifras</p><svg><text class="rel-end">105,6</text></svg></main>');
     expect(d.querySelectorAll('[data-testid="page-home"]')).toHaveLength(1);
@@ -60,6 +61,9 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
     expect(d.querySelectorAll('[data-testid="page-explorer"]')).toHaveLength(1);
     expect([...d.querySelectorAll('[data-testid="explorer-table"]')].map((t) => t.tagName)).toEqual(['TABLE']);
   });
+});
+
+describe('lang.js: enlace de la portada (FACT-107)', () => {
   it('convierte la marca de la portada en el enlace «nav-portada», sin estilo de enlace', () => {
     const { d } = abrir('<header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p><nav><a href="#grafico">Gráfico</a></nav></header><main></main>');
     const a = d.querySelector<HTMLAnchorElement>('[data-testid="nav-portada"]');
@@ -86,6 +90,9 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
     expect(d.querySelector('[data-testid="nav-portada"]')).toBeNull();
     expect(d.querySelector('[data-testid="marca"] a')).toBeNull();
   });
+});
+
+describe('lang.js: marcas de páginas y tablas (FACT-107)', () => {
   it('no repite marcas al cambiar de idioma', () => {
     const { d, en, es } = pagina('Relaciones · IPC', '<table><tr><td>1</td></tr></table><p class="notice">Dato 3,2</p>');
     en();
@@ -94,7 +101,6 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
     expect(d.querySelectorAll('[data-testid="data-notice"]')).toHaveLength(1);
     expect(d.querySelectorAll('[data-testid="page-relations"]')).toHaveLength(1);
   });
-
   it('con el título ya en inglés sigue marcando la página y sus tablas', () => {
     const { d, en } = pagina('Explorador · compara dos indicadores', '<table><tr><td>1</td></tr></table>');
     en();
@@ -130,6 +136,12 @@ describe('lang.js: cifras escritas a otra manera (FACT-107)', () => {
     const { d, en } = abrir('<main><p>Melilla (18.87 %)</p><p>2018-08 3.2</p><p>13079</p><p>10 100 €</p><p>12.5 %</p><p>1234.5</p></main>');
     en();
     expect(textos(d, 'main p')).toEqual(['Melilla (18.87%)', '2018-08 3.2', '13,079', '10,100 €', '12.5%', '1,234.5']);
+  });
+  it('con English solo convierte el comienzo reconocible de cada cifra y deja el resto como está', () => {
+    const CIFRAS = ['1,2.5', '1.234.5 %', '12\u00a0%', '12.%', '1,2,3 %', '123.4567', '1.234.567,89 %', '7', '123456,7'];
+    const { d, en } = abrir('<main>' + CIFRAS.map((c) => `<p>${c}</p>`).join('') + '</main>');
+    en();
+    expect(textos(d, 'main p')).toEqual(['1.2.5', '1,234.5 %', '12%', '12.%', '1.2,3 %', '123.4567', '1,234,567.89%', '7', '123,456.7']);
   });
 });
 

@@ -239,14 +239,32 @@
 
   // Formato de los números (FACT-107). Las páginas escriben los números a la española; con «Español» se les añade el punto
   // de miles (y el espacio antes de %), con «English» pasan a coma de miles, punto decimal y % pegado.
-  var NUM = /(?<![\p{L}\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+|\d+(?=[ \u00a0\u202f]?%))(?!\d)(?:[ \u00a0\u202f]?(%))?/gu;
+  // Cada cifra candidata (sin letra, dígito, punto ni coma delante) se reconoce por su comienzo: miles con punto y decimales
+  // opcionales, o un decimal con coma; un entero solo si le sigue %. El resto de la cifra y lo que siga se dejan como están.
+  var CIFRA = /(?<![\p{L}\d.,])\d[\d.,]*(?:[ \u00a0\u202f]?%)?/gu;
+  var PCT = /[ \u00a0\u202f]?%$/;
+  var MILES_ES = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?(?!\d)/;
+  var DECIMAL_ES = /^\d+,\d+/;
   var NUM_ES = /(?<![\p{L}\d.,])(\d+)(,\d+)?(?:[ \u00a0\u202f]?(%))?(?![\d,])/gu;
-  function agrupa(entero) { return entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  /** Agrupa las cifras de un entero de tres en tres con el separador dado. */
+  function agrupa(entero, sep) {
+    var out = '';
+    for (var i = 0; i < entero.length; i++) out += (i > 0 && (entero.length - i) % 3 === 0 ? sep : '') + entero[i];
+    return out;
+  }
+  function enIngles(n, pct) {
+    var partes = n.split(',');
+    return agrupa(partes[0].replace(/\./g, ''), ',') + (partes.length > 1 ? '.' + partes[1] : '') + (pct ? '%' : '');
+  }
+  function cifraEn(m) {
+    var cuerpo = m.replace(PCT, '');
+    var pct = cuerpo !== m;
+    var p = MILES_ES.exec(cuerpo) || DECIMAL_ES.exec(cuerpo);
+    if (p === null) return pct && /^\d+$/.test(cuerpo) ? enIngles(cuerpo, true) : m;
+    return p[0].length === cuerpo.length ? enIngles(cuerpo, pct) : enIngles(p[0], false) + m.slice(p[0].length);
+  }
   function numerosEn(text) {
-    return text.replace(NUM, function (m, n, pct) {
-      var partes = n.replace(/[.,]/g, function (c) { return c === '.' ? ',' : '.'; }).split('.');
-      return partes[0].replace(/,/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (partes.length > 1 ? '.' + partes[1] : '') + (pct === undefined ? '' : '%');
-    });
+    return text.replace(CIFRA, cifraEn);
   }
   // Antes, las cifras que algunas vistas escriben a su manera pasan a la española: el punto decimal («18.87 %», «3.2») a coma,
   // los enteros de 5 o más cifras («13079») y los agrupados con espacios ante «€» («10 100 €») llevan punto de miles. No se
@@ -258,12 +276,12 @@
   function canonico(text) {
     return text.replace(EUROS, function (m) { return m.replace(/[ \u00a0\u202f]/g, '.'); })
       .replace(DEC_PUNTO, function (m, ent, dec) { return ent + ',' + dec; })
-      .replace(ENTERO, function (m) { return agrupa(m); });
+      .replace(ENTERO, function (m) { return agrupa(m, '.'); });
   }
   function numerosEs(text) {
     return canonico(text).replace(NUM_ES, function (m, ent, dec, pct) {
       if (dec === undefined && pct === undefined) return m;
-      return agrupa(ent) + (dec === undefined ? '' : dec) + (pct === undefined ? '' : ' %');
+      return agrupa(ent, '.') + (dec === undefined ? '' : dec) + (pct === undefined ? '' : ' %');
     });
   }
   var idioma = 'es';
