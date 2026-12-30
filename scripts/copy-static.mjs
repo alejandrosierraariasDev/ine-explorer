@@ -24,7 +24,7 @@ import { IPC_FILTROS_SCRIPT } from '../dist/ipc-filtros-page.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { VISTAS_DOCS } from '../dist/vistas-page.js';
-import { SW_SCRIPT } from '../dist/offline.js';
+import { SIN_CONEXION_PATH, SIN_CONEXION_SCRIPT, SW_SCRIPT } from '../dist/offline.js';
 import { EXPLORE } from '../dist/fonts.js';
 import { writeParo } from './paro-files.mjs';
 
@@ -40,6 +40,8 @@ writeFileSync('dist/index.html', conRutaDemo(await portadaPublicada({ url: 'grab
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 // Service worker del uso sin conexión (FACT-95): el mismo que sirve la app.
 writeFileSync('dist/sw.js', SW_SCRIPT);
+// Respaldo de datos y registro del worker que pide siempre la cabecera de la portada (FACT-97): el mismo que sirve la app.
+writeFileSync(`dist${SIN_CONEXION_PATH}`, SIN_CONEXION_SCRIPT);
 // El script de la portada, con el respaldo de datos y el registro del worker: el mismo que sirve la app.
 writeFileSync('dist/explore.js', EXPLORE);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
