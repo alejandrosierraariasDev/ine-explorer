@@ -166,7 +166,7 @@ describe('«Relaciones» en inglés con el INE sirviendo datos', () => {
   it('los datos son los mismos en los dos idiomas', () => {
     expect(datos(pag(bien.en)).length).toBeGreaterThan(0);
     // Desde FACT-107 las cifras se escriben a la inglesa (5.5%, 10,100 €): se comparan los valores, no su escritura.
-    const valor = (t: string, miles: string, coma: string): string => t.split(miles).join('').replace(coma, '.').replace(/[\s\u00a0\u202f%]/gu, '');
+    const valor = (t: string, miles: string, coma: string): string => t.split(miles).join('').replace(coma, '.').replace(/[\s%]/gu, '');
     expect(datos(pag(bien.en)).map((t) => valor(t, ',', '.'))).toEqual(datos(pag(bien.es)).map((t) => valor(t, '.', ',')));
   });
 });
