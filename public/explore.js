@@ -1,3 +1,10 @@
+// Selector de idioma (FACT-100, FACT-101): va primero, así un fallo de los bloques siguientes no lo impide; su script añade el selector a la cabecera y traduce la portada al inglés si se elige.
+(function () {
+  var s = document.createElement('script');
+  s.src = 'lang.js';
+  document.head.appendChild(s);
+})();
+
 (function () {
   var svg = document.querySelector('svg.chart');
   var rows = [].slice.call(document.querySelectorAll('[data-testid="tabla-datos"] tbody tr'));
@@ -203,11 +210,4 @@
     if (antes && antes !== main && !antes.firstChild) antes.parentNode.removeChild(antes);
   });
   main.appendChild(nav);
-})();
-
-// Selector de idioma (FACT-100): su script añade el selector a la cabecera y traduce la portada al inglés si se elige.
-(function () {
-  var s = document.createElement('script');
-  s.src = 'lang.js';
-  document.head.appendChild(s);
 })();
