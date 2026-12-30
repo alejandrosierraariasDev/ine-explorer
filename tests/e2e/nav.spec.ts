@@ -170,7 +170,8 @@ test('las reglas de la cabecera sacan todos sus colores de tokens --color-*, sin
   const text = (d: { selector: string; prop: string; value: string }): string => `${d.selector} { ${d.prop}: ${d.value} }`;
   const all = found.header.map(text);
   // La medida tiene contenido: ve exactamente la marca, el borde de la cabecera, el color, el subrayado fino y el hover
-  // de los enlaces (FACT-38) y el anillo de foco global.
+  // de los enlaces (FACT-38), el anillo de foco global y los botones del selector de idioma (FACT-100), cuyos colores
+  // también son tokens --color-* (su foco es el anillo global).
   expect(all).toEqual([
     '.site-header { border-bottom: 1px solid var(--color-border) }',
     '.brand { color: var(--color-accent) }',
@@ -179,6 +180,12 @@ test('las reglas de la cabecera sacan todos sus colores de tokens --color-*, sin
     'a:hover { color: var(--color-text) }',
     ':focus-visible { outline: 3px solid var(--color-accent) }',
     ':focus-visible { outline-offset: 2px }',
+    '.lang-selector button { color: var(--color-text) }',
+    '.lang-selector button { background: var(--color-surface) }',
+    '.lang-selector button { border: 1px solid var(--color-border) }',
+    '.lang-selector button { border-radius: 8px }',
+    '.lang-selector button[aria-pressed="true"] { background: var(--color-accent) }',
+    '.lang-selector button[aria-pressed="true"] { color: var(--color-bg) }',
   ]);
   const literal = found.header.filter((d) => /#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(/i.test(d.value));
   const foreign = found.header.filter((d) => /var\(\s*--(?!color-)/.test(d.value));

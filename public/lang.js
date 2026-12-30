@@ -283,10 +283,9 @@
   prepararPortada();
 
   var style = document.createElement('style');
-  style.textContent = '.lang-selector{display:flex;gap:var(--space-1,4px);flex:0 0 auto;margin-left:auto}' +
-    '.lang-selector button{font:inherit;color:var(--color-text,#F0EEE9);background:var(--color-surface,#1B1E21);border:1px solid var(--color-border,#ffffff33);border-radius:var(--radius-md,6px);padding:var(--space-1,4px) var(--space-2,8px);min-height:2rem;cursor:pointer}' +
-    '.lang-selector button[aria-pressed="true"]{background:var(--color-accent,#85CED1);color:var(--color-bg,#121416);font-weight:700}' +
-    '.lang-selector button:focus-visible{outline:3px solid var(--color-accent,#85CED1);outline-offset:2px}';
+  style.textContent = '.lang-selector{display:flex;gap:var(--space-1);flex:0 0 auto;margin-left:auto}' +
+    '.lang-selector button{font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;padding:var(--space-1) var(--space-2);min-height:2rem;cursor:pointer}' +
+    '.lang-selector button[aria-pressed="true"]{background:var(--color-accent);color:var(--color-bg);font-weight:700}';
   document.head.appendChild(style);
   document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
     b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
