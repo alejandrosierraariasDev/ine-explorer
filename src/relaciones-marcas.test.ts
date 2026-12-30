@@ -45,7 +45,9 @@ describe('marcas de «Relaciones»', () => {
     // El eje con solo cifras («12») también lleva su marca.
     expect([...d.querySelectorAll('[data-testid="rel-chart-3-axis"]')].map((e) => e.textContent)).toEqual(['Eje', '12']);
   });
+});
 
+describe('marcas de la pirámide de «Relaciones»', () => {
   it('al llegar la pirámide, su estado de carga oculto pierde las marcas y el título marcado es el que se ve', async () => {
     const { d, w } = abrir();
     expect(d.querySelector('[data-testid="rel-chart-5-title"]')?.closest('.pir-cargando')).not.toBeNull();
