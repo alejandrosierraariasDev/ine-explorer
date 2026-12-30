@@ -66,16 +66,16 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
 describe('lang.js: enlace de la portada (FACT-107)', () => {
   it('convierte la marca de la portada en el enlace «nav-portada», sin estilo de enlace', () => {
     const { d } = abrir('<header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p><nav><a href="#grafico">Gráfico</a></nav></header><main></main>');
-    const a = d.querySelector<HTMLAnchorElement>('[data-testid="nav-portada"]');
-    expect(a?.tagName).toBe('A');
-    expect(a?.getAttribute('href')).toBe('./');
-    expect(a?.getAttribute('aria-current')).toBe('page');
-    expect(a?.getAttribute('tabindex')).toBe('-1');
-    expect(a?.textContent).toBe('ine-explorer');
-    expect(a?.style.color).toBe('inherit');
-    expect(a?.style.textDecoration).toBe('none');
-    expect(a?.parentElement?.getAttribute('data-testid')).toBe('marca');
-    expect(d.querySelector('[data-testid="marca"]')?.textContent).toBe('ine-explorer');
+    const a = d.querySelector<HTMLAnchorElement>('[data-testid="nav-portada"]')!;
+    expect(a.tagName).toBe('A');
+    expect(a.getAttribute('href')).toBe('./');
+    expect(a.getAttribute('aria-current')).toBe('page');
+    expect(a.getAttribute('tabindex')).toBe('-1');
+    expect(a.textContent).toBe('ine-explorer');
+    expect(a.style.color).toBe('inherit');
+    expect(a.style.textDecoration).toBe('none');
+    expect(a.parentElement!.getAttribute('data-testid')).toBe('marca');
+    expect(d.querySelector('[data-testid="marca"]')!.textContent).toBe('ine-explorer');
   });
   it('no repite el enlace de la portada al cambiar de idioma ni con cambios del DOM', async () => {
     const { d, en, es } = abrir('<header><p data-testid="marca">ine-explorer</p></header><main></main>');
