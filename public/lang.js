@@ -425,5 +425,18 @@
     });
   });
   addEventListener('popstate', function () { setLang(idiomaDeUrl()); });
+  // El idioma elegido pasa a la página siguiente: al pulsar un enlace a otra página del sitio, con English activo, su
+  // dirección lleva lang=en (se añade en el clic, así los enlaces no cambian hasta que se usan). En español, nada cambia.
+  function aOtraPagina(u) { return u.origin === location.origin && u.pathname !== location.pathname; }
+  function conIdioma(e) {
+    if (idioma !== 'en') return;
+    var a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (a === null) return;
+    var u = new URL(a.getAttribute('href'), location.href);
+    if (!aOtraPagina(u)) return;
+    u.searchParams.set('lang', 'en');
+    a.setAttribute('href', u.pathname + u.search + u.hash);
+  }
+  document.addEventListener('click', conIdioma, true);
   setLang(idiomaDeUrl());
 })(document);
