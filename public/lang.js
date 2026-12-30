@@ -156,6 +156,8 @@
     [/^\)(: a más .+)$/, function (m) { var c = conclusion(m[1]); return c === null ? null : ')' + c; }],
     [/^Opciones ([AB])$/, function (m) { return 'Options ' + m[1]; }],
     [/^Valores por (territorio|periodo)$/, function (m) { return 'Values by ' + (m[1] === 'periodo' ? 'period' : 'territory'); }],
+    // Detalle de un punto de los gráficos del Explorador: «2025: IPC 2,7; Ocupados totales 22911,8».
+    [/^([^:;]+): (\D+?) ([\u2212-]?[\d.,]+); (\D+?) ([\u2212-]?[\d.,]+)$/, function (m) { return indicadores(m[2], m[4], function (a, b) { return T(m[1]) + ': ' + a + ' ' + m[3] + '; ' + b + ' ' + m[5]; }); }],
     [/^INE – (.+?) \((https?:\/\/\S+)\)$/, function (m) { var n = T(m[1]); return n === m[1] ? null : 'INE – ' + n + ' (' + m[2] + ')'; }],
     [/^Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los (\d+) territorios en común, con los datos de (.+)\.$/, function (m) { return 'We suggest a scatter plot by territory: one point for each of the ' + m[1] + ' territories in common, using data from ' + T(m[2]) + '.'; }],
     [/^Proponemos líneas comparadas en el tiempo: una línea por indicador sobre los (\d+) periodos en común, de (.+) a (.+)\.$/, function (m) { return 'We suggest lines compared over time: one line per indicator over the ' + m[1] + ' periods in common, from ' + T(m[2]) + ' to ' + T(m[3]) + '.'; }],

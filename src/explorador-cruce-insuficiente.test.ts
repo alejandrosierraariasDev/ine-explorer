@@ -19,7 +19,7 @@ function cargador(dir: string, periodos: string[], territorios: number, pedidas:
   return Object.assign(f, { pedidas });
 }
 const salida = (): ElementoExp => ({ value: '', innerHTML: '', addEventListener: () => undefined });
-const cruces = (pedidas: string[]): string[] => pedidas.filter((r) => !r.endsWith('periodos.json'));
+const cruces = (pedidas: string[]): string[] => pedidas.filter((r) => r.startsWith('data/cruce/') && !r.endsWith('periodos.json'));
 const sinGrafico = (html: string): void => {
   expect(html).toContain(`>${AVISO}</p>`);
   for (const t of ['grafico-propuesto', 'valor-r', 'frase-relacion', 'grafico-punto']) expect(html).not.toContain(t);

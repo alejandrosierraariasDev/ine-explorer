@@ -40,6 +40,7 @@ import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-porta
 import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 import { VISTAS_DOCS } from './vistas-page.js';
+import { FICHA_IPC_PATH, fichaBody, fichaDe, type FichaIpc } from './ficha-ipc.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -58,6 +59,8 @@ export interface Page {
   chart: string;
   notice: string;
   figure?: Figure;
+  /** Último dato y fecha de actualización del IPC (la ficha de su fuente), para el Explorador. */
+  ficha?: FichaIpc;
 }
 
 export type PageCache = Cache<Page> & { store: Store };
@@ -115,7 +118,7 @@ async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   const stale = isStale([ipc.source.updated, salarios.source.updated], now);
   const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
   const trend = r ? figure(r).trend : undefined;
-  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, trend) : '', notice, ...(r ? { figure: figure(r) } : {}) };
+  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, trend) : '', notice, ...(r ? { figure: figure(r) } : {}), ficha: fichaDe(ipc.source) };
   return { value: page, cacheable: r !== undefined && data !== undefined };
 }
 
@@ -211,6 +214,23 @@ export function htmlOf(page: Page): Buffer {
 function replyHealth(res: http.ServerResponse, health: Health): void {
   const [status, text] = health.ready ? ([200, 'ok'] as const) : ([503, 'starting'] as const);
   res.writeHead(status, { 'content-type': 'text/plain' }).end(text);
+}
+
+/** Ficha del IPC (JSON, sin caché del navegador); 404 si la portada no la tiene (el INE no la dio). */
+export function replyFicha(res: http.ServerResponse, ficha: FichaIpc | undefined): void {
+  if (ficha === undefined) {
+    res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    return;
+  }
+  const body = fichaBody(ficha);
+  res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
+}
+
+/** Ficha del IPC (GET), de la misma portada cacheada (sin otra descarga del INE); false si la petición no es para ella. */
+export function routeFicha(opts: McpOptions, { cache, data }: { cache: PageCache; data: DataCache }, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (req.method !== 'GET' || String(req.url).split('?')[0] !== FICHA_IPC_PATH) return false;
+  void cache.get(() => loadFresh(opts, cache, data)).then((page) => replyFicha(res, page.ficha));
+  return true;
 }
 
 interface Asset {
@@ -400,6 +420,7 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
     if (routePiramide(opts, { piramide, piramideTerritorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeOcupados(opts, { ocupados, territorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
+    if (routeFicha(opts, { cache, data }, req, res)) return;
     const path = String(req.url).split('?')[0];
     const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
     if (asset !== undefined) {
