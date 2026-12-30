@@ -114,7 +114,7 @@ interface SelectorExp {
 export const NINGUNO = '<option value="">Ninguno</option>';
 
 const selector = ({ id, letra, testid, alias, inicial, marca = '' }: SelectorExp): string =>
-  `<div class="exp-campo"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
+  `<div class="exp-campo" data-testid="indicator-select"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
   `${NINGUNO}${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 

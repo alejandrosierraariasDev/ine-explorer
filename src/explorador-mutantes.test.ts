@@ -24,9 +24,9 @@ const CASILLAS =
   '</fieldset>';
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo" data-testid="indicator-select"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select></div><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo" data-testid="indicator-select"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div>` +
   '<div class="exp-campo"><div class="exp-medida"><label for="exp-territorio">Territorio</label><select id="exp-territorio" data-testid="filtro-territorio"><option value="">Todos</option>' +
   '<option value="Andalucía">Andalucía</option><option value="Aragón">Aragón</option><option value="Asturias, Principado de">Asturias, Principado de</option><option value="Balears, Illes">Balears, Illes</option>' +
