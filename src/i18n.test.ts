@@ -6,6 +6,7 @@ import { LANG } from './fonts.js';
 import { cargaIdioma, LANG_PATH, LANG_SELECTOR } from './i18n.js';
 import { DISPERSION_FILTROS_SCRIPT, RELACIONES_MARCA } from './dispersion-filtros.js';
 import { EXPLORADOR_HTML, EXPLORADOR_SCRIPT } from './explorador-page.js';
+import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { RELACIONES_HTML } from './relaciones-page.js';
 import { LANG_SCRIPT } from '../tests/lang-dom.js';
 
@@ -44,6 +45,10 @@ describe('páginas con selector: lo carga su propio script, sin cambiar su docum
     expect(EXPLORADOR_SCRIPT).toContain(`${cargaIdioma()}montarUrlExp(document,`);
     expect(EXPLORADOR_SCRIPT).not.toContain(`location.search);${cargaIdioma()}`);
     expect(EXPLORADOR_HTML).not.toContain('lang.js');
+  });
+  it('la portada lo carga desde ipc-portada.js, al principio de su arranque: va en toda portada, con gráfico o sin él', () => {
+    expect(PORTADA_IPC_SCRIPT).toContain(`${cargaIdioma()}montarPortada(document,`);
+    expect(PORTADA_IPC_SCRIPT.split(cargaIdioma())).toHaveLength(2);
   });
   it('«Relaciones» lo carga desde relaciones-filtros.js, solo en su página', () => {
     expect(RELACIONES_MARCA).toBe('[data-testid="section-relaciones"]');

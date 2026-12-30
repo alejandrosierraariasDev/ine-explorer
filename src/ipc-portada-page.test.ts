@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { conGraficoIpc, HEADER_RULES, PORTADA_FUNCTIONS, PORTADA_IPC_TAG, PORTADA_IPC_HTML, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT, PORTADA_IPC_STYLE, PORTADA_STYLE, PORTADA_TABLE, ZOOM_CONTROLS } from './ipc-portada-page.js';
+import { cargaIdioma } from './i18n.js';
 import { DATA_TABLE, FIGURE, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
 import { EXPLORE_TAG, renderPage } from './render.js';
 import { CLIENT_FUNCTIONS, LOADER, chart, finAnual, montarPortada, scriptOf, type DocPortada, type Nodo } from './relaciones-view.js';
@@ -125,7 +126,7 @@ describe('sección, hoja y script de la portada', () => {
   it('el script tiene las funciones de «Relaciones» y las propias, y arranca con la consulta «serie» relativa a la portada', () => {
     expect(PORTADA_IPC_PATH).toBe('/ipc-portada.js');
     expect(PORTADA_FUNCTIONS).toEqual([...CLIENT_FUNCTIONS, finAnual, montarPortada]);
-    const boot = `montarPortada(document,{"estilo":${JSON.stringify(PORTADA_IPC_STYLE)},"html":${JSON.stringify(PORTADA_IPC_HTML)}},"data/serie/ipc-general/espana.json",${LOADER},window);`;
+    const boot = `${cargaIdioma()}montarPortada(document,{"estilo":${JSON.stringify(PORTADA_IPC_STYLE)},"html":${JSON.stringify(PORTADA_IPC_HTML)}},"data/serie/ipc-general/espana.json",${LOADER},window);`;
     expect(PORTADA_IPC_SCRIPT).toBe(scriptOf(PORTADA_FUNCTIONS, boot));
   });
 });
