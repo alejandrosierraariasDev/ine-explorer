@@ -7,34 +7,21 @@ import { comunidadDe } from './ocupados.js';
 import { downloadPiramide, type Consulta } from './piramide-data.js';
 import type { Piramide } from './piramide.js';
 import { semillaDe } from './piramide-grabada.js';
+import { dePartida, ESPERA_MS, respaldoDe, sinEsperar, type Estado, type Guardado } from './respaldo.js';
 
 /** Descarga de la pirámide de un territorio y unos años (por defecto, España con el primer y el último año). */
 export type Descarga = (opts: McpOptions, now: Date) => Promise<Piramide>;
 
 /** Lo publicado de «piramide»: los últimos datos buenos y si la última actualización falló. */
-export interface PiramideState {
-  data: Piramide;
-  fallo: boolean;
-}
+export type PiramideState = Estado<Piramide>;
 
 /** Lo guardado de «piramide»: los últimos datos buenos y, si se da, el dato de partida (las respuestas grabadas del INE). */
-export interface PiramideStore {
-  last?: PiramideState;
-  seed?: () => Promise<Piramide>;
-  /** Lo más que espera una visita a la descarga si hay respaldo (por defecto, PIRAMIDE_ESPERA_MS). */
-  esperaMs?: number;
-}
+export type PiramideStore = Guardado<Piramide>;
 
 export type PiramideCache = Cache<PiramideState> & { store: PiramideStore };
 
 export function createPiramideCache(ttlMs: number = DEFAULT_TTL_MS, clock?: () => number, seed?: () => Promise<Piramide>): PiramideCache {
   return { ...createCache<PiramideState>(ttlMs, clock), store: { seed } };
-}
-
-/** Sin datos buenos anteriores: el dato de partida, marcado como no actualizado; lanza `e` si no hay dato de partida. */
-async function dePartida(store: PiramideStore, e: unknown): Promise<PiramideState> {
-  if (store.seed === undefined) throw e;
-  return { data: await store.seed(), fallo: true };
 }
 
 /**
@@ -58,31 +45,9 @@ export function estadoHeader(s: PiramideState): string {
 }
 
 /** Lo más que espera una visita a la descarga si ya hay algo que enseñar (los últimos datos buenos o el dato de partida). */
-export const PIRAMIDE_ESPERA_MS = 1500;
+export const PIRAMIDE_ESPERA_MS = ESPERA_MS;
 
-/** Lo que se enseña si la descarga tarda: los últimos datos buenos o, si aún no hay, el dato de partida marcado; undefined si no hay nada. */
-export function respaldoDe(store: PiramideStore): (() => Promise<PiramideState>) | undefined {
-  const { last, seed } = store;
-  if (last !== undefined) return () => Promise.resolve(last);
-  if (seed === undefined) return undefined;
-  return async () => ({ data: await seed(), fallo: true });
-}
-
-/** La descarga o, si tarda más de `esperaMs` y hay respaldo, el respaldo (la descarga sigue y llena la caché). */
-export async function sinEsperar(descarga: Promise<PiramideState>, respaldo: (() => Promise<PiramideState>) | undefined, esperaMs: number): Promise<PiramideState> {
-  if (respaldo === undefined) return descarga;
-  let timer: NodeJS.Timeout | undefined;
-  const tarde = new Promise<PiramideState>((resolve, reject) => {
-    timer = setTimeout(() => {
-      void respaldo().then(resolve, reject);
-    }, esperaMs);
-  });
-  try {
-    return await Promise.race([descarga, tarde]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+export { respaldoDe, sinEsperar };
 
 /**
  * Consulta «piramide» (GET): los datos con su estado; 503 si el INE falla y no hay datos anteriores. Si el INE tarda y ya

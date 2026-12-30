@@ -241,7 +241,8 @@ describe('bloque y hoja de la frase, la fuente y la tabla de la dispersión', ()
       '.rel-disp-tabla th,.rel-disp-tabla td{padding:var(--space-2) var(--space-3);border-top:var(--border-width) solid var(--color-border);text-align:right;vertical-align:bottom}' +
       '.rel-disp-tabla thead th{background:var(--color-table-head);color:var(--color-text);font-weight:700;min-width:var(--disp-col-min)}.rel-disp-tabla td{white-space:nowrap}' +
       '.rel-disp-tabla th:first-child,.rel-disp-tabla td:first-child{text-align:left;position:sticky;left:var(--space-0);background:var(--color-surface)}' +
-      '.rel-disp-tabla thead th:first-child{background:var(--color-table-head)}',
+      '.rel-disp-tabla thead th:first-child{background:var(--color-table-head)}' +
+      '.rel-disp-sel dd:empty::before{content:"—"/"";color:var(--color-text-muted)}',
     );
   });
   it('montarDispersion escribe frase y tabla si la página las trae', async () => {

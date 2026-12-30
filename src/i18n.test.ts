@@ -84,7 +84,7 @@ describe('páginas reales con lang.js', () => {
   it('en «Relaciones» conserva su marca y todas sus secciones dentro del contenido', () => {
     const d = conIdioma(RELACIONES_HTML, cargaIdioma(RELACIONES_MARCA));
     const antes = docOf(RELACIONES_HTML).querySelectorAll('main [data-testid]').length;
-    expect(d.querySelectorAll('[data-testid="section-relaciones"] > [data-testid="page-content"] [data-testid]:not([data-testid="page-relations"],[data-testid="relations-table"],[data-testid="conclusion-text"],[data-testid="data-notice"],[data-testid="chart-last-value"])')).toHaveLength(antes);
+    expect(d.querySelectorAll('[data-testid="section-relaciones"] > [data-testid="page-content"] [data-testid]:not([data-testid^="rel-chart-"],[data-testid^="rel-conclusion-"],[data-testid="page-relations"],[data-testid="relations-table"],[data-testid="conclusion-text"],[data-testid="data-notice"],[data-testid="chart-last-value"])')).toHaveLength(antes);
   });
 });
 

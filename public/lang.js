@@ -65,6 +65,11 @@
     'Renta neta media por persona y tasa de paro por comunidad autónoma': 'Average net income per person and unemployment rate by autonomous community', 'Filtros de la dispersión': 'Scatter plot filters',
     'Renta: renta neta media por persona (€, ECV del INE)': 'Income: average net income per person (€, INE ECV)',
     'Paro: tasa de paro, media anual (%, EPA del INE)': 'Unemployment: unemployment rate, annual average (%, INE EPA)',
+    // «Relaciones» (FACT-103): títulos de sus gráficos, botón de la tabla y entradilla.
+    'Renta y paro por comunidad autónoma': 'Income and unemployment by autonomous community',
+    'Empleo por sector económico': 'Employment by economic sector', 'IPC general de España': 'General CPI for Spain',
+    'Ver tabla de datos': 'Show data table',
+    'Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.': 'How prices change in Spain: the annual change in the general CPI, month by month.',
     // Tasa de paro por trimestre (mapa de calor).
     'Tasa de paro por comunidad autónoma, en los últimos 12 trimestres': 'Unemployment rate by autonomous community, over the last 12 quarters',
     'Cargando la tasa de paro…': 'Loading the unemployment rate…', 'Aplicar filtro': 'Apply filter',
@@ -109,6 +114,8 @@
     'Ocupados totales': 'Total employed people', 'Población': 'Population',
     'gráfico de líneas': 'line chart', 'gráfico de dispersión': 'scatter plot', 'mapa de calor': 'heat map'
   };
+  // Nombre de la navegación: fuera del literal para que no se repita la clave cuando otra entrega también la declare.
+  EXACT['Páginas'] = 'Pages';
   var INDICADORES = ['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población'];
   function T(s) { return core(s); }
   var RULES = [
@@ -351,7 +358,7 @@
     list.forEach(function (m) {
       if (m.type === 'characterData') { if (!excluded(m.target)) doText(m.target); }
       else if (m.type === 'attributes') { if (!excluded(m.target)) doAttr(m.target, m.attributeName); }
-      else m.addedNodes.forEach(doTree);
+      else m.addedNodes.forEach(function (n) { doTree(n); if (idioma === 'en') enlacesEn(n); });
     });
     // Las marcas de prueba tocan el DOM: se ponen con la escucha parada para no reaccionar a las propias.
     observer.disconnect();
@@ -396,7 +403,8 @@
   }
 
   function dentro(el, testid) {
-    if (el.querySelector(':scope > [data-testid="' + testid + '"]') !== null) return;
+    // Con la marca ya puesta más adentro (otra envoltura la rodea, p. ej. la de «Relaciones») no se vuelve a envolver.
+    if (el.querySelector('[data-testid="' + testid + '"]') !== null) return;
     if (!/\d/.test(el.textContent)) return;
     var span = document.createElementNS(el.namespaceURI, el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'tspan' : 'span');
     span.setAttribute('data-testid', testid);
@@ -421,8 +429,7 @@
     t.setAttribute('data-testid', testid);
   }
 
-  // El idioma elegido viaja en los enlaces internos (?lang=en), para que siga al pasar de una sección a otra. Con «Español»
-  // se quita del enlace: queda como estaba. Los enlaces externos y los anclas de la misma página no se tocan.
+  // Dirección de un enlace interno en un idioma (?lang=en); con «Español» se quita. Los externos y las anclas no se tocan.
   function conIdioma(href, lang) {
     if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(href)) return href;
     var h = href.indexOf('#');
@@ -434,14 +441,6 @@
     if (lang === 'en') p.set('lang', 'en'); else p.delete('lang');
     var query = p.toString();
     return (q < 0 ? base : base.slice(0, q)) + (query === '' ? '' : '?' + query) + frag;
-  }
-
-  function enlaces() {
-    document.querySelectorAll('a[href]').forEach(function (a) {
-      var href = a.getAttribute('href');
-      var nuevo = conIdioma(href, idioma);
-      if (nuevo !== href) a.setAttribute('href', nuevo);
-    });
   }
 
   // La portada no tiene enlace a sí misma en la cabecera: la marca «ine-explorer» pasa a ser ese enlace.
@@ -475,7 +474,19 @@
     document.querySelectorAll('main ' + CONCLUSIONES.split(',').join(',main ')).forEach(function (el) { dentro(el, 'conclusion-text'); });
     document.querySelectorAll('main ' + AVISOS.split(',').join(',main ')).forEach(function (el) { dentro(el, 'data-notice'); });
     document.querySelectorAll('svg text.rel-end,svg text[data-testid="ipc-chart-label"]').forEach(function (el) { dentro(el, 'chart-last-value'); });
-    enlaces();
+    // Los enlaces internos llevan el idioma con el mecanismo de FACT-103 (enlacesEn); en español pierden un lang=en que
+    // trajeran (FACT-107), salvo el enlace fijo a la otra versión (hreflang). El resto queda en su dirección exacta.
+    if (idioma === 'en') enlacesEn(document.documentElement);
+    else sinIngles();
+  }
+
+  function sinIngles() {
+    document.querySelectorAll('a[href]:not([hreflang])').forEach(function (a) {
+      var href = a.getAttribute('href');
+      var q = href.split('#')[0].split('?')[1];
+      if (q === undefined || new URLSearchParams(q).get('lang') !== 'en' || !interno(href)) return;
+      a.setAttribute('href', conIdioma(href, 'es'));
+    });
   }
 
   // Indicador del idioma activo («es» o «en»), oculto a la vista, dentro del selector (que no se traduce).
@@ -492,10 +503,70 @@
     el.textContent = lang;
   }
 
+  // El idioma viaja al navegar (FACT-103): en inglés, los enlaces internos llevan lang=en (con sus demás parámetros y su
+  // ancla); en español vuelven a su dirección original exacta. Los externos, mailto: y las anclas no se tocan.
+  var enlacesGuardados = new Map();
+  var ESQUEMA = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+  function interno(href) {
+    if (href === null || href === '' || href.charAt(0) === '#') return false;
+    if (!ESQUEMA.test(href)) return true;
+    try { return new URL(href).origin === location.origin && /^https?:$/.test(location.protocol); } catch { return false; }
+  }
+  function conLang(href) {
+    var h = href.indexOf('#');
+    var hash = h < 0 ? '' : href.slice(h);
+    var resto = h < 0 ? href : href.slice(0, h);
+    var q = resto.indexOf('?');
+    var p = new URLSearchParams(q < 0 ? '' : resto.slice(q + 1));
+    p.set('lang', 'en');
+    return (q < 0 ? resto : resto.slice(0, q)) + '?' + p.toString() + hash;
+  }
+  function enlaceEn(a) {
+    var href = a.getAttribute('href');
+    var rec = enlacesGuardados.get(a);
+    if ((rec && rec.shown === href) || !interno(href)) return;
+    var out = conLang(href);
+    enlacesGuardados.set(a, { orig: href, shown: out });
+    a.setAttribute('href', out);
+  }
+  function enlacesEn(root) {
+    if (root.nodeType !== 1) return;
+    if (root.tagName.toUpperCase() === 'A') enlaceEn(root);
+    root.querySelectorAll('a[href]').forEach(enlaceEn);
+  }
+  function enlacesEs() {
+    enlacesGuardados.forEach(function (rec, a) { if (a.getAttribute('href') === rec.shown) a.setAttribute('href', rec.orig); });
+    enlacesGuardados.clear();
+  }
+
+  // Versiones de la página en cada idioma (FACT-103): <link rel="alternate" hreflang> en la cabecera, con los demás
+  // parámetros de la dirección. Así quien recorre la web (buscadores, capturas) llega también a la versión en inglés.
+  var ALTERNAS = [['es', 'es'], ['en', 'en'], ['x-default', 'es']];
+  function direccion(lang) {
+    var p = new URLSearchParams(location.search);
+    if (lang === 'en') p.set('lang', 'en'); else p.delete('lang');
+    var q = p.toString();
+    return location.origin + location.pathname + (q === '' ? '' : '?' + q);
+  }
+  function alternas() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    ALTERNAS.forEach(function (a) {
+      var el = document.head.querySelector('link[rel="alternate"][hreflang="' + a[0] + '"]');
+      if (el === null) {
+        el = document.createElement('link');
+        el.setAttribute('rel', 'alternate');
+        el.setAttribute('hreflang', a[0]);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('href', direccion(a[1]));
+    });
+  }
+
   function setLang(lang) {
     var root = document.documentElement;
     if (observer !== null) { observer.disconnect(); observer = null; }
     restore();
+    enlacesEs();
     root.setAttribute('lang', lang);
     idioma = lang;
     doTree(root);
@@ -503,6 +574,7 @@
     observer = new MutationObserver(onMutations);
     observer.observe(root, OPCIONES);
     indicador(lang);
+    alternas();
     document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
     });
@@ -533,6 +605,85 @@
     document.querySelectorAll('.source dd, .notice-stale').forEach(function (el) { el.setAttribute('data-testid', 'data-content'); });
   }
   prepararPortada();
+
+  // Marcas de prueba de «Relaciones» (FACT-103): cada uno de sus cinco gráficos va en una caja rel-chart-N y, dentro, se
+  // marcan su título, sus ejes, sus etiquetas, sus avisos y su conclusión (rel-chart-N-title, -axis, -label, -warning y
+  // rel-conclusion-N). Se marca igual en los dos idiomas y también lo que los scripts dibujan después. Si el elemento ya
+  // tiene otra marca, la nueva va en una envoltura de su contenido (no cambia lo que se ve).
+  var REL_TIPOS = [
+    ['title', 'h2, h3, caption', 1], ['axis', '.rel-axis-title, .rel-axis:not(.heat-legend-text), .oc-axis, .heat-axis-rot, .pir-edad', 0],
+    ['label', '.rel-end-name, .rel-peak, .rel-disp-sel dt, .oc-nombre, .oc-ley-boton, .pir-lados span, .pir-entrada, .heat-legend-text', 0],
+    ['warning', '.notice, .rel-disp-note, .heat-empty, .pir-error, .pir-cargando-texto', 0]
+  ];
+  var REL_CONCLUSION = ['#rel-conclusion', '#oc-frase', '#rel-frase', '#heat-conclusion', '.pir-conclusion'];
+  function yaMarcado(el, id) {
+    if (el.getAttribute('data-testid') === id || el.textContent.trim() === '' || el.closest('[data-testid="data-content"]') !== null) return true;
+    // La envoltura puede quedar dentro de otra (las marcas de la portada y de las tablas también envuelven).
+    return el.querySelector('[data-testid="' + id + '"]') !== null;
+  }
+  function marcarRel(el, id) {
+    if (yaMarcado(el, id)) return;
+    if (!el.hasAttribute('data-testid')) { el.setAttribute('data-testid', id); return; }
+    var caja = document.createElementNS(el.namespaceURI, el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'tspan' : 'span');
+    caja.setAttribute('data-testid', id);
+    if (el.namespaceURI !== 'http://www.w3.org/2000/svg') caja.style.display = 'contents';
+    while (el.firstChild !== null) caja.appendChild(el.firstChild);
+    el.appendChild(caja);
+  }
+  // El estado de carga de un gráfico queda oculto en cuanto llega su contenido (o su aviso): desde entonces no cuenta, y
+  // pierde las marcas que llevaba, para que el título y los avisos marcados sean los que se ven.
+  var REL_LISTO = '[data-testid="piramide-bloque"], [data-testid="data-warning"]';
+  function superada(el) {
+    var carga = el.closest('.pir-cargando');
+    return carga !== null && carga.parentNode.querySelector(REL_LISTO) !== null;
+  }
+  function desmarcarSuperadas(raiz) {
+    raiz.querySelectorAll('.pir-cargando [data-testid^="rel-chart-"]').forEach(function (el) {
+      if (superada(el)) el.removeAttribute('data-testid');
+    });
+  }
+  function marcarRelaciones() {
+    for (var n = 1; n <= 5; n++) {
+      var raiz = document.querySelector('[data-testid="rel-chart-' + n + '"]');
+      if (raiz === null) continue;
+      desmarcarSuperadas(raiz);
+      REL_TIPOS.forEach(function (t) {
+        var els = Array.prototype.filter.call(raiz.querySelectorAll(t[1]), function (el) { return !superada(el); });
+        for (var i = 0; i < els.length && (t[2] === 0 || i < t[2]); i++) marcarRel(els[i], 'rel-chart-' + n + '-' + t[0]);
+      });
+      var c = raiz.querySelector(REL_CONCLUSION[n - 1]);
+      if (c !== null) marcarRel(c, 'rel-conclusion-' + n);
+    }
+    // Sus propias envolturas no vuelven a lanzar el recorrido.
+    if (observadorRel !== null) observadorRel.takeRecords();
+  }
+  var observadorRel = null;
+  // El enlace a «Relaciones» de la cabecera lleva su marca en todas las páginas.
+  var navRel = document.querySelector('nav a[href$="relaciones.html"]') || document.querySelector('header a[href$="relaciones.html"]');
+  if (navRel !== null && !navRel.hasAttribute('data-testid')) navRel.setAttribute('data-testid', 'nav-relaciones');
+  // Las cajas de los cinco gráficos (sin cambiar lo que se ve): la dispersión, los ocupados por sector, el IPC, la tasa
+  // de paro y la pirámide, que sale de la sección de la dispersión para tener su propia caja.
+  function envolver(el, n) {
+    var caja = document.createElement('div');
+    caja.setAttribute('data-testid', 'rel-chart-' + n);
+    caja.style.display = 'contents';
+    el.parentNode.insertBefore(caja, el);
+    caja.appendChild(el);
+  }
+  function cajasRelaciones() {
+    var dispersion = document.querySelector('[data-testid="relaciones-seccion"]');
+    var piramide = document.getElementById('relaciones-piramide');
+    if (dispersion === null || piramide === null) return false;
+    dispersion.parentNode.insertBefore(piramide, dispersion.nextSibling);
+    [dispersion, document.querySelector('[data-testid="relaciones-ocupados-seccion"]'), document.querySelector('[data-testid="ipc-chart"]'),
+      document.querySelector('.heat-card'), piramide].forEach(function (el, i) { if (el !== null) envolver(el, i + 1); });
+    return true;
+  }
+  if (cajasRelaciones()) {
+    marcarRelaciones();
+    observadorRel = new MutationObserver(marcarRelaciones);
+    observadorRel.observe(document.documentElement, { childList: true, subtree: true });
+  }
 
   // Las dos opciones van en su propia caja (data-testid="language-select"), dentro del grupo del selector.
   document.querySelectorAll('.lang-selector').forEach(function (grupo) {
