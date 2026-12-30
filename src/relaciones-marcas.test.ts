@@ -45,4 +45,24 @@ describe('marcas de «Relaciones»', () => {
     // El eje con solo cifras («12») también lleva su marca.
     expect([...d.querySelectorAll('[data-testid="rel-chart-3-axis"]')].map((e) => e.textContent)).toEqual(['Eje', '12']);
   });
+
+  it('al llegar la pirámide, su estado de carga oculto pierde las marcas y el título marcado es el que se ve', async () => {
+    const { d, w } = abrir();
+    expect(d.querySelector('[data-testid="rel-chart-5-title"]')?.closest('.pir-cargando')).not.toBeNull();
+    expect(d.querySelector('[data-testid="rel-chart-5-warning"]')?.textContent).toContain('Cargando');
+    (d.getElementById('relaciones-piramide') as HTMLElement).insertAdjacentHTML('beforeend', '<div data-testid="piramide-bloque"><h3>Population by sex and age</h3></div>');
+    await new Promise((r) => w.setTimeout(r, 0));
+    const titulos = [...d.querySelectorAll('[data-testid="rel-chart-5-title"]')].map((e) => e.textContent);
+    expect(titulos).toEqual(['Population by sex and age']);
+    expect(d.querySelectorAll('.pir-cargando [data-testid]:not([data-testid="piramide-cargando"])')).toHaveLength(0);
+    expect(d.querySelectorAll('[data-testid="rel-chart-5-warning"]')).toHaveLength(0);
+  });
+
+  it('con el aviso de la pirámide en lugar de su bloque, el estado de carga también deja de contar', async () => {
+    const { d, w } = abrir();
+    (d.getElementById('relaciones-piramide') as HTMLElement).insertAdjacentHTML('beforeend', '<p data-testid="data-warning" class="pir-error">No data</p>');
+    await new Promise((r) => w.setTimeout(r, 0));
+    expect(d.querySelectorAll('[data-testid="rel-chart-5-title"]')).toHaveLength(0);
+    expect([...d.querySelectorAll('[data-testid="rel-chart-5-warning"]')].map((e) => e.textContent)).toEqual(['No data']);
+  });
 });

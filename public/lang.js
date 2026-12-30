@@ -455,12 +455,25 @@
     while (el.firstChild !== null) caja.appendChild(el.firstChild);
     el.appendChild(caja);
   }
+  // El estado de carga de un gráfico queda oculto en cuanto llega su contenido (o su aviso): desde entonces no cuenta, y
+  // pierde las marcas que llevaba, para que el título y los avisos marcados sean los que se ven.
+  var REL_LISTO = '[data-testid="piramide-bloque"], [data-testid="data-warning"]';
+  function superada(el) {
+    var carga = el.closest('.pir-cargando');
+    return carga !== null && carga.parentNode.querySelector(REL_LISTO) !== null;
+  }
+  function desmarcarSuperadas(raiz) {
+    raiz.querySelectorAll('.pir-cargando [data-testid^="rel-chart-"]').forEach(function (el) {
+      if (superada(el)) el.removeAttribute('data-testid');
+    });
+  }
   function marcarRelaciones() {
     for (var n = 1; n <= 5; n++) {
       var raiz = document.querySelector('[data-testid="rel-chart-' + n + '"]');
       if (raiz === null) continue;
+      desmarcarSuperadas(raiz);
       REL_TIPOS.forEach(function (t) {
-        var els = raiz.querySelectorAll(t[1]);
+        var els = Array.prototype.filter.call(raiz.querySelectorAll(t[1]), function (el) { return !superada(el); });
         for (var i = 0; i < els.length && (t[2] === 0 || i < t[2]); i++) marcar(els[i], 'rel-chart-' + n + '-' + t[0]);
       });
       var c = raiz.querySelector(REL_CONCLUSION[n - 1]);
