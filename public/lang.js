@@ -442,17 +442,23 @@
   function mismaPagina(href) {
     try { return new URL(href, location.href).pathname === location.pathname; } catch { return false; }
   }
-  function conIdioma(href, lang) {
-    if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(href) || mismaPagina(href)) return href;
+  function partirEnlace(href) {
     var h = href.indexOf('#');
-    var frag = h < 0 ? '' : href.slice(h);
     var base = h < 0 ? href : href.slice(0, h);
     var q = base.indexOf('?');
-    var p = new URLSearchParams(q < 0 ? '' : base.slice(q + 1));
-    if (lang !== 'en' && p.get('lang') !== 'en') return href;
-    if (lang === 'en') p.set('lang', 'en'); else p.delete('lang');
-    var query = p.toString();
-    return (q < 0 ? base : base.slice(0, q)) + (query === '' ? '' : '?' + query) + frag;
+    return {
+      ruta: q < 0 ? base : base.slice(0, q),
+      p: new URLSearchParams(q < 0 ? '' : base.slice(q + 1)),
+      frag: h < 0 ? '' : href.slice(h)
+    };
+  }
+  function conIdioma(href, lang) {
+    if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(href) || mismaPagina(href)) return href;
+    var e = partirEnlace(href);
+    if (lang !== 'en' && e.p.get('lang') !== 'en') return href;
+    if (lang === 'en') e.p.set('lang', 'en'); else e.p.delete('lang');
+    var query = e.p.toString();
+    return e.ruta + (query === '' ? '' : '?' + query) + e.frag;
   }
 
   function enlaces() {
