@@ -970,3 +970,15 @@ Una cifra de la portada que «no coincide con la de antes» puede venir de los d
 2) Root cause: both sides measure the same document. The deviation comes from noise on the machine (CPU shared with other jobs), not from the product. A test measured in a few milliseconds amplifies that noise.
 3) How to fix it, step by step: (a) find out which documents the test serves and which of its scripts actually run; a resource the test server doesn't serve gets a 404 and never runs. (b) Generate the "after" document on the branch and on the base commit (where the test passed) with the same helper the test uses, and compare them with `cmp`. (c) Rule out deterministic metrics (bytes transferred) with a quick calculation, so you know which ratio failed. (d) If the documents are identical, don't touch the code to win timing margin. Declare a test_defect dispute and back it with the byte comparison. (e) If they differ, reduce exactly the extra work you added (scripts that now also run in the default language, MutationObservers, DOM wrappers) only on the measured page.
 4) How to check before delivering: `git diff --stat <base> HEAD -- <files that generate the page>` and a byte comparison of the generated document. If a browser is available, run the performance project on its own (`npx playwright test --project=<perf> --no-deps`) on an idle machine.
+
+## FACT-108
+1) Cómo reconocerlo: la CI da una lista de mutantes que sobreviven o «sin prueba que lo cubra». Suelen ser de estos tipos: un StringLiteral en una plantilla de HTML o en una rama opcional, anclas ^ y $ de una regex, un `.trim()` quitado, un `< 0` cambiado por `<= 0`, un `-1` cambiado por `+1`, o una guarda `x === ''`. Muchas veces va junto a «rama sin probar» en las mismas líneas.
+2) Causa de fondo: hay dos casos. (a) Ningún test pasa por esa rama, por ejemplo un campo opcional que ningún fixture rellena. (b) El código tiene ramas equivalentes: un valor centinela que luego se vuelve a comprobar, o una guarda que evita insertar '' cuando insertar '' ya no cambia nada. En ese caso ningún test puede distinguir el mutante.
+3) Cómo se resuelve:
+ (a) Para cada rama opcional, escribe un test con el campo presente que compruebe el HTML exacto con toContain o toBe, y otro sin el campo.
+ (b) Si una marca debe salir solo en el primer elemento, prueba con dos elementos y cuenta las apariciones.
+ (c) Para una regex anclada, prueba con texto sobrante delante y detrás, y con espacios si hay trim.
+ (d) Para una tabla de constantes, como los meses, recorre todos sus valores.
+ (e) Para un índice, prueba el valor límite: la posición 0 mata `<= 0`.
+ (f) Si un mutante es equivalente, simplifica el código: quita la guarda redundante o separa la comprobación de null del centinela. No escribas tests imposibles.
+4) Cómo comprobarlo antes de entregar: aplica de cabeza cada mutante de la lista y señala qué aserción concreta falla. Después ejecuta tsc y `npx vitest run` de los ficheros tocados y la suite completa, y declara los tests modificados.
