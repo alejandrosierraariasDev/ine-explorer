@@ -79,7 +79,7 @@ describe('worker: documento servido sin red desde la copia', () => {
     expect(await (await w.pedir(documento(`${O}/`)))?.text()).toContain('<head><meta name="ine-sin-conexion" content="">');
   });
 
-  it('no marca lo que no es una navegación, ni la copia que sirve porque el servidor responde que no la tiene (404)', async () => {
+  it('no marca lo que no es una navegación, ni sin red ni con el servidor respondiendo con error', async () => {
     let estado: 'bien' | 'caida' | 'error' = 'bien';
     const red = (): Promise<Response> => {
       if (estado === 'caida') return Promise.reject(new Error('offline'));
@@ -93,12 +93,15 @@ describe('worker: documento servido sin red desde la copia', () => {
     expect(await (await w.pedir({ url: `${O}/a.js`, method: 'GET', destination: 'script' }))?.text()).toBe(HTML);
     expect(await (await w.pedir(documento(`${O}/a.html`, 'same-origin')))?.text()).toBe(HTML);
     estado = 'error';
-    expect(await (await w.pedir(documento(`${O}/a.html`)))?.text()).toBe(HTML);
+    expect(await (await w.pedir({ url: `${O}/a.js`, method: 'GET', destination: 'script' }))?.text()).toBe(HTML);
   });
 
-  it('marca la copia que sirve porque el servidor no está (5xx: la pasarela sin la app detrás)', async () => {
+});
+
+describe('worker: documento con el servidor respondiendo con error', () => {
+  it('marca la copia que sirve porque el servidor no la da (404 o 5xx: la pasarela sin la app detrás)', async () => {
     const marcada = HTML.replace('<head>', `<head><meta name="ine-sin-conexion" content="${FECHA}">`);
-    for (const status of [500, 502, 503, 504]) {
+    for (const status of [400, 404, 499, 500, 502, 503, 504]) {
       let caido = false;
       const w = worker(() => Promise.resolve(caido ? new Response('x', { status }) : pagina()));
       await w.pedir(documento(`${O}/ipc.html`));
@@ -108,16 +111,12 @@ describe('worker: documento servido sin red desde la copia', () => {
     }
   });
 
-  it('con un 499 o un 5xx y sin copia entrega la respuesta del servidor tal cual', async () => {
-    let status = 200;
-    const w = worker(() => Promise.resolve(status === 200 ? pagina() : new Response('error', { status })));
-    await w.pedir(documento(`${O}/ipc.html`));
-    await vaciar();
-    status = 499;
-    expect(await (await w.pedir(documento(`${O}/ipc.html`)))?.text()).toBe(HTML);
-    status = 502;
-    const r = (await w.pedir(documento(`${O}/otra.html`))) as Response;
-    expect([r.status, await r.text()]).toEqual([502, 'error']);
+  it('con un error y sin copia entrega la respuesta del servidor tal cual', async () => {
+    for (const status of [404, 502]) {
+      const w = worker(() => Promise.resolve(new Response('error', { status })));
+      const r = (await w.pedir(documento(`${O}/otra.html`))) as Response;
+      expect([r.status, await r.text()]).toEqual([status, 'error']);
+    }
   });
 
   it('con la red bien no marca nada', async () => {
@@ -227,8 +226,8 @@ describe('respaldo de la página: abierta sin red desde la caché HTTP del naveg
     expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
   });
 
-  it('si el sondeo responde (aunque sea con error) hay red: sin aviso', async () => {
-    for (const status of [200, 404, 500, 503]) {
+  it('si el sondeo da el icono hay red: sin aviso', async () => {
+    for (const status of [200, 299]) {
       const { d, hijos } = doc();
       const pedidos = conNavegacion(d, [{ transferSize: 0 }], () => Promise.resolve(new Response('', { status })));
       await vaciar();
@@ -237,8 +236,8 @@ describe('respaldo de la página: abierta sin red desde la caché HTTP del naveg
     }
   });
 
-  it('si el sondeo responde 502 o 504 (la pasarela no alcanza la app) pone el aviso', async () => {
-    for (const status of [502, 504]) {
+  it('si el sondeo no da el icono (la pasarela sin la app detrás responde 404 o 5xx) pone el aviso', async () => {
+    for (const status of [300, 404, 500, 502, 503, 504]) {
       const { d, p, hijos } = doc();
       conNavegacion(d, [{ transferSize: 0 }], () => Promise.resolve(new Response('', { status })));
       await vaciar();
@@ -247,6 +246,9 @@ describe('respaldo de la página: abierta sin red desde la caché HTTP del naveg
     }
   });
 
+});
+
+describe('respaldo de la página: cuándo no sondea la red', () => {
   it('documento llegado por la red, sin entrada de navegación o sin performance: no sondea', async () => {
     const a = doc();
     expect(conNavegacion(a.d, [{ transferSize: 1200 }], () => Promise.reject(new Error('offline')))).toEqual([]);

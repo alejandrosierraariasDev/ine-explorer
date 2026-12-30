@@ -75,14 +75,18 @@ describe('indicador del idioma activo', () => {
 });
 
 // FACT-106: el idioma elegido se recuerda para las páginas que se abren sin ?lang (enlaces, recargas, sin conexión).
-describe('idioma recordado entre páginas (FACT-106)', () => {
-  function abrirCon(url: string, guardado: string | null): JSDOM {
-    const dom = new JSDOM(`<!doctype html><html lang="es"><body><header class="site-header">${LANG_SELECTOR}</header><main><h2>Territorio</h2></main></body></html>`, { url, runScripts: 'outside-only' });
-    if (guardado !== null) dom.window.localStorage.setItem('ine-idioma', guardado);
-    conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
-    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
-    return dom;
+function abrirCon(url: string, guardado: string | null, navegacion?: unknown[]): JSDOM {
+  const dom = new JSDOM(`<!doctype html><html lang="es"><body><header class="site-header">${LANG_SELECTOR}</header><main><h2>Territorio</h2></main></body></html>`, { url, runScripts: 'outside-only' });
+  if (guardado !== null) dom.window.localStorage.setItem('ine-idioma', guardado);
+  if (navegacion !== undefined) {
+    Object.defineProperty(dom.window.performance, 'getEntriesByType', { value: (t: string) => (t === 'navigation' ? navegacion : []) });
   }
+  conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
+  (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+  return dom;
+}
+
+describe('idioma recordado entre páginas (FACT-106)', () => {
   it('elegir un idioma lo guarda en el navegador', () => {
     const d = abrirCon('http://x.test/p.html', null);
     clic(d, 'en');
@@ -122,6 +126,27 @@ describe('idioma recordado entre páginas (FACT-106)', () => {
     d.window.history.back();
     await new Promise((r) => setTimeout(r, 30));
     expect(lang(d)).toBe('es');
+  });
+});
+
+describe('idioma recordado: recargas, historial y almacenamiento (FACT-106)', () => {
+  it('al recargar o volver por el historial a una dirección sin idioma abre en español aunque haya «en» guardado', () => {
+    for (const type of ['reload', 'back_forward']) {
+      const d = abrirCon('http://x.test/p.html?a=1', 'en', [{ type }]);
+      expect(lang(d), type).toBe('es');
+      expect(d.window.location.href, type).toBe('http://x.test/p.html?a=1');
+      expect(d.window.localStorage.getItem('ine-idioma'), type).toBe('en');
+    }
+  });
+  it('abierta por un enlace (o sin entrada de navegación) con «en» guardado abre en inglés', () => {
+    for (const nav of [[{ type: 'navigate' }], [{ type: 'prerender' }], []]) {
+      const d = abrirCon('http://x.test/p.html', 'en', nav);
+      expect(lang(d), JSON.stringify(nav)).toBe('en');
+      expect(new URL(d.window.location.href).searchParams.get('lang')).toBe('en');
+    }
+  });
+  it('con la dirección en inglés, una recarga sigue en inglés', () => {
+    expect(lang(abrirCon('http://x.test/p.html?lang=en', 'en', [{ type: 'reload' }]))).toBe('en');
   });
   it('si el almacenamiento falla, todo sigue funcionando', () => {
     const dom = new JSDOM(`<!doctype html><body><header class="site-header">${LANG_SELECTOR}</header></body>`, { url: 'http://x.test/p.html', runScripts: 'outside-only' });

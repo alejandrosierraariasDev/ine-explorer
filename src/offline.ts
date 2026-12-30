@@ -28,7 +28,7 @@ export const SW_CACHE = 'ine-explorer-offline-v1';
  * FACT-106: cuando sirve un documento (navegación) de su copia porque la red ha fallado, le pone al principio del
  * `<head>` la marca `MARCA_SIN_RED_HTML` con la fecha de la copia: así la página sabe que se ha abierto sin red aunque
  * el navegador no lo diga (`navigator.onLine`) y aunque no pida ningún dato. También la marca cuando sirve la copia porque
- * el servidor no está (respuesta 5xx: la pasarela delante de la app sin la app detrás); con un 404 sirve la copia sin marca.
+ * el servidor no la da (cualquier respuesta de error: la pasarela delante de la app sin la app detrás responde 404 o 5xx).
  */
 export const MARCA_SIN_RED = 'ine-sin-conexion';
 /** Marca que el worker pone al principio del `<head>` del documento que sirve de su copia porque la red ha fallado; `#` es la fecha (cabecera `date`) de esa copia. */
@@ -39,7 +39,7 @@ function guardar(req,res){var c=res.clone();return caches.open(CACHE).then(funct
 function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
 function respaldo(req){return caches.match(req).then(function(r){return r||caches.match(req,{ignoreSearch:true})})}
 function marcar(req,r){if(req.mode!=='navigate')return r;return r.text().then(function(t){var h=new Headers(r.headers);h.delete('content-length');return new Response(t.replace('<head>','<head>${MARCA_SIN_RED_HTML}'.replace('#',r.headers.get('date')||'')),{status:r.status,statusText:r.statusText,headers:h})})}
-function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r?(res.status>=500?marcar(req,r):r):res})},function(e){return respaldo(req).then(function(r){if(r)return marcar(req,r);throw e})})}
+function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r?marcar(req,r):res})},function(e){return respaldo(req).then(function(r){if(r)return marcar(req,r);throw e})})}
 function guardarUrl(u){var req=new Request(u);return fetch(req,{cache:'no-store'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})}
 self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
@@ -56,6 +56,8 @@ self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Arr
  * tampoco hay service worker) guarda las copias en `localStorage` (cuerpo y cabeceras `content-type` y `date`, con la
  * clave `LOCAL_PREFIX` + URL y otra con la ruta sin consulta), y si la página se abre sin red pone el aviso con la fecha
  * del documento guardado por el navegador (`document.lastModified`). Sin ninguno de los dos no cambia nada.
+ * Abierta sin red (con la marca del worker o con el aviso ya puesto), cualquier respuesta de datos que no sea 200 (la
+ * pasarela delante de la app sin la app detrás responde 404 o 5xx) también da la copia guardada si la hay.
  * Al acabar de leerse el documento pone también el aviso si lo ha servido el worker de su copia (marca `MARCA_SIN_RED`,
  * con la fecha de esa copia) o si el navegador dice que no hay red (FACT-106: con o sin `caches`).
  */
@@ -63,8 +65,8 @@ export const LOCAL_PREFIX = 'ine-respaldo:';
 /**
  * Sondeo de la red (FACT-106): si el documento no ha pasado por la red (`transferSize` 0 en la entrada de navegación: lo
  * ha dado la caché HTTP del navegador, como sin service worker) y no hay marca del worker, la página pide este recurso
- * pequeño sin caché; si la petición falla, no hay conexión y pone el aviso. Cualquier respuesta es red salvo 502 y 504 (la
- * pasarela delante de la app no la alcanza): con esas, como con un dato pedido, la página se comporta como sin conexión.
+ * pequeño sin caché; si la petición falla o no da el icono (respuesta de error: la pasarela delante de la app sin la app
+ * detrás responde 404 o 5xx), no se llega a la app y pone el aviso. El icono lo publican siempre la app y la web estática.
  */
 export const SONDEO = 'favicon.svg';
 export const RESPALDO_SNIPPET =
@@ -78,11 +80,12 @@ export const RESPALDO_SNIPPET =
   'function sacar(k){if(!l){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})})}var v=l.getItem(P+k)||l.getItem(P+ruta(k)),o=v&&JSON.parse(v);return Promise.resolve(o?new w.Response(o.b,{headers:o.h}):undefined)}' +
   'function poner(k,x){if(!l){return c.open(C).then(function(s){return s.put(k,x)})}' +
   'return x.text().then(function(t){var h={};["content-type","date"].forEach(function(n){var v=x.headers.get(n);if(v){h[n]=v}});var v=JSON.stringify({b:t,h:h});l.setItem(P+k,v);l.setItem(P+ruta(k),v)})}' +
-  'function caida(r){return r.status===502||r.status===504}' +
+  `function sinRed(){var d=w.document;return !!w.__avisoIne||!!(d&&d.querySelector('meta[name="${MARCA_SIN_RED}"]'))}` +
+  'function caida(r){return r.status===502||r.status===504||sinRed()}' +
   'function copia(k,e){return sacar(k).then(function(r){if(r){aviso(r);return r}throw e})}' +
   'function guardar(k,r){var x=r.clone();return poner(k,x).then(function(){return r},function(){return r})}' +
   'function deCache(){var p=w.performance,n=p&&p.getEntriesByType&&p.getEntriesByType("navigation")[0];return !!n&&n.transferSize===0}' +
-  `function alCargar(){var d=w.document,a=function(t){aviso({headers:{get:function(){return t||d.lastModified}}})},g=function(){var s=d.querySelector('meta[name="${MARCA_SIN_RED}"]'),t=s&&s.getAttribute("content");if(s||(w.navigator&&w.navigator.onLine===false)){a(t)}else if(deCache()){f.call(w,new URL("${SONDEO}",w.location.href).href,{cache:"no-store"}).then(function(r){if(caida(r)){a("")}},function(){a("")})}};if(d.readyState==="loading"){d.addEventListener("DOMContentLoaded",g)}else{g()}}` +
+  `function alCargar(){var d=w.document,a=function(t){aviso({headers:{get:function(){return t||d.lastModified}}})},g=function(){var s=d.querySelector('meta[name="${MARCA_SIN_RED}"]'),t=s&&s.getAttribute("content");if(s||(w.navigator&&w.navigator.onLine===false)){a(t)}else if(deCache()){f.call(w,new URL("${SONDEO}",w.location.href).href,{cache:"no-store"}).then(function(r){if(!r.ok){a("")}},function(){a("")})}};if(d.readyState==="loading"){d.addEventListener("DOMContentLoaded",g)}else{g()}}` +
   'if(w.document){alCargar()}' +
   'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET"){return f.call(w,i,o)}' +
   'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):caida(r)?copia(k,r).catch(function(){return r}):r},function(e){return copia(k,e)})}})(window);';

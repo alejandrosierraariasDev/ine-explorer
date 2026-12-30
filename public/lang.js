@@ -440,10 +440,17 @@
   function guardarPreferencia(lang) {
     try { localStorage.setItem(CLAVE, lang); } catch { /* sin almacenamiento */ }
   }
+  // Una entrada del historial abierta con «English» guardado ya lleva lang=en en la dirección (se pone al abrirla), así
+  // que una recarga o un «atrás»/«adelante» a una dirección sin idioma vuelve a una entrada que estaba en español (el
+  // historial de las vistas recarga la página al volver): ahí no manda lo guardado.
+  function vuelveAEntrada() {
+    var n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : undefined;
+    return n !== undefined && (n.type === 'reload' || n.type === 'back_forward');
+  }
   function idiomaInicial() {
     var deUrl = new URLSearchParams(location.search).get('lang');
     if (deUrl === 'en' || deUrl === 'es') { guardarPreferencia(deUrl); return deUrl; }
-    if (leerGuardado() !== 'en') return 'es';
+    if (leerGuardado() !== 'en' || vuelveAEntrada()) return 'es';
     var p = new URLSearchParams(location.search);
     p.set('lang', 'en');
     try { history.replaceState(history.state, '', location.pathname + '?' + p.toString() + location.hash); } catch { /* documento sin dirección propia */ }
