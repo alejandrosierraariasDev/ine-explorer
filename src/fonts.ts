@@ -14,6 +14,7 @@ export const FONTS: ReadonlyMap<string, Buffer> = new Map(
 );
 
 /** Script del gráfico explorable (public/explore.js): ratón, toque y flechas sobre los años, con los valores de la tabla. */
+export const LANG: string = readFileSync(new URL('../lang.js', DIR), 'utf8');
 export const EXPLORE: string = readFileSync(new URL('../explore.js', DIR), 'utf8');
 
 /** Ruta pública de la documentación del fichero de datos propio, en la misma carpeta que el fichero. */

@@ -1,4 +1,5 @@
 import { PARO, RENTA } from './cruce.js';
+import { conSelector, LANG_LOADER } from './i18n.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
 import { HISTORIAL_SNIPPET } from './historial.js';
 import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
@@ -85,9 +86,9 @@ const HEAD =
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}${CHART_STYLE}${VISTAS_NAV_STYLE}</head>`;
 
-const HEADER =
+const HEADER = conSelector(
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>';
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>');
 
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
@@ -147,7 +148,7 @@ export const EXPLORADOR_SECCION =
 export const EXPLORADOR_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="page-content"><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script>${LANG_LOADER}</body>
 </html>
 `;
 

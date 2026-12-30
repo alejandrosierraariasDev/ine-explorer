@@ -1,4 +1,5 @@
 import { DISPERSION_FILTROS_PATH } from './dispersion-filtros.js';
+import { conSelector, LANG_LOADER } from './i18n.js';
 import { FUENTE_NOMBRE, TABLE_URL } from './ipc-data.js';
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
 import { DISPERSION_DETALLE_STYLE, DISPERSION_SCRIPT_PATH, dispersionDetalle } from './dispersion-view.js';
@@ -53,9 +54,9 @@ const HEAD =
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Relaciones · IPC general de España, mes a mes</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}</head>`;
 
-const HEADER =
+const HEADER = conSelector(
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>');
 
 /** La vista de la dispersión: su selector de año (oculto hasta tener años), la caja del gráfico y su detalle (frase, fuente y tabla). */
 export const DISPERSION_VISTA = dispersionDetalle(
@@ -114,6 +115,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div><script src="${DISPERSION_FILTROS_PATH.slice(1)}" defer></script></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="section-relaciones"><div data-testid="page-content"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div><script src="${DISPERSION_FILTROS_PATH.slice(1)}" defer></script></div></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script>${LANG_LOADER}</body>
 </html>
 `;
