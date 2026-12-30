@@ -15,17 +15,24 @@
 export const SW_PATH = '/sw.js';
 export const SW_CACHE = 'ine-explorer-offline-v1';
 
-/** Script del service worker. Los mensajes `{ guardar: [urls] }` de la página guardan lo cargado antes de que el worker la controlara. */
+/**
+ * Script del service worker. Los mensajes `{ guardar: [urls] }` de la página guardan lo cargado antes de que el worker la controlara.
+ * Al instalarse no pide nada a la red: el navegador hace esperar a las navegaciones mientras el worker se instala, y con
+ * una portada lenta (INE lento, caché corta) esa espera bloquearía las recargas. Del mensaje solo descarga lo que aún no
+ * tiene guardado, una vez cada URL: una descarga en curso de la portada también retiene la recarga de esa misma URL. Lo
+ * ya guardado se renueva al navegar con el worker (red primero).
+ */
 export const SW_SCRIPT = `var CACHE='${SW_CACHE}';
 function guardable(r){return r&&r.status===200&&r.type==='basic'}
 function guardar(req,res){var c=res.clone();return caches.open(CACHE).then(function(k){return k.put(req,c)}).catch(function(){})}
 function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
 function respaldo(req){return caches.match(req).then(function(r){return r||caches.match(req,{ignoreSearch:true})})}
 function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return r;throw e})})}
-function guardarUrl(u){var req=new Request(u);return fetch(req,{cache:'reload'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})}
-self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(guardarUrl(self.registration.scope))});
+function guardarUrl(u){var req=new Request(u);return fetch(req,{cache:'no-store'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})}
+self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
-self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.map(guardarUrl)))});
+function nuevo(u){return caches.match(u).then(function(r){return r?undefined:guardarUrl(u)})}
+self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.filter(function(u,i){return l.indexOf(u)===i}).map(nuevo)))});
 `;
 
 /**

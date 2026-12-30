@@ -24,6 +24,8 @@ const res = (id: string, status = 200): Res => {
 };
 const responde = (id: string, status = 200): Red => () => Promise.resolve(res(id, status));
 const sinRed = (): Promise<Res> => Promise.reject(new Error('offline'));
+/** Deja correr las promesas pendientes (lo que el worker hace en segundo plano, sin `waitUntil`). */
+const vaciar = (): Promise<void> => new Promise((f) => setTimeout(f, 0));
 /** Red que sirve `dar(url)` hasta que `caida()` diga que se ha cortado. */
 const conCorte = (caida: () => boolean, dar: (u: string) => Res): Red => (u) => (caida() ? sinRed() : Promise.resolve(dar(u)));
 
@@ -58,7 +60,6 @@ function entorno(red: Red) {
   const llamadas: unknown[] = [];
   const self = {
     location: { origin: O },
-    registration: { scope: `${O}/base/` },
     addEventListener: (t: string, l: Listener) => {
       listeners.set(t, l);
     },
@@ -108,10 +109,10 @@ describe('service worker con red: siempre revalida con el servidor', () => {
     expect(e.llamadas).toEqual([{ cache: 'no-cache' }]);
   });
 
-  it('el mensaje de guardado recarga desde el servidor', async () => {
+  it('el mensaje de guardado pide al servidor sin pasar por la caché HTTP (no retiene una recarga de la misma URL)', async () => {
     const e = entorno(responde('x'));
     await e.avisar('message', { guardar: [`${O}/a`] });
-    expect(e.llamadas).toEqual([{ cache: 'reload' }]);
+    expect(e.llamadas).toEqual([{ cache: 'no-store' }]);
   });
 
   it('con datos A y luego B en la misma URL, sin red da B', async () => {
@@ -197,18 +198,22 @@ describe('service worker: qué intercepta y qué guarda', () => {
     expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['fetch', 'install', 'message']);
   });
 
-  it('al instalarse guarda la portada (su ámbito) desde el servidor, para abrirla sin red aunque se llegue desde otra página', async () => {
-    const e = entorno(responde('portada'));
-    await e.avisar('install');
-    expect(e.llamadas).toEqual([{ cache: 'reload' }]);
-    expect([...e.store.keys()]).toEqual([`${O}/base/`]);
-    expect(e.puts).toEqual(['ine-explorer-offline-v1']);
+  it('al instalarse no pide nada a la red: con una portada lenta el worker se activa igual y no bloquea las navegaciones', async () => {
+    const e = entorno(() => new Promise<Res>(() => undefined));
+    expect(e.avisar('install')).toBeUndefined();
+    await vaciar();
+    expect(e.skipped).toEqual([true]);
+    expect(e.llamadas).toEqual([]);
   });
 
-  it('al instalarse sin red no guarda nada ni falla la instalación', async () => {
-    const e = entorno(sinRed);
-    await expect(e.avisar('install')).resolves.toBeUndefined();
-    expect(e.store.size).toBe(0);
+  it('del mensaje descarga cada URL una sola vez y no vuelve a pedir lo que ya tiene guardado', async () => {
+    const e = entorno((u) => Promise.resolve(res(`d-${u}`)));
+    await e.avisar('message', { guardar: [`${O}/a`, `${O}/b`, `${O}/a`] });
+    expect(e.llamadas).toEqual([{ cache: 'no-store' }, { cache: 'no-store' }]);
+    expect([...e.store.keys()]).toEqual([`${O}/a`, `${O}/b`]);
+    await e.avisar('message', { guardar: [`${O}/a`, `${O}/c`] });
+    expect(e.llamadas).toHaveLength(3);
+    expect([...e.store.keys()]).toEqual([`${O}/a`, `${O}/b`, `${O}/c`]);
   });
 
   it('guarda lo que la página le pide y ignora mensajes sin lista', async () => {
