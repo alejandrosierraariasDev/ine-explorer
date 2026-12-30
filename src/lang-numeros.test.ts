@@ -60,6 +60,32 @@ describe('lang.js: marcas de prueba de FACT-107', () => {
     expect(d.querySelectorAll('[data-testid="page-explorer"]')).toHaveLength(1);
     expect(d.querySelectorAll('[data-testid="explorer-table"] > table')).toHaveLength(1);
   });
+  it('convierte la marca de la portada en el enlace «nav-portada», sin estilo de enlace', () => {
+    const { d } = abrir('<header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p><nav><a href="#grafico">Gráfico</a></nav></header><main></main>');
+    const a = d.querySelector<HTMLAnchorElement>('[data-testid="nav-portada"]');
+    expect(a?.tagName).toBe('A');
+    expect(a?.getAttribute('href')).toBe('./');
+    expect(a?.getAttribute('aria-current')).toBe('page');
+    expect(a?.textContent).toBe('ine-explorer');
+    expect(a?.style.color).toBe('inherit');
+    expect(a?.style.textDecoration).toBe('none');
+    expect(a?.parentElement?.getAttribute('data-testid')).toBe('marca');
+    expect(d.querySelector('[data-testid="marca"]')?.textContent).toBe('ine-explorer');
+  });
+  it('no repite el enlace de la portada al cambiar de idioma ni con cambios del DOM', async () => {
+    const { d, en, es } = abrir('<header><p data-testid="marca">ine-explorer</p></header><main></main>');
+    en();
+    es();
+    d.querySelector('main')!.insertAdjacentHTML('beforeend', '<p>1</p>');
+    await tick();
+    expect(d.querySelectorAll('[data-testid="nav-portada"]')).toHaveLength(1);
+    expect(d.querySelectorAll('[data-testid="marca"] a')).toHaveLength(1);
+  });
+  it('no crea el enlace de la portada fuera de la portada', () => {
+    const { d } = pagina('Relaciones · IPC', '<p data-testid="marca">x</p><table><tr><td>1</td></tr></table>');
+    expect(d.querySelector('[data-testid="nav-portada"]')).toBeNull();
+    expect(d.querySelector('[data-testid="marca"] a')).toBeNull();
+  });
   it('no repite marcas al cambiar de idioma', () => {
     const { d, en, es } = pagina('Relaciones · IPC', '<table><tr><td>1</td></tr></table><p class="notice">Dato 3,2</p>');
     en();

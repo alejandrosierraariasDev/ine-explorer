@@ -382,8 +382,23 @@
     caja.appendChild(t);
   }
 
+  // La portada no tiene enlace a sí misma en la cabecera: la marca «ine-explorer» pasa a ser ese enlace.
+  function enlacePortada(pagina) {
+    if (pagina === null || pagina[0] !== 'page-home' || document.querySelector('[data-testid="nav-portada"]') !== null) return;
+    var marca = document.querySelector('[data-testid="marca"]');
+    var a = document.createElement('a');
+    a.setAttribute('href', './');
+    a.setAttribute('aria-current', 'page');
+    a.setAttribute('data-testid', 'nav-portada');
+    a.style.color = 'inherit';
+    a.style.textDecoration = 'none';
+    while (marca.firstChild !== null) a.appendChild(marca.firstChild);
+    marca.appendChild(a);
+  }
+
   function marcar() {
     var pagina = tipoPagina();
+    enlacePortada(pagina);
     var contenido = document.querySelector('[data-testid="page-content"]');
     if (pagina !== null && contenido !== null) {
       contenidoDe(contenido, pagina[0]);
