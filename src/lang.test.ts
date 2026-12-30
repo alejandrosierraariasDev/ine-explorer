@@ -301,6 +301,9 @@ describe('lang.js: portada (sin selector en el documento)', () => {
     expect(css).toContain('.lang-selector button');
     expect(css).toContain('aria-pressed="true"');
   });
+});
+
+describe('lang.js: carga repetida y documentos sin cabecera', () => {
   it('cargado dos veces deja un solo selector, una sola hoja y un clic cambia el idioma una vez', () => {
     const dom = new JSDOM('<!doctype html><html lang="es"><head></head><body><header class="site-header"><a href="./">Portada</a></header><main><p>Portada</p></main></body></html>', { runScripts: 'outside-only' });
     const w = dom.window as unknown as { eval(s: string): void };
