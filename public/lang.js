@@ -398,10 +398,13 @@
     ['warning', '.notice, .rel-disp-note, .heat-empty, .pir-error, .pir-cargando-texto', 0]
   ];
   var REL_CONCLUSION = ['#rel-conclusion', '#oc-frase', '#rel-frase', '#heat-conclusion', '.pir-conclusion'];
-  function marcar(el, id) {
-    if (el.getAttribute('data-testid') === id || el.textContent.trim() === '' || el.closest('[data-testid="data-content"]') !== null) return;
+  function yaMarcado(el, id) {
+    if (el.getAttribute('data-testid') === id || el.textContent.trim() === '' || el.closest('[data-testid="data-content"]') !== null) return true;
     var envuelta = el.firstElementChild;
-    if (envuelta !== null && el.childNodes.length === 1 && envuelta.getAttribute('data-testid') === id) return;
+    return envuelta !== null && el.childNodes.length === 1 && envuelta.getAttribute('data-testid') === id;
+  }
+  function marcar(el, id) {
+    if (yaMarcado(el, id)) return;
     if (!el.hasAttribute('data-testid')) { el.setAttribute('data-testid', id); return; }
     var caja = document.createElementNS(el.namespaceURI, el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'tspan' : 'span');
     caja.setAttribute('data-testid', id);

@@ -18,7 +18,9 @@ const ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'aria-roledescriptio
 const FUERA = 'table, select, script, style, [data-testid="data-content"]';
 /** Nombres propios que se escriben igual en los dos idiomas. */
 const PROPIOS = new Set(['Cantabria', 'Extremadura', 'Galicia', 'Madrid', 'Murcia', 'Ceuta', 'Melilla', 'Asturias', 'Rioja', 'Total']);
-const ESPANOL = /(?:^|[^\p{L}])(de|la|el|del|los|las|por|y|en|datos|renta|paro|ocupados|año|trimestre|Cargando|Mostrando|Ver)(?=$|[^\p{L}])/u;
+/** Palabras que delatan un texto en español. */
+const PALABRAS_ES = new Set(['de', 'la', 'el', 'del', 'los', 'las', 'por', 'y', 'en', 'datos', 'renta', 'paro', 'ocupados', 'año', 'trimestre', 'Cargando', 'Mostrando', 'Ver']);
+const ESPANOL = { test: (t: string): boolean => t.split(/[^\p{L}]+/u).some((w) => PALABRAS_ES.has(w)) };
 
 interface Pagina {
   d: Document;
@@ -180,7 +182,7 @@ describe('«Relaciones» con el INE caído', () => {
   it('los ocupados se sirven con la muestra grabada, marcada como no actualizada', async () => {
     const r = caido.ocupados as Response;
     expect(r.status).toBe(200);
-    expect(JSON.parse(String(r.headers.get('x-ipc-estado'))).fallo).toBe(true);
+    expect((JSON.parse(String(r.headers.get('x-ipc-estado'))) as { fallo: boolean }).fallo).toBe(true);
     expect(((await r.json()) as { datos: unknown[] }).datos.length).toBeGreaterThan(0);
   });
   it('el gráfico 2 se dibuja, sin aviso de error, en los dos idiomas', () => {

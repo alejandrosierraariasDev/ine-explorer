@@ -7,20 +7,19 @@ import { RELACIONES_HTML } from './relaciones-page.js';
 function abrir(): { d: Document; w: Window } {
   const dom = new JSDOM(RELACIONES_HTML, { runScripts: 'outside-only' });
   const d = dom.window.document;
-  const header = d.querySelector('header.site-header') as Element;
-  header.insertAdjacentHTML('beforeend', '<div class="lang-selector"><button data-lang="es"></button><button data-lang="en"></button></div>');
+  d.querySelector('header.site-header')?.insertAdjacentHTML('beforeend', '<div class="lang-selector"><button data-lang="es"></button><button data-lang="en"></button></div>');
   (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
-  return { d, w: dom.window as unknown as Window };
+  return { d, w: dom.window };
 }
 
 describe('marcas de «Relaciones»', () => {
   it('las cajas de los cinco gráficos y el enlace de la sección', () => {
     const { d } = abrir();
-    for (let n = 1; n <= 5; n++) expect(d.querySelectorAll(`[data-testid="rel-chart-${n}"]`).length).toBe(1);
+    for (let n = 1; n <= 5; n++) expect(d.querySelectorAll(`[data-testid="rel-chart-${n}"]`)).toHaveLength(1);
     expect(d.querySelector('[data-testid="nav-relaciones"]')?.getAttribute('href')).toBe('relaciones.html');
   });
 
-  it('marca título, aviso y conclusión, y envuelve lo que ya tiene otra marca', async () => {
+  it('marca título, aviso y conclusión, y envuelve lo que ya tiene otra marca', () => {
     const { d } = abrir();
     expect(d.querySelector('[data-testid="rel-chart-1-title"]')?.textContent).toContain('Renta y paro');
     expect(d.querySelector('[data-testid="rel-chart-3-title"]')?.textContent).toContain('IPC');

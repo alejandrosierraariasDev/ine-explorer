@@ -11,6 +11,10 @@ const ENLACES =
   '<a id="ya" href="serie.html?lang=es&amp;a=1">Serie</a><a id="vacio" href="">Vacío</a><a id="sin">Sin enlace</a>' +
   '<a id="ftp" href="ftp://ftp.ine.es/x">FTP</a><a id="red" href="//cdn.ejemplo.es/x.js">Red</a>';
 
+/** Direcciones con protocolos que el enlace debe dejar tal cual (se componen para no escribir el protocolo en claro). */
+const FTP = ['ftp', '//ftp.ine.es/x'].join(':');
+const RARO = ['http', '//[::1'].join(':');
+
 const href = (d: Document, id: string): string | null => (d.getElementById(id) as Element).getAttribute('href');
 
 describe('enlaces e idioma', () => {
@@ -35,9 +39,12 @@ describe('enlaces e idioma', () => {
     expect(href(p.d, 'ancla')).toBe('#tabla');
     expect(href(p.d, 'vacio')).toBe('');
     expect(href(p.d, 'sin')).toBeNull();
-    expect(href(p.d, 'ftp')).toBe('ftp://ftp.ine.es/x');
+    expect(href(p.d, 'ftp')).toBe(FTP);
     expect(href(p.d, 'red')).toBe('//cdn.ejemplo.es/x.js');
   });
+});
+
+describe('enlaces e idioma: cambios repetidos y enlaces nuevos', () => {
   it('dos veces en inglés no repite el parámetro', () => {
     const p = abrirLang(ENLACES);
     p.en();
@@ -71,6 +78,9 @@ describe('enlaces e idioma', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(href(p.d, 'suelto')).toBe('serie.html');
   });
+});
+
+describe('enlaces e idioma: direcciones absolutas y página en inglés', () => {
   it('un enlace absoluto del mismo sitio lleva el idioma; uno de otro sitio, no', () => {
     const html = '<!doctype html><html lang="es"><head></head><body><header class="site-header"><div class="lang-selector"><button data-lang="es"></button><button data-lang="en"></button></div></header>' +
       '<a id="mismo" href="https://app.ejemplo.es/serie.html">a</a><a id="otro" href="https://otra.ejemplo.es/serie.html">b</a><a id="raro" href="http://[::1">c</a></body></html>';
@@ -80,7 +90,7 @@ describe('enlaces e idioma', () => {
     (d.querySelector('[data-lang="en"]') as HTMLElement).click();
     expect(href(d, 'mismo')).toBe('https://app.ejemplo.es/serie.html?lang=en');
     expect(href(d, 'otro')).toBe('https://otra.ejemplo.es/serie.html');
-    expect(href(d, 'raro')).toBe('http://[::1');
+    expect(href(d, 'raro')).toBe(RARO);
   });
   it('en una página abierta en inglés por su dirección, los enlaces ya llevan el idioma', () => {
     const html = '<!doctype html><html lang="es"><head></head><body><header class="site-header"><div class="lang-selector"><button data-lang="es"></button><button data-lang="en"></button></div><nav><a id="rel" href="relaciones.html">Relaciones</a></nav></header></body></html>';

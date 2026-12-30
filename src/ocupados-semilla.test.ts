@@ -82,6 +82,9 @@ describe('ocupados con dato de partida', () => {
     await servida;
     expect(out.status).toBe(200);
   });
+});
+
+describe('ocupados con dato de partida: errores y datos del INE', () => {
   it('sin dato de partida sigue siendo 503', async () => {
     const { res, out } = fakeRes();
     await serveOcupados(caido, createOcupadosCache(), res);
@@ -96,7 +99,7 @@ describe('ocupados con dato de partida', () => {
     const { res, out } = fakeRes();
     await serveOcupados({ url: 'u', fetcher: fakeMcp(() => epaFixtures()).fetcher }, createOcupadosCache(undefined, undefined, ocupadosGrabado), res);
     expect(out.status).toBe(200);
-    expect(JSON.parse(String(out.headers?.['x-ipc-estado'])).fallo).toBe(false);
+    expect((JSON.parse(String(out.headers?.['x-ipc-estado'])) as { fallo: boolean }).fallo).toBe(false);
     expect(JSON.parse(String(out.body))).not.toEqual(MUESTRA);
   });
 });
