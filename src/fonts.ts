@@ -14,6 +14,8 @@ export const FONTS: ReadonlyMap<string, Buffer> = new Map(
   Object.values(FONT_FILES).map((file) => [`/fonts/${file}`, readFileSync(new URL(file, DIR))]),
 );
 
+/** Selector de idioma (public/lang.js). */
+export const LANG: string = readFileSync(new URL('../lang.js', DIR), 'utf8');
 /**
  * Script del gráfico explorable (public/explore.js): ratón, toque y flechas sobre los años, con los valores de la tabla.
  * Se sirve (y se publica en dist) con el respaldo de datos delante y el registro del worker detrás (FACT-95), tomados

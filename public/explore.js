@@ -204,3 +204,10 @@
   });
   main.appendChild(nav);
 })();
+
+// Selector de idioma (FACT-100): su script añade el selector a la cabecera y traduce la portada al inglés si se elige.
+(function () {
+  var s = document.createElement('script');
+  s.src = 'lang.js';
+  document.head.appendChild(s);
+})();

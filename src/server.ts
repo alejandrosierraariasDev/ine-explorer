@@ -1,12 +1,13 @@
 import { SW_PATH, SW_SCRIPT } from './offline.js';
 import http from 'node:http';
+import { LANG_PATH } from './i18n.js';
 import { compute, figure, sentence, type Figure } from './compute.js';
 import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 import { EXPLORE_PATH, FAVICON_PATH, FAVICON_SVG, RELACIONES_PATH, renderPage, renderSources, renderStaleNotice } from './render.js';
-import { DATA_README, DATA_README_PATH, EXPLORE, FONTS } from './fonts.js';
+import { DATA_README, DATA_README_PATH, EXPLORE, FONTS, LANG } from './fonts.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
@@ -219,6 +220,7 @@ interface Asset {
 
 /** Recursos fijos que la portada pide a su propio origen: el icono y las fuentes autoalojadas. */
 const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', body: FAVICON_SVG }]]);
+ASSETS.set(LANG_PATH, { type: 'text/javascript; charset=utf-8', body: LANG });
 ASSETS.set(SW_PATH, { type: 'text/javascript; charset=utf-8', body: SW_SCRIPT });
 ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
 ASSETS.set(DATA_README_PATH, { type: 'text/markdown; charset=utf-8', body: DATA_README });
