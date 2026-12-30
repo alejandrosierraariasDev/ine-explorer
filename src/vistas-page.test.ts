@@ -34,13 +34,13 @@ describe('navegación entre vistas', () => {
 
 describe('páginas de las vistas', () => {
   it('el documento es exacto: cabecera, navegación, título, entradilla, hueco de la vista y sus scripts', () => {
-    const v = { path: '/x.html', titulo: 'Título', lede: 'Entrada', cuerpo: '<div id="h"></div>', scripts: ['/a.js', '/b.js'] };
+    const v = { path: '/calor.html', titulo: 'Título', lede: 'Entrada', cuerpo: '<div id="h"></div>', scripts: ['/a.js', '/b.js'] };
     expect(vistaDoc(v)).toBe(
       '<!doctype html>\n<html lang="es">\n' +
         '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrada"><meta name="theme-color" content="#121416">' +
         `<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">${TYPE_STYLE}<title>Título · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>' +
-        `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
+        `<main>${navVistas('calor.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
     );
     expect(VISTA_STYLE).toBe('<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}.oc-hueco[data-testid="vista-principal"]{display:grid;gap:var(--space-4);min-width:0}</style>');
   });

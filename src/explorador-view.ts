@@ -324,6 +324,8 @@ export interface PeticionExp {
   territorio?: string;
   /** Recibe los periodos en común del par en cuanto se conocen. */
   alPeriodos?: (periodos: string[]) => void;
+  /** Datos al día del periodo que se va a dibujar (su propio fichero, pedido a la red); sin él, los de la lista. */
+  fresco?: (c: CruceExp) => Promise<CruceExp>;
 }
 
 /**
@@ -331,7 +333,7 @@ export interface PeticionExp {
  * más periodos, las líneas en el tiempo (lee los demás periodos con `leer`); si no, el aviso de datos insuficientes.
  */
 export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c: CruceExp | null, p: PeticionExp): Promise<string> {
-  if (c !== null && c.territorios.length >= 3) return Promise.resolve(vistaExp(c, par.invertido, p.nombreA, p.nombreB));
+  if (c !== null && c.territorios.length >= 3) return (p.fresco === undefined ? Promise.resolve(c) : p.fresco(c)).then((x) => vistaExp(x, par.invertido, p.nombreA, p.nombreB));
   if (periodos.length < 3) return Promise.resolve(pocosDatosExp());
   return Promise.all(periodos.slice(0, -1).map((x) => leer(x))).then((cs) => {
     const datos = [...cs, c].filter((x) => x !== null) as CruceExp[];
@@ -341,9 +343,27 @@ export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c
   });
 }
 
+/** ¿Es una respuesta de «cruce» que da para la dispersión (una lista de 3 o más territorios)? */
+export function dispersableExp(x: unknown): x is CruceExp {
+  const t = (x as { territorios?: unknown } | null)?.territorios;
+  return Array.isArray(t) && t.length >= 3;
+}
+
+/**
+ * Datos al día del periodo de `c` (FACT-95): su propio fichero, pedido a la red (sin red, el service worker da la copia
+ * de la última visita); si no se puede leer o no da para la dispersión, `c` (la copia que trae la lista de periodos).
+ */
+export function frescoExp(cargar: CargadorExp, par: ParExp, c: CruceExp): Promise<CruceExp> {
+  return cargar(rutaParExp(par, c.periodo)).then(
+    (f) => (dispersableExp(f) ? f : c),
+    () => c,
+  );
+}
+
 /**
  * Vista de un par: una sola petición de «cruce» (la lista de periodos en común, con la respuesta de cada uno) decide
- * entre aviso y gráfico; solo si la lista no trae las respuestas se piden los ficheros de los periodos.
+ * entre aviso y gráfico; solo si la lista no trae las respuestas se piden los ficheros de los periodos. Si sale la
+ * dispersión, su periodo se pide además a su fichero (`frescoExp`): con red, el Explorador dibuja los datos al día.
  */
 export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string> {
   const par = parExp(p.a, p.b, p.orden);
@@ -352,7 +372,9 @@ export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string
     p.alPeriodos?.(periodos);
     const ultimo = periodos[periodos.length - 1];
     if (ultimo === undefined) return Promise.resolve(pocosDatosExp());
-    return elegidoExp(lectorExp(cargar, par, crucesExp(lista)), par, periodos, p);
+    const cruces = crucesExp(lista);
+    const q = cruces === undefined ? p : { ...p, fresco: (c: CruceExp) => frescoExp(cargar, par, c) };
+    return elegidoExp(lectorExp(cargar, par, cruces), par, periodos, q);
   });
 }
 
@@ -591,4 +613,4 @@ export function montarCasillasExp(doc: { getElementById(id: string): (ElementoEx
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, elegidoExp, marcarTerritorioExp, opcionesPeriodoExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, filtrosDeUrlExp, valorDeUrlExp, consultaFiltrosExp, montarFiltrosUrlExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, dispersableExp, frescoExp, cruceParExp, pintarExp, elegidoExp, marcarTerritorioExp, opcionesPeriodoExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, filtrosDeUrlExp, valorDeUrlExp, consultaFiltrosExp, montarFiltrosUrlExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];

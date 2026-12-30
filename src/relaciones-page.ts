@@ -1,3 +1,4 @@
+import { RESPALDO_HEAD } from './offline.js';
 import { DISPERSION_FILTROS_PATH } from './dispersion-filtros.js';
 import { FUENTE_NOMBRE, TABLE_URL } from './ipc-data.js';
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
@@ -48,7 +49,7 @@ export const RELACIONES_STYLE =
   '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 
 const HEAD =
-  '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  `<head>${RESPALDO_HEAD}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
   '<meta name="description" content="Variación anual del IPC general de España, mes a mes, con datos del INE">' +
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Relaciones · IPC general de España, mes a mes</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}</head>`;
@@ -114,6 +115,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div><script src="${DISPERSION_FILTROS_PATH.slice(1)}" defer></script></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="datos-relaciones"><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div></div><script src="${DISPERSION_FILTROS_PATH.slice(1)}" defer></script></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;

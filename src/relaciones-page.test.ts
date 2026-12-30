@@ -7,6 +7,7 @@ import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
+import { RESPALDO_HEAD } from './offline.js';
 
 const between = (html: string, a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b));
 
@@ -33,7 +34,7 @@ describe('tabla de la portada en móvil', () => {
 
 describe('página «Relaciones»', () => {
   it('es un documento en español con su título, su descripción y el icono relativo', () => {
-    expect(RELACIONES_HTML.startsWith('<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8">')).toBe(true);
+    expect(RELACIONES_HTML.startsWith(`<!doctype html>\n<html lang="es">\n<head>${RESPALDO_HEAD}<meta charset="utf-8">`)).toBe(true);
     expect(RELACIONES_HTML).toContain('<script src="relaciones-filtros.js" defer></script></main>');
     expect(RELACIONES_HTML).not.toContain('src="/relaciones-filtros.js"');
     expect(RELACIONES_HTML).toContain('<title>Relaciones · IPC general de España, mes a mes</title>');

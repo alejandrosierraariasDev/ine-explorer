@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { REGISTRO_SNIPPET, RESPALDO_SNIPPET } from './offline.js';
 import { FONT_FILES } from './render.js';
 
 /**
@@ -13,8 +14,13 @@ export const FONTS: ReadonlyMap<string, Buffer> = new Map(
   Object.values(FONT_FILES).map((file) => [`/fonts/${file}`, readFileSync(new URL(file, DIR))]),
 );
 
-/** Script del gráfico explorable (public/explore.js): ratón, toque y flechas sobre los años, con los valores de la tabla. */
-export const EXPLORE: string = readFileSync(new URL('../explore.js', DIR), 'utf8');
+/**
+ * Script del gráfico explorable (public/explore.js): ratón, toque y flechas sobre los años, con los valores de la tabla.
+ * Se sirve (y se publica en dist) con el respaldo de datos delante y el registro del worker detrás (FACT-95), tomados
+ * de offline.ts: así no hay una segunda copia de esos fragmentos que pueda quedar desfasada.
+ */
+export const EXPLORE: string =
+  `${RESPALDO_SNIPPET}\n` + readFileSync(new URL('../explore.js', DIR), 'utf8') + REGISTRO_SNIPPET;
 
 /** Ruta pública de la documentación del fichero de datos propio, en la misma carpeta que el fichero. */
 export const DATA_README_PATH = '/data/README.md';
