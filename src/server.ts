@@ -33,6 +33,7 @@ import { HEAT_SCRIPT } from './heatmap-page.js';
 import { HEAT_SCRIPT_PATH } from './heatmap-view.js';
 import { AREAS_PATH, AREAS_SCRIPT, conAreas } from './ocupados-page.js';
 import { OCUPADOS_PATH } from './ocupados.js';
+import { ocupadosGrabado } from './ocupados-grabada.js';
 import { createOcupadosCache, createOcupadosTerritorios, refreshOcupados, serveOcupados, serveOcupadosTerritorio, comunidadDeUrl, type OcupadosCache, type OcupadosTerritorios } from './ocupados-route.js';
 import { conPiramide, PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
 import { createPiramideCache, createPiramideTerritorios, pedidoDe, servePiramide, servePiramidePedido, type PiramideCache, type PiramideTerritorios } from './piramide-route.js';
@@ -181,13 +182,13 @@ async function warmCruceOnce(opts: McpOptions, cruce: CruceCache, deadlineMs: nu
 /**
  * Calienta los ocupados por sector (consulta «ocupados-sector») hasta tener datos buenos guardados o hasta que
  * `giveUp()` diga que ya no hay que seguir. Sin esto, la primera visita lanzaría la descarga en frío de la EPA y la
- * sección «Relaciones» se quedaría con el aviso de error.
+ * sección «Relaciones» mostraría el dato de partida (o, sin él, el aviso de error).
  */
 export async function warmOcupados(opts: McpOptions, ocupados: OcupadosCache, giveUp: () => boolean, pauseMs = WARMUP_PAUSE_MS, deadlineMs = DOWNLOAD_DEADLINE_MS): Promise<void> {
   while (!giveUp()) {
     try {
-      await ocupados.get(() => refreshOcupados(opts, ocupados.store, new Date(), deadlineMs));
-      return;
+      // Con el dato de partida un fallo no lanza: se sigue hasta tener datos buenos del INE.
+      if (!(await ocupados.get(() => refreshOcupados(opts, ocupados.store, new Date(), deadlineMs))).fallo) return;
     } catch (e) {
       console.error('ocupados-data', e);
     }
@@ -348,7 +349,7 @@ export async function loadFresh(opts: McpOptions, cache: PageCache, data: DataCa
 function appConfigOf(config: AppConfig): { paro: DataCache; paroSeed: AppConfig['paroSeed']; ocupados: OcupadosCache; territorios: OcupadosTerritorios; piramide: PiramideCache; piramideTerritorios: PiramideTerritorios; ipc: RouteConfig } {
   const paro = config.paro ?? createDataCache();
   const paroSeed = config.paroSeed ?? (config.paro === undefined ? paroGrabadoEstado : undefined);
-  const ocupados = config.ocupados ?? createOcupadosCache();
+  const ocupados = config.ocupados ?? createOcupadosCache(undefined, undefined, ocupadosGrabado);
   const territorios = config.ocupadosTerritorios ?? createOcupadosTerritorios();
   const ipc: RouteConfig = { allowFakeDate: config.allowFakeDate ?? false, deadlineMs: config.deadlineMs ?? DOWNLOAD_DEADLINE_MS, cruce: config.cruce ?? createCruceCache(), crucePar: config.crucePar ?? createCruceParCache() };
   return { paro, paroSeed, ocupados, territorios, ...piramideConfigOf(config), ipc };
@@ -482,7 +483,7 @@ export function start(env: NodeJS.ProcessEnv, pauseMs = WARMUP_PAUSE_MS): http.S
   const crucePar = createCruceParCache(serieTtlOf(env));
   const config = { allowFakeDate: env.IPC_PERMITIR_FECHA_SIMULADA === '1', deadlineMs: deadlineOf(env), cruce, crucePar };
   const paro = createDataCache(serieTtlOf(env));
-  const ocupados = createOcupadosCache(serieTtlOf(env));
+  const ocupados = createOcupadosCache(serieTtlOf(env), undefined, ocupadosGrabado);
   const ocupadosTerritorios = createOcupadosTerritorios(serieTtlOf(env));
   const { piramide, piramideTerritorios } = piramideCachesOf(env);
   const server = createApp(opts, cache, health, createDataCache(serieTtlOf(env)), { ...config, paro, paroSeed: paroGrabadoEstado, ocupados, ocupadosTerritorios, piramide, piramideTerritorios }).listen(portOf(env));

@@ -31,7 +31,7 @@
   var EXACT = {
     // Cabecera, navegación y pie.
     'IPC frente a salarios': 'CPI versus wages', 'Gráfico': 'Chart', 'Datos': 'Data', 'Fuentes': 'Sources', 'Relaciones': 'Relationships',
-    'Portada': 'Home', 'Explorador': 'Explorer', 'Vistas': 'Views', 'Renta y paro': 'Income and unemployment',
+    'Portada': 'Home', 'Páginas': 'Pages', 'Explorador': 'Explorer', 'Vistas': 'Views', 'Renta y paro': 'Income and unemployment',
     'Paro por trimestre': 'Unemployment by quarter', 'Empleo por sector': 'Employment by sector', 'Pirámide de población': 'Population pyramid',
     'Consulta «serie»': '«Series» query', 'Contrato de las consultas': 'Query contract', 'Fuente:': 'Source:', 'Fuente: INE,': 'Source: INE,',
     'Instituto Nacional de Estadística (INE)': 'National Statistics Institute (INE)', 'Operaciones estadísticas del INE': 'INE statistical operations',
@@ -65,6 +65,11 @@
     'Renta neta media por persona y tasa de paro por comunidad autónoma': 'Average net income per person and unemployment rate by autonomous community', 'Filtros de la dispersión': 'Scatter plot filters',
     'Renta: renta neta media por persona (€, ECV del INE)': 'Income: average net income per person (€, INE ECV)',
     'Paro: tasa de paro, media anual (%, EPA del INE)': 'Unemployment: unemployment rate, annual average (%, INE EPA)',
+    // «Relaciones» (FACT-103): títulos de sus gráficos, botón de la tabla y entradilla.
+    'Renta y paro por comunidad autónoma': 'Income and unemployment by autonomous community',
+    'Empleo por sector económico': 'Employment by economic sector', 'IPC general de España': 'General CPI for Spain',
+    'Ver tabla de datos': 'Show data table',
+    'Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.': 'How prices change in Spain: the annual change in the general CPI, month by month.',
     // Tasa de paro por trimestre (mapa de calor).
     'Tasa de paro por comunidad autónoma, en los últimos 12 trimestres': 'Unemployment rate by autonomous community, over the last 12 quarters',
     'Cargando la tasa de paro…': 'Loading the unemployment rate…', 'Aplicar filtro': 'Apply filter',
@@ -277,7 +282,7 @@
     list.forEach(function (m) {
       if (m.type === 'characterData') { if (!excluded(m.target)) doText(m.target); }
       else if (m.type === 'attributes') { if (!excluded(m.target)) doAttr(m.target, m.attributeName); }
-      else m.addedNodes.forEach(doTree);
+      else m.addedNodes.forEach(function (n) { doTree(n); enlacesEn(n); });
     });
   }
 
@@ -303,13 +308,51 @@
     el.textContent = lang;
   }
 
+  // El idioma viaja al navegar (FACT-103): en inglés, los enlaces internos llevan lang=en (con sus demás parámetros y su
+  // ancla); en español vuelven a su dirección original exacta. Los externos, mailto: y las anclas no se tocan.
+  var enlaces = new Map();
+  var ESQUEMA = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+  function interno(href) {
+    if (href === null || href === '' || href.charAt(0) === '#') return false;
+    if (!ESQUEMA.test(href)) return true;
+    try { return new URL(href).origin === location.origin && /^https?:$/.test(location.protocol); } catch { return false; }
+  }
+  function conLang(href) {
+    var h = href.indexOf('#');
+    var hash = h < 0 ? '' : href.slice(h);
+    var resto = h < 0 ? href : href.slice(0, h);
+    var q = resto.indexOf('?');
+    var p = new URLSearchParams(q < 0 ? '' : resto.slice(q + 1));
+    p.set('lang', 'en');
+    return (q < 0 ? resto : resto.slice(0, q)) + '?' + p.toString() + hash;
+  }
+  function enlaceEn(a) {
+    var href = a.getAttribute('href');
+    var rec = enlaces.get(a);
+    if ((rec && rec.shown === href) || !interno(href)) return;
+    var out = conLang(href);
+    enlaces.set(a, { orig: href, shown: out });
+    a.setAttribute('href', out);
+  }
+  function enlacesEn(root) {
+    if (root.nodeType !== 1) return;
+    if (root.tagName.toUpperCase() === 'A') enlaceEn(root);
+    root.querySelectorAll('a[href]').forEach(enlaceEn);
+  }
+  function enlacesEs() {
+    enlaces.forEach(function (rec, a) { if (a.getAttribute('href') === rec.shown) a.setAttribute('href', rec.orig); });
+    enlaces.clear();
+  }
+
   function setLang(lang) {
     var root = document.documentElement;
     if (observer !== null) { observer.disconnect(); observer = null; }
     restore();
+    enlacesEs();
     root.setAttribute('lang', lang);
     if (lang === 'en') {
       doTree(root);
+      enlacesEn(root);
       observer = new MutationObserver(onMutations);
       observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     }
@@ -350,8 +393,8 @@
   // rel-conclusion-N). Se marca igual en los dos idiomas y también lo que los scripts dibujan después. Si el elemento ya
   // tiene otra marca, la nueva va en una envoltura de su contenido (no cambia lo que se ve).
   var REL_TIPOS = [
-    ['title', 'h2, h3, caption', 1], ['axis', '.rel-axis-title, .oc-axis, .rel-axis-x, .rel-axis-y, .heat-axis-rot, .heat-tick', 0],
-    ['label', '.rel-end-name, .rel-peak, .oc-nombre, .pir-leyenda, .heat-indicador, .heat-legend-text', 0],
+    ['title', 'h2, h3, caption', 1], ['axis', '.rel-axis-title, .oc-axis, .heat-axis-rot', 0],
+    ['label', '.rel-end-name, .rel-peak, .oc-nombre, .oc-ley-boton, .pir-lados span, .pir-leyenda, .heat-indicador, .heat-legend-text', 0],
     ['warning', '.notice, .rel-disp-note, .heat-empty, .pir-error, .pir-cargando-texto', 0]
   ];
   var REL_CONCLUSION = ['#rel-conclusion', '#oc-frase', '#rel-frase', '#heat-conclusion', '.pir-conclusion'];
@@ -377,9 +420,13 @@
       var c = raiz.querySelector(REL_CONCLUSION[n - 1]);
       if (c !== null) marcar(c, 'rel-conclusion-' + n);
     }
-    var nav = document.querySelector('nav a[href$="relaciones.html"]');
-    if (nav !== null && !nav.hasAttribute('data-testid')) nav.setAttribute('data-testid', 'nav-relaciones');
+    // Sus propias envolturas no vuelven a lanzar el recorrido.
+    if (observadorRel !== null) observadorRel.takeRecords();
   }
+  var observadorRel = null;
+  // El enlace a «Relaciones» de la cabecera lleva su marca en todas las páginas.
+  var navRel = document.querySelector('nav a[href$="relaciones.html"]') || document.querySelector('header a[href$="relaciones.html"]');
+  if (navRel !== null && !navRel.hasAttribute('data-testid')) navRel.setAttribute('data-testid', 'nav-relaciones');
   // Las cajas de los cinco gráficos (sin cambiar lo que se ve): la dispersión, los ocupados por sector, el IPC, la tasa
   // de paro y la pirámide, que sale de la sección de la dispersión para tener su propia caja.
   function envolver(el, n) {
@@ -400,7 +447,8 @@
   }
   if (cajasRelaciones()) {
     marcarRelaciones();
-    new MutationObserver(marcarRelaciones).observe(document.documentElement, { childList: true, subtree: true });
+    observadorRel = new MutationObserver(marcarRelaciones);
+    observadorRel.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   // Las dos opciones van en su propia caja (data-testid="language-select"), dentro del grupo del selector.

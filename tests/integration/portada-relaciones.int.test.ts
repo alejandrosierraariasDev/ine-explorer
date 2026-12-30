@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createOcupadosCache } from '../../src/ocupados-route.js';
 import { createApp } from '../../src/server.js';
 import { runServed } from '../run-served.js';
 import { paroDe, rentaDe, rentaParoMcp } from '../renta-paro-mcp.js';
@@ -8,7 +9,8 @@ import { paroDe, rentaDe, rentaParoMcp } from '../renta-paro-mcp.js';
 // FACT-62: la sección «Relaciones» de la portada lleva el gráfico de dispersión de renta y paro (consulta «cruce»),
 // junto a los ocupados por sector de FACT-71. Se ejecutan los dos scripts servidos por la app sobre un DOM mínimo: el
 // de la sección la monta y, ya en la página, carga el de la dispersión, que dibuja los 19 puntos en su caja. El doble
-// del MCP solo sabe de renta y paro: los ocupados fallan (tras sus reintentos), y aun así la dispersión se dibuja.
+// del MCP solo sabe de renta y paro: los ocupados (sin dato de partida)
+// fallan (tras sus reintentos), y aun así la dispersión se dibuja.
 
 let app: Server | undefined;
 afterEach(() => {
@@ -16,7 +18,7 @@ afterEach(() => {
 });
 
 async function start(): Promise<string> {
-  app = createApp({ url: 'http://mcp.test/mcp', fetcher: rentaParoMcp().fetcher }, undefined, undefined, undefined, { deadlineMs: 2000 });
+  app = createApp({ url: 'http://mcp.test/mcp', fetcher: rentaParoMcp().fetcher }, undefined, undefined, undefined, { deadlineMs: 2000, ocupados: createOcupadosCache() });
   await new Promise<void>((resolve) => app?.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
 }
