@@ -2,6 +2,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { EXPLORADOR_HTML, EXPLORADOR_ORDEN, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH, EXPLORADOR_SECCION, INDICADORES, LOADER_EXPLORADOR } from './explorador-page.js';
 import { EXPLORADOR_LINK, PAGES_LINK } from './render.js';
+import { RESPALDO_SNIPPET } from './offline.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 
 const dom = new JSDOM(EXPLORADOR_HTML);
@@ -92,7 +93,7 @@ describe('página Explorador: opciones y cabecera', () => {
 
 describe('página Explorador: script y cargador', () => {
   it('el script arranca el Explorador y solo pide ficheros propios', () => {
-    expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
+    expect(EXPLORADOR_SCRIPT.startsWith(`${RESPALDO_SNIPPET}\n(function(){\n`)).toBe(true);
     expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},`);
     expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"Ocupados por sector"');
     const m = /montarUrlExp\(document,window,(\[[^\]]*\]),\[/.exec(EXPLORADOR_SCRIPT);

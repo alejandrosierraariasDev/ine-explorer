@@ -1,4 +1,5 @@
 import { HISTORIAL_SNIPPET } from './historial.js';
+import { REGISTRO_SNIPPET } from './offline.js';
 import { describe, expect, it, vi } from 'vitest';
 import { SERIE_PATH } from './serie.js';
 import {
@@ -458,7 +459,7 @@ describe('consulta «serie»: montaje y script (FACT-55)', () => {
   });
   it('scriptOf envuelve las funciones y el arranque en una función autoejecutada, una función por línea', () => {
     expect(scriptOf([n1, decimal], 'n1(1);')).toBe(`(function(){\n${String(n1)}\n${String(decimal)}\nn1(1);})();\n`);
-    expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`) + HISTORIAL_SNIPPET);
+    expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`) + HISTORIAL_SNIPPET + REGISTRO_SNIPPET);
   });
 });
 

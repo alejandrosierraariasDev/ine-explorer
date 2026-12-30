@@ -44,7 +44,7 @@ describe('montarExp con la lista del periodo', () => {
     await vi.waitFor(() => expect(valores(per)).toEqual(['', '2021', '2022']));
     per.value = '2021';
     per.dispatchEvent(new dom.window.Event('change'));
-    expect(pedidas).toHaveLength(2);
+    expect(pedidas.filter((r) => r.endsWith('/periodos.json'))).toHaveLength(2);
     await vi.waitFor(() => expect(salida.innerHTML).toContain('con los datos de 2021'));
     expect(per.value).toBe('2021');
   });

@@ -8,6 +8,7 @@
  * código que se prueba aquí es el que ejecuta el navegador.
  */
 import { HISTORIAL_SNIPPET } from './historial.js';
+import { REGISTRO_SNIPPET } from './offline.js';
 import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
 import { activarPuntos, cruceDatos, seleccionarPuntos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
@@ -1403,7 +1404,7 @@ const BOOT = `mount(document,${LOADER},window);`;
 const LINE = '\n';
 
 /** Script de la página «Relaciones» (/relaciones.js). */
-export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT) + HISTORIAL_SNIPPET;
+export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT) + HISTORIAL_SNIPPET + REGISTRO_SNIPPET;
 
 /** Texto de una función para el script: el suyo, con cada nombre importado como su nombre sin más (así se llama en el script). */
 export function fuenteDe(f: (...args: never[]) => unknown): string {
