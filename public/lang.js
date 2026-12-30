@@ -363,6 +363,29 @@
     enlaces.clear();
   }
 
+  // Versiones de la página en cada idioma (FACT-103): <link rel="alternate" hreflang> en la cabecera, con los demás
+  // parámetros de la dirección. Así quien recorre la web (buscadores, capturas) llega también a la versión en inglés.
+  var ALTERNAS = [['es', 'es'], ['en', 'en'], ['x-default', 'es']];
+  function direccion(lang) {
+    var p = new URLSearchParams(location.search);
+    if (lang === 'en') p.set('lang', 'en'); else p.delete('lang');
+    var q = p.toString();
+    return location.origin + location.pathname + (q === '' ? '' : '?' + q);
+  }
+  function alternas() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    ALTERNAS.forEach(function (a) {
+      var el = document.head.querySelector('link[rel="alternate"][hreflang="' + a[0] + '"]');
+      if (el === null) {
+        el = document.createElement('link');
+        el.setAttribute('rel', 'alternate');
+        el.setAttribute('hreflang', a[0]);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('href', direccion(a[1]));
+    });
+  }
+
   function setLang(lang) {
     var root = document.documentElement;
     if (observer !== null) { observer.disconnect(); observer = null; }
@@ -376,6 +399,7 @@
       observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     }
     indicador(lang);
+    alternas();
     document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
     });
