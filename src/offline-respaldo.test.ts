@@ -98,6 +98,28 @@ describe('respaldo de datos: sin red', () => {
     await expect(v.pedir('/otra.json')).rejects.toThrow('offline');
   });
 
+  it('con 502 o 504 (la pasarela no alcanza la app) da la copia; sin copia, la respuesta del servidor', async () => {
+    for (const status of [502, 504]) {
+      let caida = false;
+      const v = ventana(() => Promise.resolve(caida ? res('P', status) : res('A')));
+      await v.pedir('/d.json');
+      caida = true;
+      expect((await v.pedir('/d.json')).id, String(status)).toBe('A-copia');
+      const sinCopia = await v.pedir('/otra.json');
+      expect([sinCopia.id, sinCopia.status]).toEqual(['P', status]);
+    }
+  });
+
+  it('con otros errores del servidor (503, 500, 404) entrega su respuesta, no la copia', async () => {
+    for (const status of [404, 500, 503]) {
+      let caida = false;
+      const v = ventana(() => Promise.resolve(caida ? res('S', status) : res('A')));
+      await v.pedir('/d.json');
+      caida = true;
+      expect((await v.pedir('/d.json')).id, String(status)).toBe('S');
+    }
+  });
+
   it('acepta un objeto Request: usa su URL', async () => {
     let caida = false;
     const v = ventana(() => (caida ? sinRed() : Promise.resolve(res('R'))));

@@ -27,7 +27,8 @@ export const SW_CACHE = 'ine-explorer-offline-v1';
  * ya guardado se renueva al navegar con el worker (red primero).
  * FACT-106: cuando sirve un documento (navegación) de su copia porque la red ha fallado, le pone al principio del
  * `<head>` la marca `MARCA_SIN_RED_HTML` con la fecha de la copia: así la página sabe que se ha abierto sin red aunque
- * el navegador no lo diga (`navigator.onLine`) y aunque no pida ningún dato.
+ * el navegador no lo diga (`navigator.onLine`) y aunque no pida ningún dato. También la marca cuando sirve la copia porque
+ * el servidor no está (respuesta 5xx: la pasarela delante de la app sin la app detrás); con un 404 sirve la copia sin marca.
  */
 export const MARCA_SIN_RED = 'ine-sin-conexion';
 /** Marca que el worker pone al principio del `<head>` del documento que sirve de su copia porque la red ha fallado; `#` es la fecha (cabecera `date`) de esa copia. */
@@ -38,7 +39,7 @@ function guardar(req,res){var c=res.clone();return caches.open(CACHE).then(funct
 function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
 function respaldo(req){return caches.match(req).then(function(r){return r||caches.match(req,{ignoreSearch:true})})}
 function marcar(req,r){if(req.mode!=='navigate')return r;return r.text().then(function(t){var h=new Headers(r.headers);h.delete('content-length');return new Response(t.replace('<head>','<head>${MARCA_SIN_RED_HTML}'.replace('#',r.headers.get('date')||'')),{status:r.status,statusText:r.statusText,headers:h})})}
-function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return marcar(req,r);throw e})})}
+function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r?(res.status>=500?marcar(req,r):r):res})},function(e){return respaldo(req).then(function(r){if(r)return marcar(req,r);throw e})})}
 function guardarUrl(u){var req=new Request(u);return fetch(req,{cache:'no-store'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})}
 self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
@@ -62,7 +63,8 @@ export const LOCAL_PREFIX = 'ine-respaldo:';
 /**
  * Sondeo de la red (FACT-106): si el documento no ha pasado por la red (`transferSize` 0 en la entrada de navegación: lo
  * ha dado la caché HTTP del navegador, como sin service worker) y no hay marca del worker, la página pide este recurso
- * pequeño sin caché; si la petición falla, no hay conexión y pone el aviso. Cualquier respuesta, incluso un error, es red.
+ * pequeño sin caché; si la petición falla, no hay conexión y pone el aviso. Cualquier respuesta es red salvo 502 y 504 (la
+ * pasarela delante de la app no la alcanza): con esas, como con un dato pedido, la página se comporta como sin conexión.
  */
 export const SONDEO = 'favicon.svg';
 export const RESPALDO_SNIPPET =
@@ -76,13 +78,14 @@ export const RESPALDO_SNIPPET =
   'function sacar(k){if(!l){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})})}var v=l.getItem(P+k)||l.getItem(P+ruta(k)),o=v&&JSON.parse(v);return Promise.resolve(o?new w.Response(o.b,{headers:o.h}):undefined)}' +
   'function poner(k,x){if(!l){return c.open(C).then(function(s){return s.put(k,x)})}' +
   'return x.text().then(function(t){var h={};["content-type","date"].forEach(function(n){var v=x.headers.get(n);if(v){h[n]=v}});var v=JSON.stringify({b:t,h:h});l.setItem(P+k,v);l.setItem(P+ruta(k),v)})}' +
+  'function caida(r){return r.status===502||r.status===504}' +
   'function copia(k,e){return sacar(k).then(function(r){if(r){aviso(r);return r}throw e})}' +
   'function guardar(k,r){var x=r.clone();return poner(k,x).then(function(){return r},function(){return r})}' +
   'function deCache(){var p=w.performance,n=p&&p.getEntriesByType&&p.getEntriesByType("navigation")[0];return !!n&&n.transferSize===0}' +
-  `function alCargar(){var d=w.document,a=function(t){aviso({headers:{get:function(){return t||d.lastModified}}})},g=function(){var s=d.querySelector('meta[name="${MARCA_SIN_RED}"]'),t=s&&s.getAttribute("content");if(s||(w.navigator&&w.navigator.onLine===false)){a(t)}else if(deCache()){f.call(w,new URL("${SONDEO}",w.location.href).href,{cache:"no-store"}).then(null,function(){a("")})}};if(d.readyState==="loading"){d.addEventListener("DOMContentLoaded",g)}else{g()}}` +
+  `function alCargar(){var d=w.document,a=function(t){aviso({headers:{get:function(){return t||d.lastModified}}})},g=function(){var s=d.querySelector('meta[name="${MARCA_SIN_RED}"]'),t=s&&s.getAttribute("content");if(s||(w.navigator&&w.navigator.onLine===false)){a(t)}else if(deCache()){f.call(w,new URL("${SONDEO}",w.location.href).href,{cache:"no-store"}).then(function(r){if(caida(r)){a("")}},function(){a("")})}};if(d.readyState==="loading"){d.addEventListener("DOMContentLoaded",g)}else{g()}}` +
   'if(w.document){alCargar()}' +
   'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET"){return f.call(w,i,o)}' +
-  'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):r},function(e){return copia(k,e)})}})(window);';
+  'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):caida(r)?copia(k,r).catch(function(){return r}):r},function(e){return copia(k,e)})}})(window);';
 
 /** El respaldo como `<script>` en línea, al principio del `<head>`: corre antes que cualquier script que pida datos. */
 export const RESPALDO_HEAD = `<script>${RESPALDO_SNIPPET}</script>`;

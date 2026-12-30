@@ -79,11 +79,11 @@ describe('worker: documento servido sin red desde la copia', () => {
     expect(await (await w.pedir(documento(`${O}/`)))?.text()).toContain('<head><meta name="ine-sin-conexion" content="">');
   });
 
-  it('no marca lo que no es una navegación, ni la copia que sirve porque el servidor responde con error', async () => {
+  it('no marca lo que no es una navegación, ni la copia que sirve porque el servidor responde que no la tiene (404)', async () => {
     let estado: 'bien' | 'caida' | 'error' = 'bien';
     const red = (): Promise<Response> => {
       if (estado === 'caida') return Promise.reject(new Error('offline'));
-      return Promise.resolve(estado === 'error' ? new Response('x', { status: 503 }) : pagina());
+      return Promise.resolve(estado === 'error' ? new Response('x', { status: 404 }) : pagina());
     };
     const w = worker(red);
     await w.pedir(documento(`${O}/a.html`));
@@ -94,6 +94,30 @@ describe('worker: documento servido sin red desde la copia', () => {
     expect(await (await w.pedir(documento(`${O}/a.html`, 'same-origin')))?.text()).toBe(HTML);
     estado = 'error';
     expect(await (await w.pedir(documento(`${O}/a.html`)))?.text()).toBe(HTML);
+  });
+
+  it('marca la copia que sirve porque el servidor no está (5xx: la pasarela sin la app detrás)', async () => {
+    const marcada = HTML.replace('<head>', `<head><meta name="ine-sin-conexion" content="${FECHA}">`);
+    for (const status of [500, 502, 503, 504]) {
+      let caido = false;
+      const w = worker(() => Promise.resolve(caido ? new Response('x', { status }) : pagina()));
+      await w.pedir(documento(`${O}/ipc.html`));
+      await vaciar();
+      caido = true;
+      expect(await (await w.pedir(documento(`${O}/ipc.html`)))?.text(), String(status)).toBe(marcada);
+    }
+  });
+
+  it('con un 499 o un 5xx y sin copia entrega la respuesta del servidor tal cual', async () => {
+    let status = 200;
+    const w = worker(() => Promise.resolve(status === 200 ? pagina() : new Response('error', { status })));
+    await w.pedir(documento(`${O}/ipc.html`));
+    await vaciar();
+    status = 499;
+    expect(await (await w.pedir(documento(`${O}/ipc.html`)))?.text()).toBe(HTML);
+    status = 502;
+    const r = (await w.pedir(documento(`${O}/otra.html`))) as Response;
+    expect([r.status, await r.text()]).toEqual([502, 'error']);
   });
 
   it('con la red bien no marca nada', async () => {
@@ -204,11 +228,23 @@ describe('respaldo de la página: abierta sin red desde la caché HTTP del naveg
   });
 
   it('si el sondeo responde (aunque sea con error) hay red: sin aviso', async () => {
-    const { d, hijos } = doc();
-    const pedidos = conNavegacion(d, [{ transferSize: 0 }], () => Promise.resolve(new Response('', { status: 404 })));
-    await vaciar();
-    expect(pedidos).toHaveLength(1);
-    expect(hijos).toEqual(['nav']);
+    for (const status of [200, 404, 500, 503]) {
+      const { d, hijos } = doc();
+      const pedidos = conNavegacion(d, [{ transferSize: 0 }], () => Promise.resolve(new Response('', { status })));
+      await vaciar();
+      expect(pedidos).toHaveLength(1);
+      expect(hijos, String(status)).toEqual(['nav']);
+    }
+  });
+
+  it('si el sondeo responde 502 o 504 (la pasarela no alcanza la app) pone el aviso', async () => {
+    for (const status of [502, 504]) {
+      const { d, p, hijos } = doc();
+      conNavegacion(d, [{ transferSize: 0 }], () => Promise.resolve(new Response('', { status })));
+      await vaciar();
+      expect(hijos, String(status)).toEqual(['nav', p]);
+      expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+    }
   });
 
   it('documento llegado por la red, sin entrada de navegación o sin performance: no sondea', async () => {
