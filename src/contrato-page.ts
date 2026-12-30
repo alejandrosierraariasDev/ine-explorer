@@ -1,4 +1,3 @@
-import { conSelector, LANG_LOADER } from './i18n.js';
 import { COMPARAR_FIELDS, COMPARAR_URL, INDICADOR_ID, TERRITORIO_ID, type Comparar } from './comparar.js';
 import { CRUCE_EXAMPLE_URL, CRUCE_FIELDS, cruceSchema, type Cruce } from './cruce.js';
 import { escapeText, SERIE_URL } from './serie-page.js';
@@ -20,9 +19,9 @@ const HEAD =
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Contrato de las consultas · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}</head>`;
 
-const HEADER = conSelector(
+const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="serie.html">Serie</a><a href="contrato.html" aria-current="page">Contrato</a></nav></header>');
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="serie.html">Serie</a><a href="contrato.html" aria-current="page">Contrato</a></nav></header>';
 
 const mono = (s: string): string => `<span class="serie-mono">${escapeText(s)}</span>`;
 
@@ -112,7 +111,7 @@ export function renderContratoDoc(comparar?: Comparar, cruce?: Cruce): string {
   return `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Contrato de las consultas</h1><p class="serie-lede">Qué pide y qué devuelve cada consulta: «serie», «cruce» y «comparar territorios».</p></section>${serieSection}${compararSection(comparar)}${cruceSection(cruce)}</main>${FOOTER}${LANG_LOADER}</body>
+<body>${HEADER}<main><section class="headline"><h1>Contrato de las consultas</h1><p class="serie-lede">Qué pide y qué devuelve cada consulta: «serie», «cruce» y «comparar territorios».</p></section>${serieSection}${compararSection(comparar)}${cruceSection(cruce)}</main>${FOOTER}</body>
 </html>
 `;
 }

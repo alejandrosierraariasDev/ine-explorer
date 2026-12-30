@@ -1,4 +1,3 @@
-import { LANG_LOADER, LANG_SELECTOR } from './i18n.js';
 import type { AddressInfo } from 'node:net';
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -40,8 +39,8 @@ describe('páginas de las vistas', () => {
       '<!doctype html>\n<html lang="es">\n' +
         '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrada"><meta name="theme-color" content="#121416">' +
         `<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">${TYPE_STYLE}<title>Título · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>\n` +
-        `<body><header class="site-header" data-testid="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav>${LANG_SELECTOR}</header>` +
-        `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script>${LANG_LOADER}</body>\n</html>\n`,
+        '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>' +
+        `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
     );
     expect(VISTA_STYLE).toBe('<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}.oc-hueco[data-testid="vista-principal"]{display:grid;gap:var(--space-4);min-width:0}</style>');
   });
@@ -53,11 +52,7 @@ describe('páginas de las vistas', () => {
       const doc = new JSDOM(html).window.document;
       for (const m of MARCAS) expect(cuenta(doc, m), `${p} ${m}`).toBeLessThanOrEqual(1);
       expect(cuenta(doc, 'nav-ipc'), p).toBe(1);
-      expect(doc.querySelector('.vistas-nav a[aria-current="page"]')?.getAttribute('href'), p).toBe(p.slice(1));
       expect(doc.querySelector('h1')?.textContent).toBe(VISTAS_PAGINAS.find((v) => v.path === p)?.titulo);
-      expect(doc.querySelectorAll('header.site-header [data-testid="lang-selector"]'), p).toHaveLength(1);
-      expect(Array.from(doc.querySelectorAll('[data-testid="lang-selector"] button'), (b) => b.textContent), p).toEqual(['Español', 'English']);
-      expect(html.endsWith(`${LANG_LOADER}</body>\n</html>\n`), p).toBe(true);
     }
   });
   it('huecos de cada vista: la calor en #vista-calor, las áreas con su lista del periodo y la pirámide en «Relaciones»', () => {

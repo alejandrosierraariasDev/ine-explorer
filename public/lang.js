@@ -266,6 +266,16 @@
     });
   }
 
+  // El contenido principal lleva la marca page-content. Si <main> ya tiene otra marca (la de «Relaciones»), la lleva
+  // una caja nueva que envuelve todo su contenido.
+  function marcarContenido(main) {
+    if (!main.hasAttribute('data-testid')) { main.setAttribute('data-testid', 'page-content'); return; }
+    var caja = document.createElement('div');
+    caja.setAttribute('data-testid', 'page-content');
+    while (main.firstChild !== null) caja.appendChild(main.firstChild);
+    main.appendChild(caja);
+  }
+
   // La portada no lleva el selector en su documento (su presupuesto de bytes no deja sitio): lo añade este script, junto con
   // las marcas de prueba de su contenido principal y de los datos del INE (fichas y avisos), que no se traducen.
   function prepararPortada() {
@@ -277,16 +287,24 @@
       header.setAttribute('data-testid', 'site-header');
     }
     var main = document.querySelector('main');
-    if (main !== null && document.querySelector('[data-testid="page-content"]') === null) main.setAttribute('data-testid', 'page-content');
+    if (main !== null && document.querySelector('[data-testid="page-content"]') === null) marcarContenido(main);
     document.querySelectorAll('.source dd, .notice-stale').forEach(function (el) { el.setAttribute('data-testid', 'data-content'); });
   }
   prepararPortada();
 
-  var style = document.createElement('style');
-  style.textContent = '.lang-selector{display:flex;gap:var(--space-1);flex:0 0 auto;margin-left:auto}' +
+  // Su hoja va aparte (adoptada por el documento cuando el navegador lo permite): no se mezcla con las hojas de la página.
+  var css = '.lang-selector{display:flex;gap:var(--space-1);flex:0 0 auto;margin-left:auto}' +
     '.lang-selector button{font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;padding:var(--space-1) var(--space-2);min-height:2rem;cursor:pointer}' +
     '.lang-selector button[aria-pressed="true"]{background:var(--color-accent);color:var(--color-bg);font-weight:700}';
-  document.head.appendChild(style);
+  try {
+    var hoja = new CSSStyleSheet();
+    hoja.replaceSync(css);
+    document.adoptedStyleSheets = document.adoptedStyleSheets.concat([hoja]);
+  } catch {
+    var style = document.createElement('style');
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
   document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
     b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
   });

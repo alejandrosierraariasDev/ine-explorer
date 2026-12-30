@@ -1,5 +1,4 @@
 import type { AddressInfo } from 'node:net';
-import { LANG_LOADER, LANG_SELECTOR } from './i18n.js';
 import { describe, expect, it } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
 import { DISPERSION, OCUPADOS, RELACIONES_HTML, RELACIONES_SCRIPT_PATH, RELACIONES_STYLE, TABLE } from './relaciones-page.js';
@@ -35,7 +34,7 @@ describe('tabla de la portada en móvil', () => {
 describe('página «Relaciones»', () => {
   it('es un documento en español con su título, su descripción y el icono relativo', () => {
     expect(RELACIONES_HTML.startsWith('<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8">')).toBe(true);
-    expect(RELACIONES_HTML).toContain('<script src="relaciones-filtros.js" defer></script></div></main>');
+    expect(RELACIONES_HTML).toContain('<script src="relaciones-filtros.js" defer></script></main>');
     expect(RELACIONES_HTML).not.toContain('src="/relaciones-filtros.js"');
     expect(RELACIONES_HTML).toContain('<title>Relaciones · IPC general de España, mes a mes</title>');
     expect(RELACIONES_HTML).toContain('<meta name="description" content="Variación anual del IPC general de España, mes a mes, con datos del INE">');
@@ -43,7 +42,7 @@ describe('página «Relaciones»', () => {
     expect(RELACIONES_HTML).toContain(`${RELACIONES_STYLE}</head>`);
   });
   it('enlaza la portada y se marca a sí misma en la navegación', () => {
-    expect(RELACIONES_HTML).toContain(`<header class="site-header" data-testid="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a><a href="explorador.html">Explorador</a></nav>${LANG_SELECTOR}</header>`);
+    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>');
   });
   it('pone la frase encima del gráfico y la fuente del INE debajo, dentro de la figura', () => {
     const figure = between(RELACIONES_HTML, '<figure', '</figure>');
@@ -68,7 +67,7 @@ describe('página «Relaciones»', () => {
   });
   it('carga su script con ruta relativa y termina con el pie de la portada', () => {
     expect(RELACIONES_SCRIPT_PATH).toBe('/relaciones.js');
-    expect(RELACIONES_HTML).toContain(`</main>${FOOTER}<script src="relaciones.js" defer></script>${LANG_LOADER}</body>\n</html>\n`);
+    expect(RELACIONES_HTML).toContain(`</main>${FOOTER}<script src="relaciones.js" defer></script></body>\n</html>\n`);
   });
 });
 

@@ -1,4 +1,3 @@
-import { conSelector, LANG_LOADER } from './i18n.js';
 import { FUENTE_NOMBRE } from './ipc-data.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { SERIE_FIELDS, serieOf, type Serie } from './serie.js';
@@ -26,9 +25,9 @@ const HEAD =
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Consulta «serie» · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}</head>`;
 
-const HEADER = conSelector(
+const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="serie.html" aria-current="page">Serie</a></nav></header>');
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="serie.html" aria-current="page">Serie</a></nav></header>';
 
 const cell = (c: string, i: number): string => (i === 0 ? '<th scope="row">' + c + '</th>' : '<td>' + c + '</td>');
 const row = (cells: string[]): string => '<tr>' + cells.map(cell).join('') + '</tr>';
@@ -77,7 +76,7 @@ export function renderSerieDoc(records: readonly IpcRecord[] = []): string {
   return `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main><section class="headline"><h1>Consulta «serie»</h1><p class="serie-lede">Los valores de un indicador en un territorio, mes a mes, como datos precalculados que se publican junto a la web. Fuente: ${FUENTE_NOMBRE}.</p></section><section class="serie-card" aria-label="Parámetros"><h2>Parámetros</h2>${PARAMS_HTML}</section><section class="serie-card" aria-label="Respuesta"><h2>Forma de la respuesta</h2><p>Un objeto JSON con estos campos:</p>${fieldsHtml()}</section>${exampleHtml(records)}</main>${FOOTER}${LANG_LOADER}</body>
+<body>${HEADER}<main><section class="headline"><h1>Consulta «serie»</h1><p class="serie-lede">Los valores de un indicador en un territorio, mes a mes, como datos precalculados que se publican junto a la web. Fuente: ${FUENTE_NOMBRE}.</p></section><section class="serie-card" aria-label="Parámetros"><h2>Parámetros</h2>${PARAMS_HTML}</section><section class="serie-card" aria-label="Respuesta"><h2>Forma de la respuesta</h2><p>Un objeto JSON con estos campos:</p>${fieldsHtml()}</section>${exampleHtml(records)}</main>${FOOTER}</body>
 </html>
 `;
 }

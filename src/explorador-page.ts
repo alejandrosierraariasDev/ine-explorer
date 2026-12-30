@@ -1,7 +1,7 @@
 import { PARO, RENTA } from './cruce.js';
-import { conSelector, LANG_LOADER } from './i18n.js';
 import { LISTA_FUNCTIONS } from './explorador-lista.js';
 import { HISTORIAL_SNIPPET } from './historial.js';
+import { cargaIdioma } from './i18n.js';
 import { EXPLORADOR_FUNCTIONS } from './explorador-view.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { CHART_FUNCTIONS, CHART_STYLE } from './chart-interaccion.js';
@@ -86,9 +86,9 @@ const HEAD =
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${EXPLORADOR_STYLE}${CHART_STYLE}${VISTAS_NAV_STYLE}</head>`;
 
-const HEADER = conSelector(
+const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>');
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>';
 
 const opcionExp = ([v, t]: readonly [string, string], inicial: string): string => `<option value="${v}"${v === inicial ? ' selected' : ''}>${t}</option>`;
 
@@ -148,7 +148,7 @@ export const EXPLORADOR_SECCION =
 export const EXPLORADOR_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="page-content"><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script>${LANG_LOADER}</body>
+<body>${HEADER}<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${EXPLORADOR_SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="${EXPLORADOR_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;
 
@@ -158,8 +158,8 @@ export const LOADER_EXPLORADOR = "function(u){return fetch(u).then(function(r){i
 /** Indicadores que pueden ir en la dirección del Explorador (JSON): sus valores, en el orden de los selectores. */
 const VALIDOS_EXP = JSON.stringify(INDICADORES.map(([v]) => v));
 
-/** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque. */
+/** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque (que carga también el selector de idioma, lang.js). */
 export const EXPLORADOR_SCRIPT = scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
-  `montarUrlExp(document,window,${VALIDOS_EXP},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${VALIDOS_EXP});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
+  `montarUrlExp(document,window,${VALIDOS_EXP},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${VALIDOS_EXP});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);${cargaIdioma()}`,
 ) + HISTORIAL_SNIPPET;

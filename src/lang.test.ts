@@ -285,6 +285,22 @@ describe('lang.js: portada (sin selector en el documento)', () => {
     expect(d.querySelectorAll('[data-testid="lang-selector"]')).toHaveLength(1);
     expect(d.querySelector('main')?.getAttribute('data-testid')).toBe('x');
   });
+  it('si main ya lleva otra marca (Relaciones), envuelve todo su contenido en una caja page-content', () => {
+    const { d } = abrir('<main data-testid="section-relaciones"><section><h1>Relaciones</h1></section><p>Datos</p></main>', false);
+    const main = d.querySelector('main') as HTMLElement;
+    expect(main.getAttribute('data-testid')).toBe('section-relaciones');
+    expect([...main.children].map((c) => [c.tagName, c.getAttribute('data-testid')])).toEqual([['DIV', 'page-content']]);
+    expect(main.firstElementChild?.innerHTML).toBe('<section><h1>Relaciones</h1></section><p>Datos</p>');
+    expect(d.querySelector('[data-testid="page-content"] [data-testid="lang-selector"]')).toBeNull();
+  });
+  it('pone su hoja de estilo aparte de las de la página: adoptada o, si el navegador no deja, en un <style> propio', () => {
+    const { d } = abrir('<main></main>', false);
+    const adoptadas = [...((d as Document & { adoptedStyleSheets?: CSSStyleSheet[] }).adoptedStyleSheets ?? [])].flatMap((h) => [...h.cssRules].map((r) => r.cssText));
+    const propias = [...d.querySelectorAll('style')].map((s) => String(s.textContent));
+    const css = [...adoptadas, ...propias].join('');
+    expect(css).toContain('.lang-selector button');
+    expect(css).toContain('aria-pressed="true"');
+  });
   it('sin cabecera ni main no falla', () => {
     const dom = new JSDOM('<!doctype html><html lang="es"><body><p>Datos</p></body></html>', { runScripts: 'outside-only' });
     (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);

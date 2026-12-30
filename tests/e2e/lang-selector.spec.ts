@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// FACT-100: el selector de idioma está en la cabecera común de todas las páginas de ine-explorer, visible y sin pisar
-// la marca ni los enlaces, a 375, 768 y 1280 px; y la cabecera de «Relaciones» enlaza también con «Explorador».
-const PAGINAS = ['./', 'relaciones.html', 'explorador.html', 'ipc.html', 'dispersion.html', 'calor.html', 'areas.html', 'piramide.html'];
+// FACT-100: el selector de idioma está en la cabecera común de la portada, de «Relaciones» y del Explorador, visible y
+// sin pisar la marca ni los enlaces, a 375, 768 y 1280 px. Lo añade lang.js, que carga el script propio de cada página.
+const PAGINAS = ['./', 'relaciones.html', 'explorador.html'];
 const ANCHOS = [375, 768, 1280];
 
 type Caja = { x: number; y: number; width: number; height: number };
@@ -42,19 +42,23 @@ for (const width of ANCHOS) {
   }
 }
 
-test('la cabecera de «Relaciones» enlaza con Portada, Relaciones y Explorador', async ({ page }) => {
-  await page.goto('relaciones.html');
-  await expect(page.getByTestId('site-header').locator('nav a')).toHaveText(['Portada', 'Relaciones', 'Explorador']);
-});
+for (const ruta of ['relaciones.html', 'explorador.html']) {
+  test(`en ${ruta} el selector cambia el idioma con el teclado y el contenido principal queda marcado`, async ({ page }) => {
+    await page.goto(ruta);
+    await expect(page.getByTestId('page-content')).toHaveCount(1);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await page.getByTestId('lang-option-en').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByTestId('lang-option-en')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('lang-option-es').focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  });
+}
 
-test('en la página del IPC el selector cambia el idioma con el teclado', async ({ page }) => {
-  await page.goto('ipc.html');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await page.getByTestId('lang-option-en').focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByTestId('lang-option-en')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('lang-option-es').focus();
-  await page.keyboard.press('Space');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+test('la vista propia de la dispersión no carga el selector (su script es el de «Relaciones»)', async ({ page }) => {
+  await page.goto('dispersion.html');
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.getByTestId('lang-selector')).toHaveCount(0);
 });

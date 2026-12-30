@@ -1,5 +1,4 @@
 import type { AddressInfo } from 'node:net';
-import { LANG_LOADER, LANG_SELECTOR } from './i18n.js';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeMcp, fixtures } from '../tests/fake.js';
@@ -85,9 +84,8 @@ describe('Explorador: marcado exacto', () => {
         '<meta name="description" content="Compara dos indicadores del INE por territorio">' +
         '<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="favicon.svg">' +
         `${TYPE_STYLE}<title>Explorador · compara dos indicadores</title>${PAGE_STYLE}${FICHA_STYLE}${STYLE}${CHART_STYLE}${VISTAS_NAV_STYLE}</head>\n` +
-        '<body><header class="site-header" data-testid="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav>' +
-        `${LANG_SELECTOR}</header>` +
-        `<main data-testid="page-content"><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="explorador.js" defer></script>${LANG_LOADER}</body>\n</html>\n`,
+        '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html" aria-current="page">Explorador</a></nav></header>' +
+        `<main><section class="headline"><h1>Compara dos indicadores por territorio</h1></section>${SECCION}${navVistas('explorador.html')}</main>${FOOTER}<script src="explorador.js" defer></script></body>\n</html>\n`,
     );
   });
 });
