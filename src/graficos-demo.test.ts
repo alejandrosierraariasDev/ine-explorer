@@ -92,7 +92,7 @@ describe('gráfico de barras de ejemplo: salida exacta', () => {
     const r = pearsonExp(filas.map((f) => f.a), filas.map((f) => f.b));
     const esperado = chartBaseExp('barras', 'Barras por territorio: Paro', graficoBarrasExp(filas, 'Paro', 'Renta'), fraseExp(r, 'Paro', 'Renta'), tablaDatosExp('Territorio', filas, 'Paro', 'Renta'));
     expect(vistaBarrasExp(CRUCE, 'Paro', 'Renta')).toBe(esperado);
-    expect(esperado).toContain('aria-label="Barras por territorio: Paro"><div');
+    expect(esperado).toContain('aria-label="Barras por territorio: Paro"><figcaption class="exp-titulo-grafico" data-testid="chart-title">Barras por territorio: Paro</figcaption><div');
     expect(esperado).toContain('>Territorio</th>');
   });
   it('la página arranca la interacción y pinta, con la hoja de las barras', () => {

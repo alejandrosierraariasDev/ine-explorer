@@ -92,8 +92,12 @@
     'Año de inicio': 'Start year', 'Año final': 'End year', 'Estadística Continua de Población': 'Continuous Population Statistics',
     'Grupo de edad': 'Age group', 'personas': 'people',
     // Descripción del papel de cada gráfico (lectores de pantalla).
+    'Ninguno': 'None', 'Indicador A': 'Indicator A', 'Indicador B': 'Indicator B', 'Indicadores elegidos': 'Selected indicators',
+    'Índice de Precios de Consumo': 'Consumer Price Index', 'Tasa de paro': 'Unemployment rate', 'Renta neta media': 'Average net income',
+    'Ocupados totales': 'Total employed people', 'Población': 'Population',
     'gráfico de líneas': 'line chart', 'gráfico de dispersión': 'scatter plot', 'mapa de calor': 'heat map'
   };
+  var INDICADORES = ['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población'];
   function T(s) { return core(s); }
   var RULES = [
     [/^Entre (\d+) y (\d+), los salarios han (ganado|perdido) un ([\d,.]+) % de poder adquisitivo frente al IPC\.$/, function (m) { return 'Between ' + m[1] + ' and ' + m[2] + ', wages have ' + (m[3] === 'ganado' ? 'gained' : 'lost') + ' ' + m[4] + ' % of purchasing power against the CPI.'; }],
@@ -133,8 +137,38 @@
     [/^En ([^,]+), en (\d{4}) el grupo más poblado es (\S+), frente a (\S+) en (\d{4})\.$/, function (m) { return 'In ' + T(m[1]) + ', the most populated group in ' + m[2] + ' is ' + m[3] + ', compared with ' + m[4] + ' in ' + m[5] + '.'; }],
     [/^En ([^,]+), en (\d{4}) y en (\d{4}) el grupo más poblado es el mismo, (\S+): no cambia\.$/, function (m) { return 'In ' + T(m[1]) + ', the most populated group is the same in ' + m[2] + ' and ' + m[3] + ', ' + m[4] + ': no change.'; }],
     [/^([^:]+): ([\d.]+ €), (\S+ %)$/, function (m) { return T(m[1]) + ': ' + m[2] + ', ' + m[3]; }],
+    [/^Líneas comparadas en el tiempo: (.+) y (.+?)(, cada una a su escala)?$/, function (m) { return indicadores(m[1], m[2], function (a, b) { return 'Lines compared over time: ' + a + ' and ' + b + (m[3] === undefined ? '' : ', each on its own scale'); }); }],
+    [/^Dispersión por territorio: (.+) frente a (.+)$/, function (m) { return indicadores(m[1], m[2], function (a, b) { return 'Scatter plot by territory: ' + a + ' versus ' + b; }); }],
+    [/^Relación (positiva|negativa) (débil|moderada|fuerte) \((r = [^)]+)\)(: a más .+)$/, function (m) { var c = conclusion(m[4]); return c === null ? null : relacion(m[1], m[2]) + ' (' + m[3] + ')' + c; }],
+    [/^Relación (positiva|negativa) (débil|moderada|fuerte) \($/, function (m) { return relacion(m[1], m[2]) + ' ('; }],
+    [/^\)(: a más .+)$/, function (m) { var c = conclusion(m[1]); return c === null ? null : ')' + c; }],
     [/^(.+) y (.+)$/, lista]
   ];
+
+  /** Traduce dos nombres de indicador (con o sin mayúscula inicial) y arma la frase; null si alguno no es un indicador conocido. */
+  function indicadores(a, b, arma) {
+    var x = indicador1(a);
+    var y = indicador1(b);
+    return x === undefined || y === undefined ? null : arma(x, y);
+  }
+
+  function enFrase(nombre) { return nombre === 'CPI' ? nombre : nombre.charAt(0).toLowerCase() + nombre.slice(1); }
+
+  function relacion(sentido, fuerza) {
+    return (sentido === 'positiva' ? 'Positive' : 'Negative') + ' ' + { débil: 'weak', moderada: 'moderate', fuerte: 'strong' }[fuerza] + ' relationship';
+  }
+
+  /** «: a más A suele corresponder más|menos B. Correlación no es causalidad.»; null si no es de dos indicadores conocidos. */
+  function conclusion(texto) {
+    var m = /^: a más (.+) suele corresponder (más|menos) (.+)\. Correlación no es causalidad\.$/.exec(texto);
+    if (m === null) return null;
+    return indicadores(m[1], m[3], function (a, b) { return ': the higher the ' + enFrase(a) + ', the ' + (m[2] === 'más' ? 'higher' : 'lower') + ' the ' + enFrase(b) + ' tends to be. Correlation is not causation.'; });
+  }
+
+  function indicador1(nombre) {
+    var inicial = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+    return INDICADORES.indexOf(inicial) < 0 ? undefined : EXACT[inicial];
+  }
 
   /** Mes y año («octubre 2026», «agosto de 2026: 2,1 %») con el resto sin letras; null si la palabra no es un mes. */
   function mes(m) {
@@ -311,8 +345,18 @@
   }
   prepararPortada();
 
+  // Las dos opciones van en su propia caja (data-testid="language-select"), dentro del grupo del selector.
+  document.querySelectorAll('.lang-selector').forEach(function (grupo) {
+    if (grupo.querySelector('[data-testid="language-select"]') !== null) return;
+    var caja = document.createElement('div');
+    caja.className = 'lang-opciones';
+    caja.setAttribute('data-testid', 'language-select');
+    grupo.querySelectorAll('[data-lang]').forEach(function (b) { caja.appendChild(b); });
+    grupo.insertBefore(caja, grupo.firstChild);
+  });
+
   // Su hoja va aparte (adoptada por el documento cuando el navegador lo permite): no se mezcla con las hojas de la página.
-  var css = '.lang-activo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
+  var css = '.lang-opciones{display:flex;gap:var(--space-1)}.lang-activo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
     '.lang-selector{display:flex;gap:var(--space-1);flex:0 0 auto;margin-left:auto}' +
     '.lang-selector button{font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;padding:var(--space-1) var(--space-2);min-height:2rem;cursor:pointer}' +
     '.lang-selector button[aria-pressed="true"]{background:var(--color-accent);color:var(--color-bg);font-weight:700}';

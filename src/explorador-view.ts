@@ -162,7 +162,7 @@ export function fraseExp(r: number, nombreA: string, nombreB: string): string {
 export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, conclusion: string, detalle: string): string {
   const texto = escExp(conclusion).replace(/r = \u2212?\d,\d\d/, '<span data-testid="valor-r">$&</span>');
   const frase = conclusion === '' ? '' : `<div data-testid="explorador-r-frase"><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">${texto}</span></p></div>`;
-  return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-${tipo === 'lineas' ? 'lineas' : 'dispersion'}">${grafico}</div></div>${frase}${detalle}</figure>`;
+  return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><figcaption class="exp-titulo-grafico" data-testid="chart-title">${escExp(etiqueta)}</figcaption><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-${tipo === 'lineas' ? 'lineas' : 'dispersion'}">${grafico}</div></div>${frase}${detalle}</figure>`;
 }
 
 /** Parte la cadena única de «fuente» en dos si tiene exactamente un «; »; si no, la usa para A y para B. */

@@ -46,10 +46,10 @@ describe('textos de r y frase', () => {
 
 describe('componente base: salida exacta', () => {
   it('sin conclusión', () => {
-    expect(chartBaseExp('lineas', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="lineas" aria-label="E"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-lineas"><svg/></div></div><ul/></figure>');
+    expect(chartBaseExp('lineas', 'E', '<svg/>', '', '<ul/>')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="lineas" aria-label="E"><figcaption class="exp-titulo-grafico" data-testid="chart-title">E</figcaption><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-lineas"><svg/></div></div><ul/></figure>');
   });
   it('con conclusión, escapada', () => {
-    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-dispersion"><svg/></div></div><div data-testid="explorador-r-frase"><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">x&lt;y</span></p></div></figure>');
+    expect(chartBaseExp('dispersion', 'A&B', '<svg/>', 'x<y', '')).toBe('<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="dispersion" aria-label="A&amp;B"><figcaption class="exp-titulo-grafico" data-testid="chart-title">A&amp;B</figcaption><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-dispersion"><svg/></div></div><div data-testid="explorador-r-frase"><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">x&lt;y</span></p></div></figure>');
   });
   it('aviso y propuesta exactos', () => {
     expect(avisoExp('Hola')).toBe('<p class="exp-aviso" data-testid="explorador-aviso" role="status">Hola</p>');
