@@ -134,6 +134,30 @@ test('la marca destaca por peso y color de acento, y marca y enlaces se pintan e
   expect(fonts.filter((o) => o !== origin)).toEqual([]);
 });
 
+// La medida tiene contenido: ve exactamente la marca, el borde de la cabecera, el color, el subrayado fino y el hover
+// de los enlaces (FACT-38), el anillo de foco global y los botones del selector de idioma (FACT-100), cuyos colores
+// también son tokens --color-* (su foco es el anillo global).
+const HEADER_COLOR_DECLARATIONS = [
+  '.site-header { border-bottom: 1px solid var(--color-border) }',
+  '.brand { color: var(--color-accent) }',
+  'a { color: var(--color-accent) }',
+  'a { text-decoration: underline 1px }',
+  'a:hover { color: var(--color-text) }',
+  ':focus-visible { outline: 3px solid var(--color-accent) }',
+  ':focus-visible { outline-offset: 2px }',
+  '.lang-selector button { color: var(--color-text) }',
+  '.lang-selector button { background: var(--color-surface) }',
+  '.lang-selector button { border: 1px solid var(--color-border) }',
+  '.lang-selector button { border-radius: 8px }',
+  '.lang-selector button[aria-pressed="true"] { background: var(--color-accent) }',
+  '.lang-selector button[aria-pressed="true"] { color: var(--color-bg) }',
+];
+
+const RING_TOKEN_DECLARATIONS = [
+  '.source a:focus-visible, footer a:focus-visible { outline-width: var(--focus-ring-width) }',
+  '.source a:focus-visible, footer a:focus-visible { outline-offset: var(--focus-ring-offset) }',
+];
+
 /**
  * AC-NAV-5-1, leído del CSSOM: de cada regla que alcanza a la cabecera, a la marca, al nav o a sus enlaces (también
  * con foco: las pseudoclases de estado se quitan del selector antes de comparar) se miran las declaraciones que
@@ -169,24 +193,7 @@ test('las reglas de la cabecera sacan todos sus colores de tokens --color-*, sin
   });
   const text = (d: { selector: string; prop: string; value: string }): string => `${d.selector} { ${d.prop}: ${d.value} }`;
   const all = found.header.map(text);
-  // La medida tiene contenido: ve exactamente la marca, el borde de la cabecera, el color, el subrayado fino y el hover
-  // de los enlaces (FACT-38), el anillo de foco global y los botones del selector de idioma (FACT-100), cuyos colores
-  // también son tokens --color-* (su foco es el anillo global).
-  expect(all).toEqual([
-    '.site-header { border-bottom: 1px solid var(--color-border) }',
-    '.brand { color: var(--color-accent) }',
-    'a { color: var(--color-accent) }',
-    'a { text-decoration: underline 1px }',
-    'a:hover { color: var(--color-text) }',
-    ':focus-visible { outline: 3px solid var(--color-accent) }',
-    ':focus-visible { outline-offset: 2px }',
-    '.lang-selector button { color: var(--color-text) }',
-    '.lang-selector button { background: var(--color-surface) }',
-    '.lang-selector button { border: 1px solid var(--color-border) }',
-    '.lang-selector button { border-radius: 8px }',
-    '.lang-selector button[aria-pressed="true"] { background: var(--color-accent) }',
-    '.lang-selector button[aria-pressed="true"] { color: var(--color-bg) }',
-  ]);
+  expect(all).toEqual(HEADER_COLOR_DECLARATIONS);
   const literal = found.header.filter((d) => /#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(/i.test(d.value));
   const foreign = found.header.filter((d) => /var\(\s*--(?!color-)/.test(d.value));
   expect(literal.map(text)).toEqual([]);
@@ -194,8 +201,5 @@ test('las reglas de la cabecera sacan todos sus colores de tokens --color-*, sin
   expect(found.accent.toUpperCase()).toBe('#85CED1');
   // Y la misma medida sí ve los tokens del anillo donde se usan: en los enlaces de las fichas y del pie, no en la cabecera.
   const ringTokens = found.links.map(text).filter((d) => d.includes('--focus-ring-'));
-  expect(ringTokens).toEqual([
-    '.source a:focus-visible, footer a:focus-visible { outline-width: var(--focus-ring-width) }',
-    '.source a:focus-visible, footer a:focus-visible { outline-offset: var(--focus-ring-offset) }',
-  ]);
+  expect(ringTokens).toEqual(RING_TOKEN_DECLARATIONS);
 });
