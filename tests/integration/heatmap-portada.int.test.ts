@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HEAT_PORTADA_SCRIPT } from '../../src/heatmap-portada-page.js';
 import { createDataCache } from '../../src/ipc-route.js';
 import { createApp } from '../../src/server.js';
+import { REGISTRO_SNIPPET, RESPALDO_SNIPPET } from '../../src/offline.js';
 import { fakeMcpConParo, fixtures } from '../fake.js';
 
 // FACT-67: la cuadrícula de calor de la portada, servida por la app de verdad. El script que carga la portada se
@@ -57,7 +58,7 @@ describe('cuadrícula de calor en la portada servida', () => {
   it('explore.js carga el script, que se sirve como JavaScript y es el de la cuadrícula', async () => {
     const explore = await (await fetch(new URL('explore.js', base))).text();
     expect(explore).toContain("s.src = 'heatmap-portada.js';");
-    expect(explore).toBe(readFileSync(new URL('../../public/explore.js', import.meta.url), 'utf8'));
+    expect(explore).toBe(`${RESPALDO_SNIPPET}\n${readFileSync(new URL('../../public/explore.js', import.meta.url), 'utf8')}${REGISTRO_SNIPPET}`);
     const res = await fetch(new URL('heatmap-portada.js', base));
     expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
     expect(await res.text()).toBe(HEAT_PORTADA_SCRIPT);

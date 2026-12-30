@@ -5,6 +5,7 @@ import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PATH, S
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { EXPLORADOR_SCRIPT } from './explorador-page.js';
 import { EXPLORADOR_HTML } from './explorador-page.js';
+import { EXPLORE } from './fonts.js';
 import { RELACIONES_HTML } from './relaciones-page.js';
 
 type Listener = (e: unknown) => void;
@@ -250,9 +251,9 @@ describe('registro y marcado', () => {
     expect(REGISTRO_SNIPPET).toContain('register("sw.js")');
     expect(CLIENT_SCRIPT.endsWith(REGISTRO_SNIPPET)).toBe(true);
     expect(EXPLORADOR_SCRIPT.endsWith(REGISTRO_SNIPPET)).toBe(true);
-    const explore = readFileSync(new URL('../public/explore.js', import.meta.url), 'utf8');
-    expect(explore.endsWith(REGISTRO_SNIPPET)).toBe(true);
-    expect(explore.startsWith(`${RESPALDO_SNIPPET}\n`)).toBe(true);
+    const base = readFileSync(new URL('../public/explore.js', import.meta.url), 'utf8');
+    expect(base).not.toContain('serviceWorker');
+    expect(EXPLORE).toBe(`${RESPALDO_SNIPPET}\n${base}${REGISTRO_SNIPPET}`);
     expect(EXPLORADOR_SCRIPT.startsWith(`${RESPALDO_SNIPPET}\n`)).toBe(true);
     expect(RELACIONES_HTML).toContain(`<head>${RESPALDO_HEAD}<meta charset="utf-8">`);
     expect(RESPALDO_HEAD).toBe(`<script>${RESPALDO_SNIPPET}</script>`);
