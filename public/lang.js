@@ -91,6 +91,18 @@
     'No se han podido cargar los datos de población.': 'The population data could not be loaded.', 'Elegir territorio y años': 'Choose territory and years',
     'Año de inicio': 'Start year', 'Año final': 'End year', 'Estadística Continua de Población': 'Continuous Population Statistics',
     'Grupo de edad': 'Age group', 'personas': 'people',
+    // Explorador (FACT-105).
+    'Compara dos indicadores por territorio': 'Compare two indicators by territory', 'Explorador · compara dos indicadores': 'Explorer · compare two indicators',
+    'Páginas': 'Pages', 'Vista': 'View', 'Dispersión por territorio': 'Scatter plot by territory', 'Líneas en el tiempo': 'Lines over time',
+    'Más reciente': 'Most recent', 'Cargando los datos del cruce…': 'Loading the cross data…',
+    'No hay suficientes datos en común para comparar estos indicadores': 'There is not enough data in common to compare these indicators',
+    'No se han podido cargar los datos del cruce.': 'The cross data could not be loaded.',
+    'Elige dos indicadores para compararlos.': 'Choose two indicators to compare them.',
+    'Elige dos indicadores distintos para compararlos.': 'Choose two different indicators to compare them.',
+    'Datos del gráfico': 'Chart data', 'fuente no disponible': 'source not available',
+    'Compara dos indicadores del INE por territorio': 'Compare two INE indicators by territory',
+    'Encuesta Trimestral de Coste Laboral': 'Quarterly Labour Cost Survey', 'Encuesta de Condiciones de Vida': 'Living Conditions Survey',
+    'Encuesta de Población Activa': 'Labour Force Survey',
     // Descripción del papel de cada gráfico (lectores de pantalla).
     'Ninguno': 'None', 'Indicador A': 'Indicator A', 'Indicador B': 'Indicator B', 'Indicadores elegidos': 'Selected indicators',
     'Índice de Precios de Consumo': 'Consumer Price Index', 'Tasa de paro': 'Unemployment rate', 'Renta neta media': 'Average net income',
@@ -142,6 +154,11 @@
     [/^Relación (positiva|negativa) (débil|moderada|fuerte) \((r = [^)]+)\)(: a más .+)$/, function (m) { var c = conclusion(m[4]); return c === null ? null : relacion(m[1], m[2]) + ' (' + m[3] + ')' + c; }],
     [/^Relación (positiva|negativa) (débil|moderada|fuerte) \($/, function (m) { return relacion(m[1], m[2]) + ' ('; }],
     [/^\)(: a más .+)$/, function (m) { var c = conclusion(m[1]); return c === null ? null : ')' + c; }],
+    [/^Opciones ([AB])$/, function (m) { return 'Options ' + m[1]; }],
+    [/^Valores por (territorio|periodo)$/, function (m) { return 'Values by ' + (m[1] === 'periodo' ? 'period' : 'territory'); }],
+    [/^INE – (.+?) \((https?:\/\/\S+)\)$/, function (m) { var n = T(m[1]); return n === m[1] ? null : 'INE – ' + n + ' (' + m[2] + ')'; }],
+    [/^Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los (\d+) territorios en común, con los datos de (.+)\.$/, function (m) { return 'We suggest a scatter plot by territory: one point for each of the ' + m[1] + ' territories in common, using data from ' + T(m[2]) + '.'; }],
+    [/^Proponemos líneas comparadas en el tiempo: una línea por indicador sobre los (\d+) periodos en común, de (.+) a (.+)\.$/, function (m) { return 'We suggest lines compared over time: one line per indicator over the ' + m[1] + ' periods in common, from ' + T(m[2]) + ' to ' + T(m[3]) + '.'; }],
     [/^(.+) y (.+)$/, lista]
   ];
 
