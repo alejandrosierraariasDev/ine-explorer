@@ -40,6 +40,15 @@ const marca = (d: Document, id: string): Element | null => d.querySelector(`[dat
 const texto = (d: Document, id: string): string => String(marca(d, id)?.textContent).trim();
 const CARGANDO = /^(Cargando|Loading)/;
 
+/**
+ * Espera a que cada página esté dibujada. Las cuatro páginas ejecutan todos sus scripts (gráficos, lang.js, que se carga
+ * después de los demás) en el mismo hilo: sin carga tardan unos 2 s, pero en una máquina de CI saturada el último script
+ * llega a empezar a los 10 s. Ni la espera ni el orden de carga son lo que se prueba aquí.
+ */
+const ESPERA_DIBUJO_MS = 60000;
+/** Las cuatro páginas se abren a la vez dentro del beforeAll: su límite cubre la espera de dibujo y la descarga de la página. */
+const LIMITE_PREPARACION_MS = ESPERA_DIBUJO_MS + 30000;
+
 /** ¿Se han dibujado los cinco gráficos (o su aviso, si no hay datos) con sus conclusiones? */
 function listo(d: Document, ipc: boolean): void {
   for (const n of [1, 2, 4]) expect(marca(d, `rel-chart-${n}`)?.querySelector('svg')).toBeTruthy();
@@ -62,7 +71,7 @@ async function abrir(base: string, query: string, ipc: boolean): Promise<Pagina>
     },
   });
   const d = dom.window.document;
-  await vi.waitFor(() => listo(d, ipc), { timeout: 15000, interval: 50 });
+  await vi.waitFor(() => listo(d, ipc), { timeout: ESPERA_DIBUJO_MS, interval: 50 });
   const textos = [1, 2, 3, 4, 5].map((n) => textosDe(marca(d, `rel-chart-${n}`) as Element));
   return { d, textos };
 }
@@ -105,7 +114,7 @@ beforeAll(async () => {
     abrir(b.base, '?lang=en', false),
     fetch(`${b.base}data/ocupados-sector/espana.json`),
   ]);
-}, 40000);
+}, LIMITE_PREPARACION_MS);
 afterAll(() => {
   servidores.forEach((s) => s.close());
   vi.restoreAllMocks();
