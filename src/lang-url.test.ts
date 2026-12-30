@@ -1,10 +1,12 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { LANG_SCRIPT } from '../tests/lang-dom.js';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 import { LANG_SELECTOR } from './i18n.js';
 
 function abrir(url: string): JSDOM {
   const dom = new JSDOM(`<!doctype html><html lang="es"><body><header class="site-header">${LANG_SELECTOR}</header><main><h2>Territorio</h2></main></body></html>`, { url, runScripts: 'outside-only' });
+  conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
   (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
   return dom;
 }
@@ -24,12 +26,12 @@ describe('idioma en la dirección (FACT-101)', () => {
     expect(lang(d)).toBe('en');
     clic(d, 'es');
     expect(new URL(d.window.location.href).searchParams.get('lang')).toBe('es');
-    expect(d.window.history.length).toBe(3);
+    expect(d.window.history).toHaveLength(3);
   });
   it('elegir el idioma ya activo no añade entradas', () => {
     const d = abrir('http://x.test/p.html?lang=en');
     clic(d, 'en');
-    expect(d.window.history.length).toBe(1);
+    expect(d.window.history).toHaveLength(1);
   });
   it('un enlace con lang=en abre en inglés y traduce', () => {
     const d = abrir('http://x.test/p.html?lang=en&periodo=2023');
@@ -48,7 +50,8 @@ describe('idioma en la dirección (FACT-101)', () => {
   });
   it('en un documento sin dirección propia cambia el idioma sin fallar', () => {
     const dom = new JSDOM(`<body>${LANG_SELECTOR}</body>`, { runScripts: 'outside-only' });
-    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+    conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
+  (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
     clic(dom, 'en');
     expect(lang(dom)).toBe('en');
   });
@@ -65,7 +68,8 @@ describe('indicador del idioma activo', () => {
   });
   it('sin selector no hace nada', () => {
     const dom = new JSDOM('<body><main></main></body>', { runScripts: 'outside-only' });
-    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+    conAyudantesDeMutacion(dom.window as unknown as Record<string, unknown>, LANG_SCRIPT);
+  (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
     expect(dom.window.document.querySelector('[data-testid="active-language"]')).toBeNull();
   });
 });
