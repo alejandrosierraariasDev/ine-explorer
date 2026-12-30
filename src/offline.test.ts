@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from './server.js';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PATH, SW_SCRIPT } from './offline.js';
+import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PAGINAS, SW_PATH, SW_SCRIPT } from './offline.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { EXPLORADOR_SCRIPT } from './explorador-page.js';
 import { EXPLORADOR_HTML } from './explorador-page.js';
@@ -194,6 +194,25 @@ describe('service worker: qué intercepta y qué guarda', () => {
     await expect(e.avisar('activate')).resolves.toBeUndefined();
     expect([e.skipped, e.claimed]).toEqual([[true], [true]]);
     expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['activate', 'fetch', 'install', 'message']);
+  });
+
+  it('al activarse guarda por su cuenta las tres páginas y sus scripts, bajo su ámbito, y sin red sirve la portada', async () => {
+    let caida = false;
+    const e = entorno(conCorte(() => caida, (u) => (u.endsWith('explorador.js') ? res('m', 404) : res(`doc-${u}`))));
+    e.avisar('activate');
+    await new Promise((r) => setImmediate(r));
+    expect(SW_PAGINAS).toEqual(['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js']);
+    expect(e.llamadas).toEqual(SW_PAGINAS.map(() => ({ cache: 'no-cache' })));
+    expect([...e.store.keys()]).toEqual(['', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js'].map((p) => `${O}/sub/${p}`));
+    caida = true;
+    expect(await id(e.pedir(`${O}/sub/`))).toBe(`doc-${O}/sub/`);
+  });
+
+  it('si la red falla al activarse, la activación no falla y no guarda nada', async () => {
+    const e = entorno(sinRed);
+    await expect(e.avisar('activate')).resolves.toBeUndefined();
+    await new Promise((r) => setImmediate(r));
+    expect([e.claimed, e.store.size]).toEqual([[true], 0]);
   });
 });
 

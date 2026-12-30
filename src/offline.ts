@@ -16,9 +16,17 @@ export const SW_PATH = '/sw.js';
 export const SW_CACHE = 'ine-explorer-offline-v1';
 
 /**
+ * Lo que el worker guarda él mismo al activarse, relativo a su ámbito (la ruta base de la web): los documentos de la
+ * portada, «Relaciones» y «Explorador» y sus scripts. Así quedan guardados aunque la primera visita (que el worker
+ * aún no controla) salga de la página antes de que esta termine de guardarlos.
+ */
+export const SW_PAGINAS = ['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js'];
+
+/**
  * Script del service worker. La instalación no depende de la red (solo `skipWaiting`): si dependiera de pedir algo
  * lento, el worker no llegaría a activarse y sin red nada abriría. Al activarse toma el control de las páginas
- * abiertas, para guardar también lo que carguen después. Los mensajes `{ guardar: [urls] }` de la página guardan lo
+ * abiertas, para guardar también lo que carguen después, y guarda por su cuenta `SW_PAGINAS` (sin retrasar la
+ * activación: si la red es lenta, las páginas no esperan). Los mensajes `{ guardar: [urls] }` de la página guardan lo
  * que cargó (con `waitUntil`, así se guarda aunque la página se cierre enseguida).
  */
 export const SW_SCRIPT = `var CACHE='${SW_CACHE}';
@@ -29,8 +37,10 @@ function respaldo(req){return caches.match(req,{ignoreVary:true}).then(function(
 function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return r;throw e})})}
 function recargar(u){var q=new Request(u);return fetch(q,{cache:'no-cache'}).then(function(r){if(guardable(r))return guardar(q,r)}).catch(function(){})}
 function propia(u){try{return new URL(u).origin===self.location.origin}catch(e){return false}}
+var PAGINAS=${JSON.stringify(SW_PAGINAS)};
+function precargar(){return Promise.all(PAGINAS.map(function(p){return recargar(new URL(p,self.registration.scope).href)}))}
 self.addEventListener('install',function(){self.skipWaiting()});
-self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
+self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim());precargar()});
 self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
 self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.filter(propia).map(recargar)))});
 `;
