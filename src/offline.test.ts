@@ -58,6 +58,7 @@ function entorno(red: Red) {
   const llamadas: unknown[] = [];
   const self = {
     location: { origin: O },
+    registration: { scope: `${O}/sub/` },
     addEventListener: (t: string, l: Listener) => {
       listeners.set(t, l);
     },
@@ -107,10 +108,22 @@ describe('service worker con red: siempre revalida con el servidor', () => {
     expect(e.llamadas).toEqual([{ cache: 'no-cache' }]);
   });
 
-  it('el mensaje de guardado recarga desde el servidor', async () => {
-    const e = entorno(responde('x'));
-    await e.avisar('message', { guardar: [`${O}/a`] });
+  it('al instalarse guarda el documento de su ámbito recargándolo del servidor', async () => {
+    const e = entorno((u) => Promise.resolve(res(`doc-${u}`)));
+    await e.avisar('install');
     expect(e.llamadas).toEqual([{ cache: 'reload' }]);
+    expect(e.puts).toEqual(['ine-explorer-offline-v1']);
+    expect([...e.store.keys()]).toEqual([`${O}/sub/`]);
+    expect(e.store.get(`${O}/sub/`)?.id).toBe(`doc-${O}/sub/`);
+  });
+
+  it('la instalación no falla sin red ni guarda lo que no es 200', async () => {
+    const sin = entorno(sinRed);
+    await expect(sin.avisar('install')).resolves.toBeUndefined();
+    expect(sin.skipped).toEqual([true]);
+    const mal = entorno(responde('e', 404));
+    await mal.avisar('install');
+    expect(mal.store.size).toBe(0);
   });
 
   it('con datos A y luego B en la misma URL, sin red da B', async () => {
@@ -189,63 +202,137 @@ describe('service worker: qué intercepta y qué guarda', () => {
 
   it('se activa de inmediato y no toma el control de la página que lo registra', async () => {
     const e = entorno(responde('x'));
-    e.listeners.get('install')?.({});
+    await e.avisar('install');
     await e.avisar('activate');
     expect(e.skipped).toEqual([true]);
     expect(e.claimed).toEqual([]);
-    expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['fetch', 'install', 'message']);
-  });
-
-  it('guarda lo que la página le pide y ignora mensajes sin lista', async () => {
-    const e = entorno((u) => (u.endsWith('mal') ? Promise.reject(new Error('x')) : Promise.resolve(res(`d-${u}`))));
-    expect(e.avisar('message')).toBeUndefined();
-    expect(e.avisar('message', { otra: 1 })).toBeUndefined();
-    await e.avisar('message', { guardar: [`${O}/a`, `${O}/mal`] });
-    expect([...e.store.keys()]).toEqual([`${O}/a`]);
-  });
-
-  it('no guarda en el mensaje lo que no es 200', async () => {
-    const e = entorno(responde('e', 500));
-    await e.avisar('message', { guardar: [`${O}/a`] });
-    expect(e.store.size).toBe(0);
+    expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['fetch', 'install']);
   });
 });
 
-function registrar(nav: 'sw' | 'none') {
-  const msgs: unknown[] = [];
-  const timers: Array<() => void> = [];
+type Guardado = { url: string; init: unknown };
+
+function registrar(o: { sw?: boolean; caches?: boolean; red?: (u: string) => Promise<{ status: number; type: string }>; abrir?: () => Promise<unknown> } = {}) {
+  const regs: string[] = [];
+  const pedidas: Guardado[] = [];
+  const guardadas: Array<[string, unknown]> = [];
+  const abiertas: string[] = [];
   const loads: Array<() => void> = [];
-  const active = {
-    postMessage: (m: unknown) => {
-      msgs.push(m);
+  const esperas: number[] = [];
+  const timers: Array<() => void> = [];
+  const red = o.red ?? ((u: string) => Promise.resolve({ status: 200, type: 'basic', u }));
+  const original = (u: string, init: unknown) => {
+    pedidas.push({ url: u, init });
+    return red(u);
+  };
+  const envuelto = () => Promise.reject(new Error('no debe usarse el envoltorio'));
+  const k = {
+    put: (u: string, r: unknown) => {
+      guardadas.push([u, r]);
+      return Promise.resolve();
     },
   };
-  const register = (u: string) => {
-    msgs.push(u);
-    return Promise.resolve();
-  };
-  const sw = nav === 'sw' ? { register, ready: Promise.resolve({ active }) } : undefined;
-  ejecutar(REGISTRO_SNIPPET, {
-    navigator: { serviceWorker: sw },
-    location: { pathname: '/', href: `${O}/p`, origin: O },
+  const window = {
+    fetch: envuelto,
+    __respaldoIne: original,
+    caches: o.caches === false ? undefined : { open: (n: string) => (abiertas.push(n), o.abrir ? o.abrir() : Promise.resolve(k)) },
+    // `ready` nunca se resuelve: el guardado no depende de que el worker se active.
+    navigator: { serviceWorker: o.sw === false ? undefined : { register: (u: string) => (regs.push(u), Promise.reject(new Error('x'))), ready: new Promise(() => undefined) } },
+    location: { href: `${O}/p`, origin: O },
     performance: {
-      getEntriesByType: () => [
-        { name: `${O}/a.js`, initiatorType: 'script' },
-        { name: 'https://y/b.js', initiatorType: 'script' },
-        { name: `${O}/d.json`, initiatorType: 'fetch' },
-        { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
-        { name: `${O}/f.woff2`, initiatorType: 'css' },
-      ],
+      getEntriesByType: (t: string) =>
+        t === 'resource'
+          ? [
+              { name: `${O}/a.js`, initiatorType: 'script' },
+              { name: 'https://y/b.js', initiatorType: 'script' },
+              { name: `${O}/d.json`, initiatorType: 'fetch' },
+              { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
+              { name: `${O}/f.woff2`, initiatorType: 'css' },
+            ]
+          : [],
     },
-    addEventListener: (_: string, f: () => void) => {
-      loads.push(f);
+    addEventListener: (t: string, f: () => void) => {
+      if (t === 'load') loads.push(f);
     },
-    setTimeout: (f: () => void) => {
+    setTimeout: (f: () => void, ms: number) => {
+      esperas.push(ms);
       timers.push(f);
     },
-  });
-  return { msgs, timers, loads };
+  };
+  ejecutar(REGISTRO_SNIPPET, { window });
+  return { regs, pedidas, guardadas, abiertas, loads, esperas, timers };
 }
+
+const tick = () => new Promise((f) => setTimeout(f, 0));
+
+describe('registro: la página guarda su documento sin esperar al worker', () => {
+  it('guarda el documento y lo cargado del propio origen (no los datos) aunque el worker no llegue a estar listo', async () => {
+    const r = registrar();
+    await tick();
+    expect(r.regs).toEqual(['sw.js']);
+    expect(r.abiertas).toEqual(['ine-explorer-offline-v1']);
+    expect(r.pedidas).toEqual([
+      { url: `${O}/p`, init: { cache: 'no-cache' } },
+      { url: `${O}/a.js`, init: { cache: 'no-cache' } },
+      { url: `${O}/f.woff2`, init: { cache: 'no-cache' } },
+    ]);
+    expect(r.guardadas.map(([u]) => u)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/f.woff2`]);
+  });
+
+  it('vuelve a guardar tras la carga, con un margen para los scripts tardíos', async () => {
+    const r = registrar();
+    await tick();
+    expect(r.loads).toHaveLength(1);
+    r.loads[0]?.();
+    expect(r.esperas).toEqual([1500]);
+    r.timers[0]?.();
+    await tick();
+    expect(r.guardadas).toHaveLength(6);
+  });
+
+  it('solo guarda respuestas 200 de tipo basic y no falla sin red', async () => {
+    const tipos: Record<string, { status: number; type: string }> = { [`${O}/p`]: { status: 404, type: 'basic' }, [`${O}/a.js`]: { status: 200, type: 'opaque' } };
+    const r = registrar({ red: (u) => (u in tipos ? Promise.resolve(tipos[u] as { status: number; type: string }) : Promise.reject(new Error('offline'))) });
+    await tick();
+    expect(r.pedidas).toHaveLength(3);
+    expect(r.guardadas).toEqual([]);
+  });
+
+  it('sin caches no pide nada; sin service worker guarda igual; si abrir la caché falla no rompe', async () => {
+    const sinCaches = registrar({ caches: false });
+    await tick();
+    expect([sinCaches.pedidas, sinCaches.regs]).toEqual([[], ['sw.js']]);
+    const sinSw = registrar({ sw: false });
+    await tick();
+    expect([sinSw.regs, sinSw.guardadas.length]).toEqual([[], 3]);
+    const falla = registrar({ abrir: () => Promise.reject(new Error('cuota')) });
+    await tick();
+    expect(falla.pedidas).toEqual([]);
+  });
+
+  it('sin navigator ni caches no hace nada', () => {
+    const vistos: string[] = [];
+    const window = { addEventListener: (t: string) => vistos.push(t) };
+    expect(() => ejecutar(REGISTRO_SNIPPET, { window })).not.toThrow();
+    expect(vistos).toEqual(['load']);
+  });
+
+  it('sin el respaldo de la página usa el fetch normal', async () => {
+    const pedidas: string[] = [];
+    const window = {
+      fetch: (u: string) => (pedidas.push(u), Promise.resolve({ status: 200, type: 'basic' })),
+      caches: { open: () => Promise.resolve({ put: () => Promise.resolve() }) },
+      navigator: {},
+      location: { href: `${O}/p`, origin: O },
+      performance: { getEntriesByType: () => [] },
+      addEventListener: () => undefined,
+      setTimeout,
+    };
+    ejecutar(REGISTRO_SNIPPET, { window });
+    await tick();
+    expect(pedidas).toEqual([`${O}/p`]);
+  });
+});
 
 describe('registro y marcado', () => {
   it('la ruta del worker es /sw.js y los scripts de las tres páginas registran el worker', () => {
@@ -260,32 +347,6 @@ describe('registro y marcado', () => {
     expect(EXPLORADOR_SCRIPT.startsWith(`${RESPALDO_SNIPPET}\n`)).toBe(true);
     expect(RELACIONES_HTML).toContain(`<head>${RESPALDO_HEAD}<meta charset="utf-8">`);
     expect(RESPALDO_HEAD).toBe(`<script>${RESPALDO_SNIPPET}</script>`);
-  });
-
-  it('el registro no hace nada sin service worker y avisa al worker con las URLs cargadas', async () => {
-    expect(registrar('none').msgs).toEqual([]);
-    const r = registrar('sw');
-    await new Promise((f) => setTimeout(f, 0));
-    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/a.js`, `${O}/f.woff2`] }]);
-    r.loads[0]?.();
-    r.timers[0]?.();
-    expect(r.msgs).toHaveLength(3);
-  });
-
-  it('el registro no avisa si el worker aún no está activo', async () => {
-    const msgs: unknown[] = [];
-    const register = () => Promise.resolve();
-    ejecutar(REGISTRO_SNIPPET, {
-      navigator: { serviceWorker: { register, ready: Promise.resolve({ active: null }) } },
-      location: { href: `${O}/p`, origin: O },
-      performance: { getEntriesByType: () => [] },
-      addEventListener: () => {
-        msgs.push('load');
-      },
-      setTimeout,
-    });
-    await new Promise((f) => setTimeout(f, 0));
-    expect(msgs).toEqual(['load']);
   });
 
   it('Relaciones y Explorador llevan las marcas de sus datos', () => {

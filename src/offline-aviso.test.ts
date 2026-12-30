@@ -8,7 +8,7 @@ const AVISO = 'Sin conexión: mostrando datos guardados del 28/12/2026';
 
 function pagina(o: { enLinea?: boolean; guardado?: string; html?: string; sinMain?: boolean } = {}) {
   const dom = new JSDOM(o.html ?? (o.sinMain === true ? '<!doctype html><body><p>x</p></body>' : HTML), { url: 'https://x/p.html', runScripts: 'outside-only' });
-  const w = dom.window as unknown as Record<string, unknown> & Window;
+  const w = dom.window as unknown as Window & { eval(s: string): unknown };
   if (o.guardado !== undefined) w.localStorage.setItem('ine-guardado', JSON.stringify({ 'https://x/data/a.json': o.guardado, 'https://x/p.html': o.guardado }));
   const store = new Map<string, unknown>();
   let red: (u: string) => Promise<unknown> = () => Promise.reject(new Error('offline'));
@@ -80,7 +80,7 @@ describe('aviso sin conexión', () => {
 
   it('con el documento aún cargando lo pone al terminar', () => {
     const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://x/p.html', runScripts: 'outside-only' });
-    const w = dom.window as unknown as Window & Record<string, unknown>;
+    const w = dom.window as unknown as Window & { eval(s: string): unknown; Event: typeof Event };
     w.localStorage.setItem('ine-guardado', JSON.stringify({ 'https://x/p.html': '2026-12-28T12:00:00.000Z' }));
     Object.defineProperty(w.document, 'readyState', { value: 'loading', configurable: true });
     Object.defineProperty(w.navigator, 'onLine', { value: false, configurable: true });
