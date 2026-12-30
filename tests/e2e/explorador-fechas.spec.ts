@@ -7,8 +7,8 @@ test('Explorador: el último dato del IPC sale como «mes de aaaa» en español 
   await page.getByTestId('view-lines').click();
   const ultimo = page.getByTestId('explorador-ultimo-dato');
   await expect(ultimo).toHaveText(/^\p{Ll}+ de \d{4}$/u);
-  await page.getByTestId('lang-option-en').click();
+  await page.getByTestId('lang-en').click();
   await expect(ultimo).toHaveText(/^\p{Lu}\p{Ll}+ \d{4}$/u);
-  await page.getByTestId('lang-option-es').click();
+  await page.getByTestId('lang-es').click();
   await expect(ultimo).toHaveText(/^\p{Ll}+ de \d{4}$/u);
 });
