@@ -49,6 +49,12 @@ it('parses the INE Ultima_Modificacion into day/month/year', () => {
   expect(parseModificacion('Fri Nov 7 09:00:00 CET 2026')).toEqual({ dmy: '07/11/2026', iso: '2026-11-07' });
   expect(parseModificacion('Fri Foo 7 09:00:00 CET 2026')).toBeUndefined();
   expect(parseModificacion('nada')).toBeUndefined();
+  expect(parseModificacion('  Mon Jan 5 09:00:00 CET 2026 ')).toEqual({ dmy: '05/01/2026', iso: '2026-01-05' });
+  const meses = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  meses.forEach((m, i) => expect(parseModificacion(`Mon ${m} 15 09:00:00 CET 2026`)?.iso).toBe(`2026-${String(i + 1).padStart(2, '0')}-15`));
+  expect(parseModificacion('x Mon Jan 5 09:00:00 CET 2026')).toBeUndefined();
+  expect(parseModificacion('Mon Jan 5 09:00:00 CET 2026 x')).toBeUndefined();
+  expect(parseModificacion(' Mon  5 09:00:00 CET 2026')).toBeUndefined();
   expect(parseModificacion(undefined)).toBeUndefined();
   expect(buildSource('ipc', entry, groups, values, 'Sat Dec 19 09:00:00 CET 2026').tableUpdated?.dmy).toBe('19/12/2026');
   expect('tableUpdated' in buildSource('ipc', entry, groups, values)).toBe(false);

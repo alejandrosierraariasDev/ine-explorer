@@ -40,6 +40,8 @@ describe('ficha del IPC en el Explorador: marcado', () => {
     expect(conFichaExp(FUENTES, 'Tasa de paro', FICHA)).toBe(FUENTES);
     expect(conFichaExp(FUENTES, 'IPC', {})).toBe(FUENTES);
     expect(conFichaExp('<p>x</p>', 'IPC', FICHA)).toBe('<p>x</p>');
+    const solo = '<span class="exp-fuente-nombre">IPC</span></li>';
+    expect(conFichaExp(solo, 'IPC', FICHA)).toBe(`<span class="exp-fuente-nombre">IPC</span>${fichaHtmlExp(FICHA)}</li>`);
   });
 });
 

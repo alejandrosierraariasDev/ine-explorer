@@ -49,8 +49,9 @@ const MES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** «Fri Nov 27 09:00:00 CET 2026» (Ultima_Modificacion del INE) → día/mes/año y ISO; undefined si no tiene esa forma. */
 export function parseModificacion(texto: unknown): { dmy: string; iso: string } | undefined {
   const m = typeof texto === 'string' ? /^\w{3} (\w{3}) (\d{1,2}) [\d:]+ \S+ (\d{4})$/.exec(texto.trim()) : null;
-  const mes = m === null ? -1 : MES_EN.indexOf(m[1] as string);
-  if (m === null || mes < 0) return undefined;
+  if (m === null) return undefined;
+  const mes = MES_EN.indexOf(m[1] as string);
+  if (mes < 0) return undefined;
   const [dd, mm] = [String(m[2]).padStart(2, '0'), String(mes + 1).padStart(2, '0')];
   return { dmy: `${dd}/${mm}/${String(m[3])}`, iso: `${String(m[3])}-${mm}-${dd}` };
 }

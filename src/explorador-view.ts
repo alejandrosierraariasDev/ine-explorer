@@ -428,10 +428,9 @@ export function fichaHtmlExp(ficha: unknown): string {
 /** Añade la ficha a la fuente del indicador `nombre` (al final de su elemento de la lista); sin esa fuente o sin ficha, igual. */
 export function conFichaExp(html: string, nombre: string, ficha: unknown): string {
   const i = html.indexOf(`<span class="exp-fuente-nombre">${escExp(nombre)}</span>`);
-  const extra = fichaHtmlExp(ficha);
-  if (i < 0 || extra === '') return html;
+  if (i < 0) return html;
   const fin = html.indexOf('</li>', i);
-  return html.slice(0, fin) + extra + html.slice(fin);
+  return html.slice(0, fin) + fichaHtmlExp(ficha) + html.slice(fin);
 }
 
 /**
