@@ -126,6 +126,16 @@ npm run check:lcp -- <informe.json | carpeta con lhr-*.json>
 
 Siempre escribe la cifra en segundos (`LCP de la portada (Lighthouse, móvil): 2,1 s`). Si el LCP es **estrictamente mayor** que 2,5 s, escribe `Se superó el presupuesto de LCP de 2,5 s por 0,6 s` (el exceso, con un decimal y como mínimo 0,1 s) y sale con código 1, así que la entrega no sigue. Con 2,5 s exactos o menos sale con 0. Con una carpeta usa la mediana de los `lhr-*.json`. No hace falta construir antes: el script importa `src/lcp-budget.ts` directamente (Node 22 quita los tipos). El paso debe ir sin `continue-on-error`, y los pasos de entrega deben depender de él.
 
+Los workflows de `.github/workflows/` son de la fábrica (se reescriben en cada arranque del producto), así que el paso de medición lo añade ella. Este es el paso que va en el trabajo `publicar` de `pages.yml`, entre «Generar las páginas con la app viva» y `configure-pages`, para que el despliegue no se ejecute si falla:
+
+```yaml
+      - name: Medir el LCP de la portada (Lighthouse, móvil) y aplicar el presupuesto de 2,5 s
+        run: |
+          npx --yes @lhci/cli@0.15.x collect --staticDistDir="${{ steps.build.outputs.dir }}" \
+            --url=/ --numberOfRuns=3 --settings.formFactor=mobile
+          npm run check:lcp -- .lighthouseci
+```
+
 ## Estructura del código
 
 - `src/`: código del servidor y sus tests.
