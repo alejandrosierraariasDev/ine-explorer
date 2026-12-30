@@ -451,6 +451,8 @@
     var a = document.createElement('a');
     a.setAttribute('href', './');
     a.setAttribute('aria-current', 'page');
+    // Fuera del orden del tabulador: en la portada ya se está en ella, y la cabecera sigue empezando por su navegación.
+    a.setAttribute('tabindex', '-1');
     a.setAttribute('data-testid', 'nav-portada');
     a.style.color = 'inherit';
     a.style.textDecoration = 'none';

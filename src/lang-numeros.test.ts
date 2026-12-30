@@ -70,6 +70,7 @@ describe('lang.js: enlace de la portada (FACT-107)', () => {
     expect(a?.tagName).toBe('A');
     expect(a?.getAttribute('href')).toBe('./');
     expect(a?.getAttribute('aria-current')).toBe('page');
+    expect(a?.getAttribute('tabindex')).toBe('-1');
     expect(a?.textContent).toBe('ine-explorer');
     expect(a?.style.color).toBe('inherit');
     expect(a?.style.textDecoration).toBe('none');
