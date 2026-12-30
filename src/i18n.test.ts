@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
+import type { AddressInfo } from 'node:net';
+import { createApp } from './server.js';
+import { LANG } from './fonts.js';
 import { conSelector, LANG_LOADER, LANG_PATH, LANG_SELECTOR } from './i18n.js';
 import { EXPLORADOR_HTML } from './explorador-page.js';
 import { RELACIONES_HTML } from './relaciones-page.js';
@@ -34,5 +37,17 @@ describe('selector de idioma', () => {
     expect(d.querySelector('[data-testid="page-content"] [data-testid="lang-selector"]')).toBeNull();
     expect(html.endsWith(`${LANG_LOADER}</body>\n</html>\n`)).toBe(true);
     expect(d.documentElement.lang).toBe('es');
+  });
+});
+
+describe('script del idioma servido por la app', () => {
+  it('responde 200 con su tipo JavaScript y el contenido de lang.js', async () => {
+    const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('sin INE')) }).listen(0);
+    try {
+      const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${LANG_PATH}`);
+      expect([res.status, res.headers.get('content-type'), await res.text()]).toEqual([200, 'text/javascript; charset=utf-8', LANG]);
+    } finally {
+      app.close();
+    }
   });
 });

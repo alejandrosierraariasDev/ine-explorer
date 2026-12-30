@@ -52,6 +52,7 @@ describe('páginas de las vistas', () => {
       const doc = new JSDOM(html).window.document;
       for (const m of MARCAS) expect(cuenta(doc, m), `${p} ${m}`).toBeLessThanOrEqual(1);
       expect(cuenta(doc, 'nav-ipc'), p).toBe(1);
+      expect(doc.querySelector('.vistas-nav a[aria-current="page"]')?.getAttribute('href'), p).toBe(p.slice(1));
       expect(doc.querySelector('h1')?.textContent).toBe(VISTAS_PAGINAS.find((v) => v.path === p)?.titulo);
     }
   });
