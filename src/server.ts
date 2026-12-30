@@ -414,6 +414,25 @@ export function routePiramide(opts: McpOptions, c: { piramide: PiramideCache; pi
  */
 export const PORTADA_CACHE_CONTROL = 'private, max-age=300';
 
+/** Recursos estáticos, /health y 404; false solo si la petición es la portada (GET /). */
+function routeStatic(req: http.IncomingMessage, res: http.ServerResponse, health: Health): boolean {
+  const path = String(req.url).split('?')[0];
+  const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
+  if (asset !== undefined) {
+    res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
+    return true;
+  }
+  if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {
+    res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    return true;
+  }
+  if (path === '/health') {
+    replyHealth(res, health);
+    return true;
+  }
+  return false;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
   const { paro, paroSeed, ocupados, territorios, piramide, piramideTerritorios, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
@@ -421,20 +440,7 @@ export function createApp(opts: McpOptions, cache: PageCache = createPageCache()
     if (routeOcupados(opts, { ocupados, territorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
     if (routeFicha(opts, { cache, data }, req, res)) return;
-    const path = String(req.url).split('?')[0];
-    const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
-    if (asset !== undefined) {
-      res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
-      return;
-    }
-    if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {
-      res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
-      return;
-    }
-    if (path === '/health') {
-      replyHealth(res, health);
-      return;
-    }
+    if (routeStatic(req, res, health)) return;
     void cache.get(() => loadFresh(opts, cache, data)).then((page) => {
       const body = htmlOf(page);
       res.writeHead(200, {

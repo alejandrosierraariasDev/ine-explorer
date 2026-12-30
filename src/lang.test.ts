@@ -384,7 +384,7 @@ describe('lang.js: el idioma pasa a la página siguiente al pulsar un enlace (FA
   });
   it('al volver a Español después de English, los enlaces que aún no se han pulsado no cambian', () => {
     const p = pagina(true);
-    (p.d.querySelector('[data-lang="es"]') as HTMLElement | null)?.click();
+    p.d.querySelector<HTMLElement>('[data-lang="es"]')?.click();
     const a = p.d.createElement('a');
     a.setAttribute('href', 'relaciones.html');
     p.d.querySelector('main')?.appendChild(a);
