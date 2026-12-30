@@ -39,10 +39,10 @@ describe('nombres de indicadores en inglés (FACT-102)', () => {
     const p = abrirLang(`<main>${chartBaseExp('dispersion', 'Dispersión por territorio: Tasa de paro frente a Renta neta media', '<svg/>', fraseExp(-0.5, 'Tasa de paro', 'Renta neta media'), leyendaLineasExp('IPC', 'Población'))}</main>`);
     p.en();
     expect(textos(p.d, '[data-testid="chart-title"]')).toEqual(['Scatter plot by territory: Unemployment rate versus Average net income']);
-    expect(textos(p.d, '[data-testid="chart-conclusion"]')[0]).toBe('Negative moderate relationship (r = −0,50): the higher the unemployment rate, the lower the average net income tends to be. Correlation is not causation.');
+    expect(textos(p.d, '[data-testid="chart-conclusion"]')[0]).toBe('Negative moderate relationship (r = −0.50): the higher the unemployment rate, the lower the average net income tends to be. Correlation is not causation.');
     const sube = abrirLang(`<main><p>${fraseExp(0.9, 'IPC', 'Población')}</p></main>`);
     sube.en();
-    expect(textos(sube.d, 'p')[0]).toBe('Positive strong relationship (r = 0,90): the higher the CPI, the higher the population tends to be. Correlation is not causation.');
+    expect(textos(sube.d, 'p')[0]).toBe('Positive strong relationship (r = 0.90): the higher the CPI, the higher the population tends to be. Correlation is not causation.');
     const debil = abrirLang(`<main><p>${fraseExp(0.1, 'IPC', 'Población')}</p></main>`);
     debil.en();
     expect(textos(debil.d, 'p')[0]).toContain('Positive weak');

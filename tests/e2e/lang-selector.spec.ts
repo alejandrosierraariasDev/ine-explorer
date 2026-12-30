@@ -51,11 +51,11 @@ for (const ruta of ['relaciones.html', 'explorador.html']) {
     await page.goto(ruta);
     await expect(page.getByTestId('page-content')).toHaveCount(1);
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await page.getByTestId('lang-option-en').focus();
+    await page.getByTestId('lang-en').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByTestId('lang-option-en')).toHaveAttribute('aria-pressed', 'true');
-    await page.getByTestId('lang-option-es').focus();
+    await expect(page.getByTestId('lang-en')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('lang-es').focus();
     await page.keyboard.press('Space');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   });
@@ -65,8 +65,8 @@ test('la vista propia de la dispersión lleva un solo selector, aunque la cargan
   await page.goto('dispersion.html');
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.getByTestId('lang-selector')).toHaveCount(1);
-  await page.getByTestId('lang-option-en').focus();
+  await page.getByTestId('lang-en').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByTestId('lang-option-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lang-en')).toHaveAttribute('aria-pressed', 'true');
 });

@@ -107,15 +107,15 @@ describe('fechas de la ficha según el idioma (REQ-FECHA-1/2/3)', () => {
 });
 
 describe('detalle de un punto del Explorador en inglés', () => {
-  it('traduce el periodo o territorio y los dos indicadores; las cifras quedan', () => {
+  it('traduce el periodo o territorio y los dos indicadores; las cifras se escriben en inglés (FACT-107)', () => {
     expect(enIngles(['2025: IPC 2,7; Ocupados totales 22911,8', 'Andalucía: Tasa de paro −12,3; Renta neta media 13000', 'Madrid, Comunidad de: Población 7000,5; IPC -1'])).toEqual([
-      '2025: CPI 2,7; Total employed people 22911,8',
-      'Andalusia: Unemployment rate −12,3; Average net income 13000',
-      'Community of Madrid: Population 7000,5; CPI -1',
+      '2025: CPI 2.7; Total employed people 22,911.8',
+      'Andalusia: Unemployment rate −12.3; Average net income 13,000',
+      'Community of Madrid: Population 7,000.5; CPI -1',
     ]);
   });
-  it('si un nombre no es un indicador conocido, o la forma no es la del detalle, se queda tal cual', () => {
+  it('si un nombre no es un indicador conocido, o la forma no es la del detalle, se queda tal cual (salvo las cifras)', () => {
     const t = ['2025: Otra cosa 2,7; IPC 1', '2025: IPC 2,7; Otra 1', '2025: IPC 2,7', 'x2025: IPC a; Población 1'];
-    expect(enIngles(t)).toEqual(t);
+    expect(enIngles(t)).toEqual(['2025: Otra cosa 2.7; IPC 1', '2025: IPC 2.7; Otra 1', '2025: IPC 2.7', 'x2025: IPC a; Población 1']);
   });
 });
