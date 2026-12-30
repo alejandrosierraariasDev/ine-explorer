@@ -24,7 +24,7 @@ describe('selector de idioma', () => {
     const d = docOf(LANG_SELECTOR);
     const botones = [...d.querySelectorAll('[data-testid="lang-selector"] button')];
     expect(botones.map((b) => b.textContent)).toEqual(['Español', 'English']);
-    expect(botones.map((b) => b.getAttribute('data-testid'))).toEqual(['lang-option-es', 'lang-option-en']);
+    expect(botones.map((b) => b.getAttribute('data-testid'))).toEqual(['lang-es', 'lang-en']);
     expect(botones.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
     expect(botones.map((b) => b.getAttribute('type'))).toEqual(['button', 'button']);
   });
@@ -84,7 +84,7 @@ describe('páginas reales con lang.js', () => {
   it('en «Relaciones» conserva su marca y todas sus secciones dentro del contenido', () => {
     const d = conIdioma(RELACIONES_HTML, cargaIdioma(RELACIONES_MARCA));
     const antes = docOf(RELACIONES_HTML).querySelectorAll('main [data-testid]').length;
-    expect(d.querySelectorAll('[data-testid="section-relaciones"] > [data-testid="page-content"] [data-testid]')).toHaveLength(antes);
+    expect(d.querySelectorAll('[data-testid="section-relaciones"] > [data-testid="page-content"] [data-testid]:not([data-testid="page-relations"],[data-testid="relations-table"],[data-testid="conclusion-text"],[data-testid="data-notice"],[data-testid="chart-last-value"])')).toHaveLength(antes);
   });
 });
 
