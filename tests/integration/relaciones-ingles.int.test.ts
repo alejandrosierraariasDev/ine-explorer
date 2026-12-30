@@ -76,8 +76,15 @@ function sinTraducir(es: Pagina, en: Pagina): string[] {
 /** Datos de la página (las celdas de sus tablas, que no se traducen): los mismos en los dos idiomas. */
 const datos = (p: Pagina): string[] => [...p.d.querySelectorAll('table td')].map((c) => String(c.textContent)).filter((t) => !/\p{L}/u.test(t));
 
+/**
+ * Plazo de las descargas del INE en estas pruebas. Las cuatro páginas se abren a la vez en el mismo proceso que el doble
+ * del INE: con un plazo corto, en una máquina cargada el doble «sano» no llega a tiempo, la app sirve (bien) el aviso de
+ * datos guardados y la prueba no mide lo que quiere. El plazo no es lo que se prueba aquí.
+ */
+const PLAZO_INE_MS = 10000;
+
 async function escenario(fetcher: Fetcher): Promise<{ app: Server; base: string }> {
-  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: 500, cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
+  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: PLAZO_INE_MS, cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
   await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
   return { app, base: `http://127.0.0.1:${(app.address() as AddressInfo).port}/` };
 }
