@@ -162,5 +162,5 @@ const VALIDOS_EXP = JSON.stringify(INDICADORES.map(([v]) => v));
 /** Script del Explorador (/explorador.js): las funciones, los listados de los dos selectores y su arranque (que carga también el selector de idioma, lang.js). */
 export const EXPLORADOR_SCRIPT = RESPALDO_SNIPPET + '\n' + scriptOf(
   [...EXPLORADOR_FUNCTIONS, ...LISTA_FUNCTIONS, ...CHART_FUNCTIONS, montarVistas],
-  `montarUrlExp(document,window,${VALIDOS_EXP},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${VALIDOS_EXP});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);${cargaIdioma()}`,
+  `${cargaIdioma()}montarUrlExp(document,window,${VALIDOS_EXP},${JSON.stringify(TERRITORIOS_EXP)});montarCasillasExp(document,window,${VALIDOS_EXP});montarLista(document,'exp-a');montarLista(document,'exp-b');activarChart(document.getElementById('exp-salida'));montarVistas(document);montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},${JSON.stringify(Object.fromEntries(INDICADORES))},location.search);`,
 ) + HISTORIAL_SNIPPET + REGISTRO_SNIPPET;

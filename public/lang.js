@@ -3,6 +3,10 @@
 // (data-testid="data-content") ni el propio selector. El atributo lang de <html> sigue al idioma elegido.
 (function (document) {
   'use strict';
+  // Cargado más de una vez (por el documento y por el script de la página), solo actúa la primera: ni selector, ni hoja,
+  // ni escuchas repetidas.
+  if (document.__langListo === true) return;
+  document.__langListo = true;
   // Traducción por frases enteras (FACT-100): primero el texto exacto (EXACT), después las frases que se arman con datos
   // (RULES) y, al final, los términos sueltos (TERMS: territorios, meses, sectores). Lo que no está en ninguna lista se
   // queda tal cual: nunca se mezclan los dos idiomas dentro de un mismo texto.

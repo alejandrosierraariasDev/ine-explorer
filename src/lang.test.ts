@@ -301,6 +301,27 @@ describe('lang.js: portada (sin selector en el documento)', () => {
     expect(css).toContain('.lang-selector button');
     expect(css).toContain('aria-pressed="true"');
   });
+  it('cargado dos veces deja un solo selector, una sola hoja y un clic cambia el idioma una vez', () => {
+    const dom = new JSDOM('<!doctype html><html lang="es"><head></head><body><header class="site-header"><a href="./">Portada</a></header><main><p>Portada</p></main></body></html>', { runScripts: 'outside-only' });
+    const w = dom.window as unknown as { eval(s: string): void };
+    w.eval(LANG_SCRIPT);
+    w.eval(LANG_SCRIPT);
+    const d = dom.window.document;
+    expect(d.querySelectorAll('.lang-selector')).toHaveLength(1);
+    const hojas = [...((d as Document & { adoptedStyleSheets?: CSSStyleSheet[] }).adoptedStyleSheets ?? [])].length + d.querySelectorAll('style').length;
+    expect(hojas).toBe(1);
+    const p = d.querySelector('main p') as HTMLElement;
+    let cambios = 0;
+    new dom.window.MutationObserver((ms) => { cambios += ms.filter((m) => m.attributeName === 'lang').length; }).observe(d.documentElement, { attributes: true });
+    (d.querySelector('[data-lang="en"]') as HTMLElement).click();
+    expect(d.documentElement.lang).toBe('en');
+    expect(p.textContent).toBe('Home');
+    expect(d.querySelector('[data-lang="en"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(d.querySelector('[data-lang="es"]')?.getAttribute('aria-pressed')).toBe('false');
+    (d.querySelector('[data-lang="es"]') as HTMLElement).click();
+    expect(p.textContent).toBe('Portada');
+    return Promise.resolve().then(() => expect(cambios).toBe(2));
+  });
   it('sin cabecera ni main no falla', () => {
     const dom = new JSDOM('<!doctype html><html lang="es"><body><p>Datos</p></body></html>', { runScripts: 'outside-only' });
     (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);

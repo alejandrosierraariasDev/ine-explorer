@@ -21,6 +21,7 @@ import { PIRAMIDE_SCRIPT } from '../src/piramide-page.js';
 import { PIRAMIDE_PATH } from '../src/piramide.js';
 import { SERIE_PATH } from '../src/serie.js';
 import { conAyudantesDeMutacion } from './stryker-jsdom.js';
+import { LANG_SCRIPT } from './lang-dom.js';
 import { VISTAS_DOCS } from '../src/vistas-page.js';
 
 /** Origen de las páginas abiertas (https: los datos de prueba no usan el protocolo inseguro). */
@@ -36,6 +37,7 @@ const SCRIPTS: Record<string, string> = {
   'relaciones-areas.js': AREAS_SCRIPT,
   'relaciones-piramide.js': PIRAMIDE_SCRIPT,
   'explorador.js': EXPLORADOR_SCRIPT,
+  'lang.js': LANG_SCRIPT,
 };
 
 const publico = (ruta: string): unknown => JSON.parse(readFileSync(new URL(`../public${ruta}`, import.meta.url), 'utf8'));

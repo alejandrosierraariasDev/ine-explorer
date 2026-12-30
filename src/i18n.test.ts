@@ -40,8 +40,9 @@ describe('selector de idioma', () => {
 });
 
 describe('páginas con selector: lo carga su propio script, sin cambiar su documento', () => {
-  it('el Explorador lo carga desde explorador.js, al final de su arranque', () => {
-    expect(EXPLORADOR_SCRIPT).toContain(`location.search);${cargaIdioma()}`);
+  it('el Explorador lo carga desde explorador.js, al principio de su arranque (no depende de que lo demás se monte)', () => {
+    expect(EXPLORADOR_SCRIPT).toContain(`${cargaIdioma()}montarUrlExp(document,`);
+    expect(EXPLORADOR_SCRIPT).not.toContain(`location.search);${cargaIdioma()}`);
     expect(EXPLORADOR_HTML).not.toContain('lang.js');
   });
   it('«Relaciones» lo carga desde relaciones-filtros.js, solo en su página', () => {

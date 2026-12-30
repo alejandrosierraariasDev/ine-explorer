@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // FACT-100: el selector de idioma está en la cabecera común de la portada, de «Relaciones» y del Explorador, visible y
-// sin pisar la marca ni los enlaces, a 375, 768 y 1280 px. Lo añade lang.js, que carga el script propio de cada página.
-const PAGINAS = ['./', 'relaciones.html', 'explorador.html'];
+// sin pisar la marca ni los enlaces, a 375, 768 y 1280 px. Lo añade lang.js, que carga el script propio de cada página
+// (o el documento, en las páginas de cada vista). Una captura por página y ancho queda como evidencia.
+const PAGINAS = ['./', 'relaciones.html', 'explorador.html', 'ipc.html', 'dispersion.html', 'calor.html', 'areas.html', 'piramide.html'];
 const ANCHOS = [375, 768, 1280];
 
 type Caja = { x: number; y: number; width: number; height: number };
@@ -38,6 +39,9 @@ for (const width of ANCHOS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(ruta);
       await comprobarSelector(page, width);
+      const nombre = ruta === './' ? 'portada' : ruta.replace('.html', '');
+      await page.getByTestId('site-header').screenshot({ path: test.info().outputPath(`selector-${width}-${nombre}.png`) });
+      await page.screenshot({ path: test.info().outputPath(`pagina-${width}-${nombre}.png`) });
     });
   }
 }
@@ -57,8 +61,12 @@ for (const ruta of ['relaciones.html', 'explorador.html']) {
   });
 }
 
-test('la vista propia de la dispersión no carga el selector (su script es el de «Relaciones»)', async ({ page }) => {
+test('la vista propia de la dispersión lleva un solo selector, aunque la cargan su documento y su script', async ({ page }) => {
   await page.goto('dispersion.html');
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.getByTestId('lang-selector')).toHaveCount(0);
+  await expect(page.getByTestId('lang-selector')).toHaveCount(1);
+  await page.getByTestId('lang-option-en').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByTestId('lang-option-en')).toHaveAttribute('aria-pressed', 'true');
 });
