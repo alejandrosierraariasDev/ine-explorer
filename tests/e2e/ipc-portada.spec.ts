@@ -55,9 +55,9 @@ test('con una respuesta de «serie» de tres periodos, el gráfico muestra exact
   await expect(seccion.getByRole('button')).toHaveText(['Ver todo']);
   await expect(seccion.getByTestId('tabla-ipc')).toBeVisible();
   expect(await seccion.locator('tbody tr').evaluateAll((rs) => rs.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent)))).toEqual([
-    ['abril 2019', '150,5'],
-    ['mayo 2019', '160,5'],
-    ['junio 2019', '170,5'],
+    ['abril de 2019', '150,5'],
+    ['mayo de 2019', '160,5'],
+    ['junio de 2019', '170,5'],
   ]);
 });
 
