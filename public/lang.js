@@ -345,6 +345,64 @@
   }
   prepararPortada();
 
+  // Marcas de prueba de «Relaciones» (FACT-103): cada uno de sus cinco gráficos va en una caja rel-chart-N y, dentro, se
+  // marcan su título, sus ejes, sus etiquetas, sus avisos y su conclusión (rel-chart-N-title, -axis, -label, -warning y
+  // rel-conclusion-N). Se marca igual en los dos idiomas y también lo que los scripts dibujan después. Si el elemento ya
+  // tiene otra marca, la nueva va en una envoltura de su contenido (no cambia lo que se ve).
+  var REL_TIPOS = [
+    ['title', 'h2, h3, caption', 1], ['axis', '.rel-axis-title, .oc-axis, .rel-axis-x, .rel-axis-y, .heat-axis-rot, .heat-tick', 0],
+    ['label', '.rel-end-name, .rel-peak, .oc-nombre, .pir-leyenda, .heat-indicador, .heat-legend-text', 0],
+    ['warning', '.notice, .rel-disp-note, .heat-empty, .pir-error, .pir-cargando-texto', 0]
+  ];
+  var REL_CONCLUSION = ['#rel-conclusion', '#oc-frase', '#rel-frase', '#heat-conclusion', '.pir-conclusion'];
+  function marcar(el, id) {
+    if (el.getAttribute('data-testid') === id || !/\p{L}/u.test(el.textContent) || el.closest('[data-testid="data-content"]') !== null) return;
+    var envuelta = el.firstElementChild;
+    if (envuelta !== null && el.childNodes.length === 1 && envuelta.getAttribute('data-testid') === id) return;
+    if (!el.hasAttribute('data-testid')) { el.setAttribute('data-testid', id); return; }
+    var caja = document.createElementNS(el.namespaceURI, el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'tspan' : 'span');
+    caja.setAttribute('data-testid', id);
+    if (el.namespaceURI !== 'http://www.w3.org/2000/svg') caja.style.display = 'contents';
+    while (el.firstChild !== null) caja.appendChild(el.firstChild);
+    el.appendChild(caja);
+  }
+  function marcarRelaciones() {
+    for (var n = 1; n <= 5; n++) {
+      var raiz = document.querySelector('[data-testid="rel-chart-' + n + '"]');
+      if (raiz === null) continue;
+      REL_TIPOS.forEach(function (t) {
+        var els = raiz.querySelectorAll(t[1]);
+        for (var i = 0; i < els.length && (t[2] === 0 || i < t[2]); i++) marcar(els[i], 'rel-chart-' + n + '-' + t[0]);
+      });
+      var c = raiz.querySelector(REL_CONCLUSION[n - 1]);
+      if (c !== null) marcar(c, 'rel-conclusion-' + n);
+    }
+    var nav = document.querySelector('nav a[href$="relaciones.html"]');
+    if (nav !== null && !nav.hasAttribute('data-testid')) nav.setAttribute('data-testid', 'nav-relaciones');
+  }
+  // Las cajas de los cinco gráficos (sin cambiar lo que se ve): la dispersión, los ocupados por sector, el IPC, la tasa
+  // de paro y la pirámide, que sale de la sección de la dispersión para tener su propia caja.
+  function envolver(el, n) {
+    var caja = document.createElement('div');
+    caja.setAttribute('data-testid', 'rel-chart-' + n);
+    caja.style.display = 'contents';
+    el.parentNode.insertBefore(caja, el);
+    caja.appendChild(el);
+  }
+  function cajasRelaciones() {
+    var dispersion = document.querySelector('[data-testid="relaciones-seccion"]');
+    var piramide = document.getElementById('relaciones-piramide');
+    if (dispersion === null || piramide === null) return false;
+    dispersion.parentNode.insertBefore(piramide, dispersion.nextSibling);
+    [dispersion, document.querySelector('[data-testid="relaciones-ocupados-seccion"]'), document.querySelector('[data-testid="ipc-chart"]'),
+      document.querySelector('.heat-card'), piramide].forEach(function (el, i) { if (el !== null) envolver(el, i + 1); });
+    return true;
+  }
+  if (cajasRelaciones()) {
+    marcarRelaciones();
+    new MutationObserver(marcarRelaciones).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
   // Las dos opciones van en su propia caja (data-testid="language-select"), dentro del grupo del selector.
   document.querySelectorAll('.lang-selector').forEach(function (grupo) {
     if (grupo.querySelector('[data-testid="language-select"]') !== null) return;
