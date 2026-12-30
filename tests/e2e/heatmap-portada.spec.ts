@@ -66,7 +66,7 @@ for (const width of [375, 768, 1280]) {
     await expect(table.locator('thead th[scope=col]')).toHaveCount(13);
     await expect(table.locator('tbody th[scope=row]')).toHaveCount(19);
     const cells = await grid.getByTestId('heatmap-cell').evaluateAll((rs) => rs.map((r) => r.getAttribute('data-value')));
-    const tabla = await table.locator('tbody td').evaluateAll((ds) => ds.map((d) => (d.textContent ?? '').replace(' %', '')));
+    const tabla = await table.locator('tbody td').evaluateAll((ds) => ds.map((d) => (d.textContent ?? '').replace(' %', '').replace(',', '.')));
     expect(tabla).toEqual(cells);
     await expect(sec.getByTestId('conclusion-max')).toHaveText('Melilla');
     await expect(sec.getByTestId('conclusion-min')).toHaveText('Andalucía');

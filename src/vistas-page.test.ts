@@ -109,7 +109,7 @@ describe('selector de idioma en cada vista (FACT-100)', () => {
     expect(d.querySelectorAll('[data-testid="lang-selector"]')).toHaveLength(1);
     expect(d.querySelectorAll('[data-testid="page-content"]')).toHaveLength(1);
     expect(d.documentElement.lang).toBe('es');
-    (d.querySelector('[data-testid="lang-option-en"]') as HTMLElement).click();
+    (d.querySelector('[data-testid="lang-en"]') as HTMLElement).click();
     expect(d.documentElement.lang).toBe('en');
   });
   it('montada con todos sus scripts, la dispersión lleva un solo selector', async () => {

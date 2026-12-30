@@ -22,13 +22,13 @@ describe('lang.js: cambio de idioma', () => {
     const t = [...d.querySelectorAll('main h1, main p, main text, main h2')].map((e) => e.textContent);
     expect(t).toEqual([
       'CPI versus wages',
-      'Between 2018 and 2026, wages have gained 0,2 % of purchasing power against the CPI.',
+      'Between 2018 and 2026, wages have gained 0.2% of purchasing power against the CPI.',
       'CPI outpaces',
       'wages in 2022',
       'wages: 2020–2022',
       'Wages have lost purchasing power against the CPI',
       '  Unemployment by quarter ',
-      '12 %',
+      '12%',
       'May 2026',
     ]);
     expect(d.querySelector('svg')?.getAttribute('aria-label')).toBe('Data table');
@@ -104,12 +104,12 @@ describe('lang.js: contenido que cambia', () => {
 describe('lang.js: textos sueltos', () => {
   it('conserva espacios y cifras, y traduce meses, territorios, sectores y trimestres', () => {
     expect(enIngles(['noviembre 2026', 'Castilla y León', 'Comunidad Valenciana', '1,5', 'Total', 'Construcción', 'Rioja, La', 'T3 2026', '2024T1', 'sin dato'])).toEqual([
-      'November 2026', 'Castile and Leon', 'Valencian Community', '1,5', 'Total', 'Construction', 'Rioja', 'Q3 2026', '2024Q1', 'no data',
+      'November 2026', 'Castile and Leon', 'Valencian Community', '1.5', 'Total', 'Construction', 'Rioja', 'Q3 2026', '2024Q1', 'no data',
     ]);
   });
   it('deja tal cual lo que no conoce, sin mezclar idiomas (nunca palabra a palabra)', () => {
     expect(enIngles(['los datos se cargan', 'Datos de prueba', 'Cantabria', 'ine-explorer', 'brumario 2026', 'Madrid y Narnia', 'Narnia, 2024T1: 5 %'])).toEqual([
-      'los datos se cargan', 'Datos de prueba', 'Cantabria', 'ine-explorer', 'brumario 2026', 'Madrid y Narnia', 'Narnia, 2024Q1: 5 %',
+      'los datos se cargan', 'Datos de prueba', 'Cantabria', 'ine-explorer', 'brumario 2026', 'Madrid y Narnia', 'Narnia, 2024Q1: 5%',
     ]);
   });
   it('traduce los trozos de un texto partido por un enlace, cada uno con sus espacios', () => {
@@ -152,16 +152,16 @@ describe('lang.js: frases de la portada armadas con datos (IPC)', () => {
         'IPC sube más que salarios en 2022',
       ]),
     ).toEqual([
-      'In October 2026, the annual change in the general CPI for Spain was +3,1 %.',
-      'Peak: +10,8 % (July 2022)',
-      'August 2026: 2,1 %',
-      'October 2026: -0,4 %',
-      '+4,0 % annual',
+      'In October 2026, the annual change in the general CPI for Spain was +3.1%.',
+      'Peak: +10.8% (July 2022)',
+      'August 2026: 2.1%',
+      'October 2026: -0.4%',
+      '+4.0% annual',
       'CPI versus wages, base 100 in 2018',
       'CPI and wages by year, base 100 in 2019',
-      'CPI 2024: 100,0',
-      'Wages 2025: 102,3',
-      '2024: CPI 100,0; Wages 101,2',
+      'CPI 2024: 100.0',
+      'Wages 2025: 102.3',
+      '2024: CPI 100.0; Wages 101.2',
       'CPI outpaces wages in 2022',
     ]);
   });
@@ -182,7 +182,7 @@ describe('lang.js: frases de la portada armadas con datos (renta y paro)', () =>
       '19 territories, year 2021. Showing the latest saved data: data from 18/12/2026.',
       'Average net income per person and unemployment rate by autonomous community, 2023',
       'Income and unemployment by territory, 2021',
-      'Community of Madrid: 15.720 €, 10,5 %',
+      'Community of Madrid: 15,720 €, 10.5%',
     ]);
   });
 });
@@ -203,12 +203,12 @@ describe('lang.js: frases de la portada armadas con datos (tasa de paro)', () =>
       ]),
     ).toEqual([
       'In Q3 2026, unemployment is highest in',
-      '(18,87 %) and lowest in',
+      '(18.87%) and lowest in',
       'Ceuta, Melilla and Castile and Leon',
       'Andalusia and Canary Islands',
-      'Community of Madrid, 2026Q3: 10,5 %',
+      'Community of Madrid, 2026Q3: 10.5%',
       'Rioja, 2025Q1: no data',
-      'Legend: from 4.63 % to 32.66 %',
+      'Legend: from 4.63% to 32.66%',
       'Unemployment rate by autonomous community, from 2023Q4 to 2026Q3',
       'Data not available from the INE: Madrid (Q4 2026, Q1 2025); Ceuta.',
     ]);
@@ -227,7 +227,7 @@ describe('lang.js: frases de la portada armadas con datos (ocupados por sector)'
         'Mostrando el último dato disponible del 18/12/2026: no se pudo actualizar desde el INE',
       ]),
     ).toEqual([
-      'In Q2 2025, services account for 76,2 % of employed people in Spain.',
+      'In Q2 2025, services account for 76.2% of employed people in Spain.',
       'Employed people by sector in Spain by quarter, in percentage of the total, stacked areas',
       'Employed people by sector and quarter, Catalonia (thousands of people)',
       'From 2024Q1',
@@ -262,7 +262,7 @@ describe('lang.js: frases de la portada armadas con datos (pirámide)', () => {
       'In Aragon, the most populated group is the same in 1991 and 2011, 30-34: no change.',
       'Age group 85+',
       'Age group 0-4',
-      'Women, 85+: 1.070.251 people',
+      'Women, 85+: 1,070,251 people',
       'Men 2026:',
       'Women 1971',
     ]);
