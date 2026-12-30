@@ -36,7 +36,9 @@ export const RESPALDO_SNIPPET =
   `(function(w){var f=w.fetch,c=w.caches;if(!f||!c||w.__respaldoIne){return}w.__respaldoIne=1;var C='${SW_CACHE}';` +
   'function clave(i){var u=new URL(typeof i==="string"?i:i.url||String(i),w.location.href);return u.origin===w.location.origin?u.href:""}' +
   'function metodo(i,o){return String((o&&o.method)||i.method||"GET").toUpperCase()}' +
-  'function copia(k,e){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})}).then(function(r){if(r){return r}throw e})}' +
+  'function aviso(r){var d=w.document,m=d&&d.querySelector("main");if(!m||w.__avisoIne){return}w.__avisoIne=1;var h=r.headers&&r.headers.get&&r.headers.get("date"),f=new Date(h||Date.now());if(isNaN(f.getTime())){f=new Date()}' +
+  'var p=d.createElement("p");p.className="notice notice-offline";p.setAttribute("role","status");p.setAttribute("data-testid","aviso-sin-conexion");p.textContent="Sin conexión: mostrando datos guardados del "+f.toLocaleDateString("es-ES")+".";m.insertBefore(p,m.children[1]||null)}' +
+  'function copia(k,e){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})}).then(function(r){if(r){aviso(r);return r}throw e})}' +
   'function guardar(k,r){var x=r.clone();return c.open(C).then(function(s){return s.put(k,x)}).then(function(){return r},function(){return r})}' +
   'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET"){return f.call(w,i,o)}' +
   'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):r},function(e){return copia(k,e)})}})(window);';
