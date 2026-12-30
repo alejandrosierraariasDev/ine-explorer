@@ -10,20 +10,29 @@
  *
  * Así las tres páginas abren sin red con los datos de la última visita con conexión. Con red, todo se pide con
  * `cache: 'no-cache'` para revalidar siempre con el servidor y no recibir copias viejas de la caché HTTP.
- * El worker no toma el control de la página que lo registra (sin `clients.claim`): la primera visita va entera a la red.
+ * Al activarse, el worker toma el control de las páginas abiertas (`clients.claim`); con red todo sigue yendo a la red.
  */
 export const SW_PATH = '/sw.js';
 export const SW_CACHE = 'ine-explorer-offline-v1';
 
-/** Script del service worker. Al instalarse guarda el documento de su ámbito (la portada), sin depender de ninguna página (FACT-96). */
+/**
+ * Script del service worker. La instalación no depende de la red (solo `skipWaiting`): si dependiera de pedir algo
+ * lento, el worker no llegaría a activarse y sin red nada abriría. Al activarse toma el control de las páginas
+ * abiertas, para guardar también lo que carguen después. Los mensajes `{ guardar: [urls] }` de la página guardan lo
+ * que cargó (con `waitUntil`, así se guarda aunque la página se cierre enseguida).
+ */
 export const SW_SCRIPT = `var CACHE='${SW_CACHE}';
 function guardable(r){return r&&r.status===200&&r.type==='basic'}
 function guardar(req,res){var c=res.clone();return caches.open(CACHE).then(function(k){return k.put(req,c)}).catch(function(){})}
 function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
 function respaldo(req){return caches.match(req,{ignoreVary:true}).then(function(r){return r||caches.match(req,{ignoreSearch:true,ignoreVary:true})})}
 function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return r;throw e})})}
-self.addEventListener('install',function(e){self.skipWaiting();var q=new Request(self.registration.scope);e.waitUntil(fetch(q,{cache:'reload'}).then(function(r){if(guardable(r))return guardar(q,r)}).catch(function(){}))});
+function recargar(u){var q=new Request(u);return fetch(q,{cache:'no-cache'}).then(function(r){if(guardable(r))return guardar(q,r)}).catch(function(){})}
+function propia(u){try{return new URL(u).origin===self.location.origin}catch(e){return false}}
+self.addEventListener('install',function(){self.skipWaiting()});
+self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
+self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.filter(propia).map(recargar)))});
 `;
 
 /**
@@ -56,12 +65,18 @@ export const RESPALDO_HEAD = `<script>${RESPALDO_SNIPPET}</script>`;
 /**
  * Registro del worker, al final de los scripts de la portada, «Relaciones» y «Explorador»: ruta relativa para la web
  * publicada bajo un subdirectorio. Además la propia página guarda su documento y lo que ha cargado (salvo las
- * peticiones de datos, que guarda el respaldo) sin esperar al worker: así se guarda aunque se salga enseguida
- * (FACT-96). Usa el `fetch` sin el envoltorio del respaldo, para no anotar fechas ni poner el aviso.
+ * peticiones de datos, que guarda el respaldo) sin esperar al worker, al ejecutarse y otra vez tras la carga. La lista
+ * sale de los recursos ya cargados y de los scripts y estilos del documento (un script puede ejecutarse antes de
+ * constar como cargado). Al salir de la página, si el worker ya está activo, le pide que lo guarde él: así se guarda
+ * aunque se salga enseguida. Usa el `fetch` sin el envoltorio del respaldo, para no anotar fechas ni poner el aviso.
  */
 export const REGISTRO_SNIPPET =
-  `;(function(w){var c=w.caches,f=w.__respaldoIne||w.fetch,s=(w.navigator||{}).serviceWorker;` +
-  'function urls(){return[w.location.href].concat(w.performance.getEntriesByType("resource").filter(function(e){return e.name.indexOf(w.location.origin)===0&&e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name}))}' +
+  `;(function(w){var c=w.caches,f=w.__respaldoIne||w.fetch,s=(w.navigator||{}).serviceWorker,d=w.document,activo;` +
+  'function propia(u){return typeof u==="string"&&u.indexOf(w.location.origin+"/")===0}' +
+  'function cargados(){return w.performance.getEntriesByType("resource").filter(function(e){return e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name})}' +
+  'function enDocumento(){return d&&d.querySelectorAll?Array.prototype.map.call(d.querySelectorAll("script[src],link[rel=stylesheet],link[rel~=icon]"),function(e){return e.src||e.href}):[]}' +
+  'function urls(){var l=[w.location.href].concat(cargados(),enDocumento());return l.filter(function(u,i){return propia(u)&&l.indexOf(u)===i})}' +
   `function guardarTodo(){if(!c){return}c.open('${SW_CACHE}').then(function(k){urls().forEach(function(u){f.call(w,u,{cache:"no-cache"}).then(function(r){if(r.status===200&&r.type==="basic"){return k.put(u,r)}}).catch(function(){})})}).catch(function(){})}` +
   'guardarTodo();w.addEventListener("load",function(){w.setTimeout(guardarTodo,1500)});' +
-  'if(s){s.register("sw.js").catch(function(){})}})(window);\n';
+  'w.addEventListener("pagehide",function(){if(activo){try{activo.postMessage({guardar:urls()})}catch(e){}}});' +
+  'if(s){s.register("sw.js").then(function(){return s.ready}).then(function(r){activo=r.active}).catch(function(){})}})(window);\n';
