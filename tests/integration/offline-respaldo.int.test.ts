@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RESPALDO_HEAD, RESPALDO_SNIPPET } from '../../src/offline.js';
 import { createApp } from '../../src/server.js';
@@ -28,11 +28,13 @@ const texto = async (p: string): Promise<string> => (await fetch(base + p)).text
 function ventana(corte: { caida: boolean }) {
   const store = new Map<string, Response>();
   const caches = {
-    open: () => Promise.resolve({ put: (k: string, r: Response) => Promise.resolve(void store.set(k, r)) }),
+    open: () => Promise.resolve({ put: (k: string, r: Response) => Promise.resolve(store.set(k, r)).then(() => undefined) }),
     match: (k: string) => Promise.resolve(store.get(k)?.clone()),
   };
   const red = (i: string, o?: RequestInit) => (corte.caida ? Promise.reject(new TypeError('Failed to fetch')) : fetch(new URL(i, base), o));
-  const w: Record<string, unknown> = { fetch: red, caches, location: { href: `${base}/relaciones`, origin: base } };
+  const dom = new JSDOM('<!doctype html><html></html>', { url: `${base}/relaciones`, runScripts: 'outside-only' });
+  const w = dom.window as unknown as Record<string, unknown> & { eval(s: string): void };
+  Object.assign(w, { fetch: red, caches });
   return { w, store };
 }
 
@@ -49,7 +51,7 @@ describe('respaldo de datos en la app servida', () => {
     const script = /<head><script>(.*?)<\/script>/.exec(html)?.[1] ?? '';
     const corte = { caida: false };
     const v = ventana(corte);
-    vm.runInNewContext(script, { window: v.w, URL, String, Object, Promise });
+    v.w.eval(script);
     const pedir = v.w.fetch as (u: string) => Promise<Response>;
     const conRed = await (await pedir('/data/ipc-variacion-anual.json')).text();
     corte.caida = true;

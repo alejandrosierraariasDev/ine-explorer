@@ -190,7 +190,7 @@ describe('service worker: qué intercepta y qué guarda', () => {
     await e.avisar('activate');
     expect(e.skipped).toEqual([true]);
     expect(e.claimed).toEqual([]);
-    expect([...e.listeners.keys()].sort()).toEqual(['fetch', 'install', 'message']);
+    expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['fetch', 'install', 'message']);
   });
 
   it('guarda lo que la página le pide y ignora mensajes sin lista', async () => {

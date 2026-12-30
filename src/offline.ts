@@ -33,12 +33,12 @@ self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Arr
  * guardada (de la misma URL o, si no hay, de la misma ruta). Sin `caches` (contexto no seguro) no cambia nada.
  */
 export const RESPALDO_SNIPPET =
-  `(function(w){var f=w.fetch,c=w.caches;if(!f||!c||w.__respaldoIne)return;w.__respaldoIne=1;var C='${SW_CACHE}';` +
+  `(function(w){var f=w.fetch,c=w.caches;if(!f||!c||w.__respaldoIne){return}w.__respaldoIne=1;var C='${SW_CACHE}';` +
   'function clave(i){var u=new URL(typeof i==="string"?i:i.url||String(i),w.location.href);return u.origin===w.location.origin?u.href:""}' +
   'function metodo(i,o){return String((o&&o.method)||i.method||"GET").toUpperCase()}' +
-  'function copia(k,e){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})}).then(function(r){if(r)return r;throw e})}' +
+  'function copia(k,e){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})}).then(function(r){if(r){return r}throw e})}' +
   'function guardar(k,r){var x=r.clone();return c.open(C).then(function(s){return s.put(k,x)}).then(function(){return r},function(){return r})}' +
-  'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET")return f.call(w,i,o);' +
+  'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET"){return f.call(w,i,o)}' +
   'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):r},function(e){return copia(k,e)})}})(window);';
 
 /** El respaldo como `<script>` en línea, al principio del `<head>`: corre antes que cualquier script que pida datos. */

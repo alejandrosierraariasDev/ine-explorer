@@ -22,7 +22,7 @@ function ventana(red: (u: string) => Promise<Res>, o: { sinCaches?: boolean; put
   const caches = {
     open: (n: string) => {
       abiertas.push(n);
-      const put = (k: string, r: Res) => (o.putFalla === true ? Promise.reject(new Error('lleno')) : Promise.resolve(void store.set(k, r)));
+      const put = (k: string, r: Res) => (o.putFalla === true ? Promise.reject(new Error('lleno')) : Promise.resolve(store.set(k, r)).then(() => undefined));
       return Promise.resolve({ put });
     },
     match: (k: string, q?: { ignoreSearch?: boolean }) => {
