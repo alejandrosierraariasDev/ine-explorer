@@ -136,19 +136,19 @@ describe('respaldo de datos: qué deja pasar sin tocar', () => {
   });
 });
 
-describe('respaldo de datos: aviso sin conexión', () => {
-  function conDocumento(fecha: string | undefined, main = true) {
-    const hijos: unknown[] = ['h'];
-    const p: Record<string, unknown> = { attrs: {}, setAttribute(k: string, v: string) { (p.attrs as Record<string, string>)[k] = v; } };
-    const m = { children: hijos, insertBefore: (n: unknown, ref: unknown) => { hijos.splice(ref === null ? hijos.length : hijos.indexOf(ref), 0, n); } };
-    const document = { querySelector: (q: string) => (q === 'main' && main ? m : null), createElement: () => p };
-    const v = ventana(sinRed);
-    (v.w as Record<string, unknown>).document = document;
-    const r = { ...res('C'), headers: { get: (k: string) => (k === 'date' ? fecha : null) } };
-    v.store.set(`${O}/carpeta/data/x.json`, r as Res);
-    return { v, p, hijos };
-  }
+function conDocumento(fecha: string | undefined, main = true) {
+  const hijos: unknown[] = ['h'];
+  const p: Record<string, unknown> = { attrs: {}, setAttribute(k: string, v: string) { (p.attrs as Record<string, string>)[k] = v; } };
+  const m = { children: hijos, insertBefore: (n: unknown, ref: unknown) => { hijos.splice(ref === null ? hijos.length : hijos.indexOf(ref), 0, n); } };
+  const document = { querySelector: (q: string) => (q === 'main' && main ? m : null), createElement: () => p };
+  const v = ventana(sinRed);
+  v.w.document = document;
+  const r = { ...res('C'), headers: { get: (k: string) => (k === 'date' ? fecha : null) } };
+  v.store.set(`${O}/carpeta/data/x.json`, r);
+  return { v, p, hijos };
+}
 
+describe('respaldo de datos: aviso sin conexión', () => {
   it('al servir la copia guardada añade el aviso con la fecha de guardado, una sola vez', async () => {
     const { v, p, hijos } = conDocumento('Tue, 29 Dec 2026 10:00:00 GMT');
     await v.pedir('data/x.json');
@@ -182,7 +182,7 @@ describe('respaldo de datos: aviso sin conexión', () => {
   it('con red no hay aviso', async () => {
     const { v, hijos } = conDocumento('x');
     const v2 = ventana(bien('A'));
-    (v2.w as Record<string, unknown>).document = { querySelector: () => ({ children: hijos }) };
+    v2.w.document = { querySelector: () => ({ children: hijos }) };
     await v2.pedir('data/x.json');
     expect(hijos).toHaveLength(1);
     expect(v.store.size).toBe(1);

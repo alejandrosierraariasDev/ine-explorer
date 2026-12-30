@@ -189,6 +189,9 @@ describe('service worker: qué intercepta y qué guarda', () => {
     expect(e.store.size).toBe(0);
   });
 
+});
+
+describe('service worker: ciclo de vida y mensajes', () => {
   it('se activa de inmediato y no toma el control de la página que lo registra', async () => {
     const e = entorno(responde('x'));
     await e.avisar('install');
