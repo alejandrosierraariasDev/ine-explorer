@@ -31,7 +31,7 @@
   var EXACT = {
     // Cabecera, navegación y pie.
     'IPC frente a salarios': 'CPI versus wages', 'Gráfico': 'Chart', 'Datos': 'Data', 'Fuentes': 'Sources', 'Relaciones': 'Relationships',
-    'Portada': 'Home', 'Páginas': 'Pages', 'Explorador': 'Explorer', 'Vistas': 'Views', 'Renta y paro': 'Income and unemployment',
+    'Portada': 'Home', 'Explorador': 'Explorer', 'Vistas': 'Views', 'Renta y paro': 'Income and unemployment',
     'Paro por trimestre': 'Unemployment by quarter', 'Empleo por sector': 'Employment by sector', 'Pirámide de población': 'Population pyramid',
     'Consulta «serie»': '«Series» query', 'Contrato de las consultas': 'Query contract', 'Fuente:': 'Source:', 'Fuente: INE,': 'Source: INE,',
     'Instituto Nacional de Estadística (INE)': 'National Statistics Institute (INE)', 'Operaciones estadísticas del INE': 'INE statistical operations',
@@ -102,6 +102,8 @@
     'Ocupados totales': 'Total employed people', 'Población': 'Population',
     'gráfico de líneas': 'line chart', 'gráfico de dispersión': 'scatter plot', 'mapa de calor': 'heat map'
   };
+  // Nombre de la navegación: fuera del literal para que no se repita la clave cuando otra entrega también la declare.
+  EXACT['Páginas'] = 'Pages';
   var INDICADORES = ['IPC', 'Tasa de paro', 'Renta neta media', 'Ocupados totales', 'Ocupados por sector', 'Población'];
   function T(s) { return core(s); }
   var RULES = [
