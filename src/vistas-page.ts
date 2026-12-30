@@ -1,3 +1,4 @@
+import { conSelector, LANG_LOADER } from './i18n.js';
 /**
  * Una página propia por vista (FACT-94): IPC, dispersión renta-paro, cuadrícula de calor del paro, áreas apiladas por
  * sector y pirámide de población (el Explorador ya tiene la suya). Cada página lleva su cabecera, la navegación entre
@@ -88,8 +89,8 @@ export function vistaDoc(v: VistaPagina): string {
     '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<meta name="description" content="${v.lede}"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
     `${TYPE_STYLE}<title>${v.titulo} · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>`;
-  const header = '<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>';
-  const scripts = v.scripts.map((s) => `<script src="${s.slice(1)}" defer></script>`).join('') + `<script>${HISTORIAL_SNIPPET}</script>`;
+  const header = conSelector('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>');
+  const scripts = v.scripts.map((s) => `<script src="${s.slice(1)}" defer></script>`).join('') + `<script>${HISTORIAL_SNIPPET}</script>${LANG_LOADER}`;
   return `<!doctype html>
 <html lang="es">
 ${head}

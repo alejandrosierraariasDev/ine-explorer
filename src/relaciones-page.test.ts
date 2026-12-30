@@ -43,7 +43,7 @@ describe('página «Relaciones»', () => {
     expect(RELACIONES_HTML).toContain(`${RELACIONES_STYLE}</head>`);
   });
   it('enlaza la portada y se marca a sí misma en la navegación', () => {
-    expect(RELACIONES_HTML).toContain(`<header class="site-header" data-testid="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav>${LANG_SELECTOR}</header>`);
+    expect(RELACIONES_HTML).toContain(`<header class="site-header" data-testid="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a><a href="explorador.html">Explorador</a></nav>${LANG_SELECTOR}</header>`);
   });
   it('pone la frase encima del gráfico y la fuente del INE debajo, dentro de la figura', () => {
     const figure = between(RELACIONES_HTML, '<figure', '</figure>');
