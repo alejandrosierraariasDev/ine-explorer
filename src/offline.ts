@@ -22,9 +22,10 @@ function guardar(req,res){var c=res.clone();return caches.open(CACHE).then(funct
 function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(guardable(res)){guardar(req,res)}return res})}
 function respaldo(req){return caches.match(req).then(function(r){return r||caches.match(req,{ignoreSearch:true})})}
 function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return r;throw e})})}
-self.addEventListener('install',function(){self.skipWaiting()});
+function guardarUrl(u){var req=new Request(u);return fetch(req,{cache:'reload'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})}
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(guardarUrl(self.registration.scope))});
 self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
-self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.map(function(u){var req=new Request(u);return fetch(req,{cache:'reload'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})})))});
+self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.map(guardarUrl)))});
 `;
 
 /**
@@ -49,5 +50,16 @@ export const RESPALDO_HEAD = `<script>${RESPALDO_SNIPPET}</script>`;
 /** Registro del worker, al final de los scripts de la portada, «Relaciones» y «Explorador»: ruta relativa para la web publicada bajo un subdirectorio. Avisa al worker de lo cargado salvo las peticiones de datos (esas las guarda el respaldo de la página). */
 export const REGISTRO_SNIPPET =
   ";(function(){var s=navigator.serviceWorker;if(!s){return}" +
-  'function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").filter(function(e){return e.name.indexOf(location.origin)===0&&e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name}))})}}' +
+  'function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href,r.scope,new URL("relaciones.html",r.scope).href,new URL("explorador.html",r.scope).href].concat(performance.getEntriesByType("resource").filter(function(e){return e.name.indexOf(location.origin)===0&&e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name}))})}}' +
   's.register("sw.js").then(function(){return s.ready}).then(function(r){enviar(r);addEventListener("load",function(){setTimeout(function(){enviar(r)},1500)})}).catch(function(){})})();\n';
+
+/**
+ * Script propio del uso sin conexión de la portada (FACT-97): el respaldo de datos y el registro del worker. Lo pide
+ * la cabecera de la portada cuando no lleva explore.js (`SIN_CONEXION_TAG`; INE lento o caído, sin gráfico), para que
+ * también entonces la portada registre el worker y quede guardada; con gráfico, explore.js ya trae lo mismo. Va como fichero y no en línea para no sumar bytes
+ * al documento de la portada (presupuesto de 1,10 × la base); el worker lo guarda como cualquier otro script.
+ */
+export const SIN_CONEXION_PATH = '/sin-conexion.js';
+export const SIN_CONEXION_SCRIPT = `${RESPALDO_SNIPPET}\n${REGISTRO_SNIPPET}`;
+/** Sin `defer`: corre al leer la cabecera, antes que cualquier script de la página que pida datos. Ruta relativa a la portada. */
+export const SIN_CONEXION_TAG = `<script src="${SIN_CONEXION_PATH.slice(1)}"></script>`;

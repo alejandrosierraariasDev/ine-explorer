@@ -1,4 +1,4 @@
-import { SW_PATH, SW_SCRIPT } from './offline.js';
+import { SIN_CONEXION_PATH, SIN_CONEXION_SCRIPT, SW_PATH, SW_SCRIPT } from './offline.js';
 import http from 'node:http';
 import { LANG_PATH } from './i18n.js';
 import { compute, figure, sentence, type Figure } from './compute.js';
@@ -222,6 +222,7 @@ interface Asset {
 const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', body: FAVICON_SVG }]]);
 ASSETS.set(LANG_PATH, { type: 'text/javascript; charset=utf-8', body: LANG });
 ASSETS.set(SW_PATH, { type: 'text/javascript; charset=utf-8', body: SW_SCRIPT });
+ASSETS.set(SIN_CONEXION_PATH, { type: 'text/javascript; charset=utf-8', body: SIN_CONEXION_SCRIPT });
 ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
 ASSETS.set(DATA_README_PATH, { type: 'text/markdown; charset=utf-8', body: DATA_README });
 // Página «Relaciones» (también sin extensión) y su script: fijos, los datos los lee el navegador de DATA_PATH.

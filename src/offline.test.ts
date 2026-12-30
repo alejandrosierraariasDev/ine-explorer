@@ -58,6 +58,7 @@ function entorno(red: Red) {
   const llamadas: unknown[] = [];
   const self = {
     location: { origin: O },
+    registration: { scope: `${O}/base/` },
     addEventListener: (t: string, l: Listener) => {
       listeners.set(t, l);
     },
@@ -189,11 +190,25 @@ describe('service worker: qué intercepta y qué guarda', () => {
 
   it('se activa de inmediato y no toma el control de la página que lo registra', async () => {
     const e = entorno(responde('x'));
-    e.listeners.get('install')?.({});
+    await e.avisar('install');
     await e.avisar('activate');
     expect(e.skipped).toEqual([true]);
     expect(e.claimed).toEqual([]);
     expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['fetch', 'install', 'message']);
+  });
+
+  it('al instalarse guarda la portada (su ámbito) desde el servidor, para abrirla sin red aunque se llegue desde otra página', async () => {
+    const e = entorno(responde('portada'));
+    await e.avisar('install');
+    expect(e.llamadas).toEqual([{ cache: 'reload' }]);
+    expect([...e.store.keys()]).toEqual([`${O}/base/`]);
+    expect(e.puts).toEqual(['ine-explorer-offline-v1']);
+  });
+
+  it('al instalarse sin red no guarda nada ni falla la instalación', async () => {
+    const e = entorno(sinRed);
+    await expect(e.avisar('install')).resolves.toBeUndefined();
+    expect(e.store.size).toBe(0);
   });
 
   it('guarda lo que la página le pide y ignora mensajes sin lista', async () => {
@@ -224,8 +239,9 @@ function registrar(nav: 'sw' | 'none') {
     msgs.push(u);
     return Promise.resolve();
   };
-  const sw = nav === 'sw' ? { register, ready: Promise.resolve({ active }) } : undefined;
+  const sw = nav === 'sw' ? { register, ready: Promise.resolve({ active, scope: `${O}/base/` }) } : undefined;
   ejecutar(REGISTRO_SNIPPET, {
+    URL,
     navigator: { serviceWorker: sw },
     location: { pathname: '/', href: `${O}/p`, origin: O },
     performance: {
@@ -266,7 +282,7 @@ describe('registro y marcado', () => {
     expect(registrar('none').msgs).toEqual([]);
     const r = registrar('sw');
     await new Promise((f) => setTimeout(f, 0));
-    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/a.js`, `${O}/f.woff2`] }]);
+    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/base/`, `${O}/base/relaciones.html`, `${O}/base/explorador.html`, `${O}/a.js`, `${O}/f.woff2`] }]);
     r.loads[0]?.();
     r.timers[0]?.();
     expect(r.msgs).toHaveLength(3);
@@ -276,7 +292,7 @@ describe('registro y marcado', () => {
     const msgs: unknown[] = [];
     const register = () => Promise.resolve();
     ejecutar(REGISTRO_SNIPPET, {
-      navigator: { serviceWorker: { register, ready: Promise.resolve({ active: null }) } },
+      navigator: { serviceWorker: { register, ready: Promise.resolve({ active: null, scope: `${O}/` }) } },
       location: { href: `${O}/p`, origin: O },
       performance: { getEntriesByType: () => [] },
       addEventListener: () => {

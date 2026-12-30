@@ -1,4 +1,5 @@
 import type { Figure } from './compute.js';
+import { SIN_CONEXION_TAG } from './offline.js';
 import type { SeriesSource } from './source.js';
 
 export function escapeHtml(s: string): string {
@@ -173,12 +174,19 @@ export const withExplore = (chart: string): string => (chart.includes('<script>'
 export const FAVICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#121416"/><polyline points="4,24 12,16 18,20 28,7" fill="none" stroke="#85CED1" stroke-width="3"/></svg>';
 
+/**
+ * Uso sin conexión de la portada (FACT-97): con gráfico, explore.js ya trae el respaldo de datos y el registro del
+ * worker; sin él (INE lento o caído, aviso), la cabecera pide su propio script para que la portada también registre el
+ * worker y quede guardada. Así la portada con gráfico no suma ni un byte (presupuesto de 1,10 × la base).
+ */
+export const offlineTag = (chart: string): string => (withExplore(chart) === chart ? SIN_CONEXION_TAG : '');
+
 export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section" id="grafico" data-testid="seccion-grafico">${withExplore(chart)}</section>`;
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
+<head>${offlineTag(chart)}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
 <body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p>${NAV}${PAGES_LINK}</header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="descripcion">${escapeHtml(phrase)}</p></section>${chartSection}${EXPLORADOR_LINK}</main>${footer}</body>
 </html>`;
 }
