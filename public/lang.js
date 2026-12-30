@@ -255,6 +255,20 @@
     records.clear();
   }
 
+  // Indicador del idioma activo («es» o «en»), oculto a la vista, dentro del selector (que no se traduce).
+  function indicador(lang) {
+    var grupo = document.querySelector('.lang-selector');
+    if (grupo === null) return;
+    var el = grupo.querySelector('[data-testid="active-language"]');
+    if (el === null) {
+      el = document.createElement('span');
+      el.setAttribute('data-testid', 'active-language');
+      el.className = 'lang-activo';
+      grupo.appendChild(el);
+    }
+    el.textContent = lang;
+  }
+
   function setLang(lang) {
     var root = document.documentElement;
     if (observer !== null) { observer.disconnect(); observer = null; }
@@ -265,6 +279,7 @@
       observer = new MutationObserver(onMutations);
       observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     }
+    indicador(lang);
     document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
     });
@@ -297,7 +312,8 @@
   prepararPortada();
 
   // Su hoja va aparte (adoptada por el documento cuando el navegador lo permite): no se mezcla con las hojas de la página.
-  var css = '.lang-selector{display:flex;gap:var(--space-1);flex:0 0 auto;margin-left:auto}' +
+  var css = '.lang-activo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
+    '.lang-selector{display:flex;gap:var(--space-1);flex:0 0 auto;margin-left:auto}' +
     '.lang-selector button{font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;padding:var(--space-1) var(--space-2);min-height:2rem;cursor:pointer}' +
     '.lang-selector button[aria-pressed="true"]{background:var(--color-accent);color:var(--color-bg);font-weight:700}';
   try {
@@ -309,8 +325,24 @@
     style.textContent = css;
     document.head.appendChild(style);
   }
+  // El idioma viaja en la dirección (?lang=en|es), junto a los filtros, el territorio y el periodo, que se conservan.
+  // Sin idioma (o con uno desconocido) la página está en español.
+  function idiomaDeUrl() {
+    return new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'es';
+  }
+  function guardarIdioma(lang) {
+    if (idiomaDeUrl() === lang) return;
+    var p = new URLSearchParams(location.search);
+    p.set('lang', lang);
+    try { history.pushState(null, '', location.pathname + '?' + p.toString() + location.hash); } catch { /* documento sin dirección propia */ }
+  }
   document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
-    b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
+    b.addEventListener('click', function () {
+      var lang = b.getAttribute('data-lang');
+      guardarIdioma(lang);
+      setLang(lang);
+    });
   });
-  document.documentElement.setAttribute('lang', 'es');
+  addEventListener('popstate', function () { setLang(idiomaDeUrl()); });
+  setLang(idiomaDeUrl());
 })(document);

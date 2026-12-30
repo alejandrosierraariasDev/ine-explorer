@@ -52,7 +52,9 @@ async function openPortada(): Promise<{ requested: string[]; nodes: Record<strin
   const main: string[] = [];
   const requested: string[] = [];
   const document = {
-    head: { insertAdjacentHTML: (_: string, html: string) => head.push(html) },
+    // El arranque pide primero lang.js (FACT-101): una etiqueta <script> añadida a <head>.
+    createElement: () => ({}),
+    head: { insertAdjacentHTML: (_: string, html: string) => head.push(html), appendChild: () => undefined },
     querySelector: () => ({
       insertAdjacentHTML: (_: string, html: string) => {
         main.push(html);
