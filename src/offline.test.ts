@@ -1,4 +1,6 @@
+import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
+import { createApp } from './server.js';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PATH, SW_SCRIPT } from './offline.js';
@@ -248,6 +250,7 @@ function registrar(nav: 'sw' | 'none') {
 describe('registro y marcado', () => {
   it('la ruta del worker es /sw.js y los scripts de las tres páginas registran el worker', () => {
     expect(SW_PATH).toBe('/sw.js');
+    expect(SW_CACHE).toBe('ine-explorer-offline-v1');
     expect(REGISTRO_SNIPPET).toContain('register("sw.js")');
     expect(CLIENT_SCRIPT.endsWith(REGISTRO_SNIPPET)).toBe(true);
     expect(EXPLORADOR_SCRIPT.endsWith(REGISTRO_SNIPPET)).toBe(true);
@@ -288,5 +291,18 @@ describe('registro y marcado', () => {
   it('Relaciones y Explorador llevan las marcas de sus datos', () => {
     expect(RELACIONES_HTML).toContain('data-testid="datos-relaciones"');
     expect(EXPLORADOR_HTML).toContain('<div data-testid="datos-explorador"><div id="exp-salida"');
+  });
+});
+
+describe('worker servido por la app', () => {
+  it('/sw.js responde 200 como JavaScript con el script del worker', async () => {
+    const app = createApp({ url: 'u', fetcher: () => Promise.reject(new Error('sin INE')) });
+    await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
+    try {
+      const r = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${SW_PATH}`);
+      expect([r.status, r.headers.get('content-type'), await r.text()]).toEqual([200, 'text/javascript; charset=utf-8', SW_SCRIPT]);
+    } finally {
+      app.close();
+    }
   });
 });
