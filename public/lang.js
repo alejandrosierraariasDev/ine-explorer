@@ -1,6 +1,7 @@
 // Selector de idioma (FACT-100): «Español» (por defecto) y «English». Con English traduce los textos visibles de la página
-// (también los que otros scripts añaden después) y con Español devuelve los originales. No traduce los datos del INE
-// (data-testid="data-content") ni el propio selector. El atributo lang de <html> sigue al idioma elegido.
+// (también los que otros scripts añaden después) y con Español devuelve los originales. Los datos del INE
+// (data-testid="data-content": fichas y avisos) se traducen también (FACT-106: ninguna pantalla mezcla idiomas) cuando
+// se conoce su nombre en inglés; el propio selector no. El atributo lang de <html> sigue al idioma elegido.
 (function (document) {
   'use strict';
   // Cargado más de una vez (por el documento y por el script de la página), solo actúa la primera: ni selector, ni hoja,
@@ -92,8 +93,57 @@
     'Año de inicio': 'Start year', 'Año final': 'End year', 'Estadística Continua de Población': 'Continuous Population Statistics',
     'Grupo de edad': 'Age group', 'personas': 'people',
     // Descripción del papel de cada gráfico (lectores de pantalla).
-    'gráfico de líneas': 'line chart', 'gráfico de dispersión': 'scatter plot', 'mapa de calor': 'heat map'
+    'gráfico de líneas': 'line chart', 'gráfico de dispersión': 'scatter plot', 'mapa de calor': 'heat map',
+    // FACT-106: cabecera, títulos y entradillas de las páginas de cada vista y de «Relaciones».
+    'Páginas': 'Pages', 'Filtros aplicados': 'Applied filters', 'IPC general de España': 'General CPI for Spain',
+    'Explorador · compara dos indicadores': 'Explorer · compare two indicators',
+    'Relaciones · IPC general de España, mes a mes': 'Relationships · General CPI for Spain, month by month',
+    'Variación anual del IPC general, mes a mes, por territorio y periodo.': 'Annual change in the general CPI, month by month, by territory and period.',
+    'Renta y paro por comunidad autónoma': 'Income and unemployment by autonomous community',
+    'Renta neta media por persona frente a la tasa de paro, un punto por territorio.': 'Average net income per person versus the unemployment rate, one point per territory.',
+    'Tasa de paro por comunidad y trimestre': 'Unemployment rate by community and quarter',
+    'Cuadrícula de calor de la tasa de paro de cada comunidad autónoma, trimestre a trimestre.': 'Heat grid of the unemployment rate in each autonomous community, quarter by quarter.',
+    'Cuadrícula de calor del paro': 'Unemployment heat grid', 'Empleo por sector económico': 'Employment by economic sector',
+    'Ocupados por sector (agricultura, industria, construcción y servicios), trimestre a trimestre.': 'Employed people by sector (agriculture, industry, construction and services), quarter by quarter.',
+    'Áreas apiladas por sector': 'Stacked areas by sector', 'Población por sexo y edad, de un territorio, entre dos años.': 'Population by sex and age, for one territory, between two years.',
+    'Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.': 'How prices change in Spain: the annual change in the general CPI, month by month.',
+    'Ver tabla de datos': 'Show data table',
+    // Explorador.
+    'Compara dos indicadores por territorio': 'Compare two indicators by territory', 'Compara dos indicadores del INE por territorio': 'Compare two INE indicators by territory',
+    'Indicador A': 'Indicator A', 'Indicador B': 'Indicator B', 'Opciones A': 'Options A', 'Opciones B': 'Options B', 'Ninguno': 'None',
+    'Tasa de paro': 'Unemployment rate', 'Renta neta media': 'Average net income', 'Ocupados totales': 'Total employed people', 'Población': 'Population',
+    'Más reciente': 'Most recent', 'Indicadores elegidos': 'Chosen indicators', 'Vista': 'View', 'Leyenda': 'Legend',
+    'Dispersión por territorio': 'Scatter by territory', 'Líneas en el tiempo': 'Lines over time', 'Datos del gráfico': 'Chart data',
+    'fuente no disponible': 'source not available', 'Valores por territorio': 'Values by territory', 'Valores por periodo': 'Values by period',
+    'No hay suficientes datos en común para comparar estos indicadores': 'There is not enough data in common to compare these indicators',
+    'No se han podido cargar los datos del cruce.': 'The comparison data could not be loaded.',
+    'Elige dos indicadores para compararlos.': 'Choose two indicators to compare them.',
+    'Elige dos indicadores distintos para compararlos.': 'Choose two different indicators to compare them.',
+    // Fichas de fuentes: operaciones, tablas y filtros tal como los nombra el INE.
+    'Índice de Precios de Consumo (IPC)': 'Consumer Price Index (CPI)', 'Índice de Precios de Consumo': 'Consumer Price Index',
+    'Encuesta Trimestral de Coste Laboral (ETCL)': 'Quarterly Labour Cost Survey (ETCL)', 'Encuesta Trimestral de Coste Laboral': 'Quarterly Labour Cost Survey',
+    'Encuesta de Población Activa': 'Labour Force Survey', 'Encuesta de Condiciones de Vida': 'Living Conditions Survey',
+    'Índices nacionales: general y de grupos ECOICOP ver.2': 'National indices: general and ECOICOP ver.2 groups',
+    'Índices nacionales: general y de grupos ECOICOP': 'National indices: general and ECOICOP groups',
+    'Grupos ECOICOP ver.2': 'ECOICOP ver.2 groups', 'Grupos ECOICOP': 'ECOICOP groups', 'Índice general': 'General index',
+    'Tipo de dato': 'Data type', 'Índice': 'Index', 'Variación anual': 'Annual change', 'Variación mensual': 'Monthly change',
+    'Variación en lo que va de año': 'Year-to-date change', 'Coste laboral por trabajador': 'Labour cost per worker',
+    'Coste laboral por trabajador por sectores de actividad': 'Labour cost per worker by activity sector',
+    'Coste laboral por trabajador y sectores de actividad': 'Labour cost per worker and activity sector',
+    'Coste laboral por trabajador por secciones de la CNAE-09': 'Labour cost per worker by NACE-09 section',
+    'Coste laboral por trabajador por divisiones de la CNAE-09': 'Labour cost per worker by NACE-09 division',
+    'Coste laboral por trabajador por tamaño del establecimiento y sectores de actividad': 'Labour cost per worker by establishment size and activity sector',
+    'Coste laboral por trabajador por tamaño del establecimiento': 'Labour cost per worker by establishment size',
+    'comunidad autónoma': 'autonomous community', 'Comunidad autónoma': 'Autonomous community', 'sectores de actividad': 'activity sectors',
+    'Sectores de actividad CNAE 2009': 'Activity sectors (NACE 2009)', 'Industria, construcción y servicios': 'Industry, construction and services',
+    'Industria, construcción y servicios (excepto actividades de los hogares como empleadores y de organizaciones y organismos extraterritoriales)':
+      'Industry, construction and services (except activities of households as employers and of extraterritorial organisations and bodies)',
+    'Componentes del coste': 'Cost components', 'Coste salarial total': 'Total wage cost', 'Coste laboral total': 'Total labour cost',
+    'Población residente por fecha, sexo y edad (desde 1971)': 'Resident population by date, sex and age (since 1971)',
+    'Población residente por fecha, sexo y grupo quinquenal de edad. Total nacional': 'Resident population by date, sex and five-year age group. National total'
   };
+  var QUARTERS = { primer: 'first', segundo: 'second', tercer: 'third', cuarto: 'fourth' };
+  var FUERZA = { 'débil': 'Weak', moderada: 'Moderate', fuerte: 'Strong' };
   function T(s) { return core(s); }
   var RULES = [
     [/^Entre (\d+) y (\d+), los salarios han (ganado|perdido) un ([\d,.]+) % de poder adquisitivo frente al IPC\.$/, function (m) { return 'Between ' + m[1] + ' and ' + m[2] + ', wages have ' + (m[3] === 'ganado' ? 'gained' : 'lost') + ' ' + m[4] + ' % of purchasing power against the CPI.'; }],
@@ -136,8 +186,44 @@
     [/^En ([^,]+), en (\d{4}) el grupo más poblado es (\S+), frente a (\S+) en (\d{4})\.$/, function (m) { return 'In ' + T(m[1]) + ', the most populated group in ' + m[2] + ' is ' + m[3] + ', compared with ' + m[4] + ' in ' + m[5] + '.'; }],
     [/^En ([^,]+), en (\d{4}) y en (\d{4}) el grupo más poblado es el mismo, (\S+): no cambia\.$/, function (m) { return 'In ' + T(m[1]) + ', the most populated group is the same in ' + m[2] + ' and ' + m[3] + ', ' + m[4] + ': no change.'; }],
     [/^([^:]+): ([\d.]+ €), (\S+ %)$/, function (m) { return T(m[1]) + ': ' + m[2] + ', ' + m[3]; }],
-    [/^(.+) y (.+)$/, lista]
+    // FACT-106: títulos de documento, periodos de las fichas, aviso de datos antiguos y textos del Explorador.
+    [/^(.+) · ine-explorer$/, function (m) { return todos([m[1]]) && known(m[1]) + ' · ine-explorer'; }],
+    [/^(primer|segundo|tercer|cuarto) trimestre (\d{4})$/, function (m) { return QUARTERS[m[1]] + ' quarter ' + m[2]; }],
+    [/^Aviso: los datos están desactualizados \(datos antiguos\)\.(?: El último dato publicado es de (.+)\.)?$/, function (m) { return 'Notice: the data is out of date (old data).' + (m[1] === undefined ? '' : ' The latest published data point is from ' + T(m[1]) + '.'); }],
+    [/^Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los (\d+) territorios en común, con los datos de (.+)\.$/, function (m) { return 'We suggest a scatter plot by territory: one point for each of the ' + m[1] + ' territories in common, with data from ' + T(m[2]) + '.'; }],
+    [/^Proponemos líneas comparadas en el tiempo: una línea por indicador sobre los (\d+) periodos en común, de (.+) a (.+)\.$/, function (m) { return 'We suggest lines compared over time: one line per indicator over the ' + m[1] + ' periods in common, from ' + T(m[2]) + ' to ' + T(m[3]) + '.'; }],
+    [/^Relación (positiva|negativa) (débil|moderada|fuerte) \((.*)$/, function (m) { return FUERZA[m[2]] + (m[1] === 'positiva' ? ' positive' : ' negative') + ' relationship (' + (m[3] === '' ? '' : T(m[3])); }],
+    [/^(.*)\): a más (.+) suele corresponder (más|menos) (.+)\. Correlación no es causalidad\.$/, relacion],
+    [/^(Dispersión por territorio): (.+) frente a (.+)$/, function (m) { return todos([m[2], m[3]]) && T(m[1]) + ': ' + T(m[2]) + ' versus ' + T(m[3]); }],
+    [/^Líneas comparadas en el tiempo: (.+?) y (.+?)(, cada una a su escala)?$/, function (m) { return todos([m[1], m[2]]) && 'Lines compared over time: ' + T(m[1]) + ' and ' + T(m[2]) + (m[3] === undefined ? '' : ', each on its own scale'); }],
+    [/^INE – (.+) \((https?:\/\/[^\s)]+)\)$/, function (m) { return todos([m[1]]) && 'INE – ' + T(m[1]) + ' (' + m[2] + ')'; }],
+    [/^([^:;]+): ([^;]+?) ([−+-]?[\d.,]+); ([^;]+?) ([−+-]?[\d.,]+)$/, function (m) { return todos([m[1], m[2], m[4]]) && T(m[1]) + ': ' + T(m[2]) + ' ' + m[3] + '; ' + T(m[4]) + ' ' + m[5]; }],
+    [/^([^:;]+): ([−+-]?[\d.,]+); ([−+-]?[\d.,]+)$/, function (m) { return todos([m[1]]) && T(m[1]) + ': ' + m[2] + '; ' + m[3]; }],
+    [/^(.+) y (.+)$/, lista],
+    // Lo que el INE nombra «Variable: valor» o «parte, parte»: solo si se conocen todas las partes.
+    [/^([^:]+): (.+)$/, function (m) { return todos([m[1], m[2]]) && T(m[1]) + ': ' + T(m[2]); }],
+    [/^[^,]+(?:, [^,]+)+$/, function (m) { var p = m[0].split(', '); return todos(p) && p.map(T).join(', '); }]
   ];
+
+  /** ¿Se conoce la traducción de cada parte? (las que no llevan letras, como cifras, valen tal cual); null si no. */
+  function todos(partes) {
+    return partes.every(function (p) { return !/\p{L}/u.test(p) || known(p) !== undefined; }) || null;
+  }
+
+  /** Nombre de un indicador en mitad de frase («tasa de paro»): el de su forma con mayúscula, en minúscula salvo siglas. */
+  function enFrase(nombre) {
+    var en = known(nombre.charAt(0).toUpperCase() + nombre.slice(1));
+    if (en === undefined) return undefined;
+    return /^[A-Z][a-z]/.test(en) ? en.charAt(0).toLowerCase() + en.slice(1) : en;
+  }
+
+  /** «…): a más X suele corresponder más|menos Y. Correlación no es causalidad.» del Explorador. */
+  function relacion(m) {
+    var a = enFrase(m[2]);
+    var b = enFrase(m[4]);
+    if (a === undefined || b === undefined) return null;
+    return (m[1] === '' ? '' : T(m[1])) + '): higher ' + a + ' tends to go with ' + (m[3] === 'más' ? 'higher ' : 'lower ') + b + '. Correlation is not causation.';
+  }
 
   /** Mes y año («octubre 2026», «agosto de 2026: 2,1 %») con el resto sin letras; null si la palabra no es un mes. */
   function mes(m) {
@@ -177,10 +263,15 @@
     return undefined;
   }
 
+  /** Traducción conocida de un texto sin espacios en los extremos; undefined si no se conoce. */
+  function known(text) {
+    var en = exact(text);
+    return en === undefined ? rule(text) : en;
+  }
+
   /** Traducción de un texto sin espacios en los extremos; el texto tal cual si no se conoce. */
   function core(text) {
-    var en = exact(text);
-    if (en === undefined) en = rule(text);
+    var en = known(text);
     return en === undefined ? text : en;
   }
 
@@ -198,7 +289,7 @@
 
   function excluded(node) {
     var el = node.nodeType === 1 ? node : node.parentElement;
-    return el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('[data-testid="data-content"],.lang-selector') !== null;
+    return el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('.lang-selector') !== null;
   }
 
   function put(node, key, value) {
@@ -341,7 +432,7 @@
   }
   // FACT-106: el idioma elegido se recuerda en el navegador (localStorage) para las páginas que se abren sin ?lang
   // (enlaces de la cabecera, recargas, la app sin conexión). La dirección manda sobre lo guardado. Sin almacenamiento,
-  // todo sigue como antes.
+  // la página se comporta igual que antes.
   var CLAVE = 'ine-idioma';
   function leerGuardado() {
     try { return localStorage.getItem(CLAVE); } catch { return null; }
