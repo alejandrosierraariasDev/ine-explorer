@@ -43,6 +43,7 @@ describe('marcas de «Relaciones»', () => {
     (d.querySelector('[data-lang="en"]') as HTMLElement).click();
     await new Promise((r) => w.setTimeout(r, 0));
     expect(d.querySelector('[data-testid="rel-conclusion-3"]')?.textContent).toBe('Loading the CPI data…');
-    expect(d.querySelectorAll('[data-testid="rel-chart-3-axis"]').length).toBe(1);
+    // El eje con solo cifras («12») también lleva su marca.
+    expect([...d.querySelectorAll('[data-testid="rel-chart-3-axis"]')].map((e) => e.textContent)).toEqual(['Eje', '12']);
   });
 });

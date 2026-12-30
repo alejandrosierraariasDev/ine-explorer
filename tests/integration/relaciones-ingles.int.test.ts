@@ -119,9 +119,22 @@ describe('«Relaciones» en inglés con el INE sirviendo datos', () => {
         const ingles = [...en.querySelectorAll(`[data-testid="rel-chart-${n}-${tipo}"]`)].map((e) => e.textContent);
         const espanol = [...es.querySelectorAll(`[data-testid="rel-chart-${n}-${tipo}"]`)].map((e) => e.textContent);
         expect(ingles).toHaveLength(espanol.length);
-        ingles.forEach((t, i) => expect(t).not.toBe(espanol[i]));
+        expect(ingles.length).toBeGreaterThan(0);
+        // Las marcas con solo cifras (años, edades, valores de los ejes) y los nombres propios se escriben igual en los dos idiomas.
+        ingles.forEach((t, i) => { if (/\p{L}/u.test(String(t)) && !PROPIOS.has(String(t).trim())) expect(t).not.toBe(espanol[i]); });
       }
     }
+  });
+  it('los cinco gráficos marcan ejes y etiquetas, también los que solo tienen cifras', () => {
+    for (const p of [bien.es, bien.en]) {
+      const d = pag(p).d;
+      const de = (id: string): string[] => [...d.querySelectorAll(`[data-testid="${id}"]`)].map((e) => String(e.textContent).trim());
+      for (let n = 1; n <= 5; n++) for (const t of ['axis', 'label']) expect(de(`rel-chart-${n}-${t}`).filter((s) => s !== '').length).toBeGreaterThan(0);
+      expect(de('rel-chart-5-axis')).toEqual(expect.arrayContaining(['0-4', '85+']));
+      expect(de('rel-chart-3-axis').some((s) => /^\d{4}$/.test(s))).toBe(true);
+      expect(de('rel-chart-1-axis').some((s) => /^\d+ %$/.test(s))).toBe(true);
+    }
+    expect([...pag(bien.en).d.querySelectorAll('[data-testid="rel-chart-1-label"]')].map((e) => e.textContent)).toContain('Selected territory');
   });
   it('los títulos que faltaban', () => {
     expect(texto(pag(bien.en).d, 'rel-chart-1-title')).toBe('Income and unemployment by autonomous community');

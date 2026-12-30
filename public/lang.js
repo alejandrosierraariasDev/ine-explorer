@@ -393,13 +393,13 @@
   // rel-conclusion-N). Se marca igual en los dos idiomas y también lo que los scripts dibujan después. Si el elemento ya
   // tiene otra marca, la nueva va en una envoltura de su contenido (no cambia lo que se ve).
   var REL_TIPOS = [
-    ['title', 'h2, h3, caption', 1], ['axis', '.rel-axis-title, .oc-axis, .heat-axis-rot', 0],
-    ['label', '.rel-end-name, .rel-peak, .oc-nombre, .oc-ley-boton, .pir-lados span, .pir-leyenda, .heat-indicador, .heat-legend-text', 0],
+    ['title', 'h2, h3, caption', 1], ['axis', '.rel-axis-title, .rel-axis:not(.heat-legend-text), .oc-axis, .heat-axis-rot, .pir-edad', 0],
+    ['label', '.rel-end-name, .rel-peak, .rel-disp-sel dt, .oc-nombre, .oc-ley-boton, .pir-lados span, .pir-entrada, .heat-legend-text', 0],
     ['warning', '.notice, .rel-disp-note, .heat-empty, .pir-error, .pir-cargando-texto', 0]
   ];
   var REL_CONCLUSION = ['#rel-conclusion', '#oc-frase', '#rel-frase', '#heat-conclusion', '.pir-conclusion'];
   function marcar(el, id) {
-    if (el.getAttribute('data-testid') === id || !/\p{L}/u.test(el.textContent) || el.closest('[data-testid="data-content"]') !== null) return;
+    if (el.getAttribute('data-testid') === id || el.textContent.trim() === '' || el.closest('[data-testid="data-content"]') !== null) return;
     var envuelta = el.firstElementChild;
     if (envuelta !== null && el.childNodes.length === 1 && envuelta.getAttribute('data-testid') === id) return;
     if (!el.hasAttribute('data-testid')) { el.setAttribute('data-testid', id); return; }
