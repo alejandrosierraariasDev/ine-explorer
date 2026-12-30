@@ -13,6 +13,8 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   reporter: 'list',
+  // Trazas y capturas de los fallos, fuera de lo versionado (reports/ está en .gitignore).
+  outputDir: 'reports/playwright-results',
   use: {
     baseURL: process.env.QA_APP_URL ?? 'http://localhost:8080/',
     trace: 'retain-on-failure',
