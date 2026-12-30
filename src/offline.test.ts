@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { REGISTRO_SNIPPET, SW_CACHE, SW_PATH, SW_SCRIPT } from './offline.js';
+import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PATH, SW_SCRIPT } from './offline.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { EXPLORADOR_SCRIPT } from './explorador-page.js';
 import { EXPLORADOR_HTML } from './explorador-page.js';
@@ -76,12 +76,12 @@ function entorno(red: Red) {
     constructor(public url: string) {}
   };
   ejecutar(SW_SCRIPT, { self, caches: cachesDe(store, puts), URL, Promise, Array, Request, fetch });
-  const pedir = (url: string, method = 'GET'): Promise<Res> | undefined => {
+  const pedir = (url: string, method = 'GET', destination = 'document'): Promise<Res> | undefined => {
     let out: Promise<Res> | undefined;
     const respondWith = (p: Promise<Res>) => {
       out = p;
     };
-    listeners.get('fetch')?.({ request: { url, method }, respondWith });
+    listeners.get('fetch')?.({ request: { url, method, destination }, respondWith });
     return out;
   };
   const avisar = (tipo: string, data?: unknown): Promise<unknown> | undefined => {
@@ -167,8 +167,10 @@ describe('service worker: copia de la última visita', () => {
 });
 
 describe('service worker: qué intercepta y qué guarda', () => {
-  it('no intercepta otros métodos, otros orígenes ni /health', () => {
+  it('no intercepta otros métodos, otros orígenes, /health ni las peticiones de datos de los scripts', () => {
     const e = entorno(responde('x'));
+    expect(e.pedir(`${O}/data/x.json`, 'GET', '')).toBeUndefined();
+    expect(e.pedir(`${O}/app.js`, 'GET', 'script')).toBeDefined();
     expect(e.pedir(`${O}/p`, 'POST')).toBeUndefined();
     expect(e.pedir('https://otro/p')).toBeUndefined();
     expect(e.pedir(`${O}/health`)).toBeUndefined();
@@ -182,12 +184,13 @@ describe('service worker: qué intercepta y qué guarda', () => {
     expect(e.store.size).toBe(0);
   });
 
-  it('se activa de inmediato y toma el control de las páginas abiertas', async () => {
+  it('se activa de inmediato y no toma el control de la página que lo registra', async () => {
     const e = entorno(responde('x'));
     e.listeners.get('install')?.({});
     await e.avisar('activate');
     expect(e.skipped).toEqual([true]);
-    expect(e.claimed).toEqual([true]);
+    expect(e.claimed).toEqual([]);
+    expect([...e.listeners.keys()].sort()).toEqual(['fetch', 'install', 'message']);
   });
 
   it('guarda lo que la página le pide y ignora mensajes sin lista', async () => {
@@ -222,7 +225,15 @@ function registrar(nav: 'sw' | 'none') {
   ejecutar(REGISTRO_SNIPPET, {
     navigator: { serviceWorker: sw },
     location: { pathname: '/', href: `${O}/p`, origin: O },
-    performance: { getEntriesByType: () => [{ name: `${O}/a.js` }, { name: 'https://y/b.js' }] },
+    performance: {
+      getEntriesByType: () => [
+        { name: `${O}/a.js`, initiatorType: 'script' },
+        { name: 'https://y/b.js', initiatorType: 'script' },
+        { name: `${O}/d.json`, initiatorType: 'fetch' },
+        { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
+        { name: `${O}/f.woff2`, initiatorType: 'css' },
+      ],
+    },
     addEventListener: (_: string, f: () => void) => {
       loads.push(f);
     },
@@ -239,14 +250,19 @@ describe('registro y marcado', () => {
     expect(REGISTRO_SNIPPET).toContain('register("sw.js")');
     expect(CLIENT_SCRIPT.endsWith(REGISTRO_SNIPPET)).toBe(true);
     expect(EXPLORADOR_SCRIPT.endsWith(REGISTRO_SNIPPET)).toBe(true);
-    expect(readFileSync(new URL('../public/explore.js', import.meta.url), 'utf8').endsWith(REGISTRO_SNIPPET)).toBe(true);
+    const explore = readFileSync(new URL('../public/explore.js', import.meta.url), 'utf8');
+    expect(explore.endsWith(REGISTRO_SNIPPET)).toBe(true);
+    expect(explore.startsWith(`${RESPALDO_SNIPPET}\n`)).toBe(true);
+    expect(EXPLORADOR_SCRIPT.startsWith(`${RESPALDO_SNIPPET}\n`)).toBe(true);
+    expect(RELACIONES_HTML).toContain(`<head>${RESPALDO_HEAD}<meta charset="utf-8">`);
+    expect(RESPALDO_HEAD).toBe(`<script>${RESPALDO_SNIPPET}</script>`);
   });
 
   it('el registro no hace nada sin service worker y avisa al worker con las URLs cargadas', async () => {
     expect(registrar('none').msgs).toEqual([]);
     const r = registrar('sw');
     await new Promise((f) => setTimeout(f, 0));
-    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/a.js`] }]);
+    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/a.js`, `${O}/f.woff2`] }]);
     r.loads[0]?.();
     r.timers[0]?.();
     expect(r.msgs).toHaveLength(3);

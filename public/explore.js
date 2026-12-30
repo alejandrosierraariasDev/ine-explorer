@@ -1,3 +1,4 @@
+(function(w){var f=w.fetch,c=w.caches;if(!f||!c||w.__respaldoIne)return;w.__respaldoIne=1;var C='ine-explorer-offline-v1';function clave(i){var u=new URL(typeof i==="string"?i:i.url||String(i),w.location.href);return u.origin===w.location.origin?u.href:""}function metodo(i,o){return String((o&&o.method)||i.method||"GET").toUpperCase()}function copia(k,e){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})}).then(function(r){if(r)return r;throw e})}function guardar(k,r){var x=r.clone();return c.open(C).then(function(s){return s.put(k,x)}).then(function(){return r},function(){return r})}w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET")return f.call(w,i,o);return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):r},function(e){return copia(k,e)})}})(window);
 (function () {
   var svg = document.querySelector('svg.chart');
   var rows = [].slice.call(document.querySelectorAll('[data-testid="tabla-datos"] tbody tr'));
@@ -204,4 +205,4 @@
   });
   main.appendChild(nav);
 })();
-;(function(){var s=navigator.serviceWorker;if(!s){return}function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").map(function(e){return e.name}).filter(function(n){return n.indexOf(location.origin)===0}))})}}s.register("sw.js").then(function(){return s.ready}).then(function(r){enviar(r);addEventListener("load",function(){setTimeout(function(){enviar(r)},1500)})}).catch(function(){})})();
+;(function(){var s=navigator.serviceWorker;if(!s){return}function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").filter(function(e){return e.name.indexOf(location.origin)===0&&e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name}))})}}s.register("sw.js").then(function(){return s.ready}).then(function(r){enviar(r);addEventListener("load",function(){setTimeout(function(){enviar(r)},1500)})}).catch(function(){})})();

@@ -1,8 +1,16 @@
 /**
- * Uso sin conexión (FACT-95). Un service worker propio, sin dependencias ni servicios de pago: responde primero con la red
- * y guarda cada respuesta buena del propio origen; si la red falla (o responde con error) sirve la última guardada. Así
- * la portada, «Relaciones» y «Explorador» abren sin red con los datos de la última visita con conexión. Con red, el
- * worker pide con `cache: 'no-cache'` para revalidar siempre con el servidor y no recibir copias viejas de la caché HTTP.
+ * Uso sin conexión (FACT-95), sin dependencias ni servicios de pago. Dos piezas:
+ *
+ * - Un service worker propio que solo atiende los documentos y los recursos estáticos (scripts, estilos, fuentes,
+ *   iconos): responde primero con la red y guarda cada respuesta buena del propio origen; si la red falla (o responde
+ *   con error) sirve la última guardada. No atiende las peticiones de datos de los scripts (`fetch`, destino vacío):
+ *   esas siguen yendo de la página a la red tal cual, como sin worker.
+ * - Un fragmento en el `<head>` de la portada, «Relaciones» y «Explorador» (`RESPALDO_HEAD`) que envuelve `fetch` de
+ *   la página: guarda cada respuesta 200 de datos del propio origen y, si la red falla, da la última guardada.
+ *
+ * Así las tres páginas abren sin red con los datos de la última visita con conexión. Con red, todo se pide con
+ * `cache: 'no-cache'` para revalidar siempre con el servidor y no recibir copias viejas de la caché HTTP.
+ * El worker no toma el control de la página que lo registra (sin `clients.claim`): la primera visita va entera a la red.
  */
 export const SW_PATH = '/sw.js';
 export const SW_CACHE = 'ine-explorer-offline-v1';
@@ -15,13 +23,29 @@ function viaRed(req){return fetch(req,{cache:'no-cache'}).then(function(res){if(
 function respaldo(req){return caches.match(req).then(function(r){return r||caches.match(req,{ignoreSearch:true})})}
 function responder(req){return viaRed(req).then(function(res){return res.ok?res:respaldo(req).then(function(r){return r||res})},function(e){return respaldo(req).then(function(r){if(r)return r;throw e})})}
 self.addEventListener('install',function(){self.skipWaiting()});
-self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
-self.addEventListener('fetch',function(e){var u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(e.request))});
+self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url);if(q.method!=='GET'||!q.destination||u.origin!==self.location.origin||u.pathname.slice(-7)==='/health')return;e.respondWith(responder(q))});
 self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Array.isArray(l))return;e.waitUntil(Promise.all(l.map(function(u){var req=new Request(u);return fetch(req,{cache:'reload'}).then(function(res){return guardable(res)?guardar(req,res):undefined}).catch(function(){})})))});
 `;
 
-/** Registro del worker, al final de los scripts de la portada, «Relaciones» y «Explorador»: ruta relativa para la web publicada bajo un subdirectorio. */
+/**
+ * Respaldo de los datos en la página: envuelve `fetch` (una sola vez) para las peticiones GET del propio origen.
+ * Con red, revalida con el servidor y guarda la respuesta 200 antes de entregarla; si la red falla, da la copia
+ * guardada (de la misma URL o, si no hay, de la misma ruta). Sin `caches` (contexto no seguro) no cambia nada.
+ */
+export const RESPALDO_SNIPPET =
+  `(function(w){var f=w.fetch,c=w.caches;if(!f||!c||w.__respaldoIne)return;w.__respaldoIne=1;var C='${SW_CACHE}';` +
+  'function clave(i){var u=new URL(typeof i==="string"?i:i.url||String(i),w.location.href);return u.origin===w.location.origin?u.href:""}' +
+  'function metodo(i,o){return String((o&&o.method)||i.method||"GET").toUpperCase()}' +
+  'function copia(k,e){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})}).then(function(r){if(r)return r;throw e})}' +
+  'function guardar(k,r){var x=r.clone();return c.open(C).then(function(s){return s.put(k,x)}).then(function(){return r},function(){return r})}' +
+  'w.fetch=function(i,o){var k=clave(i);if(!k||metodo(i,o)!=="GET")return f.call(w,i,o);' +
+  'return f.call(w,i,Object.assign({cache:"no-cache"},o)).then(function(r){return r.status===200?guardar(k,r):r},function(e){return copia(k,e)})}})(window);';
+
+/** El respaldo como `<script>` en línea, al principio del `<head>`: corre antes que cualquier script que pida datos. */
+export const RESPALDO_HEAD = `<script>${RESPALDO_SNIPPET}</script>`;
+
+/** Registro del worker, al final de los scripts de la portada, «Relaciones» y «Explorador»: ruta relativa para la web publicada bajo un subdirectorio. Avisa al worker de lo cargado salvo las peticiones de datos (esas las guarda el respaldo de la página). */
 export const REGISTRO_SNIPPET =
   ";(function(){var s=navigator.serviceWorker;if(!s){return}" +
-  'function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").map(function(e){return e.name}).filter(function(n){return n.indexOf(location.origin)===0}))})}}' +
+  'function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").filter(function(e){return e.name.indexOf(location.origin)===0&&e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name}))})}}' +
   's.register("sw.js").then(function(){return s.ready}).then(function(r){enviar(r);addEventListener("load",function(){setTimeout(function(){enviar(r)},1500)})}).catch(function(){})})();\n';
