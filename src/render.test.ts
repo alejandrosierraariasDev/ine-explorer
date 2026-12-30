@@ -94,8 +94,8 @@ it('includes responsive rules for narrow viewports', () => {
 
 it('places the stale notice between headline and phrase, escaped', () => {
   const html = renderPage('frase', '', renderStaleNotice('<b>'));
-  expect(html).toContain('</section><p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
-  expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).</p>');
+  expect(html).toContain('</section><p class="notice notice-stale" role="status" data-testid="aviso-datos">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
+  expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status" data-testid="aviso-datos">Aviso: los datos están desactualizados (datos antiguos).</p>');
   expect(renderPage('frase')).not.toContain('notice-stale');
 });
 

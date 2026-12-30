@@ -179,7 +179,7 @@ describe('lang.js: frases de la portada armadas con datos (renta y paro)', () =>
       ]),
     ).toEqual([
       '19 territories, year 2022',
-      '19 territories, year 2021. Showing the latest saved data: data from 18/12/2026.',
+      '19 territories, year 2021. Showing the latest saved data: data from 12/18/2026.',
       'Average net income per person and unemployment rate by autonomous community, 2023',
       'Income and unemployment by territory, 2021',
       'Community of Madrid: 15.720 €, 10,5 %',
@@ -232,7 +232,7 @@ describe('lang.js: frases de la portada armadas con datos (ocupados por sector)'
       'Employed people by sector and quarter, Catalonia (thousands of people)',
       'From 2024Q1',
       'To 2026Q3',
-      'Showing the latest available data from 18/12/2026: it could not be updated from the INE',
+      'Showing the latest available data from 12/18/2026: it could not be updated from the INE',
     ]);
   });
 });
@@ -274,7 +274,7 @@ describe('lang.js: portada (sin selector en el documento)', () => {
     const { d, en } = abrir('<main><section class="source"><dl><div class="pair"><dt>Operación</dt><dd>Índice de Precios de Consumo (IPC)</dd></div></dl></section><p class="notice notice-stale">Aviso: los datos están desactualizados</p></main>', false);
     expect(d.querySelectorAll('[data-testid="site-header"] [data-testid="lang-selector"] button')).toHaveLength(2);
     expect(d.querySelector('main')?.getAttribute('data-testid')).toBe('page-content');
-    expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(2);
+    expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(1);
     en();
     expect(d.querySelector('dt')?.textContent).toBe('Operation');
     expect(d.querySelector('dd')?.textContent).toBe('Índice de Precios de Consumo (IPC)');
@@ -329,5 +329,17 @@ describe('lang.js: carga repetida y documentos sin cabecera', () => {
     const dom = new JSDOM('<!doctype html><html lang="es"><body><p>Datos</p></body></html>', { runScripts: 'outside-only' });
     (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
     expect(dom.window.document.querySelector('.lang-selector')).toBeNull();
+  });
+});
+
+describe('lang.js: fechas según el idioma (FACT-108)', () => {
+  it('periodos y fechas completas, también en datos y avisos, en los dos sentidos', () => {
+    const { d, en, es } = abrir('<main><p>marzo 2024</p><p>Dato nuevo: marzo de 2024</p><p><time data-testid="fecha-actualizacion">19/12/2026</time></p><section class="source"><dl><dd>octubre 2026</dd></dl></section><p class="notice notice-stale" data-testid="aviso-datos">Aviso, 19/12/2026</p><p>1/2/2025 y 2024/12/5/7</p></main>', false);
+    const ver = (): string[] => [...d.querySelectorAll('main p, main dd')].map((e) => e.textContent ?? '');
+    expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
+    en();
+    expect(ver()).toEqual(['March 2024', 'Dato nuevo: March 2024', '12/19/2026', 'October 2026', 'Aviso, 12/19/2026', '2/1/2025 y 2024/12/5/7']);
+    es();
+    expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
   });
 });

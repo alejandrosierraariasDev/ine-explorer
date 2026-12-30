@@ -36,7 +36,7 @@
     'Consulta «serie»': '«Series» query', 'Contrato de las consultas': 'Query contract', 'Fuente:': 'Source:', 'Fuente: INE,': 'Source: INE,',
     'Instituto Nacional de Estadística (INE)': 'National Statistics Institute (INE)', 'Operaciones estadísticas del INE': 'INE statistical operations',
     // IPC frente a salarios: fichas, tabla y anotación.
-    'Fuente de los datos': 'Data sources', 'Operación': 'Operation', 'Tabla': 'Table', 'Último dato': 'Latest data point', 'Filtros': 'Filters',
+    'Fuente de los datos': 'Data sources', 'Operación': 'Operation', 'Tabla': 'Table', 'Último dato': 'Latest data point', 'Actualización': 'Updated', 'Filtros': 'Filters',
     'Tabla de datos': 'Data table', 'IPC y salarios por año': 'CPI and wages by year', 'Año': 'Year', 'IPC': 'CPI', 'Salarios': 'Wages', 'IPC sube más que': 'CPI outpaces',
     'Datos no disponibles: el INE no responde en este momento.': 'Data not available: the INE is not responding right now.',
     // Variación anual del IPC.
@@ -232,21 +232,42 @@
     return en === undefined ? text : en;
   }
 
+  // Fechas (FACT-108): el texto de origen está en español («marzo 2024», «19/12/2026»). En español los periodos mensuales
+  // llevan «de» («marzo de 2024») y las fechas completas siguen día/mes/año; en inglés «March 2024» y mes/día/año.
+  var MES_RE = new RegExp('(^|[^\\p{L}])(' + Object.keys(MONTHS).join('|') + ')(?: de)? (\\d{4})(?!\\d)', 'giu');
+  var DMY_RE = /(^|[^\d/])(\d{1,2})\/(\d{1,2})\/(\d{4})(?![\d/])/g;
+  function fechas(text, lang) {
+    if (lang === 'en') {
+      return text.replace(MES_RE, function (all, pre, m, y) { return pre + MONTHS[m.toLowerCase()] + ' ' + y; })
+        .replace(DMY_RE, function (all, pre, d, m, y) { return pre + m + '/' + d + '/' + y; });
+    }
+    return text.replace(MES_RE, function (all, pre, m, y) { return pre + m + ' de ' + y; });
+  }
+  var idioma = 'es';
+
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
   var ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'aria-roledescription'];
   var records = new Map();
   var observer = null;
 
-  function translate(text) {
+  function translate(text, soloFechas) {
     var lead = /^\s*/.exec(text)[0];
     var body = text.trim();
-    if (!/\p{L}/u.test(body)) return text;
-    return lead + core(body) + text.slice(lead.length + body.length);
+    if (!/\p{L}|\d\/\d/u.test(body)) return text;
+    var out = idioma === 'en' && !soloFechas ? core(body) : body;
+    return lead + fechas(out, idioma) + text.slice(lead.length + body.length);
   }
 
+  // Lo que no se toca: scripts, estilos y el propio selector.
   function excluded(node) {
     var el = node.nodeType === 1 ? node : node.parentElement;
-    return el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('[data-testid="data-content"],.lang-selector') !== null;
+    return el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('.lang-selector') !== null;
+  }
+
+  // Los datos del INE no se traducen, pero sus fechas sí se escriben al modo del idioma.
+  function datos(node) {
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    return el !== null && el.closest('[data-testid="data-content"],.notice-stale') !== null;
   }
 
   function put(node, key, value) {
@@ -259,7 +280,7 @@
   function doText(node) {
     var rec = records.get(node);
     if (rec && rec.t && rec.t.shown === node.nodeValue) return;
-    var out = translate(node.nodeValue);
+    var out = translate(node.nodeValue, datos(node));
     if (out === node.nodeValue) return;
     records.delete(node);
     var r = put(node, 't', node.nodeValue);
@@ -272,7 +293,7 @@
     if (v === null) return;
     var rec = records.get(el);
     if (rec && rec[name] && rec[name].shown === v) return;
-    var out = translate(v);
+    var out = translate(v, datos(el));
     if (out === v) return;
     if (rec) delete rec[name];
     var r = put(el, name, v);
@@ -325,11 +346,10 @@
     if (observer !== null) { observer.disconnect(); observer = null; }
     restore();
     root.setAttribute('lang', lang);
-    if (lang === 'en') {
-      doTree(root);
-      observer = new MutationObserver(onMutations);
-      observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-    }
+    idioma = lang;
+    doTree(root);
+    observer = new MutationObserver(onMutations);
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     indicador(lang);
     document.querySelectorAll('.lang-selector [data-lang]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
@@ -358,7 +378,7 @@
     }
     var main = document.querySelector('main');
     if (main !== null && document.querySelector('[data-testid="page-content"]') === null) marcarContenido(main);
-    document.querySelectorAll('.source dd, .notice-stale').forEach(function (el) { el.setAttribute('data-testid', 'data-content'); });
+    document.querySelectorAll('.source dd').forEach(function (el) { el.setAttribute('data-testid', 'data-content'); });
   }
   prepararPortada();
 
