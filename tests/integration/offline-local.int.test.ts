@@ -22,7 +22,7 @@ afterAll(() => {
   app.close();
 });
 
-const AVISO = '[data-testid=aviso-sin-conexion]';
+const AVISO = '[data-testid=notice-offline]';
 
 /** La portada servida en JSDOM, sin `caches` (contexto no seguro), con el fetch real de Node hasta que se corta la red. */
 async function portada(corte: { caida: boolean }, onLine = true) {

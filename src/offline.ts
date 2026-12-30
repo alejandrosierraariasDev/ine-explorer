@@ -56,7 +56,7 @@ export const RESPALDO_SNIPPET =
   'function clave(i){var u=new URL(typeof i==="string"?i:i.url||String(i),w.location.href);return u.origin===w.location.origin?u.href:""}' +
   'function metodo(i,o){return String((o&&o.method)||i.method||"GET").toUpperCase()}' +
   'function aviso(r){var d=w.document,m=d&&d.querySelector("main");if(!m||w.__avisoIne){return}w.__avisoIne=1;var h=r.headers&&r.headers.get&&r.headers.get("date"),f=new Date(h||Date.now());if(isNaN(f.getTime())){f=new Date()}' +
-  'var p=d.createElement("p");p.className="notice notice-offline";p.setAttribute("role","status");p.setAttribute("data-testid","aviso-sin-conexion");p.textContent="Sin conexión: mostrando datos guardados del "+f.toLocaleDateString("es-ES")+".";m.insertBefore(p,m.children[1]||null)}' +
+  'var p=d.createElement("p");p.className="notice notice-offline";p.setAttribute("role","status");p.setAttribute("data-testid","notice-offline");p.textContent="Sin conexión: mostrando datos guardados del "+f.toLocaleDateString("es-ES")+".";m.insertBefore(p,m.children[1]||null)}' +
   'function ruta(k){return k.split("?")[0]}' +
   'function sacar(k){if(!l){return c.match(k).then(function(r){return r||c.match(k,{ignoreSearch:true})})}var v=l.getItem(P+k)||l.getItem(P+ruta(k)),o=v&&JSON.parse(v);return Promise.resolve(o?new w.Response(o.b,{headers:o.h}):undefined)}' +
   'function poner(k,x){if(!l){return c.open(C).then(function(s){return s.put(k,x)})}' +

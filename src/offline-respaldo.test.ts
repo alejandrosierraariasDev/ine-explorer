@@ -156,7 +156,7 @@ describe('respaldo de datos: aviso sin conexión', () => {
     expect(hijos).toHaveLength(2);
     expect(hijos[1]).toBe(p);
     expect(p.className).toBe('notice notice-offline');
-    expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'aviso-sin-conexion' });
+    expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'notice-offline' });
     expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026.');
   });
 
