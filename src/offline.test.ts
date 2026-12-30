@@ -9,188 +9,229 @@ import { RELACIONES_HTML } from './relaciones-page.js';
 
 type Listener = (e: unknown) => void;
 type Res = { status: number; type: string; ok: boolean; clone: () => Res; id: string };
+type Red = (url: string) => Promise<Res>;
+
+/** Ejecuta un script publicado en un contexto aislado de Node (el worker y el registro no tocan el DOM). */
+const ejecutar = vm.runInNewContext as (codigo: string, contexto: object) => unknown;
+const O = 'https://x';
 
 const res = (id: string, status = 200): Res => {
   const r: Res = { id, status, type: 'basic', ok: status >= 200 && status < 300, clone: () => r };
   return r;
 };
+const responde = (id: string, status = 200): Red => () => Promise.resolve(res(id, status));
+const sinRed = (): Promise<Res> => Promise.reject(new Error('offline'));
+/** Red que sirve `dar(url)` hasta que `caida()` diga que se ha cortado. */
+const conCorte = (caida: () => boolean, dar: (u: string) => Res): Red => (u) => (caida() ? sinRed() : Promise.resolve(dar(u)));
 
-function entorno(red: (url: string) => Promise<Res>) {
-  const store = new Map<string, Res>();
-  const listeners = new Map<string, Listener>();
-  const puts: string[] = [];
+function cachesDe(store: Map<string, Res>, puts: string[]) {
   const keyOf = (r: unknown, ignoreSearch = false): string => {
     const u = new URL(typeof r === 'string' ? r : (r as { url: string }).url);
     return ignoreSearch ? u.origin + u.pathname : u.href;
   };
-  const caches = {
-    open: async (nombre: string) => {
+  return {
+    open: (nombre: string) => {
       puts.push(nombre);
-      return { put: async (req: unknown, r: Res) => void store.set(keyOf(req), r) };
+      return Promise.resolve({
+        put: (req: unknown, r: Res) => {
+          store.set(keyOf(req), r);
+          return Promise.resolve();
+        },
+      });
     },
-    match: async (req: unknown, o?: { ignoreSearch?: boolean }) => {
+    match: (req: unknown, o?: { ignoreSearch?: boolean }) => {
       const k = keyOf(req, o?.ignoreSearch);
-      return [...store].find(([s]) => (o?.ignoreSearch ? keyOf(s, true) : s) === k)?.[1];
+      return Promise.resolve([...store].find(([s]) => (o?.ignoreSearch ? keyOf(s, true) : s) === k)?.[1]);
     },
   };
+}
+
+function entorno(red: Red) {
+  const store = new Map<string, Res>();
+  const listeners = new Map<string, Listener>();
+  const puts: string[] = [];
   const claimed: boolean[] = [];
   const skipped: boolean[] = [];
   const llamadas: unknown[] = [];
-  const ctx = {
-    self: {
-      location: { origin: 'http://x' },
-      addEventListener: (t: string, l: Listener) => void listeners.set(t, l),
-      skipWaiting: () => void skipped.push(true),
-      clients: { claim: async () => void claimed.push(true) },
+  const self = {
+    location: { origin: O },
+    addEventListener: (t: string, l: Listener) => {
+      listeners.set(t, l);
     },
-    caches,
-    URL,
-    Promise,
-    Array,
-    Request: class { constructor(public url: string) {} },
-    fetch: (r: unknown, init?: unknown) => {
-      llamadas.push(init);
-      return red(typeof r === 'string' ? r : (r as { url: string }).url);
+    skipWaiting: () => {
+      skipped.push(true);
+    },
+    clients: {
+      claim: () => {
+        claimed.push(true);
+        return Promise.resolve();
+      },
     },
   };
-  vm.runInNewContext(SW_SCRIPT, ctx);
+  const fetch = (r: unknown, init?: unknown) => {
+    llamadas.push(init);
+    return red(typeof r === 'string' ? r : (r as { url: string }).url);
+  };
+  const Request = class {
+    constructor(public url: string) {}
+  };
+  ejecutar(SW_SCRIPT, { self, caches: cachesDe(store, puts), URL, Promise, Array, Request, fetch });
   const pedir = (url: string, method = 'GET'): Promise<Res> | undefined => {
     let out: Promise<Res> | undefined;
-    listeners.get('fetch')?.({ request: { url, method }, respondWith: (p: Promise<Res>) => void (out = p) });
+    const respondWith = (p: Promise<Res>) => {
+      out = p;
+    };
+    listeners.get('fetch')?.({ request: { url, method }, respondWith });
     return out;
   };
-  return { store, listeners, pedir, puts, claimed, skipped, llamadas };
+  const avisar = (tipo: string, data?: unknown): Promise<unknown> | undefined => {
+    let espera: Promise<unknown> | undefined;
+    const waitUntil = (p: Promise<unknown>) => {
+      espera = p;
+    };
+    listeners.get(tipo)?.({ data, waitUntil });
+    return espera;
+  };
+  return { store, listeners, pedir, avisar, puts, claimed, skipped, llamadas };
 }
+
+const id = async (p: Promise<Res> | undefined): Promise<string> => (await p)?.id ?? 'sin respuesta';
 
 describe('service worker con red: siempre revalida con el servidor', () => {
   it('pide a la red sin usar la caché HTTP del navegador', async () => {
-    const e = entorno(async () => res('x'));
-    await e.pedir('http://x/data/cruce/a/b/2025.json');
+    const e = entorno(responde('x'));
+    await e.pedir(`${O}/data/cruce/a/b/2025.json`);
     expect(e.llamadas).toEqual([{ cache: 'no-cache' }]);
   });
 
   it('el mensaje de guardado recarga desde el servidor', async () => {
-    const e = entorno(async () => res('x'));
-    let espera: Promise<unknown> | undefined;
-    e.listeners.get('message')?.({ data: { guardar: ['http://x/a'] }, waitUntil: (p: Promise<unknown>) => void (espera = p) });
-    await espera;
+    const e = entorno(responde('x'));
+    await e.avisar('message', { guardar: [`${O}/a`] });
     expect(e.llamadas).toEqual([{ cache: 'reload' }]);
   });
 
   it('con datos A y luego B en la misma URL, sin red da B', async () => {
     const datos = ['A', 'B'];
     let caida = false;
-    const e = entorno(async () => {
-      if (caida) throw new Error('offline');
-      return res(datos.shift() ?? 'fin');
-    });
-    expect(((await e.pedir('http://x/explorador.json'))!).id).toBe('A');
-    expect(((await e.pedir('http://x/explorador.json'))!).id).toBe('B');
+    const e = entorno(conCorte(() => caida, () => res(datos.shift() ?? 'fin')));
+    expect(await id(e.pedir(`${O}/explorador.json`))).toBe('A');
+    expect(await id(e.pedir(`${O}/explorador.json`))).toBe('B');
     caida = true;
-    expect(((await e.pedir('http://x/explorador.json'))!).id).toBe('B');
+    expect(await id(e.pedir(`${O}/explorador.json`))).toBe('B');
   });
 });
 
-describe('service worker', () => {
+describe('service worker: copia de la última visita', () => {
   it('guarda lo que llega de la red y lo sirve cuando la red falla', async () => {
     let caida = false;
-    const e = entorno(async (u) => {
-      if (caida) throw new Error('offline');
-      return res(`dato-${u}`);
-    });
-    expect(((await e.pedir('http://x/'))!).id).toBe('dato-http://x/');
+    const e = entorno(conCorte(() => caida, (u) => res(`dato-${u}`)));
+    expect(await id(e.pedir(`${O}/`))).toBe(`dato-${O}/`);
     caida = true;
-    expect(((await e.pedir('http://x/'))!).id).toBe('dato-http://x/');
+    expect(await id(e.pedir(`${O}/`))).toBe(`dato-${O}/`);
     expect(e.puts).toEqual([SW_CACHE]);
   });
 
   it('con la red caída y sin copia propaga el error', async () => {
-    const e = entorno(async () => {
-      throw new Error('offline');
-    });
-    await expect(e.pedir('http://x/nada')).rejects.toThrow('offline');
+    const e = entorno(sinRed);
+    await expect(e.pedir(`${O}/nada`)).rejects.toThrow('offline');
   });
 
   it('la visita más reciente sustituye a la anterior', async () => {
     let v = 'A';
     let caida = false;
-    const e = entorno(async () => {
-      if (caida) throw new Error('offline');
-      return res(v);
-    });
-    await e.pedir('http://x/relaciones');
+    const e = entorno(conCorte(() => caida, () => res(v)));
+    await e.pedir(`${O}/relaciones`);
     v = 'B';
-    await e.pedir('http://x/relaciones');
+    await e.pedir(`${O}/relaciones`);
     caida = true;
-    expect(((await e.pedir('http://x/relaciones'))!).id).toBe('B');
+    expect(await id(e.pedir(`${O}/relaciones`))).toBe('B');
   });
 
   it('si la red responde con error sirve la copia; sin copia, el error', async () => {
     let fallo = false;
-    const e = entorno(async () => (fallo ? res('error', 503) : res('bien')));
-    expect(((await e.pedir('http://x/p'))!).status).toBe(200);
+    const e = entorno(() => Promise.resolve(fallo ? res('error', 503) : res('bien')));
+    expect((await e.pedir(`${O}/p`))?.status).toBe(200);
     fallo = true;
-    expect(((await e.pedir('http://x/p'))!).id).toBe('bien');
-    expect(((await e.pedir('http://x/otra'))!).id).toBe('error');
-    expect(e.store.has('http://x/otra')).toBe(false);
+    expect(await id(e.pedir(`${O}/p`))).toBe('bien');
+    expect(await id(e.pedir(`${O}/otra`))).toBe('error');
+    expect(e.store.has(`${O}/otra`)).toBe(false);
   });
 
   it('con otra consulta cae a la copia de la misma ruta', async () => {
     let caida = false;
-    const e = entorno(async () => {
-      if (caida) throw new Error('offline');
-      return res('sin-consulta');
-    });
-    await e.pedir('http://x/data');
+    const e = entorno(conCorte(() => caida, () => res('sin-consulta')));
+    await e.pedir(`${O}/data`);
     caida = true;
-    expect(((await e.pedir('http://x/data?a=1'))!).id).toBe('sin-consulta');
+    expect(await id(e.pedir(`${O}/data?a=1`))).toBe('sin-consulta');
   });
+});
 
-  it('no intercepta otros métodos, otros orígenes ni /health', async () => {
-    const e = entorno(async () => res('x'));
-    expect(e.pedir('http://x/p', 'POST')).toBeUndefined();
-    expect(e.pedir('http://otro/p')).toBeUndefined();
-    expect(e.pedir('http://x/health')).toBeUndefined();
-    expect(e.pedir('http://x/subdir/health')).toBeUndefined();
+describe('service worker: qué intercepta y qué guarda', () => {
+  it('no intercepta otros métodos, otros orígenes ni /health', () => {
+    const e = entorno(responde('x'));
+    expect(e.pedir(`${O}/p`, 'POST')).toBeUndefined();
+    expect(e.pedir('https://otro/p')).toBeUndefined();
+    expect(e.pedir(`${O}/health`)).toBeUndefined();
+    expect(e.pedir(`${O}/subdir/health`)).toBeUndefined();
   });
 
   it('no guarda respuestas que no son 200 ni de tipo basic', async () => {
-    const e = entorno(async (u) => (u.endsWith('r') ? { ...res('r', 200), type: 'opaque' } : res('e', 404)));
-    await e.pedir('http://x/r');
-    await e.pedir('http://x/n');
+    const e = entorno((u) => Promise.resolve(u.endsWith('r') ? { ...res('r', 200), type: 'opaque' } : res('e', 404)));
+    await e.pedir(`${O}/r`);
+    await e.pedir(`${O}/n`);
     expect(e.store.size).toBe(0);
   });
 
   it('se activa de inmediato y toma el control de las páginas abiertas', async () => {
-    const e = entorno(async () => res('x'));
+    const e = entorno(responde('x'));
     e.listeners.get('install')?.({});
-    let espera: Promise<void> | undefined;
-    e.listeners.get('activate')?.({ waitUntil: (p: Promise<void>) => void (espera = p) });
-    await espera;
+    await e.avisar('activate');
     expect(e.skipped).toEqual([true]);
     expect(e.claimed).toEqual([true]);
   });
 
   it('guarda lo que la página le pide y ignora mensajes sin lista', async () => {
-    const e = entorno(async (u) => (u.endsWith('mal') ? Promise.reject(new Error('x')) : res(`d-${u}`)));
-    let espera: Promise<unknown> | undefined;
-    const msg = (data: unknown) => e.listeners.get('message')?.({ data, waitUntil: (p: Promise<unknown>) => void (espera = p) });
-    msg(undefined);
-    msg({ otra: 1 });
-    expect(espera).toBeUndefined();
-    msg({ guardar: ['http://x/a', 'http://x/mal'] });
-    await espera;
-    expect([...e.store.keys()]).toEqual(['http://x/a']);
+    const e = entorno((u) => (u.endsWith('mal') ? Promise.reject(new Error('x')) : Promise.resolve(res(`d-${u}`))));
+    expect(e.avisar('message')).toBeUndefined();
+    expect(e.avisar('message', { otra: 1 })).toBeUndefined();
+    await e.avisar('message', { guardar: [`${O}/a`, `${O}/mal`] });
+    expect([...e.store.keys()]).toEqual([`${O}/a`]);
   });
 
   it('no guarda en el mensaje lo que no es 200', async () => {
-    const e = entorno(async () => res('e', 500));
-    let espera: Promise<unknown> | undefined;
-    e.listeners.get('message')?.({ data: { guardar: ['http://x/a'] }, waitUntil: (p: Promise<unknown>) => void (espera = p) });
-    await espera;
+    const e = entorno(responde('e', 500));
+    await e.avisar('message', { guardar: [`${O}/a`] });
     expect(e.store.size).toBe(0);
   });
 });
+
+function registrar(nav: 'sw' | 'none') {
+  const msgs: unknown[] = [];
+  const timers: Array<() => void> = [];
+  const loads: Array<() => void> = [];
+  const active = {
+    postMessage: (m: unknown) => {
+      msgs.push(m);
+    },
+  };
+  const register = (u: string) => {
+    msgs.push(u);
+    return Promise.resolve();
+  };
+  const sw = nav === 'sw' ? { register, ready: Promise.resolve({ active }) } : undefined;
+  ejecutar(REGISTRO_SNIPPET, {
+    navigator: { serviceWorker: sw },
+    location: { pathname: '/', href: `${O}/p`, origin: O },
+    performance: { getEntriesByType: () => [{ name: `${O}/a.js` }, { name: 'https://y/b.js' }] },
+    addEventListener: (_: string, f: () => void) => {
+      loads.push(f);
+    },
+    setTimeout: (f: () => void) => {
+      timers.push(f);
+    },
+  });
+  return { msgs, timers, loads };
+}
 
 describe('registro y marcado', () => {
   it('la ruta del worker es /sw.js y los scripts de las tres páginas registran el worker', () => {
@@ -202,28 +243,29 @@ describe('registro y marcado', () => {
   });
 
   it('el registro no hace nada sin service worker y avisa al worker con las URLs cargadas', async () => {
-    const run = (nav: unknown, pathname = '/') => {
-      const msgs: unknown[] = [];
-      const timers: Array<() => void> = [];
-      const loads: Array<() => void> = [];
-      const active = { postMessage: (m: unknown) => void msgs.push(m) };
-      const sw = nav === 'sw' ? { register: (u: string) => (msgs.push(u), Promise.resolve()), ready: Promise.resolve({ active }) } : undefined;
-      vm.runInNewContext(REGISTRO_SNIPPET, {
-        navigator: { serviceWorker: sw },
-        location: { pathname, href: 'http://x/p', origin: 'http://x' },
-        performance: { getEntriesByType: () => [{ name: 'http://x/a.js' }, { name: 'http://y/b.js' }] },
-        addEventListener: (_: string, f: () => void) => void loads.push(f),
-        setTimeout: (f: () => void) => void timers.push(f),
-      });
-      return { msgs, timers, loads };
-    };
-    expect(run('none').msgs).toEqual([]);
-    const r = run('sw');
+    expect(registrar('none').msgs).toEqual([]);
+    const r = registrar('sw');
     await new Promise((f) => setTimeout(f, 0));
-    expect(r.msgs).toEqual(['sw.js', { guardar: ['http://x/p', 'http://x/a.js'] }]);
+    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/a.js`] }]);
     r.loads[0]?.();
     r.timers[0]?.();
     expect(r.msgs).toHaveLength(3);
+  });
+
+  it('el registro no avisa si el worker aún no está activo', async () => {
+    const msgs: unknown[] = [];
+    const register = () => Promise.resolve();
+    ejecutar(REGISTRO_SNIPPET, {
+      navigator: { serviceWorker: { register, ready: Promise.resolve({ active: null }) } },
+      location: { href: `${O}/p`, origin: O },
+      performance: { getEntriesByType: () => [] },
+      addEventListener: () => {
+        msgs.push('load');
+      },
+      setTimeout,
+    });
+    await new Promise((f) => setTimeout(f, 0));
+    expect(msgs).toEqual(['load']);
   });
 
   it('Relaciones y Explorador llevan las marcas de sus datos', () => {

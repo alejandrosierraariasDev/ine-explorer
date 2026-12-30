@@ -22,6 +22,6 @@ self.addEventListener('message',function(e){var l=e.data&&e.data.guardar;if(!Arr
 
 /** Registro del worker, al final de los scripts de la portada, «Relaciones» y «Explorador»: ruta relativa para la web publicada bajo un subdirectorio. */
 export const REGISTRO_SNIPPET =
-  ";(function(){var s=navigator.serviceWorker;if(!s)return;" +
-  'function enviar(r){if(r.active)r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").map(function(e){return e.name}).filter(function(n){return n.indexOf(location.origin)===0}))})}' +
+  ";(function(){var s=navigator.serviceWorker;if(!s){return}" +
+  'function enviar(r){if(r.active){r.active.postMessage({guardar:[location.href].concat(performance.getEntriesByType("resource").map(function(e){return e.name}).filter(function(n){return n.indexOf(location.origin)===0}))})}}' +
   's.register("sw.js").then(function(){return s.ready}).then(function(r){enviar(r);addEventListener("load",function(){setTimeout(function(){enviar(r)},1500)})}).catch(function(){})})();\n';
