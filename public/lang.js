@@ -107,8 +107,7 @@
     // Descripción del papel de cada gráfico (lectores de pantalla).
     'gráfico de líneas': 'line chart', 'gráfico de dispersión': 'scatter plot', 'mapa de calor': 'heat map',
     // FACT-106: cabecera, títulos y entradillas de las páginas de cada vista y de «Relaciones».
-    'Páginas': 'Pages', 'Filtros aplicados': 'Applied filters', 'IPC general de España': 'General CPI for Spain',
-    'Explorador · compara dos indicadores': 'Explorer · compare two indicators',
+    'Filtros aplicados': 'Applied filters', 'IPC general de España': 'General CPI for Spain',
     'Relaciones · IPC general de España, mes a mes': 'Relationships · General CPI for Spain, month by month',
     'Variación anual del IPC general, mes a mes, por territorio y periodo.': 'Annual change in the general CPI, month by month, by territory and period.',
     'Renta y paro por comunidad autónoma': 'Income and unemployment by autonomous community',
@@ -121,20 +120,13 @@
     'Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.': 'How prices change in Spain: the annual change in the general CPI, month by month.',
     'Ver tabla de datos': 'Show data table',
     // Explorador.
-    'Compara dos indicadores por territorio': 'Compare two indicators by territory', 'Compara dos indicadores del INE por territorio': 'Compare two INE indicators by territory',
     'Indicador A': 'Indicator A', 'Indicador B': 'Indicator B', 'Opciones A': 'Options A', 'Opciones B': 'Options B', 'Ninguno': 'None',
     'Tasa de paro': 'Unemployment rate', 'Renta neta media': 'Average net income', 'Ocupados totales': 'Total employed people', 'Población': 'Population',
-    'Más reciente': 'Most recent', 'Indicadores elegidos': 'Chosen indicators', 'Vista': 'View', 'Leyenda': 'Legend',
-    'Dispersión por territorio': 'Scatter plot by territory', 'Líneas en el tiempo': 'Lines over time', 'Datos del gráfico': 'Chart data',
-    'fuente no disponible': 'source not available', 'Valores por territorio': 'Values by territory', 'Valores por periodo': 'Values by period',
-    'No hay suficientes datos en común para comparar estos indicadores': 'There is not enough data in common to compare these indicators',
-    'No se han podido cargar los datos del cruce.': 'The cross data could not be loaded.',
-    'Elige dos indicadores para compararlos.': 'Choose two indicators to compare them.',
-    'Elige dos indicadores distintos para compararlos.': 'Choose two different indicators to compare them.',
+    'Indicadores elegidos': 'Chosen indicators', 'Leyenda': 'Legend',
+    'Valores por territorio': 'Values by territory', 'Valores por periodo': 'Values by period',
     // Fichas de fuentes: operaciones, tablas y filtros tal como los nombra el INE.
     'Índice de Precios de Consumo (IPC)': 'Consumer Price Index (CPI)', 'Índice de Precios de Consumo': 'Consumer Price Index',
-    'Encuesta Trimestral de Coste Laboral (ETCL)': 'Quarterly Labour Cost Survey (ETCL)', 'Encuesta Trimestral de Coste Laboral': 'Quarterly Labour Cost Survey',
-    'Encuesta de Población Activa': 'Labour Force Survey', 'Encuesta de Condiciones de Vida': 'Living Conditions Survey',
+    'Encuesta Trimestral de Coste Laboral (ETCL)': 'Quarterly Labour Cost Survey (ETCL)',
     'Índices nacionales: general y de grupos ECOICOP ver.2': 'National indices: general and ECOICOP ver.2 groups',
     'Índices nacionales: general y de grupos ECOICOP': 'National indices: general and ECOICOP groups',
     'Grupos ECOICOP ver.2': 'ECOICOP ver.2 groups', 'Grupos ECOICOP': 'ECOICOP groups', 'Índice general': 'General index',
