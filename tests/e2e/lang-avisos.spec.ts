@@ -10,7 +10,7 @@ test('con English elegido, cada pantalla abierta sin red avisa en inglés', asyn
   test.setTimeout(120_000);
   await page.goto('./');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.getByTestId('lang-option-en').click();
+  await page.getByTestId('lang-en').click();
   await expect(page.getByTestId('active-language')).toHaveText('en');
   for (const p of PANTALLAS) {
     await page.goto(p);
