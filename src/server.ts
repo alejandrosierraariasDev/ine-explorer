@@ -1,12 +1,13 @@
-import { SW_PATH, SW_SCRIPT } from './offline.js';
+import { SIN_CONEXION_PATH, SIN_CONEXION_SCRIPT, SW_PATH, SW_SCRIPT } from './offline.js';
 import http from 'node:http';
+import { LANG_PATH } from './i18n.js';
 import { compute, figure, sentence, type Figure } from './compute.js';
 import { fetchSeries } from './flow.js';
 import type { McpOptions } from './mcp.js';
 import { chartData } from './chart.js';
 import { renderChart } from './chart.render.js';
 import { EXPLORE_PATH, FAVICON_PATH, FAVICON_SVG, RELACIONES_PATH, renderPage, renderSources, renderStaleNotice } from './render.js';
-import { DATA_README, DATA_README_PATH, EXPLORE, FONTS } from './fonts.js';
+import { DATA_README, DATA_README_PATH, EXPLORE, FONTS, LANG } from './fonts.js';
 import { isStale, latestLabel } from './stale.js';
 import { connect } from './session.js';
 import { createCache, DEFAULT_TTL_MS, type Cache, type Loaded } from './cache.js';
@@ -39,6 +40,7 @@ import { conGraficoIpc, PORTADA_IPC_PATH, PORTADA_IPC_SCRIPT } from './ipc-porta
 import { IPC_FILTROS_PATH, IPC_FILTROS_SCRIPT } from './ipc-filtros-page.js';
 import { conCalor, HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
 import { VISTAS_DOCS } from './vistas-page.js';
+import { FICHA_IPC_PATH, fichaBody, fichaDe, type FichaIpc } from './ficha-ipc.js';
 
 const FALLBACK = 'Datos no disponibles: el INE no responde en este momento.';
 export const DEADLINE_MS = 10_000;
@@ -57,6 +59,8 @@ export interface Page {
   chart: string;
   notice: string;
   figure?: Figure;
+  /** Último dato y fecha de actualización del IPC (la ficha de su fuente), para el Explorador. */
+  ficha?: FichaIpc;
 }
 
 export type PageCache = Cache<Page> & { store: Store };
@@ -114,7 +118,7 @@ async function fetchPage(opts: McpOptions, now: Date): Promise<Loaded<Page>> {
   const stale = isStale([ipc.source.updated, salarios.source.updated], now);
   const notice = stale ? renderStaleNotice(latestLabel([ipc.source, salarios.source])) : '';
   const trend = r ? figure(r).trend : undefined;
-  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, trend) : '', notice, ...(r ? { figure: figure(r) } : {}) };
+  const page: Page = { phrase: r ? sentence(r) : FALLBACK, chart: data ? renderChart(data, sources, trend) : '', notice, ...(r ? { figure: figure(r) } : {}), ficha: fichaDe(ipc.source) };
   return { value: page, cacheable: r !== undefined && data !== undefined };
 }
 
@@ -212,6 +216,23 @@ function replyHealth(res: http.ServerResponse, health: Health): void {
   res.writeHead(status, { 'content-type': 'text/plain' }).end(text);
 }
 
+/** Ficha del IPC (JSON, sin caché del navegador); 404 si la portada no la tiene (el INE no la dio). */
+export function replyFicha(res: http.ServerResponse, ficha: FichaIpc | undefined): void {
+  if (ficha === undefined) {
+    res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    return;
+  }
+  const body = fichaBody(ficha);
+  res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body) }).end(body);
+}
+
+/** Ficha del IPC (GET), de la misma portada cacheada (sin otra descarga del INE); false si la petición no es para ella. */
+export function routeFicha(opts: McpOptions, { cache, data }: { cache: PageCache; data: DataCache }, req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (req.method !== 'GET' || String(req.url).split('?')[0] !== FICHA_IPC_PATH) return false;
+  void cache.get(() => loadFresh(opts, cache, data)).then((page) => replyFicha(res, page.ficha));
+  return true;
+}
+
 interface Asset {
   type: string;
   body: string | Buffer;
@@ -219,7 +240,9 @@ interface Asset {
 
 /** Recursos fijos que la portada pide a su propio origen: el icono y las fuentes autoalojadas. */
 const ASSETS = new Map<string, Asset>([[FAVICON_PATH, { type: 'image/svg+xml', body: FAVICON_SVG }]]);
+ASSETS.set(LANG_PATH, { type: 'text/javascript; charset=utf-8', body: LANG });
 ASSETS.set(SW_PATH, { type: 'text/javascript; charset=utf-8', body: SW_SCRIPT });
+ASSETS.set(SIN_CONEXION_PATH, { type: 'text/javascript; charset=utf-8', body: SIN_CONEXION_SCRIPT });
 ASSETS.set(EXPLORE_PATH, { type: 'text/javascript; charset=utf-8', body: EXPLORE });
 ASSETS.set(DATA_README_PATH, { type: 'text/markdown; charset=utf-8', body: DATA_README });
 // Página «Relaciones» (también sin extensión) y su script: fijos, los datos los lee el navegador de DATA_PATH.
@@ -382,31 +405,48 @@ export function routePiramide(opts: McpOptions, c: { piramide: PiramideCache; pi
   return true;
 }
 
+/**
+ * Caché HTTP de la portada (FACT-97). Con el service worker (contexto seguro) no cuenta: el worker revalida siempre con
+ * el servidor. Sin él (la app abierta por un host sin HTTPS, como `http://app:8080`, o con los workers bloqueados) es lo
+ * único que deja abrir la portada sin red: el navegador solo usa sin red una copia aún vigente. Al recargar con conexión
+ * el navegador revalida el documento, así que los datos nuevos llegan en esa recarga; `last-modified` (la hora de esta
+ * respuesta) es la fecha del aviso «Sin conexión: mostrando datos guardados del …» (`document.lastModified`).
+ */
+export const PORTADA_CACHE_CONTROL = 'private, max-age=300';
+
+/** Recursos estáticos, /health y 404; false solo si la petición es la portada (GET /). */
+function routeStatic(req: http.IncomingMessage, res: http.ServerResponse, health: Health): boolean {
+  const path = String(req.url).split('?')[0];
+  const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
+  if (asset !== undefined) {
+    res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
+    return true;
+  }
+  if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {
+    res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    return true;
+  }
+  if (path === '/health') {
+    replyHealth(res, health);
+    return true;
+  }
+  return false;
+}
+
 export function createApp(opts: McpOptions, cache: PageCache = createPageCache(), health: Health = { ready: true }, data: DataCache = createDataCache(), config: AppConfig = {}): http.Server {
   const { paro, paroSeed, ocupados, territorios, piramide, piramideTerritorios, ipc } = appConfigOf(config);
   return http.createServer((req, res) => {
     if (routePiramide(opts, { piramide, piramideTerritorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeOcupados(opts, { ocupados, territorios, deadlineMs: ipc.deadlineMs }, req, res)) return;
     if (routeData(opts, { data, paro, paroSeed }, ipc, req, res)) return;
-    const path = String(req.url).split('?')[0];
-    const asset = req.method === 'GET' ? ASSETS.get(String(path)) : undefined;
-    if (asset !== undefined) {
-      res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=86400', 'content-length': Buffer.byteLength(asset.body) }).end(asset.body);
-      return;
-    }
-    if (req.method !== 'GET' || (path !== '/' && path !== '/health')) {
-      res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
-      return;
-    }
-    if (path === '/health') {
-      replyHealth(res, health);
-      return;
-    }
+    if (routeFicha(opts, { cache, data }, req, res)) return;
+    if (routeStatic(req, res, health)) return;
     void cache.get(() => loadFresh(opts, cache, data)).then((page) => {
       const body = htmlOf(page);
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
-        'cache-control': 'no-store',
+        'cache-control': PORTADA_CACHE_CONTROL,
+        'last-modified': new Date().toUTCString(),
         'content-length': body.length,
       });
       res.end(body);

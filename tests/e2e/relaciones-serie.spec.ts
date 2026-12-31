@@ -47,8 +47,8 @@ test('con una «serie» de tres periodos, «Relaciones» muestra exactamente eso
   await page.route(SERIE, (route) => route.fulfill({ json: TRES }));
   await open(page);
   await expect(page.getByTestId('ipc-dato')).toHaveText(['enero de 2021: 0,5 %', 'febrero de 2021: -0,1 %', 'marzo de 2021: 1,3 %']);
-  await expect(page.getByTestId('tabla-ipc').locator('tbody tr')).toHaveText(['enero 20210,5', 'febrero 2021-0,1', 'marzo 20211,3']);
-  await expect(page.getByTestId('frase-conclusion')).toHaveText('En marzo 2021, la variación anual del IPC general de España fue de +1,3 %.');
+  await expect(page.getByTestId('tabla-ipc').locator('tbody tr')).toHaveText(['enero de 20210,5', 'febrero de 2021-0,1', 'marzo de 20211,3']);
+  await expect(page.getByTestId('frase-conclusion')).toHaveText('En marzo de 2021, la variación anual del IPC general de España fue de +1,3 %.');
   await expect(page.getByTestId('ipc-aviso')).toHaveCount(0);
 });
 

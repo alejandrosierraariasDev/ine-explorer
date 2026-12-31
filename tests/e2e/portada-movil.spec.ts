@@ -41,13 +41,15 @@ const headerRows = (page: Page): Promise<{ brand: Row; links: Row[] }> =>
       const r = e.getBoundingClientRect();
       return { top: Math.round(r.top), bottom: Math.round(r.bottom), right: r.right };
     };
-    return { brand: row(document.querySelector('header .brand') as Element), links: [...document.querySelectorAll('header a')].map(row) };
+    return { brand: row(document.querySelector('header .brand') as Element), links: [...document.querySelectorAll('header a:not([data-testid="nav-portada"])')].map(row) };
   });
 
 for (const width of [320, 360, 375]) {
   test(`a ${width} px los cuatro enlaces de la cabecera van juntos en una fila bajo la marca`, async ({ page }) => {
     await open(page, width);
-    await expect(page.locator('header a')).toHaveText(['Gráfico', 'Datos', 'Fuentes', 'Relaciones']);
+    // La marca es el enlace a la portada (FACT-107): sigue en su propia fila.
+    await expect(page.getByTestId('nav-portada')).toBeVisible();
+    await expect(page.locator('header a:not([data-testid="nav-portada"])')).toHaveText(['Gráfico', 'Datos', 'Fuentes', 'Relaciones']);
     const { brand, links } = await headerRows(page);
     expect(new Set(links.map((l) => l.top)).size).toBe(1);
     expect(Number(links[0]?.top)).toBeGreaterThanOrEqual(brand.bottom);

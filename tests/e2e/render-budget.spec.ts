@@ -70,6 +70,11 @@ test.describe('rendimiento frente a la base B de antes del cambio', () => {
     test.setTimeout(180_000);
     const devtools = await page.context().newCDPSession(page);
     await devtools.send('Performance.enable');
+    // Las portadas llevan la caché HTTP de la app (PORTADA_CACHE_CONTROL, vigente unos minutos para abrirlas sin
+    // red): sin desactivar la caché del navegador, cada navegación tras la primera saldría de ella con transferSize 0
+    // y sin el trabajo de una carga real. Se mide siempre la descarga entera, con las mismas cabeceras de la app.
+    await devtools.send('Network.enable');
+    await devtools.send('Network.setCacheDisabled', { cacheDisabled: true });
     const samples: Record<Name, Sample[]> = { antes: [], despues: [] };
     const measure = (name: Name, pick: Pick): number => lowerQuartile(samples[name].map(pick));
     const ratio = (pick: Pick): number => measure('despues', pick) / measure('antes', pick);

@@ -425,7 +425,7 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
   });
   it('avisosMarcados distingue último dato bueno y cambios, con el texto de siempre', () => {
     const estado = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }] });
-    const marca = (id: string, t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+    const marca = (id: string, t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p>`;
     expect(avisosMarcados(estado)).toBe(
       marca('aviso-ultimo-dato-bueno', 'Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE') + marca('aviso-cambios', 'Dato nuevo: octubre de 2026'),
     );

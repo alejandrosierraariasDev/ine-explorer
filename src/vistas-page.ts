@@ -19,6 +19,7 @@ import { DISPERSION_VISTA, RELACIONES_STYLE } from './relaciones-page.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { HISTORIAL_SNIPPET } from './historial.js';
 import { VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
+import { LANG_PATH } from './i18n.js';
 
 /** Lo que distingue la página de una vista. */
 export interface VistaPagina {
@@ -89,7 +90,8 @@ export function vistaDoc(v: VistaPagina): string {
     `<meta name="description" content="${v.lede}"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
     `${TYPE_STYLE}<title>${v.titulo} · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>`;
   const header = '<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>';
-  const scripts = v.scripts.map((s) => `<script src="${s.slice(1)}" defer></script>`).join('') + `<script>${HISTORIAL_SNIPPET}</script>`;
+  // FACT-100: cada vista carga también el selector de idioma (lang.js lo pone en su cabecera común).
+  const scripts = [...v.scripts, LANG_PATH].map((s) => `<script src="${s.slice(1)}" defer></script>`).join('') + `<script>${HISTORIAL_SNIPPET}</script>`;
   return `<!doctype html>
 <html lang="es">
 ${head}

@@ -335,7 +335,7 @@ export function avisosHtml(lista: string[]): string {
 export function avisosMarcados(estado: unknown): string {
   const s = leerEstado(estado);
   if (s === null) return '';
-  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p>`;
   return [...avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')), ...avisoCambios(s).map(marca('aviso-cambios'))].join('');
 }
 
@@ -1029,7 +1029,7 @@ export function heatConclusion(g: HeatGrid): string {
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
   const [t] = avisoFallo(leerEstado(estado) ?? {});
-  return t === undefined ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso">${t}</p>`;
+  return t === undefined ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso"><span data-testid="aviso-datos">${t}</span></p>`;
 }
 
 /**

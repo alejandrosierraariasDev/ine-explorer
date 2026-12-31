@@ -52,7 +52,9 @@ async function openPortada(): Promise<{ requested: string[]; nodes: Record<strin
   const main: string[] = [];
   const requested: string[] = [];
   const document = {
-    head: { insertAdjacentHTML: (_: string, html: string) => head.push(html) },
+    // El arranque pide primero lang.js (FACT-101): una etiqueta <script> añadida a <head>.
+    createElement: () => ({}),
+    head: { insertAdjacentHTML: (_: string, html: string) => head.push(html), appendChild: () => undefined },
     querySelector: () => ({
       insertAdjacentHTML: (_: string, html: string) => {
         main.push(html);
@@ -74,9 +76,9 @@ async function openPortada(): Promise<{ requested: string[]; nodes: Record<strin
   return { requested, nodes, head, main };
 }
 
-const periodos = (html: string): string[] => [...html.matchAll(/data-testid="ipc-periodo">([^<]*)</g)].map((m) => String(m[1]));
-const valores = (html: string): number[] => [...html.matchAll(/data-testid="ipc-valor">([^<]*)</g)].map((m) => Number(m[1]));
-const avisos = (html: string): string[] => [...html.matchAll(/data-testid="ipc-aviso"><span[^>]*>([^<]*)</g)].map((m) => String(m[1]));
+const periodos = (html: string): string[] => [...html.matchAll(/data-testid="ipc-periodo">(?:<span[^>]*>)?([^<]*)</g)].map((m) => String(m[1]));
+const valores = (html: string): number[] => [...html.matchAll(/data-testid="ipc-valor">(?:<span[^>]*>)?([^<]*)</g)].map((m) => Number(m[1]));
+const avisos = (html: string): string[] => [...html.matchAll(/data-testid="ipc-aviso"><span[^>]*>(?:<span[^>]*>)?([^<]*)</g)].map((m) => String(m[1]));
 
 describe('gráfico del IPC en la portada', () => {
   it('la portada pide explore.js, que carga el script del gráfico del IPC; los dos se sirven como JavaScript', async () => {

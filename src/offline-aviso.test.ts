@@ -36,7 +36,7 @@ describe('aviso sin conexión', () => {
     expect(a?.textContent).not.toContain('30/12/2026');
     expect(a?.getAttribute('role')).toBe('status');
     expect(a?.id).toBe('aviso-sin-conexion');
-    expect(a?.nextElementSibling?.tagName).toBe('MAIN');
+    expect(a?.parentElement?.tagName).toBe('MAIN');
     expect((a as HTMLElement).style.overflowWrap).toBe('anywhere');
   });
 

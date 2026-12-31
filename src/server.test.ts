@@ -66,11 +66,15 @@ async function get(path: string, method = 'GET') {
 }
 
 describe('server routes', () => {
-  it('serves the page with five calls and no cache', async () => {
+  it('serves the page with five calls, briefly cacheable and dated (offline without service worker)', async () => {
+    const antes = Math.floor(Date.now() / 1000) * 1000;
     const { res, text, calls } = await get('/?x=1');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
-    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('cache-control')).toBe('private, max-age=300');
+    const fecha = Date.parse(String(res.headers.get('last-modified')));
+    expect(fecha).toBeGreaterThanOrEqual(antes);
+    expect(fecha).toBeLessThanOrEqual(Date.now());
     expect(text).toContain('frente al IPC');
     expect(calls).toHaveLength(5);
   });
