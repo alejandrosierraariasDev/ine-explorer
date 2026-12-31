@@ -14,7 +14,7 @@ describe('presupuesto de LCP', () => {
     expect(v.ok).toBe(false);
     expect(v.log).toContain('3,1 s');
     expect(v.message).toBe('Se superó el presupuesto de LCP de 2,5 s por 0,6 s');
-    expect(v.overS).toBe(0.6);
+    expect(v.overS).toBeCloseTo(0.6, 10);
   });
   it('falla con 2,6 s por 0,1 s', () => {
     expect(evaluateLcp(2.6).message).toBe('Se superó el presupuesto de LCP de 2,5 s por 0,1 s');
@@ -31,7 +31,7 @@ describe('presupuesto de LCP', () => {
   });
   it('convierte y formatea', () => {
     expect(LCP_BUDGET_S).toBe(2.5);
-    expect(msToSeconds(2100)).toBe(2.1);
+    expect(msToSeconds(2100)).toBeCloseTo(2.1, 10);
     expect(fmtSeconds(2)).toBe('2,0 s');
   });
   it('mediana de mediciones', () => {
