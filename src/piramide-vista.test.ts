@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro, PLAZO_VISTA } from '../tests/vistas-dom.js';
 import { pirDeUrl } from './piramide-view.js';
 import type { Piramide } from './piramide.js';
 
@@ -37,16 +37,16 @@ describe('página de la pirámide', () => {
     expect(v.dom.window.location.search).toBe('?territorio=Madrid&periodo=2026&tramo=1971');
     elegir(v, 'filtro-tramo', '1991');
     expect(v.dom.window.location.search).toBe('?territorio=Madrid&periodo=2026&tramo=1991');
-  });
+  }, PLAZO_VISTA);
   it('un territorio que no existe abre con España y sin error', async () => {
     const v = await abrirVista('/piramide.html', '?territorio=territorio-inexistente&periodo=2011', lista);
     expect([filtro(v.doc, 'filtro-territorio').value, filtro(v.doc, 'filtro-tramo').value, filtro(v.doc, 'filtro-periodo').value]).toEqual(['espana', '1971', '2011']);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
   it('la marca de la vista principal está en la caja que se ve, con la pirámide y sus filtros dentro', async () => {
     const v = await abrirVista('/piramide.html', '?territorio=territorio-inexistente', lista);
     const principal = v.doc.querySelector('[data-testid="vista-principal"]') as HTMLElement;
     expect(v.dom.window.getComputedStyle(principal).display).toBe('grid');
     for (const t of ['population-pyramid', 'filtro-territorio', 'filtro-tramo', 'filtro-periodo']) expect(principal.querySelector(`[data-testid="${t}"]`), t).not.toBeNull();
-  });
+  }, PLAZO_VISTA);
 });

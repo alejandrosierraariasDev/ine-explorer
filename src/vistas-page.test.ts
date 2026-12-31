@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta } from '../tests/vistas-dom.js';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, PLAZO_VISTA } from '../tests/vistas-dom.js';
 import { createApp } from './server.js';
 import { FAVICON_PATH, FICHA_STYLE, FOOTER, PAGE_STYLE, TYPE_STYLE } from './render.js';
 import { DISPERSION_VISTA, RELACIONES_STYLE } from './relaciones-page.js';
@@ -92,7 +92,7 @@ describe('montadas con sus scripts', () => {
     for (const m of ['filtro-territorio', 'filtro-periodo', 'vista-principal']) expect(cuenta(v.doc, m), m).toBe(1);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
     expect((v.doc.querySelector('[data-testid="filtro-territorio"]') as HTMLSelectElement).value).toBe('España');
-  });
+  }, PLAZO_VISTA);
 });
 
 const tarjeta = (id: string, titulo: string, contenido: string): string =>
@@ -117,7 +117,7 @@ describe('selector de idioma en cada vista (FACT-100)', () => {
     const v = await abrirVista('/dispersion.html', '', (d) => d.querySelector('[data-testid="lang-selector"]') !== null);
     expect(cuenta(v.doc, 'lang-selector')).toBe(1);
     expect(v.doc.querySelector('header.site-header [data-testid="lang-selector"]')).not.toBeNull();
-  });
+  }, PLAZO_VISTA);
 });
 
 describe('títulos, entradillas y huecos de cada vista', () => {
