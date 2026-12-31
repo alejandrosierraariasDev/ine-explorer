@@ -426,7 +426,8 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
   it('avisosMarcados distingue último dato bueno y cambios, con el texto de siempre', () => {
     const estado = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }] });
     const marca = (id: string, t: string): string => {
-      const w = id === 'aviso-ultimo-dato-bueno' ? 'notice-last-good' : t.startsWith('Dato nuevo') ? 'notice-new-data' : 'notice-revised-data';
+      const cambio = t.startsWith('Dato nuevo') ? 'notice-new-data' : 'notice-revised-data';
+      const w = id === 'aviso-ultimo-dato-bueno' ? 'notice-last-good' : cambio;
       return `<div data-testid="${w}"><p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p></div>`;
     };
     const rev = JSON.stringify({ cambios: [{ tipo: 'revisado', periodo: '2026-08', antes: 2.1, ahora: 2.3 }] });

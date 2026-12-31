@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 const script = readFileSync('public/lang.js', 'utf8');
 
 function pagina(avisos: string[]): Document {
-  const html = `<html lang="es"><body><header class="site-header"></header><main><h1>Portada</h1>${avisos.map((a) => `<p>${a}</p>`).join('')}</main></body></html>`;
+  const parrafos = avisos.map((a) => '<p>' + a + '</p>').join('');
+  const html = `<html lang="es"><body><header class="site-header"></header><main><h1>Portada</h1>${parrafos}</main></body></html>`;
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/?lang=en' });
   dom.window.eval(script);
   return dom.window.document;
