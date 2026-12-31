@@ -6,6 +6,7 @@ import { createCruceCache } from '../../src/cruce-route.js';
 import { rentaParoGrabada } from '../../src/grabado.js';
 import type { Fetcher } from '../../src/mcp.js';
 import { createApp } from '../../src/server.js';
+import { ocupadosSinPrisa, piramideSinPrisa } from '../esperas.js';
 import { fakeIne } from '../fake.js';
 
 // FACT-103: la página «Relaciones» servida por la app, abierta en un DOM de verdad con TODOS sus scripts servidos, en
@@ -93,7 +94,7 @@ const datos = (p: Pagina): string[] => [...p.d.querySelectorAll('table td')].map
 const PLAZO_INE_MS = 10000;
 
 async function escenario(fetcher: Fetcher): Promise<{ app: Server; base: string }> {
-  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: PLAZO_INE_MS, cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
+  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: PLAZO_INE_MS, ocupados: ocupadosSinPrisa(), piramide: piramideSinPrisa(), cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
   await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
   return { app, base: `http://127.0.0.1:${(app.address() as AddressInfo).port}/` };
 }

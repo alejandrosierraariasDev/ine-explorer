@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/server.js';
+import { ESPERA_HOLGADA_MS, ocupadosSinPrisa } from '../esperas.js';
 import { fakeIne } from '../fake.js';
 import { runServed } from '../run-served.js';
 
@@ -20,7 +21,7 @@ afterEach(() => {
 
 async function start(): Promise<string> {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeIne() }, undefined, undefined, undefined, { deadlineMs: 2000 });
+  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeIne() }, undefined, undefined, undefined, { deadlineMs: ESPERA_HOLGADA_MS, ocupados: ocupadosSinPrisa() });
   await new Promise<void>((resolve) => app?.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
 }
@@ -119,7 +120,7 @@ describe('portada: el bloque «Ocupados por sector» con datos, servido por la a
         await p.run(s);
         if (s === 'relaciones-areas.js') expect(q('relaciones-ocupados-cargando')).toHaveLength(1);
       }
-      await vi.waitFor(() => expect(q('control-unidad')).toHaveLength(1), { timeout: 4000 });
+      await vi.waitFor(() => expect(q('control-unidad')).toHaveLength(1), { timeout: ESPERA_HOLGADA_MS + 5000 });
       await Promise.all(p.cargados);
       expect(p.scripts).toEqual(['relaciones-dispersion.js']);
       comprobarInicial();

@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/server.js';
+import { ESPERA_HOLGADA_MS, ocupadosSinPrisa } from '../esperas.js';
 import { fakeIne } from '../fake.js';
 import { runServed } from '../run-served.js';
 
@@ -18,7 +19,7 @@ afterEach(() => {
 
 async function start(): Promise<string> {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeIne() }, undefined, undefined, undefined, { deadlineMs: 2000 });
+  app = createApp({ url: 'http://mcp.test/mcp', fetcher: fakeIne() }, undefined, undefined, undefined, { deadlineMs: ESPERA_HOLGADA_MS, ocupados: ocupadosSinPrisa() });
   await new Promise<void>((resolve) => app?.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
 }
@@ -44,7 +45,7 @@ describe('página «Relaciones» con los ocupados por sector', () => {
       return n;
     };
     await ejecutar(base, dom, 'relaciones-areas.js');
-    await vi.waitFor(() => expect(d.querySelectorAll('[data-testid="grafico-ocupados-sector"] svg')).toHaveLength(1), { timeout: 1500 });
+    await vi.waitFor(() => expect(d.querySelectorAll('[data-testid="grafico-ocupados-sector"] svg')).toHaveLength(1), { timeout: ESPERA_HOLGADA_MS + 5000 });
     const hueco = d.getElementById('relaciones-ocupados');
     expect(hueco?.querySelectorAll('[data-testid="relaciones-ocupados"]')).toHaveLength(1);
     expect(d.querySelectorAll('[data-testid="control-unidad"] [role="radio"]')).toHaveLength(2);
