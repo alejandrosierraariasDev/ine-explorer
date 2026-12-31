@@ -24,7 +24,13 @@ function renderPeriod(s: SeriesSource): string {
   return pair('period', 'Último dato', `<time data-testid="ficha-cifra" datetime="${iso}" data-period="${iso}">${escapeHtml(s.period.label)}</time>`);
 }
 
-function renderSource(s: SeriesSource): string {
+function renderUpdated(s: SeriesSource, marca: boolean): string {
+  if (s.tableUpdated === undefined) return '';
+  const id = marca ? ' data-testid="fecha-actualizacion"' : '';
+  return pair('updated', 'Actualización', `<time${id} datetime="${escapeHtml(s.tableUpdated.iso)}">${escapeHtml(s.tableUpdated.dmy)}</time>`);
+}
+
+function renderSource(s: SeriesSource, i: number): string {
   const href = safeHref(s.url);
   const table = href === undefined ? escapeHtml(s.table) : `<a href="${escapeHtml(href)}">${escapeHtml(s.table)}</a>`;
   const filters = s.filters.map((f) => `<li class="filter">${escapeHtml(f.group)}: ${escapeHtml(f.value)}</li>`).join('');
@@ -33,6 +39,7 @@ function renderSource(s: SeriesSource): string {
     pair('operation', 'Operación', escapeHtml(s.operation)) +
     pair('table', 'Tabla', table) +
     renderPeriod(s) +
+    renderUpdated(s, i === 0) +
     pair('filters', 'Filtros', `<ul class="filters" aria-label="Filtros aplicados">${filters}</ul>`);
   // La ficha es la tarjeta entera (<article>: título, fondo de superficie y pares); la lista interior solo agrupa los pares.
   return `<article class="source" data-testid="ficha-${escapeHtml(s.series)}" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><dl class="pairs">${pairs}</dl></article>`;
@@ -40,7 +47,7 @@ function renderSource(s: SeriesSource): string {
 
 export function renderSources(sources: SeriesSource[]): string {
   if (sources.length === 0) return '';
-  return `<section class="sources" id="fuentes" data-testid="fichas-fuentes" aria-label="Fuente de los datos">${sources.map(renderSource).join('')}</section>`;
+  return `<section class="sources" id="fuentes" data-testid="fichas-fuentes" aria-label="Fuente de los datos">${sources.map((s, i) => renderSource(s, i)).join('')}</section>`;
 }
 
 /**
@@ -148,7 +155,7 @@ export const PAGE_STYLE =
 
 export function renderStaleNotice(periodLabel?: string): string {
   const last = periodLabel === undefined ? '' : ` El último dato publicado es de ${escapeHtml(periodLabel)}.`;
-  return `<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
+  return `<p class="notice notice-stale" role="status" data-testid="aviso-datos">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
 }
 
 function renderFigure(figure?: Figure): string {

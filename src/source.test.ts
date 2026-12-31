@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fixtures } from '../tests/fake.js';
-import { buildSource, resolveFilters, type DataEntry } from './source.js';
+import { buildSource, parseModificacion, resolveFilters, type DataEntry } from './source.js';
 import type { GroupsResp, ValuesResp } from './steps.js';
 
 const [, , groups, values, data] = fixtures();
@@ -42,4 +42,20 @@ it('matches FK_Variable and Id together, per group of the same table', () => {
   };
   const e = { ...entry, table_id: 'A', source: { ...entry.source, applied_filters: ['1:5'] } };
   expect(resolveFilters(e, g, v)).toEqual([{ group: 'GA', value: 'bueno' }]);
+});
+
+it('parses the INE Ultima_Modificacion into day/month/year', () => {
+  expect(parseModificacion('Sat Dec 19 09:00:00 CET 2026')).toEqual({ dmy: '19/12/2026', iso: '2026-12-19' });
+  expect(parseModificacion('Fri Nov 7 09:00:00 CET 2026')).toEqual({ dmy: '07/11/2026', iso: '2026-11-07' });
+  expect(parseModificacion('Fri Foo 7 09:00:00 CET 2026')).toBeUndefined();
+  expect(parseModificacion('nada')).toBeUndefined();
+  expect(parseModificacion('  Mon Jan 5 09:00:00 CET 2026 ')).toEqual({ dmy: '05/01/2026', iso: '2026-01-05' });
+  const meses = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  meses.forEach((m, i) => expect(parseModificacion(`Mon ${m} 15 09:00:00 CET 2026`)?.iso).toBe(`2026-${String(i + 1).padStart(2, '0')}-15`));
+  expect(parseModificacion('x Mon Jan 5 09:00:00 CET 2026')).toBeUndefined();
+  expect(parseModificacion('Mon Jan 5 09:00:00 CET 2026 x')).toBeUndefined();
+  expect(parseModificacion(' Mon  5 09:00:00 CET 2026')).toBeUndefined();
+  expect(parseModificacion(undefined)).toBeUndefined();
+  expect(buildSource('ipc', entry, groups, values, 'Sat Dec 19 09:00:00 CET 2026').tableUpdated?.dmy).toBe('19/12/2026');
+  expect('tableUpdated' in buildSource('ipc', entry, groups, values)).toBe(false);
 });

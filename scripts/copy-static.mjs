@@ -15,7 +15,8 @@ import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
 import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
 import { PIRAMIDE_SCRIPT_ESTATICO } from '../dist/piramide-page.js';
-import { portadaPublicada } from '../dist/portada-estatica.js';
+import { publicacionPortada } from '../dist/portada-estatica.js';
+import { FICHA_IPC_PATH } from '../dist/ficha-ipc.js';
 import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
 import { paresGrabados, piramideGrabadaDe } from '../dist/piramide-grabada.js';
 import { TERRITORIOS } from '../dist/ocupados.js';
@@ -36,7 +37,11 @@ cpSync('public', 'dist', { recursive: true });
 // La portada publicada es la misma que sirve la app (diseño de FACT-30 y gráfico del IPC, que lee solo la consulta
 // «serie»), generada con las respuestas grabadas del MCP del INE; fetch-ipc-data.mjs la rehace con INE_MCP_URL.
 // Con la vuelta al ejemplo: el servidor estático responde a «graficos/demo» (sin extensión) con la portada.
-writeFileSync('dist/index.html', conRutaDemo(await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() })));
+const grabada = await publicacionPortada({ url: 'grabado:', fetcher: mcpGrabado() });
+writeFileSync('dist/index.html', conRutaDemo(grabada.html));
+// Ficha del IPC del Explorador (último dato y actualización), de la misma portada.
+mkdirSync(dirname(`dist${FICHA_IPC_PATH}`), { recursive: true });
+writeFileSync(`dist${FICHA_IPC_PATH}`, grabada.ficha);
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
 // Service worker del uso sin conexión (FACT-95): el mismo que sirve la app.
 writeFileSync('dist/sw.js', SW_SCRIPT);

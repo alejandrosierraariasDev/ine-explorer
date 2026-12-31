@@ -1,5 +1,5 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { abrirLang as abrir, enIngles, LANG_SCRIPT } from '../tests/lang-dom.js';
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -179,7 +179,7 @@ describe('lang.js: frases de la portada armadas con datos (renta y paro)', () =>
       ]),
     ).toEqual([
       '19 territories, year 2022',
-      '19 territories, year 2021. Showing the latest saved data: data from 18/12/2026.',
+      '19 territories, year 2021. Showing the latest saved data: data from 12/18/2026.',
       'Average net income per person and unemployment rate by autonomous community, 2023',
       'Income and unemployment by territory, 2021',
       'Community of Madrid: 15,720 €, 10.5%',
@@ -232,7 +232,7 @@ describe('lang.js: frases de la portada armadas con datos (ocupados por sector)'
       'Employed people by sector and quarter, Catalonia (thousands of people)',
       'From 2024Q1',
       'To 2026Q3',
-      'Showing the latest available data from 18/12/2026: it could not be updated from the INE',
+      'Showing the latest available data from 12/18/2026: it could not be updated from the INE',
     ]);
   });
 });
@@ -274,7 +274,7 @@ describe('lang.js: portada (sin selector en el documento)', () => {
     const { d, en } = abrir('<main><section class="source"><dl><div class="pair"><dt>Operación</dt><dd>Índice de Precios de Consumo (IPC)</dd></div></dl></section><p class="notice notice-stale">Aviso: los datos están desactualizados</p></main>', false);
     expect(d.querySelectorAll('[data-testid="site-header"] [data-testid="lang-selector"] button')).toHaveLength(2);
     expect(d.querySelector('main')?.getAttribute('data-testid')).toBe('page-content');
-    expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(2);
+    expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(1);
     en();
     expect(d.querySelector('dt')?.textContent).toBe('Operation');
     expect(d.querySelector('dd')?.textContent).toBe('Índice de Precios de Consumo (IPC)');
@@ -329,5 +329,66 @@ describe('lang.js: carga repetida y documentos sin cabecera', () => {
     const dom = new JSDOM('<!doctype html><html lang="es"><body><p>Datos</p></body></html>', { runScripts: 'outside-only' });
     (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
     expect(dom.window.document.querySelector('.lang-selector')).toBeNull();
+  });
+});
+
+describe('lang.js: fechas según el idioma (FACT-108)', () => {
+  it('periodos y fechas completas, también en datos y avisos, en los dos sentidos', () => {
+    const { d, en, es } = abrir('<main><p>marzo 2024</p><p>Dato nuevo: marzo de 2024</p><p><time data-testid="fecha-actualizacion">19/12/2026</time></p><section class="source"><dl><dd>octubre 2026</dd></dl></section><p class="notice notice-stale" data-testid="aviso-datos">Aviso, 19/12/2026</p><p>1/2/2025 y 2024/12/5/7</p></main>', false);
+    const ver = (): string[] => [...d.querySelectorAll('main p, main dd')].map((e) => e.textContent ?? '');
+    expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
+    en();
+    expect(ver()).toEqual(['March 2024', 'Dato nuevo: March 2024', '12/19/2026', 'October 2026', 'Aviso, 12/19/2026', '2/1/2025 y 2024/12/5/7']);
+    es();
+    expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
+  });
+});
+
+describe('lang.js: el idioma pasa a la página siguiente al pulsar un enlace (FACT-108)', () => {
+  const ENLACES = '<main><a id="rel" href="relaciones.html">Relaciones</a><a id="exp" href="explorador.html?indicadores=a,b#tabla">Explorador</a>' +
+    '<a id="ine" href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">INE</a><a id="ancla" href="#fuentes">Fuentes</a><a id="misma" href="index.html?x=1">Portada</a>' +
+    '<a id="otra" href="relaciones.html?lang=es">Rel</a><a id="sin">Sin enlace</a><span id="texto">Texto</span></main>';
+  interface Caso { d: Document; href: (id: string) => string | null }
+  function pagina(ingles: boolean): Caso {
+    const dom = new JSDOM(`<!doctype html><html lang="es"><head></head><body><header class="site-header"><a href="./">Portada</a></header>${ENLACES}</body></html>`, { runScripts: 'outside-only', url: 'https://ejemplo.test/base/index.html?vista=1' });
+    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+    const d = dom.window.document;
+    d.addEventListener('click', (e) => { e.preventDefault(); });
+    if (ingles) (d.querySelector('[data-lang="en"]') as HTMLElement).click();
+    for (const id of ['rel', 'exp', 'ine', 'ancla', 'misma', 'otra', 'sin']) (d.getElementById(id) as HTMLElement).click();
+    (d.querySelector('header a') as HTMLElement).click();
+    (d.getElementById('texto') as HTMLElement).click();
+    return { d, href: (id) => d.getElementById(id)?.getAttribute('href') ?? null };
+  }
+  let en: Caso;
+  let es: Caso;
+  beforeAll(() => { en = pagina(true); es = pagina(false); }, 20000);
+
+  it('con English, los enlaces a Relaciones y Explorador llevan lang=en y conservan la ruta base y sus parámetros', () => {
+    expect(en.href('rel')).toBe('/base/relaciones.html?lang=en');
+    expect(en.href('exp')).toBe('/base/explorador.html?indicadores=a%2Cb&lang=en#tabla');
+    expect(en.href('otra')).toBe('/base/relaciones.html?lang=en');
+    expect(en.d.querySelector('header a')?.getAttribute('href')).toBe('/base/?lang=en');
+  });
+  it('con English, los enlaces a otro sitio o a la misma página no cambian', () => {
+    expect(en.href('ine')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=76125');
+    expect(en.href('ancla')).toBe('#fuentes');
+    expect(en.href('misma')).toBe('index.html?x=1');
+    expect(en.href('sin')).toBeNull();
+  });
+  it('con Español, ningún enlace cambia', () => {
+    expect(es.href('rel')).toBe('relaciones.html');
+    expect(es.href('exp')).toBe('explorador.html?indicadores=a,b#tabla');
+    expect(es.href('otra')).toBe('relaciones.html?lang=es');
+    expect(es.d.querySelector('header a')?.getAttribute('href')).toBe('./');
+  });
+  it('al volver a Español después de English, los enlaces que aún no se han pulsado no cambian', () => {
+    const p = pagina(true);
+    p.d.querySelector<HTMLElement>('[data-lang="es"]')?.click();
+    const a = p.d.createElement('a');
+    a.setAttribute('href', 'relaciones.html');
+    p.d.querySelector('main')?.appendChild(a);
+    a.click();
+    expect(a.getAttribute('href')).toBe('relaciones.html');
   });
 });

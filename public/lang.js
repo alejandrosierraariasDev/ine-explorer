@@ -36,7 +36,7 @@
     'Consulta «serie»': '«Series» query', 'Contrato de las consultas': 'Query contract', 'Fuente:': 'Source:', 'Fuente: INE,': 'Source: INE,',
     'Instituto Nacional de Estadística (INE)': 'National Statistics Institute (INE)', 'Operaciones estadísticas del INE': 'INE statistical operations',
     // IPC frente a salarios: fichas, tabla y anotación.
-    'Fuente de los datos': 'Data sources', 'Operación': 'Operation', 'Tabla': 'Table', 'Último dato': 'Latest data point', 'Filtros': 'Filters',
+    'Fuente de los datos': 'Data sources', 'Operación': 'Operation', 'Tabla': 'Table', 'Último dato': 'Latest data point', 'Actualización': 'Updated', 'Filtros': 'Filters',
     'Tabla de datos': 'Data table', 'IPC y salarios por año': 'CPI and wages by year', 'Año': 'Year', 'IPC': 'CPI', 'Salarios': 'Wages', 'IPC sube más que': 'CPI outpaces',
     'Datos no disponibles: el INE no responde en este momento.': 'Data not available: the INE is not responding right now.',
     // Variación anual del IPC.
@@ -156,6 +156,8 @@
     [/^\)(: a más .+)$/, function (m) { var c = conclusion(m[1]); return c === null ? null : ')' + c; }],
     [/^Opciones ([AB])$/, function (m) { return 'Options ' + m[1]; }],
     [/^Valores por (territorio|periodo)$/, function (m) { return 'Values by ' + (m[1] === 'periodo' ? 'period' : 'territory'); }],
+    // Detalle de un punto de los gráficos del Explorador: «2025: IPC 2,7; Ocupados totales 22911,8».
+    [/^([^:;]+): (\D+?) ([\u2212-]?[\d.,]+); (\D+?) ([\u2212-]?[\d.,]+)$/, function (m) { return indicadores(m[2], m[4], function (a, b) { return T(m[1]) + ': ' + a + ' ' + m[3] + '; ' + b + ' ' + m[5]; }); }],
     [/^INE – (.+?) \((https?:\/\/\S+)\)$/, function (m) { var n = T(m[1]); return n === m[1] ? null : 'INE – ' + n + ' (' + m[2] + ')'; }],
     [/^Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los (\d+) territorios en común, con los datos de (.+)\.$/, function (m) { return 'We suggest a scatter plot by territory: one point for each of the ' + m[1] + ' territories in common, using data from ' + T(m[2]) + '.'; }],
     [/^Proponemos líneas comparadas en el tiempo: una línea por indicador sobre los (\d+) periodos en común, de (.+) a (.+)\.$/, function (m) { return 'We suggest lines compared over time: one line per indicator over the ' + m[1] + ' periods in common, from ' + T(m[2]) + ' to ' + T(m[3]) + '.'; }],
@@ -232,6 +234,18 @@
     return en === undefined ? text : en;
   }
 
+  // Fechas (FACT-108): el texto de origen está en español («marzo 2024», «19/12/2026»). En español los periodos mensuales
+  // llevan «de» («marzo de 2024») y las fechas completas siguen día/mes/año; en inglés «March 2024» y mes/día/año.
+  var MES_RE = new RegExp('(^|[^\\p{L}])(' + Object.keys(MONTHS).join('|') + ')(?: de)? (\\d{4})(?!\\d)', 'giu');
+  var DMY_RE = /(^|[^\d/])(\d{1,2})\/(\d{1,2})\/(\d{4})(?![\d/])/g;
+  function fechas(text, lang) {
+    if (lang === 'en') {
+      return text.replace(MES_RE, function (all, pre, m, y) { return pre + MONTHS[m.toLowerCase()] + ' ' + y; })
+        .replace(DMY_RE, function (all, pre, d, m, y) { return pre + m + '/' + d + '/' + y; });
+    }
+    return text.replace(MES_RE, function (all, pre, m, y) { return pre + m + ' de ' + y; });
+  }
+
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
   var ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'aria-roledescription'];
   var records = new Map();
@@ -290,16 +304,17 @@
     var lead = /^\s*/.exec(text)[0];
     var body = text.trim();
     var out = idioma === 'en' && soloNumeros !== true && /\p{L}/u.test(body) ? core(body) : body;
-    out = numerosEs(out);
+    out = numerosEs(fechas(out, idioma));
     if (idioma === 'en') out = numerosEn(out);
     return lead + out + text.slice(lead.length + body.length);
   }
 
-  // 0: se traduce todo; 1: solo se escriben los números (datos del INE); 2: no se toca (selector de idioma, scripts).
+  // 0: se traduce todo; 1: solo se escriben los números y las fechas al modo del idioma (datos del INE y aviso de datos
+  // antiguos); 2: no se toca (selector de idioma, scripts).
   function modo(node) {
     var el = node.nodeType === 1 ? node : node.parentElement;
     if (el === null || !!SKIP[el.tagName.toUpperCase()] || el.closest('.lang-selector') !== null) return 2;
-    return el.closest('[data-testid="data-content"]') !== null ? 1 : 0;
+    return el.closest('[data-testid="data-content"],.notice-stale') !== null ? 1 : 0;
   }
 
   function excluded(node) { return modo(node) === 2; }
@@ -422,18 +437,28 @@
   }
 
   // El idioma elegido viaja en los enlaces internos (?lang=en), para que siga al pasar de una sección a otra. Con «Español»
-  // se quita del enlace: queda como estaba. Los enlaces externos y los anclas de la misma página no se tocan.
-  function conIdioma(href, lang) {
-    if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(href)) return href;
+  // se quita del enlace el lang=en: queda como estaba (un lang=es puesto en la página se respeta). Los enlaces externos,
+  // los anclas y los que llevan a la misma página no se tocan.
+  function mismaPagina(href) {
+    try { return new URL(href, location.href).pathname === location.pathname; } catch { return false; }
+  }
+  function partirEnlace(href) {
     var h = href.indexOf('#');
-    var frag = h < 0 ? '' : href.slice(h);
     var base = h < 0 ? href : href.slice(0, h);
     var q = base.indexOf('?');
-    var p = new URLSearchParams(q < 0 ? '' : base.slice(q + 1));
-    if (lang !== 'en' && !p.has('lang')) return href;
-    if (lang === 'en') p.set('lang', 'en'); else p.delete('lang');
-    var query = p.toString();
-    return (q < 0 ? base : base.slice(0, q)) + (query === '' ? '' : '?' + query) + frag;
+    return {
+      ruta: q < 0 ? base : base.slice(0, q),
+      p: new URLSearchParams(q < 0 ? '' : base.slice(q + 1)),
+      frag: h < 0 ? '' : href.slice(h)
+    };
+  }
+  function conIdioma(href, lang) {
+    if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(href) || mismaPagina(href)) return href;
+    var e = partirEnlace(href);
+    if (lang !== 'en' && e.p.get('lang') !== 'en') return href;
+    if (lang === 'en') e.p.set('lang', 'en'); else e.p.delete('lang');
+    var query = e.p.toString();
+    return e.ruta + (query === '' ? '' : '?' + query) + e.frag;
   }
 
   function enlaces() {
@@ -530,7 +555,7 @@
     }
     var main = document.querySelector('main');
     if (main !== null && document.querySelector('[data-testid="page-content"]') === null) marcarContenido(main);
-    document.querySelectorAll('.source dd, .notice-stale').forEach(function (el) { el.setAttribute('data-testid', 'data-content'); });
+    document.querySelectorAll('.source dd').forEach(function (el) { el.setAttribute('data-testid', 'data-content'); });
   }
   prepararPortada();
 
@@ -577,5 +602,18 @@
     });
   });
   addEventListener('popstate', function () { setLang(idiomaDeUrl()); });
+  // Al pulsar un enlace a otra página del sitio con English activo, su dirección se completa con la ruta y lang=en.
+  // En español, nada cambia.
+  function aOtraPagina(u) { return u.origin === location.origin && u.pathname !== location.pathname; }
+  function alPulsar(e) {
+    if (idioma !== 'en') return;
+    var a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (a === null) return;
+    var u = new URL(a.getAttribute('href'), location.href);
+    if (!aOtraPagina(u)) return;
+    u.searchParams.set('lang', 'en');
+    a.setAttribute('href', u.pathname + u.search + u.hash);
+  }
+  document.addEventListener('click', alPulsar, true);
   setLang(idiomaDeUrl());
 })(document);

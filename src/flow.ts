@@ -23,7 +23,7 @@ export async function fetchSeries(opts: McpOptions): Promise<{ ipc: SeriesResult
     const entry = notNull(data.results.find((r) => (r as DataEntry).table_id === id) ?? data.results[i]) as DataEntry;
     return {
       years: yearLevels(entry.results[0]),
-      source: buildSource(plan.key, entry, groups, values),
+      source: buildSource(plan.key, entry, groups, values, tables[i]?.Ultima_Modificacion),
     };
   }) as [SeriesResult, SeriesResult];
   return { ipc, salarios };
