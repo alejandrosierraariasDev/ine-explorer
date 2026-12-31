@@ -207,7 +207,7 @@ describe('service worker: qué intercepta y qué guarda', () => {
   it('al activarse guarda por su cuenta las tres páginas y sus scripts, bajo su ámbito, y sin red sirve la portada', async () => {
     let caida = false;
     const e = entorno(conCorte(() => caida, (u) => (u.endsWith('explorador.js') ? res('m', 404) : res(`doc-${u}`))));
-    e.avisar('activate');
+    void e.avisar('activate');
     await new Promise((r) => setImmediate(r));
     expect(SW_PAGINAS).toEqual(['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js']);
     expect(e.llamadas).toEqual(SW_PAGINAS.map(() => ({ cache: 'no-store' })));
@@ -216,6 +216,9 @@ describe('service worker: qué intercepta y qué guarda', () => {
     expect(await id(e.pedir(`${O}/sub/`))).toBe(`doc-${O}/sub/`);
   });
 
+});
+
+describe('service worker: instalación y mensajes', () => {
   it('al instalarse no pide nada a la red: con una portada lenta el worker se activa igual y no bloquea las navegaciones', async () => {
     const e = entorno(() => new Promise<Res>(() => undefined));
     expect(e.avisar('install')).toBeUndefined();
@@ -287,6 +290,14 @@ type Opciones = {
   enDocumento?: string[];
 };
 
+const RECURSOS = [
+  { name: `${O}/a.js`, initiatorType: 'script' },
+  { name: 'https://y/b.js', initiatorType: 'script' },
+  { name: `${O}/d.json`, initiatorType: 'fetch' },
+  { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
+  { name: `${O}/f.woff2`, initiatorType: 'css' },
+];
+
 function registrar(o: Opciones = {}) {
   const regs: string[] = [];
   const pedidas: Guardado[] = [];
@@ -316,18 +327,7 @@ function registrar(o: Opciones = {}) {
     navigator: { serviceWorker: o.sw === false ? undefined : { register: (u: string) => (regs.push(u), o.activo ? Promise.resolve({}) : Promise.reject(new Error('x'))), ready: o.activo ? Promise.resolve({ active: { postMessage: o.activo } }) : new Promise(() => undefined) } },
     document: { querySelectorAll: (sel: string) => (sel === 'script[src],link[rel=stylesheet],link[rel~=icon]' ? (o.enDocumento ?? []).map((u, i) => (i % 2 ? { href: u } : { src: u })) : []) },
     location: { href: `${O}/p`, origin: O },
-    performance: {
-      getEntriesByType: (t: string) =>
-        t === 'resource'
-          ? [
-              { name: `${O}/a.js`, initiatorType: 'script' },
-              { name: 'https://y/b.js', initiatorType: 'script' },
-              { name: `${O}/d.json`, initiatorType: 'fetch' },
-              { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
-              { name: `${O}/f.woff2`, initiatorType: 'css' },
-            ]
-          : [],
-    },
+    performance: { getEntriesByType: (t: string) => (t === 'resource' ? RECURSOS : []) },
     addEventListener: (t: string, f: () => void) => {
       if (t === 'load') loads.push(f);
       if (t === 'pagehide') salidas.push(f);
@@ -376,6 +376,9 @@ describe('registro: la página guarda su documento sin esperar al worker', () =>
     expect(r.guardadas).toEqual([]);
   });
 
+});
+
+describe('registro: casos sin soporte o con el documento', () => {
   it('sin caches no pide nada; sin service worker guarda igual; si abrir la caché falla no rompe', async () => {
     const sinCaches = registrar({ caches: false });
     await tick();
@@ -401,6 +404,9 @@ describe('registro: la página guarda su documento sin esperar al worker', () =>
     expect(r.pedidas.map((p) => p.url)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/f.woff2`, `${O}/explore.js`]);
   });
 
+});
+
+describe('registro: al salir de la página', () => {
   it('al salir de la página pide al worker activo que guarde lo cargado; antes de estar activo no le pide nada', async () => {
     const mensajes: unknown[] = [];
     const sinActivar = registrar();

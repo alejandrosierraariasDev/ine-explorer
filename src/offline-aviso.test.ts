@@ -11,7 +11,7 @@ function pagina(o: { enLinea?: boolean; guardado?: string; html?: string; sinMai
   const w = dom.window as unknown as Window & { eval(s: string): unknown };
   if (o.guardado !== undefined) w.localStorage.setItem('ine-guardado', JSON.stringify({ 'https://x/data/a.json': o.guardado, 'https://x/p.html': o.guardado }));
   const store = new Map<string, unknown>();
-  let red: (u: string) => Promise<unknown> = () => Promise.reject(new Error('offline'));
+  let red: (u: string) => Promise<unknown> = (u) => Promise.reject(new Error(`offline ${u}`));
   Object.defineProperty(w.navigator, 'onLine', { value: o.enLinea ?? true, configurable: true });
   w.fetch = ((i: string) => red(String(i))) as typeof fetch;
   (w as unknown as { caches: unknown }).caches = {
@@ -46,6 +46,9 @@ describe('aviso sin conexión', () => {
     expect(w.document.body.textContent).not.toContain('Sin conexión');
   });
 
+});
+
+describe('aviso sin conexión: fechas y colocación', () => {
   it('sin fecha guardada no inventa una', () => {
     const { w } = pagina({ enLinea: false });
     expect(aviso(w)).toBeNull();
@@ -57,7 +60,8 @@ describe('aviso sin conexión', () => {
     v.ponerRed(() => Promise.resolve(resp));
     await v.w.fetch('data/a.json');
     expect(aviso(v.w)).toBeNull();
-    expect(Object.keys(JSON.parse(v.w.localStorage.getItem('ine-guardado') ?? '{}')).sort()).toEqual(['https://x/data/a.json', 'https://x/p.html']);
+    const guardado = JSON.parse(v.w.localStorage.getItem('ine-guardado') ?? '{}') as Record<string, string>;
+    expect(Object.keys(guardado).sort((x, y) => x.localeCompare(y))).toEqual(['https://x/data/a.json', 'https://x/p.html']);
     vi.setSystemTime(new Date(2026, 11, 30, 12));
     v.ponerRed(() => Promise.reject(new Error('offline')));
     await v.w.fetch('data/a.json');
@@ -85,7 +89,7 @@ describe('aviso sin conexión', () => {
     Object.defineProperty(w.document, 'readyState', { value: 'loading', configurable: true });
     Object.defineProperty(w.navigator, 'onLine', { value: false, configurable: true });
     (w as unknown as { caches: unknown }).caches = {};
-    w.fetch = (() => Promise.reject(new Error('x'))) as typeof fetch;
+    w.fetch = () => Promise.reject(new Error('x'));
     w.eval(RESPALDO_SNIPPET);
     expect(aviso(w)).toBeNull();
     w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
