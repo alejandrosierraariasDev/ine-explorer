@@ -2,6 +2,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { EXPLORADOR_HTML, EXPLORADOR_ORDEN, EXPLORADOR_PATH, EXPLORADOR_SCRIPT, EXPLORADOR_SCRIPT_PATH, EXPLORADOR_SECCION, INDICADORES, LOADER_EXPLORADOR } from './explorador-page.js';
 import { EXPLORADOR_LINK, PAGES_LINK } from './render.js';
+import { RESPALDO_SNIPPET } from './offline.js';
 import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 
 const dom = new JSDOM(EXPLORADOR_HTML);
@@ -92,7 +93,7 @@ describe('página Explorador: opciones y cabecera', () => {
 
 describe('página Explorador: script y cargador', () => {
   it('el script arranca el Explorador y solo pide ficheros propios', () => {
-    expect(EXPLORADOR_SCRIPT.startsWith('(function(){\n')).toBe(true);
+    expect(EXPLORADOR_SCRIPT.startsWith(`${RESPALDO_SNIPPET}\n(function(){\n`)).toBe(true);
     expect(EXPLORADOR_SCRIPT).toContain(`montarExp(document,${LOADER_EXPLORADOR},${JSON.stringify(EXPLORADOR_ORDEN)},`);
     expect(EXPLORADOR_SCRIPT).toContain('"ocupados-sector":"Ocupados por sector"');
     const m = /montarUrlExp\(document,window,(\[[^\]]*\]),\[/.exec(EXPLORADOR_SCRIPT);
@@ -131,7 +132,7 @@ describe('página Explorador: script con DOM real', () => {
     b.dispatchEvent(new d.window.Event('change'));
     await new Promise((r) => setTimeout(r, 20));
     expect(pedidos.filter((u) => u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/tasa-paro/ipc/periodos.json', 'data/cruce/tasa-paro/ipc/2023.json']);
-    expect(pedidos.filter((u) => !u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
+    expect(pedidos.filter((u) => !u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json', 'data/ipc-ficha.json']);
     expect(w.document.querySelectorAll('[data-testid="grafico-punto"]')).toHaveLength(4);
     expect(w.document.querySelectorAll('[data-testid="chart-point"]')).toHaveLength(4);
     expect(w.document.querySelector('[data-testid="chart-proposal"]')?.textContent).toContain('gráfico de dispersión por territorio');

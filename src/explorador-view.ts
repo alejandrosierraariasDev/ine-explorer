@@ -162,7 +162,7 @@ export function fraseExp(r: number, nombreA: string, nombreB: string): string {
 export function chartBaseExp(tipo: string, etiqueta: string, grafico: string, conclusion: string, detalle: string): string {
   const texto = escExp(conclusion).replace(/r = \u2212?\d,\d\d/, '<span data-testid="valor-r">$&</span>');
   const frase = conclusion === '' ? '' : `<div data-testid="explorador-r-frase"><p class="exp-frase" data-testid="chart-conclusion"><span data-testid="frase-relacion">${texto}</span></p></div>`;
-  return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-${tipo === 'lineas' ? 'lineas' : 'dispersion'}">${grafico}</div></div>${frase}${detalle}</figure>`;
+  return `<figure class="exp-chart" data-testid="chart-block" data-chart-base="exp-chart-base" data-chart-type="${tipo}" aria-label="${escExp(etiqueta)}"><figcaption class="exp-titulo-grafico" data-testid="chart-title">${escExp(etiqueta)}</figcaption><div class="exp-grafico" data-testid="chart-plot"><div class="exp-caja" data-testid="explorador-grafico-${tipo === 'lineas' ? 'lineas' : 'dispersion'}">${grafico}</div></div>${frase}${detalle}</figure>`;
 }
 
 /** Parte la cadena única de «fuente» en dos si tiene exactamente un «; »; si no, la usa para A y para B. */
@@ -324,6 +324,8 @@ export interface PeticionExp {
   territorio?: string;
   /** Recibe los periodos en común del par en cuanto se conocen. */
   alPeriodos?: (periodos: string[]) => void;
+  /** Datos al día del periodo que se va a dibujar (su propio fichero, pedido a la red); sin él, los de la lista. */
+  fresco?: (c: CruceExp) => Promise<CruceExp>;
 }
 
 /**
@@ -331,7 +333,7 @@ export interface PeticionExp {
  * más periodos, las líneas en el tiempo (lee los demás periodos con `leer`); si no, el aviso de datos insuficientes.
  */
 export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c: CruceExp | null, p: PeticionExp): Promise<string> {
-  if (c !== null && c.territorios.length >= 3) return Promise.resolve(vistaExp(c, par.invertido, p.nombreA, p.nombreB));
+  if (c !== null && c.territorios.length >= 3) return (p.fresco === undefined ? Promise.resolve(c) : p.fresco(c)).then((x) => vistaExp(x, par.invertido, p.nombreA, p.nombreB));
   if (periodos.length < 3) return Promise.resolve(pocosDatosExp());
   return Promise.all(periodos.slice(0, -1).map((x) => leer(x))).then((cs) => {
     const datos = [...cs, c].filter((x) => x !== null) as CruceExp[];
@@ -341,9 +343,27 @@ export function decidirExp(leer: CargadorExp, par: ParExp, periodos: string[], c
   });
 }
 
+/** ¿Es una respuesta de «cruce» que da para la dispersión (una lista de 3 o más territorios)? */
+export function dispersableExp(x: unknown): x is CruceExp {
+  const t = (x as { territorios?: unknown } | null)?.territorios;
+  return Array.isArray(t) && t.length >= 3;
+}
+
+/**
+ * Datos al día del periodo de `c` (FACT-95): su propio fichero, pedido a la red (sin red, el service worker da la copia
+ * de la última visita); si no se puede leer o no da para la dispersión, `c` (la copia que trae la lista de periodos).
+ */
+export function frescoExp(cargar: CargadorExp, par: ParExp, c: CruceExp): Promise<CruceExp> {
+  return cargar(rutaParExp(par, c.periodo)).then(
+    (f) => (dispersableExp(f) ? f : c),
+    () => c,
+  );
+}
+
 /**
  * Vista de un par: una sola petición de «cruce» (la lista de periodos en común, con la respuesta de cada uno) decide
- * entre aviso y gráfico; solo si la lista no trae las respuestas se piden los ficheros de los periodos.
+ * entre aviso y gráfico; solo si la lista no trae las respuestas se piden los ficheros de los periodos. Si sale la
+ * dispersión, su periodo se pide además a su fichero (`frescoExp`): con red, el Explorador dibuja los datos al día.
  */
 export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string> {
   const par = parExp(p.a, p.b, p.orden);
@@ -352,7 +372,9 @@ export function cruceParExp(cargar: CargadorExp, p: PeticionExp): Promise<string
     p.alPeriodos?.(periodos);
     const ultimo = periodos[periodos.length - 1];
     if (ultimo === undefined) return Promise.resolve(pocosDatosExp());
-    return elegidoExp(lectorExp(cargar, par, crucesExp(lista)), par, periodos, p);
+    const cruces = crucesExp(lista);
+    const q = cruces === undefined ? p : { ...p, fresco: (c: CruceExp) => frescoExp(cargar, par, c) };
+    return elegidoExp(lectorExp(cargar, par, cruces), par, periodos, q);
   });
 }
 
@@ -386,9 +408,48 @@ export function opcionesPeriodoExp(periodos: string[], elegido: string): string 
   return ['', ...periodos].map((v) => `<option value="${escExp(v)}"${v === elegido ? ' selected' : ''}>${v === '' ? 'Más reciente' : escExp(v)}</option>`).join('');
 }
 
+/**
+ * Un par de la ficha del IPC (`clave`: «ultimo_dato» o «actualizacion»), con su texto y su fecha ISO (`campo`) en un
+ * `<time>`; vacío si la ficha no lo trae bien formado.
+ */
+export function datoFichaExp(ficha: unknown, clave: string, campo: string, etiqueta: string): string {
+  const d = (ficha as Record<string, Record<string, unknown> | undefined> | null)?.[clave];
+  const [texto, iso] = [d?.texto, d?.[campo]];
+  if (typeof texto !== 'string' || typeof iso !== 'string') return '';
+  return `<div class="exp-ficha-par"><dt>${etiqueta}</dt><dd><time data-testid="explorador-${clave.replace('_', '-')}" datetime="${escExp(iso)}">${escExp(texto)}</time></dd></div>`;
+}
+
+/** Ficha del IPC bajo su fuente: el último dato (mes y año) y la fecha de actualización de su tabla; vacía si no trae ninguno. */
+export function fichaHtmlExp(ficha: unknown): string {
+  const pares = datoFichaExp(ficha, 'ultimo_dato', 'periodo', 'Último dato') + datoFichaExp(ficha, 'actualizacion', 'fecha', 'Actualización');
+  return pares === '' ? '' : `<dl class="exp-ficha" data-testid="explorador-ficha">${pares}</dl>`;
+}
+
+/** Añade la ficha a la fuente del indicador `nombre` (al final de su elemento de la lista); sin esa fuente o sin ficha, igual. */
+export function conFichaExp(html: string, nombre: string, ficha: unknown): string {
+  const i = html.indexOf(`<span class="exp-fuente-nombre">${escExp(nombre)}</span>`);
+  if (i < 0) return html;
+  const fin = html.indexOf('</li>', i);
+  return html.slice(0, fin) + fichaHtmlExp(ficha) + html.slice(fin);
+}
+
+/**
+ * Con el IPC en el par y un gráfico dibujado (con sus fuentes), pide su ficha (`data/ipc-ficha.json`) y la pone bajo
+ * su fuente; si no hay IPC o gráfico, no pide nada, y si la ficha no se puede leer, la vista queda igual.
+ */
+export function fichaExp(cargar: CargadorExp, p: PeticionExp, html: string): Promise<string> {
+  if ((p.a !== 'ipc' && p.b !== 'ipc') || !html.includes('data-testid="explorador-fuente"')) return Promise.resolve(html);
+  const nombre = p.a === 'ipc' ? p.nombreA : p.nombreB;
+  return cargar('data/ipc-ficha.json').then(
+    (f) => conFichaExp(html, nombre, f),
+    () => html,
+  );
+}
+
 /** Pinta en `salida` la vista del par si la petición sigue vigente; los fallos de carga se avisan. Resuelve si cargó bien. */
 export function pintarExp(salida: ElementoExp, cargar: CargadorExp, p: PeticionExp): Promise<boolean> {
   return cruceParExp(cargar, p)
+    .then((html) => fichaExp(cargar, p, html))
     .then((html) => {
       const t = p.territorio;
       if (p.vigente()) salida.innerHTML = t === undefined ? html : marcarTerritorioExp(html, t);
@@ -591,4 +652,4 @@ export function montarCasillasExp(doc: { getElementById(id: string): (ElementoEx
 }
 
 /** Funciones del script, en orden. */
-export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, cruceParExp, pintarExp, elegidoExp, marcarTerritorioExp, opcionesPeriodoExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, filtrosDeUrlExp, valorDeUrlExp, consultaFiltrosExp, montarFiltrosUrlExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];
+export const EXPLORADOR_FUNCTIONS = [escExp, cifraExp, posExp, avisoExp, pocosDatosExp, cargandoExp, puntoExp, graficoExp, pearsonExp, textoRExp, fuerzaExp, enFraseExp, fraseExp, chartBaseExp, partirFuenteExp, fuentesExp, fuentesHtmlExp, tablaDatosExp, marcaPuntoExp, propuestaExp, propuestaLineasExp, vistaExp, lineaExp, graficoLineasExp, leyendaLineasExp, tablaLineasExp, vistaLineasExp, filaLineasExp, periodosExp, crucesExp, parExp, rutaParExp, lectorExp, decidirExp, dispersableExp, frescoExp, cruceParExp, datoFichaExp, fichaHtmlExp, conFichaExp, fichaExp, pintarExp, elegidoExp, marcarTerritorioExp, opcionesPeriodoExp, montarExp, indicadoresDeUrlExp, consultaIndicadoresExp, filtrosDeUrlExp, valorDeUrlExp, consultaFiltrosExp, montarFiltrosUrlExp, montarUrlExp, ordenCasillasExp, montarCasillasExp];

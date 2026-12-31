@@ -10,6 +10,8 @@ import { AREAS_STYLE } from './ocupados-page.js';
 import { VISTAS, VISTAS_NAV_STYLE, navVistas } from './vistas-nav.js';
 import { HISTORIAL_SNIPPET } from './historial.js';
 import { VISTA_STYLE, VISTAS_DOCS, VISTAS_PAGINAS, vistaDoc } from './vistas-page.js';
+import { LANG_SCRIPT } from '../tests/lang-dom.js';
+import { conAyudantesDeMutacion } from '../tests/stryker-jsdom.js';
 
 beforeAll(prepararVistas, PLAZO_PREPARAR);
 
@@ -34,13 +36,13 @@ describe('navegación entre vistas', () => {
 
 describe('páginas de las vistas', () => {
   it('el documento es exacto: cabecera, navegación, título, entradilla, hueco de la vista y sus scripts', () => {
-    const v = { path: '/x.html', titulo: 'Título', lede: 'Entrada', cuerpo: '<div id="h"></div>', scripts: ['/a.js', '/b.js'] };
+    const v = { path: '/calor.html', titulo: 'Título', lede: 'Entrada', cuerpo: '<div id="h"></div>', scripts: ['/a.js', '/b.js'] };
     expect(vistaDoc(v)).toBe(
       '<!doctype html>\n<html lang="es">\n' +
         '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrada"><meta name="theme-color" content="#121416">' +
         `<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">${TYPE_STYLE}<title>Título · ine-explorer</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}${AREAS_STYLE}${VISTAS_NAV_STYLE}${VISTA_STYLE}</head>\n` +
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>' +
-        `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
+        `<main>${navVistas('calor.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script src="lang.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
     );
     expect(vistaDoc({ ...v, path: '/calor.html' })).toContain('<a href="calor.html" data-testid="nav-calor" aria-current="page">');
     expect(VISTA_STYLE).toBe('<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}.oc-hueco[data-testid="vista-principal"]{display:grid;gap:var(--space-4);min-width:0}</style>');
@@ -48,7 +50,7 @@ describe('páginas de las vistas', () => {
   it('cinco páginas, cada una con solo los scripts de su vista y como mucho una marca de cada filtro', () => {
     expect(VISTAS_DOCS.map(([p]) => p)).toEqual(['/ipc.html', '/dispersion.html', '/calor.html', '/areas.html', '/piramide.html']);
     const scripts = VISTAS_DOCS.map(([, html]) => Array.from(new JSDOM(html).window.document.querySelectorAll('script[src]'), (s) => s.getAttribute('src')).join(','));
-    expect(scripts).toEqual(['ipc-portada.js,ipc-filtros.js', 'relaciones-dispersion.js,relaciones-filtros.js', 'heatmap-portada.js', 'relaciones-areas.js', 'relaciones-piramide.js']);
+    expect(scripts).toEqual(['ipc-portada.js,ipc-filtros.js,lang.js', 'relaciones-dispersion.js,relaciones-filtros.js,lang.js', 'heatmap-portada.js,lang.js', 'relaciones-areas.js,lang.js', 'relaciones-piramide.js,lang.js']);
     for (const [p, html] of VISTAS_DOCS) {
       const doc = new JSDOM(html).window.document;
       for (const m of MARCAS) expect(cuenta(doc, m), `${p} ${m}`).toBeLessThanOrEqual(1);
@@ -95,6 +97,28 @@ describe('montadas con sus scripts', () => {
 
 const tarjeta = (id: string, titulo: string, contenido: string): string =>
   `<section class="oc-section" id="${id}" aria-labelledby="${id}-titulo"><div class="oc-card"><h2 id="${id}-titulo">${titulo}</h2>${contenido}</div></section>`;
+
+describe('selector de idioma en cada vista (FACT-100)', () => {
+  it.each(VISTAS_DOCS.map(([p, html]) => [p, html]))('%s: lang.js pone el selector en su cabecera común, con Español y English', (_p, html) => {
+    const dom = new JSDOM(html, { runScripts: 'outside-only' });
+    const w = dom.window as unknown as { eval(s: string): void };
+    conAyudantesDeMutacion(w, LANG_SCRIPT);
+    w.eval(LANG_SCRIPT);
+    const d = dom.window.document;
+    const botones = [...d.querySelectorAll('header.site-header[data-testid="site-header"] [data-testid="lang-selector"] button')];
+    expect(botones.map((b) => b.textContent)).toEqual(['Español', 'English']);
+    expect(d.querySelectorAll('[data-testid="lang-selector"]')).toHaveLength(1);
+    expect(d.querySelectorAll('[data-testid="page-content"]')).toHaveLength(1);
+    expect(d.documentElement.lang).toBe('es');
+    (d.querySelector('[data-testid="lang-en"]') as HTMLElement).click();
+    expect(d.documentElement.lang).toBe('en');
+  });
+  it('montada con todos sus scripts, la dispersión lleva un solo selector', async () => {
+    const v = await abrirVista('/dispersion.html', '', (d) => d.querySelector('[data-testid="lang-selector"]') !== null);
+    expect(cuenta(v.doc, 'lang-selector')).toBe(1);
+    expect(v.doc.querySelector('header.site-header [data-testid="lang-selector"]')).not.toBeNull();
+  });
+});
 
 describe('títulos, entradillas y huecos de cada vista', () => {
   it('son exactamente los de cada página', () => {

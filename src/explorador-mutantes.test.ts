@@ -24,9 +24,9 @@ const CASILLAS =
   '</fieldset>';
 const SECCION =
   '<section class="exp-card" id="explorador" aria-labelledby="exp-titulo" data-testid="explorador"><h2 id="exp-titulo">Explorador</h2>' +
-  '<div class="exp-controles"><div class="exp-campo"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
+  '<div class="exp-controles"><div class="exp-campo" data-testid="indicator-select"><div class="exp-medida"><label for="exp-a" data-testid="selector-indicador-a"><span id="exp-a-nombre">Indicador A</span></label><select id="exp-a" data-testid="explorador-selector-a" aria-labelledby="exp-a-nombre" aria-expanded="false" aria-controls="exp-a-lista">' +
   `${OPCIONES('tasa-paro')}</select></div><ul class="exp-lista" id="exp-a-lista" role="listbox" aria-label="Opciones A" hidden></ul></div>` +
-  '<div class="exp-campo"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
+  '<div class="exp-campo" data-testid="indicator-select"><div class="exp-medida" data-testid="measure-b"><label for="exp-b" data-testid="selector-indicador-b"><span id="exp-b-nombre">Indicador B</span></label><select id="exp-b" data-testid="explorador-selector-b" aria-labelledby="exp-b-nombre" aria-expanded="false" aria-controls="exp-b-lista">' +
   `${OPCIONES('renta-neta-media-persona')}</select></div><ul class="exp-lista" id="exp-b-lista" role="listbox" aria-label="Opciones B" hidden></ul></div>` +
   '<div class="exp-campo"><div class="exp-medida"><label for="exp-territorio">Territorio</label><select id="exp-territorio" data-testid="filtro-territorio"><option value="">Todos</option>' +
   '<option value="Andalucía">Andalucía</option><option value="Aragón">Aragón</option><option value="Asturias, Principado de">Asturias, Principado de</option><option value="Balears, Illes">Balears, Illes</option>' +
@@ -37,7 +37,7 @@ const SECCION =
   '<div class="exp-campo"><div class="exp-medida"><label for="exp-periodo">Periodo</label><select id="exp-periodo" data-testid="filtro-periodo"><option value="">Más reciente</option></select></div></div></div>' +
   CASILLAS +
   VISTAS +
-  '<div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></section>';
+  '<div data-testid="datos-explorador"><div id="exp-salida" aria-live="polite" data-testid="vista-principal"></div></div></section>';
 const STYLE =
   '<style>:root{--exp-measure:65ch;--exp-duration:200ms;--font-size-axis:.75rem}' +
   '.exp-card{display:grid;gap:var(--space-4);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}' +
@@ -48,6 +48,7 @@ const STYLE =
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-medida{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
+  '.exp-ficha{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin-block:var(--space-1) var(--space-0);margin-inline:var(--space-0)}.exp-ficha-par{display:flex;gap:var(--space-1)}.exp-ficha dt{font-weight:700;color:var(--color-text)}.exp-ficha dt::after{content:":"}.exp-ficha dd{margin:var(--space-0);font-variant-numeric:tabular-nums}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
   '.exp-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-0)}.exp-leyenda-item::before{content:"";display:inline-block;inline-size:var(--space-6);block-size:var(--space-1);margin-inline-end:var(--space-2);vertical-align:middle;background:var(--color-series-ipc)}' +
@@ -145,7 +146,7 @@ describe('Explorador: cada selector escucha «change»', () => {
     expect(salidaDe(d)).toBe('Cargando los datos del cruce…');
     expect(puntos(d)).toBe(0);
     await new Promise((r) => setTimeout(r, 20));
-    expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/ipc/periodos.json', 'data/cruce/renta-neta-media-persona/ipc/2023.json']);
+    expect(pedidos).toEqual(['data/cruce/renta-neta-media-persona/ipc/periodos.json', 'data/cruce/renta-neta-media-persona/ipc/2023.json', 'data/ipc-ficha.json']);
     expect(puntos(d)).toBe(5);
   });
   it('un cambio solo en B redibuja', async () => {

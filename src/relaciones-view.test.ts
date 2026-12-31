@@ -1,4 +1,5 @@
 import { HISTORIAL_SNIPPET } from './historial.js';
+import { REGISTRO_SNIPPET } from './offline.js';
 import { describe, expect, it, vi } from 'vitest';
 import { SERIE_PATH } from './serie.js';
 import {
@@ -424,7 +425,7 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
   });
   it('avisosMarcados distingue último dato bueno y cambios, con el texto de siempre', () => {
     const estado = JSON.stringify({ ultima_descarga: '2026-11-15', fallo: true, cambios: [{ tipo: 'nuevo', periodo: '2026-10' }] });
-    const marca = (id: string, t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+    const marca = (id: string, t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p>`;
     expect(avisosMarcados(estado)).toBe(
       marca('aviso-ultimo-dato-bueno', 'Mostrando el último dato disponible del 15/11/2026: no se pudo actualizar desde el INE') + marca('aviso-cambios', 'Dato nuevo: octubre de 2026'),
     );
@@ -458,7 +459,7 @@ describe('consulta «serie»: montaje y script (FACT-55)', () => {
   });
   it('scriptOf envuelve las funciones y el arranque en una función autoejecutada, una función por línea', () => {
     expect(scriptOf([n1, decimal], 'n1(1);')).toBe(`(function(){\n${String(n1)}\n${String(decimal)}\nn1(1);})();\n`);
-    expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`) + HISTORIAL_SNIPPET);
+    expect(CLIENT_SCRIPT).toBe(scriptOf(CLIENT_FUNCTIONS, `mount(document,${LOADER},window);`) + HISTORIAL_SNIPPET + REGISTRO_SNIPPET);
   });
 });
 

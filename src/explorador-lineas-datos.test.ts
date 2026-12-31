@@ -41,7 +41,7 @@ describe('pintarExp con el par de líneas: sentido del par', () => {
     const salida = salidaVacia();
     await pintarExp(salida, cargarTiempo(pedidas), pet('IPC', 'Ocu'));
     expect(primeraColumna(salida.innerHTML)).toEqual(['21000', '22000', '24000']);
-    expect(pedidas).toEqual([`${DIR}periodos.json`, `${DIR}2026.json`, `${DIR}2024.json`, `${DIR}2025.json`]);
+    expect(pedidas).toEqual([`${DIR}periodos.json`, `${DIR}2026.json`, `${DIR}2024.json`, `${DIR}2025.json`, 'data/ipc-ficha.json']);
   });
   it('invertido: la primera columna es valor_b de España', async () => {
     const salida = salidaVacia();

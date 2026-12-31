@@ -14,6 +14,7 @@ import { PIRAMIDE_SCRIPT, PIRAMIDE_SCRIPT_PATH } from './piramide-page.js';
 import { DATA_PATH, UPDATE_PATH } from './ipc-route.js';
 import { DISPERSION_FILTROS_PATH, DISPERSION_FILTROS_SCRIPT } from './dispersion-filtros.js';
 import { HEAT_PORTADA_PATH, HEAT_PORTADA_SCRIPT } from './heatmap-portada-page.js';
+import { REGISTRO_SNIPPET, RESPALDO_SNIPPET } from './offline.js';
 
 const servers: Array<{ close: () => unknown }> = [];
 
@@ -65,11 +66,15 @@ async function get(path: string, method = 'GET') {
 }
 
 describe('server routes', () => {
-  it('serves the page with five calls and no cache', async () => {
+  it('serves the page with five calls, briefly cacheable and dated (offline without service worker)', async () => {
+    const antes = Math.floor(Date.now() / 1000) * 1000;
     const { res, text, calls } = await get('/?x=1');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
-    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('cache-control')).toBe('private, max-age=300');
+    const fecha = Date.parse(String(res.headers.get('last-modified')));
+    expect(fecha).toBeGreaterThanOrEqual(antes);
+    expect(fecha).toBeLessThanOrEqual(Date.now());
     expect(text).toContain('frente al IPC');
     expect(calls).toHaveLength(5);
   });
@@ -707,10 +712,11 @@ describe('script de exploración del gráfico', () => {
     servers.push(app);
     const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/explore.js`);
     const file = readFileSync(new URL('../public/explore.js', import.meta.url), 'utf8');
+    const servido = `${RESPALDO_SNIPPET}\n${file}${REGISTRO_SNIPPET}`;
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
     expect(res.headers.get('cache-control')).toBe('public, max-age=86400');
-    expect(await res.text()).toBe(file);
+    expect(await res.text()).toBe(servido);
     const { text } = await get('/');
     expect(text.split('<script src="explore.js" defer></script>').length - 1).toBe(text.includes('data-testid="chart-ipc"') ? 1 : 0);
   });

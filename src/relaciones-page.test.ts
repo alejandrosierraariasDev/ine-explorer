@@ -7,6 +7,7 @@ import { PORTADA_IPC_SCRIPT } from './ipc-portada-page.js';
 import { chart, CLIENT_SCRIPT } from './relaciones-view.js';
 import { FOOTER, PAGE_STYLE, PAGES_LINK, RELACIONES_PATH, renderPage } from './render.js';
 import { createApp } from './server.js';
+import { RESPALDO_HEAD } from './offline.js';
 
 const between = (html: string, a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b));
 
@@ -32,8 +33,12 @@ describe('tabla de la portada en móvil', () => {
 });
 
 describe('página «Relaciones»', () => {
+  it('a 360 px las tarjetas no se ensanchan con el selector más largo: columna encogible y el selector baja si no cabe', () => {
+    expect(RELACIONES_STYLE).toContain('.rel-card{grid-template-columns:minmax(0,1fr)}.rel-disp-anio{flex-wrap:wrap}.rel-disp-anio select{min-width:0;max-width:100%}');
+  });
+
   it('es un documento en español con su título, su descripción y el icono relativo', () => {
-    expect(RELACIONES_HTML.startsWith('<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8">')).toBe(true);
+    expect(RELACIONES_HTML.startsWith(`<!doctype html>\n<html lang="es">\n<head>${RESPALDO_HEAD}<meta charset="utf-8">`)).toBe(true);
     expect(RELACIONES_HTML).toContain('<script src="relaciones-filtros.js" defer></script></main>');
     expect(RELACIONES_HTML).not.toContain('src="/relaciones-filtros.js"');
     expect(RELACIONES_HTML).toContain('<title>Relaciones · IPC general de España, mes a mes</title>');
@@ -42,7 +47,7 @@ describe('página «Relaciones»', () => {
     expect(RELACIONES_HTML).toContain(`${RELACIONES_STYLE}</head>`);
   });
   it('enlaza la portada y se marca a sí misma en la navegación', () => {
-    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>');
+    expect(RELACIONES_HTML).toContain('<header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>');
   });
   it('pone la frase encima del gráfico y la fuente del INE debajo, dentro de la figura', () => {
     const figure = between(RELACIONES_HTML, '<figure', '</figure>');

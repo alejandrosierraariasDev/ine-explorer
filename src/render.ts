@@ -1,4 +1,5 @@
 import type { Figure } from './compute.js';
+import { SIN_CONEXION_TAG } from './offline.js';
 import type { SeriesSource } from './source.js';
 
 export function escapeHtml(s: string): string {
@@ -23,7 +24,13 @@ function renderPeriod(s: SeriesSource): string {
   return pair('period', 'Último dato', `<time data-testid="ficha-cifra" datetime="${iso}" data-period="${iso}">${escapeHtml(s.period.label)}</time>`);
 }
 
-function renderSource(s: SeriesSource): string {
+function renderUpdated(s: SeriesSource, marca: boolean): string {
+  if (s.tableUpdated === undefined) return '';
+  const id = marca ? ' data-testid="fecha-actualizacion"' : '';
+  return pair('updated', 'Actualización', `<time${id} datetime="${escapeHtml(s.tableUpdated.iso)}">${escapeHtml(s.tableUpdated.dmy)}</time>`);
+}
+
+function renderSource(s: SeriesSource, i: number): string {
   const href = safeHref(s.url);
   const table = href === undefined ? escapeHtml(s.table) : `<a href="${escapeHtml(href)}">${escapeHtml(s.table)}</a>`;
   const filters = s.filters.map((f) => `<li class="filter">${escapeHtml(f.group)}: ${escapeHtml(f.value)}</li>`).join('');
@@ -32,6 +39,7 @@ function renderSource(s: SeriesSource): string {
     pair('operation', 'Operación', escapeHtml(s.operation)) +
     pair('table', 'Tabla', table) +
     renderPeriod(s) +
+    renderUpdated(s, i === 0) +
     pair('filters', 'Filtros', `<ul class="filters" aria-label="Filtros aplicados">${filters}</ul>`);
   // La ficha es la tarjeta entera (<article>: título, fondo de superficie y pares); la lista interior solo agrupa los pares.
   return `<article class="source" data-testid="ficha-${escapeHtml(s.series)}" data-series="${escapeHtml(s.series)}"><h2>${title}</h2><dl class="pairs">${pairs}</dl></article>`;
@@ -39,7 +47,7 @@ function renderSource(s: SeriesSource): string {
 
 export function renderSources(sources: SeriesSource[]): string {
   if (sources.length === 0) return '';
-  return `<section class="sources" id="fuentes" data-testid="fichas-fuentes" aria-label="Fuente de los datos">${sources.map(renderSource).join('')}</section>`;
+  return `<section class="sources" id="fuentes" data-testid="fichas-fuentes" aria-label="Fuente de los datos">${sources.map((s, i) => renderSource(s, i)).join('')}</section>`;
 }
 
 /**
@@ -147,7 +155,7 @@ export const PAGE_STYLE =
 
 export function renderStaleNotice(periodLabel?: string): string {
   const last = periodLabel === undefined ? '' : ` El último dato publicado es de ${escapeHtml(periodLabel)}.`;
-  return `<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
+  return `<p class="notice notice-stale" role="status" data-testid="aviso-datos">Aviso: los datos están desactualizados (datos antiguos).${last}</p>`;
 }
 
 function renderFigure(figure?: Figure): string {
@@ -173,12 +181,19 @@ export const withExplore = (chart: string): string => (chart.includes('<script>'
 export const FAVICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#121416"/><polyline points="4,24 12,16 18,20 28,7" fill="none" stroke="#85CED1" stroke-width="3"/></svg>';
 
+/**
+ * Uso sin conexión de la portada (FACT-97): con gráfico, explore.js ya trae el respaldo de datos y el registro del
+ * worker; sin él (INE lento o caído, aviso), la cabecera pide su propio script para que la portada también registre el
+ * worker y quede guardada. Así la portada con gráfico no suma ni un byte (presupuesto de 1,10 × la base).
+ */
+export const offlineTag = (chart: string): string => (withExplore(chart) === chart ? SIN_CONEXION_TAG : '');
+
 export function renderPage(phrase: string, chart = '', notice = '', figure?: Figure): string {
   const chartSection = chart === '' ? '' : `<section class="chart-section" id="grafico" data-testid="seccion-grafico">${withExplore(chart)}</section>`;
   const footer = FOOTER;
   return `<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
+<head>${offlineTag(chart)}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="IPC y salarios"><meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}">${TYPE_STYLE}<title>IPC frente a salarios</title>${GRID_STYLE}${PAGE_STYLE}${FICHA_STYLE}</head>
 <body><header class="site-header"><p class="brand" data-testid="marca">ine-explorer</p>${NAV}${PAGES_LINK}</header><main><section class="headline"><h1>IPC frente a salarios</h1></section>${notice}<section class="phrase">${renderFigure(figure)}<p data-testid="descripcion">${escapeHtml(phrase)}</p></section>${chartSection}${EXPLORADOR_LINK}</main>${footer}</body>
 </html>`;
 }

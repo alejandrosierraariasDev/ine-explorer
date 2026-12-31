@@ -1,3 +1,4 @@
+import { RESPALDO_HEAD } from './offline.js';
 import { DISPERSION_FILTROS_PATH } from './dispersion-filtros.js';
 import { FUENTE_NOMBRE, TABLE_URL } from './ipc-data.js';
 import { SCATTER_STYLE, scatterFigure } from './chart.js';
@@ -44,18 +45,20 @@ export const RELACIONES_STYLE =
   '@media (prefers-reduced-motion:reduce){.punto-disp{transition:none}}' +
   '.rel-disp-anio{display:flex;gap:var(--space-2);align-items:center;margin-bottom:var(--space-4);font-weight:700}.rel-disp-anio[hidden]{display:flex;visibility:hidden}' +
   '.rel-disp-anio select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}' +
+  // A 360 px la columna de cada tarjeta no crece con el selector más largo: el selector se encoge y pasa debajo.
+  '.rel-card{grid-template-columns:minmax(0,1fr)}.rel-disp-anio{flex-wrap:wrap}.rel-disp-anio select{min-width:0;max-width:100%}' +
   PIRAMIDE_CARGANDO_STYLE +
   '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 
 const HEAD =
-  '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  `<head>${RESPALDO_HEAD}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
   '<meta name="description" content="Variación anual del IPC general de España, mes a mes, con datos del INE">' +
   `<meta name="theme-color" content="#121416"><link rel="icon" type="image/svg+xml" href="${FAVICON_PATH.slice(1)}">` +
   `${TYPE_STYLE}<title>Relaciones · IPC general de España, mes a mes</title>${PAGE_STYLE}${FICHA_STYLE}${RELACIONES_STYLE}</head>`;
 
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>';
 
 /** La vista de la dispersión: su selector de año (oculto hasta tener años), la caja del gráfico y su detalle (frase, fuente y tabla). */
 export const DISPERSION_VISTA = dispersionDetalle(
@@ -114,6 +117,6 @@ export const TABLE =
 export const RELACIONES_HTML = `<!doctype html>
 <html lang="es">
 ${HEAD}
-<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div><script src="${DISPERSION_FILTROS_PATH.slice(1)}" defer></script></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
+<body>${HEADER}<main data-testid="section-relaciones"><section class="headline"><h1>Relaciones</h1><p class="lede">Cómo cambian los precios en España: la variación anual del IPC general, mes a mes.</p></section><div data-testid="datos-relaciones"><div data-testid="relaciones-section">${DISPERSION}${OCUPADOS}<section class="rel-card" aria-label="IPC general de España" data-testid="ipc-chart">${FIGURE}${TABLE}</section>${HEAT_SECTION}</div></div><script src="${DISPERSION_FILTROS_PATH.slice(1)}" defer></script></main>${FOOTER}<script src="${RELACIONES_SCRIPT_PATH.slice(1)}" defer></script></body>
 </html>
 `;

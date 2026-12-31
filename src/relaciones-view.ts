@@ -8,6 +8,7 @@
  * código que se prueba aquí es el que ejecuta el navegador.
  */
 import { HISTORIAL_SNIPPET } from './historial.js';
+import { REGISTRO_SNIPPET } from './offline.js';
 import { enRelaciones, type DocRelaciones, type MarcoRelaciones } from './relaciones-portada.js';
 import { activarPuntos, cruceDatos, seleccionarPuntos, decimal, dispersion, eurosText, frame, n1, niceStep, tickText, ticksIn, yTicks, type CruceDatos, type SucesoDisp } from './chart.js';
 
@@ -334,7 +335,7 @@ export function avisosHtml(lista: string[]): string {
 export function avisosMarcados(estado: unknown): string {
   const s = leerEstado(estado);
   if (s === null) return '';
-  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p>`;
+  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p>`;
   return [...avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')), ...avisoCambios(s).map(marca('aviso-cambios'))].join('');
 }
 
@@ -1028,7 +1029,7 @@ export function heatConclusion(g: HeatGrid): string {
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
   const [t] = avisoFallo(leerEstado(estado) ?? {});
-  return t === undefined ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso">${t}</p>`;
+  return t === undefined ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso"><span data-testid="aviso-datos">${t}</span></p>`;
 }
 
 /**
@@ -1403,7 +1404,7 @@ const BOOT = `mount(document,${LOADER},window);`;
 const LINE = '\n';
 
 /** Script de la página «Relaciones» (/relaciones.js). */
-export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT) + HISTORIAL_SNIPPET;
+export const CLIENT_SCRIPT = scriptOf(CLIENT_FUNCTIONS, BOOT) + HISTORIAL_SNIPPET + REGISTRO_SNIPPET;
 
 /** Texto de una función para el script: el suyo, con cada nombre importado como su nombre sin más (así se llama en el script). */
 export function fuenteDe(f: (...args: never[]) => unknown): string {

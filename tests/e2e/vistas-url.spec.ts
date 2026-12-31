@@ -47,10 +47,12 @@ let espana: Promise<Piramide | null> | null = null;
 /** La pirámide servida de España, con los años pedidos (si se piden) y con más años que elegir. */
 async function piramideDePrueba(r: Route): Promise<void> {
   const url = new URL(r.request().url());
-  espana ??= r.fetch({ url: deEspana(url.href) }).then(async (res) => (res.ok() ? ((await res.json()) as Piramide) : null));
+  const base = url.href.replace(/\/data\/piramide\/.*$/, '/data/piramide/espana.json');
+  espana ??= r.fetch({ url: base }).then(async (res) => (res.ok() ? ((await res.json()) as Piramide) : null));
   const datos = await espana;
   if (!datos) return r.fulfill({ status: 404 });
-  const pedidos = ['anio1', 'anio2'].map((k) => Number(url.searchParams.get(k)));
+  const m = /\/(\d{4})-(\d{4})\.json$/.exec(url.pathname);
+  const pedidos = m ? [Number(m[1]), Number(m[2])] : ['anio1', 'anio2'].map((k) => Number(url.searchParams.get(k)));
   const anios = pedidos.every((a) => a > 0) ? pedidos : datos.anios;
   return r.fulfill({ json: { ...datos, anios, anios_disponibles: masAnios(datos.anios_disponibles ?? datos.anios) } });
 }
@@ -58,7 +60,7 @@ async function piramideDePrueba(r: Route): Promise<void> {
 async function datosDePrueba(page: Page): Promise<void> {
   // Los ocupados y la pirámide de otro territorio son los de España (no dependen de que el INE los sirva en esta prueba).
   await page.route(/\/data\/ocupados-sector\/(?!espana\.json)[a-z-]+\.json$/, async (r) => r.fulfill({ response: await r.fetch({ url: deEspana(r.request().url()) }) }));
-  await page.route(/\/data\/piramide\/[a-z-]+\.json(\?.*)?$/, piramideDePrueba);
+  await page.route(/\/data\/piramide\/[a-z-]+(\/\d{4}-\d{4})?\.json(\?.*)?$/, piramideDePrueba);
   await page.route('**/data/cruce/renta-neta-media-persona/tasa-paro.json', (r) => r.fulfill({ json: CRUCES['2022'] }));
   await page.route('**/data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', (r) => r.fulfill({ json: { periodos: ['2021', '2022'], cruces: CRUCES } }));
   await page.route(/\/data\/cruce\/renta-neta-media-persona\/tasa-paro\/20\d\d\.json$/, (r) => r.fulfill({ json: CRUCES[r.request().url().slice(-9, -5)] }));

@@ -15,7 +15,8 @@ import { HEAT_SCRIPT } from '../dist/heatmap-page.js';
 import { PORTADA_IPC_SCRIPT } from '../dist/ipc-portada-page.js';
 import { AREAS_SCRIPT } from '../dist/ocupados-page.js';
 import { PIRAMIDE_SCRIPT_ESTATICO } from '../dist/piramide-page.js';
-import { portadaPublicada } from '../dist/portada-estatica.js';
+import { publicacionPortada } from '../dist/portada-estatica.js';
+import { FICHA_IPC_PATH } from '../dist/ficha-ipc.js';
 import { mcpGrabado, paroGrabado } from '../dist/grabado.js';
 import { paresGrabados, piramideGrabadaDe } from '../dist/piramide-grabada.js';
 import { TERRITORIOS } from '../dist/ocupados.js';
@@ -24,6 +25,8 @@ import { IPC_FILTROS_SCRIPT } from '../dist/ipc-filtros-page.js';
 import { HEAT_PORTADA_SCRIPT } from '../dist/heatmap-portada-page.js';
 import { PARO_PATHS } from '../dist/comparar.js';
 import { VISTAS_DOCS } from '../dist/vistas-page.js';
+import { SIN_CONEXION_PATH, SIN_CONEXION_SCRIPT, SW_SCRIPT } from '../dist/offline.js';
+import { EXPLORE } from '../dist/fonts.js';
 import { writeParo } from './paro-files.mjs';
 
 // La web estática de dist lleva, además del documento, lo que hay en public/ (las fuentes autoalojadas en
@@ -34,8 +37,18 @@ cpSync('public', 'dist', { recursive: true });
 // La portada publicada es la misma que sirve la app (diseño de FACT-30 y gráfico del IPC, que lee solo la consulta
 // «serie»), generada con las respuestas grabadas del MCP del INE; fetch-ipc-data.mjs la rehace con INE_MCP_URL.
 // Con la vuelta al ejemplo: el servidor estático responde a «graficos/demo» (sin extensión) con la portada.
-writeFileSync('dist/index.html', conRutaDemo(await portadaPublicada({ url: 'grabado:', fetcher: mcpGrabado() })));
+const grabada = await publicacionPortada({ url: 'grabado:', fetcher: mcpGrabado() });
+writeFileSync('dist/index.html', conRutaDemo(grabada.html));
+// Ficha del IPC del Explorador (último dato y actualización), de la misma portada.
+mkdirSync(dirname(`dist${FICHA_IPC_PATH}`), { recursive: true });
+writeFileSync(`dist${FICHA_IPC_PATH}`, grabada.ficha);
 writeFileSync('dist/favicon.svg', FAVICON_SVG);
+// Service worker del uso sin conexión (FACT-95): el mismo que sirve la app.
+writeFileSync('dist/sw.js', SW_SCRIPT);
+// Respaldo de datos y registro del worker que pide siempre la cabecera de la portada (FACT-97): el mismo que sirve la app.
+writeFileSync(`dist${SIN_CONEXION_PATH}`, SIN_CONEXION_SCRIPT);
+// El script de la portada, con el respaldo de datos y el registro del worker: el mismo que sirve la app.
+writeFileSync('dist/explore.js', EXPLORE);
 writeFileSync('dist/relaciones.html', RELACIONES_HTML);
 writeFileSync('dist/relaciones.js', CLIENT_SCRIPT);
 // Página «Explorador» y su script: leen data/cruce/ (renta y paro), como la dispersión de «Relaciones».

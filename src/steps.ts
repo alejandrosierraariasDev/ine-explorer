@@ -9,6 +9,7 @@ export interface Operation extends Named {
 }
 export interface Table extends Named {
   FK_Periodicidad: number;
+  Ultima_Modificacion?: string;
 }
 export interface Value extends Named {
   FK_Variable: number;

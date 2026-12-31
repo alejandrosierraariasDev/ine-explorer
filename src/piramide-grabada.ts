@@ -38,6 +38,7 @@ export function hayGrabada(slug: string, anios?: readonly [number, number]): boo
 export async function piramideGrabadaDe(slug: string, anios?: [number, number]): Promise<Piramide> {
   const ficheros = ficherosPobDe(slug);
   if (ficheros === undefined) throw new Error(`Sin respuestas grabadas de la población de ${slug}`);
+  // Sin comunidad (España) o sin años, el campo va como undefined: la descarga lo trata igual que si faltara.
   return downloadPiramide({ url: URL_GRABADO, fetcher: mcpGrabado(ficheros.map(leer)) }, FECHA_GRABACION_POB_ANIOS, { comunidad: comunidadDe(slug), anios });
 }
 

@@ -94,8 +94,8 @@ it('includes responsive rules for narrow viewports', () => {
 
 it('places the stale notice between headline and phrase, escaped', () => {
   const html = renderPage('frase', '', renderStaleNotice('<b>'));
-  expect(html).toContain('</section><p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
-  expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status">Aviso: los datos están desactualizados (datos antiguos).</p>');
+  expect(html).toContain('</section><p class="notice notice-stale" role="status" data-testid="aviso-datos">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de &lt;b&gt;.</p><section class="phrase">');
+  expect(renderStaleNotice()).toBe('<p class="notice notice-stale" role="status" data-testid="aviso-datos">Aviso: los datos están desactualizados (datos antiguos).</p>');
   expect(renderPage('frase')).not.toContain('notice-stale');
 });
 
@@ -294,4 +294,13 @@ describe('fuente única en el pie', () => {
     expect(html.split('Operaciones estadísticas del INE')).toHaveLength(2);
     expect(html.indexOf('chart-source')).toBeGreaterThan(html.indexOf('</main>'));
   });
+});
+
+it('marks only the first card update date, with its ISO datetime and day/month/year text', () => {
+  const src = { series: 'ipc', operation: 'O', table: 'T', url: HTTP, filters: [], tableUpdated: { dmy: '19/12/2026', iso: '2026-12-19' } };
+  const html = renderSources([src, { ...src, series: 'salarios', tableUpdated: { dmy: '<1>', iso: '"2"' } }]);
+  expect(html).toContain('<div class="pair updated"><dt>Actualización</dt><dd><time data-testid="fecha-actualizacion" datetime="2026-12-19">19/12/2026</time></dd></div>');
+  expect(html).toContain('<div class="pair updated"><dt>Actualización</dt><dd><time datetime="&quot;2&quot;">&lt;1&gt;</time></dd></div>');
+  expect(html.match(/data-testid="fecha-actualizacion"/g)).toHaveLength(1);
+  expect(renderSources([{ ...src, tableUpdated: undefined }])).not.toContain('Actualización');
 });

@@ -10,6 +10,7 @@
  * funciones se publican con toString: no usan nada de fuera de ellas (salvo las de la lista de publicación).
  */
 import { consulta, guardar, valido } from './ipc-filtros-page.js';
+import { cargaIdioma } from './i18n.js';
 import { scriptOf } from './relaciones-view.js';
 
 /** Ruta del script (relativa a la página). */
@@ -98,4 +99,7 @@ export function iniciarDispersionFiltros(doc: Document, win: Window): void {
 
 export const DISPERSION_FILTROS_FUNCTIONS = [consulta, valido, guardar, territoriosDe, prepararVista, elegirTerritorio, guardarFiltros, montarFiltros, iniciarDispersionFiltros];
 
-export const DISPERSION_FILTROS_SCRIPT = scriptOf(DISPERSION_FILTROS_FUNCTIONS, 'iniciarDispersionFiltros(document,window);');
+/** Marca de la página «Relaciones»: solo en ella carga este script el selector de idioma (la vista propia de la dispersión no lo lleva). */
+export const RELACIONES_MARCA = '[data-testid="section-relaciones"]';
+
+export const DISPERSION_FILTROS_SCRIPT = scriptOf(DISPERSION_FILTROS_FUNCTIONS, `iniciarDispersionFiltros(document,window);${cargaIdioma(RELACIONES_MARCA)}`);

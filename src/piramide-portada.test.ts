@@ -23,7 +23,7 @@ describe('pirámide en la portada', () => {
     const html = htmlOf({ phrase: 'frase', chart: '', notice: '' }).toString('utf8');
     expect(html).not.toContain(EXPLORE_TAG);
     expect(scripts(html).filter((s) => s === 'relaciones-piramide.js')).toHaveLength(1);
-    expect(scripts(html)).toEqual(['relaciones-areas.js', 'relaciones-piramide.js', 'heatmap-portada.js', 'ipc-portada.js']);
+    expect(scripts(html)).toEqual(['sin-conexion.js', 'relaciones-areas.js', 'relaciones-piramide.js', 'heatmap-portada.js', 'ipc-portada.js']);
   });
 
   it('la portada servida con el gráfico (script de exploración) no repite la etiqueta de la pirámide', () => {
