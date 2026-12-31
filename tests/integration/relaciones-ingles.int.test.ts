@@ -44,9 +44,10 @@ const CARGANDO = /^(Cargando|Loading)/;
 /**
  * Espera a que cada página esté dibujada. Las cuatro páginas ejecutan todos sus scripts (gráficos, lang.js, que se carga
  * después de los demás) en el mismo hilo: sin carga tardan unos 2 s, pero en una máquina de CI saturada el último script
- * llega a empezar a los 10 s. Ni la espera ni el orden de carga son lo que se prueba aquí.
+ * llega a empezar a los 12 s y la página en inglés (que además traduce lo que se dibuja) tarda hasta 77 s en estar lista,
+ * sin colgarse. Ni la espera ni el orden de carga son lo que se prueba aquí.
  */
-const ESPERA_DIBUJO_MS = 60000;
+const ESPERA_DIBUJO_MS = 150000;
 /** Las cuatro páginas se abren a la vez dentro del beforeAll: su límite cubre la espera de dibujo y la descarga de la página. */
 const LIMITE_PREPARACION_MS = ESPERA_DIBUJO_MS + 30000;
 
@@ -93,8 +94,17 @@ const datos = (p: Pagina): string[] => [...p.d.querySelectorAll('table td')].map
  */
 const PLAZO_INE_MS = 10000;
 
+/**
+ * El servidor de prueba no cierra las conexiones inactivas (0 = sin plazo; `close()` las cierra al final). Las páginas
+ * piden sus datos con el `fetch` de Node, que reutiliza la conexión abierta y, a diferencia de un navegador, no repite la
+ * petición si el servidor la cierra justo entonces: en una máquina cargada el cierre por inactividad (5 s) coincide con
+ * una petición, que falla con ECONNRESET, y el gráfico muestra (bien) su aviso de error. Ese cierre no es lo que se prueba.
+ */
+const SIN_CIERRE_POR_INACTIVIDAD = 0;
+
 async function escenario(fetcher: Fetcher): Promise<{ app: Server; base: string }> {
   const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: PLAZO_INE_MS, ocupados: ocupadosSinPrisa(), piramide: piramideSinPrisa(), cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
+  app.keepAliveTimeout = SIN_CIERRE_POR_INACTIVIDAD;
   await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
   return { app, base: `http://127.0.0.1:${(app.address() as AddressInfo).port}/` };
 }
