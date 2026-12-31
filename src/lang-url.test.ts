@@ -12,6 +12,13 @@ function abrir(url: string): JSDOM {
 }
 const clic = (d: JSDOM, l: string): void => (d.window.document.querySelector(`[data-lang="${l}"]`) as HTMLElement).click();
 const lang = (d: JSDOM): string => String(d.window.document.documentElement.getAttribute('lang'));
+/** Navega por el historial y espera a su `popstate` (jsdom lo recorre en una tarea aparte; esperar un tiempo fijo es inestable). */
+function recorrer(d: JSDOM, paso: 'back' | 'forward'): Promise<void> {
+  return new Promise((r) => {
+    d.window.addEventListener('popstate', () => { r(); }, { once: true });
+    d.window.history[paso]();
+  });
+}
 
 describe('idioma en la dirección (FACT-101)', () => {
   it('sin idioma abre en español', () => {
@@ -41,11 +48,9 @@ describe('idioma en la dirección (FACT-101)', () => {
   it('atrás y adelante siguen el idioma de la dirección', async () => {
     const d = abrir('http://x.test/p.html?periodo=2023');
     clic(d, 'en');
-    d.window.history.back();
-    await new Promise((r) => setTimeout(r, 30));
+    await recorrer(d, 'back');
     expect(lang(d)).toBe('es');
-    d.window.history.forward();
-    await new Promise((r) => setTimeout(r, 30));
+    await recorrer(d, 'forward');
     expect(lang(d)).toBe('en');
   });
   it('en un documento sin dirección propia cambia el idioma sin fallar', () => {
@@ -123,8 +128,7 @@ describe('idioma recordado entre páginas (FACT-106)', () => {
   it('atrás a una dirección sin idioma vuelve a español aunque haya preferencia', async () => {
     const d = abrirCon('http://x.test/p.html', null);
     clic(d, 'en');
-    d.window.history.back();
-    await new Promise((r) => setTimeout(r, 30));
+    await recorrer(d, 'back');
     expect(lang(d)).toBe('es');
   });
 });
