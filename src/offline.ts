@@ -21,10 +21,19 @@ export const SW_CACHE = 'ine-explorer-offline-v1';
 
 /**
  * Lo que el worker guarda él mismo al activarse, relativo a su ámbito (la ruta base de la web): los documentos de la
- * portada, «Relaciones» y «Explorador» y sus scripts. Así quedan guardados aunque la primera visita (que el worker
+ * portada, «Relaciones» y «Explorador», sus scripts y las fuentes. Así quedan guardados aunque la primera visita (que el worker
  * aún no controla) salga de la página antes de que esta termine de guardarlos.
  */
-export const SW_PAGINAS = ['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js'];
+export const SW_PAGINAS = [
+  './',
+  'relaciones.html',
+  'explorador.html',
+  'explore.js',
+  'relaciones.js',
+  'explorador.js',
+  'fonts/fraunces.woff2',
+  'fonts/geist.woff2',
+];
 
 /**
  * Script del service worker. La instalación no pide nada a la red (solo `skipWaiting`): el navegador hace esperar a las
@@ -97,7 +106,8 @@ export const RESPALDO_HEAD = `<script>${RESPALDO_SNIPPET}</script>`;
  * publicada bajo un subdirectorio. Además la propia página guarda su documento y lo que ha cargado (salvo las
  * peticiones de datos, que guarda el respaldo) sin esperar al worker, al ejecutarse y otra vez tras la carga. La lista
  * sale de los recursos ya cargados y de los scripts y estilos del documento (un script puede ejecutarse antes de
- * constar como cargado). Al salir de la página, si el worker ya está activo, le pide que lo guarde él: así se guarda
+ * constar como cargado). Las fuentes no las vuelve a pedir la página (sería una segunda descarga de cada una en cada
+ * visita): las guarda el worker al activarse (`SW_PAGINAS`) y al pasar por él. Al salir de la página, si el worker ya está activo, le pide que lo guarde él: así se guarda
  * aunque se salga enseguida. Usa el `fetch` sin el envoltorio del respaldo, para no anotar fechas ni poner el aviso.
  */
 export const REGISTRO_SNIPPET =
@@ -106,7 +116,8 @@ export const REGISTRO_SNIPPET =
   'function cargados(){return w.performance.getEntriesByType("resource").filter(function(e){return e.initiatorType!=="fetch"&&e.initiatorType!=="xmlhttprequest"}).map(function(e){return e.name})}' +
   'function enDocumento(){return d&&d.querySelectorAll?Array.prototype.map.call(d.querySelectorAll("script[src],link[rel=stylesheet],link[rel~=icon]"),function(e){return e.src||e.href}):[]}' +
   'function urls(){var l=[w.location.href].concat(cargados(),enDocumento());return l.filter(function(u,i){return propia(u)&&l.indexOf(u)===i})}' +
-  `function guardarTodo(){if(!c){return}c.open('${SW_CACHE}').then(function(k){urls().forEach(function(u){f.call(w,u,{cache:"no-cache"}).then(function(r){if(r.status===200&&r.type==="basic"){return k.put(u,r)}}).catch(function(){})})}).catch(function(){})}` +
+  'function noFuente(u){return!/\\.(woff2?|ttf|otf)(\\?|#|$)/i.test(u)}' +
+  `function guardarTodo(){if(!c){return}c.open('${SW_CACHE}').then(function(k){urls().filter(noFuente).forEach(function(u){f.call(w,u,{cache:"no-cache"}).then(function(r){if(r.status===200&&r.type==="basic"){return k.put(u,r)}}).catch(function(){})})}).catch(function(){})}` +
   'guardarTodo();w.addEventListener("load",function(){w.setTimeout(guardarTodo,1500)});' +
   'w.addEventListener("pagehide",function(){if(activo){try{activo.postMessage({guardar:urls()})}catch(e){}}});' +
   'if(s){s.register("sw.js").then(function(){return s.ready}).then(function(r){activo=r.active}).catch(function(){})}})(window);\n';

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from './server.js';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { FONT_FILES } from './render.js';
 import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PAGINAS, SW_PATH, SW_SCRIPT } from './offline.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { EXPLORADOR_SCRIPT } from './explorador-page.js';
@@ -209,9 +210,10 @@ describe('service worker: qué intercepta y qué guarda', () => {
     const e = entorno(conCorte(() => caida, (u) => (u.endsWith('explorador.js') ? res('m', 404) : res(`doc-${u}`))));
     void e.avisar('activate');
     await new Promise((r) => setImmediate(r));
-    expect(SW_PAGINAS).toEqual(['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js']);
+    const fuentes = Object.values(FONT_FILES).map((f) => `fonts/${f}`);
+    expect(SW_PAGINAS).toEqual(['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js', ...fuentes]);
     expect(e.llamadas).toEqual(SW_PAGINAS.map(() => ({ cache: 'no-store' })));
-    expect([...e.store.keys()]).toEqual(['', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js'].map((p) => `${O}/sub/${p}`));
+    expect([...e.store.keys()]).toEqual(['', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', ...fuentes].map((p) => `${O}/sub/${p}`));
     caida = true;
     expect(await id(e.pedir(`${O}/sub/`))).toBe(`doc-${O}/sub/`);
   });
@@ -352,9 +354,15 @@ describe('registro: la página guarda su documento sin esperar al worker', () =>
     expect(r.pedidas).toEqual([
       { url: `${O}/p`, init: { cache: 'no-cache' } },
       { url: `${O}/a.js`, init: { cache: 'no-cache' } },
-      { url: `${O}/f.woff2`, init: { cache: 'no-cache' } },
     ]);
-    expect(r.guardadas.map(([u]) => u)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/f.woff2`]);
+    expect(r.guardadas.map(([u]) => u)).toEqual([`${O}/p`, `${O}/a.js`]);
+  });
+
+  it('no vuelve a pedir las fuentes (las guarda el worker): solo las que acaban en woff, woff2, ttf u otf', async () => {
+    const fuentes = [`${O}/a.woff`, `${O}/b.ttf?v=1`, `${O}/c.OTF#x`, `${O}/e.otf`];
+    const r = registrar({ enDocumento: [...fuentes, `${O}/fwoff2`, `${O}/d.woff2.js`] });
+    await tick();
+    expect(r.pedidas.map((p) => p.url)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/fwoff2`, `${O}/d.woff2.js`]);
   });
 
   it('vuelve a guardar tras la carga, con un margen para los scripts tardíos', async () => {
@@ -365,14 +373,14 @@ describe('registro: la página guarda su documento sin esperar al worker', () =>
     expect(r.esperas).toEqual([1500]);
     r.timers[0]?.();
     await tick();
-    expect(r.guardadas).toHaveLength(6);
+    expect(r.guardadas).toHaveLength(4);
   });
 
   it('solo guarda respuestas 200 de tipo basic y no falla sin red', async () => {
     const tipos: Record<string, { status: number; type: string }> = { [`${O}/p`]: { status: 404, type: 'basic' }, [`${O}/a.js`]: { status: 200, type: 'opaque' } };
     const r = registrar({ red: (u) => (u in tipos ? Promise.resolve(tipos[u] as { status: number; type: string }) : Promise.reject(new Error('offline'))) });
     await tick();
-    expect(r.pedidas).toHaveLength(3);
+    expect(r.pedidas).toHaveLength(2);
     expect(r.guardadas).toEqual([]);
   });
 
@@ -385,7 +393,7 @@ describe('registro: casos sin soporte o con el documento', () => {
     expect([sinCaches.pedidas, sinCaches.regs]).toEqual([[], ['sw.js']]);
     const sinSw = registrar({ sw: false });
     await tick();
-    expect([sinSw.regs, sinSw.guardadas.length]).toEqual([[], 3]);
+    expect([sinSw.regs, sinSw.guardadas.length]).toEqual([[], 2]);
     const falla = registrar({ abrir: () => Promise.reject(new Error('cuota')) });
     await tick();
     expect(falla.pedidas).toEqual([]);
@@ -401,7 +409,7 @@ describe('registro: casos sin soporte o con el documento', () => {
   it('también guarda los scripts y estilos del documento aún sin constar como cargados, sin repetir ni salir del origen', async () => {
     const r = registrar({ enDocumento: [`${O}/explore.js`, `${O}/a.js`, 'https://y/c.css', `${O}/p`] });
     await tick();
-    expect(r.pedidas.map((p) => p.url)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/f.woff2`, `${O}/explore.js`]);
+    expect(r.pedidas.map((p) => p.url)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/explore.js`]);
   });
 
 });
