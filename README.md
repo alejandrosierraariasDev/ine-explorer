@@ -126,15 +126,7 @@ npm run check:lcp -- <informe.json | carpeta con lhr-*.json>
 
 Siempre escribe la cifra en segundos (`LCP de la portada (Lighthouse, móvil): 2,1 s`). Si el LCP es **estrictamente mayor** que 2,5 s, escribe `Se superó el presupuesto de LCP de 2,5 s por 0,6 s` (el exceso, con un decimal y como mínimo 0,1 s) y sale con código 1, así que la entrega no sigue. Con 2,5 s exactos o menos sale con 0. Con una carpeta usa la mediana de los `lhr-*.json`. No hace falta construir antes: el script importa `src/lcp-budget.ts` directamente (Node 22 quita los tipos). El paso debe ir sin `continue-on-error`, y los pasos de entrega deben depender de él.
 
-Los workflows de `.github/workflows/` son de la fábrica (se reescriben en cada arranque del producto), así que el paso de medición lo añade ella. Este es el paso que va en el trabajo `publicar` de `pages.yml`, entre «Generar las páginas con la app viva» y `configure-pages`, para que el despliegue no se ejecute si falla:
-
-```yaml
-      - name: Medir el LCP de la portada (Lighthouse, móvil) y aplicar el presupuesto de 2,5 s
-        run: |
-          npx --yes @lhci/cli@0.15.x collect --staticDistDir="${{ steps.build.outputs.dir }}" \
-            --url=/ --numberOfRuns=3 --settings.formFactor=mobile
-          npm run check:lcp -- .lighthouseci
-```
+**Dónde se mide en la integración continua.** `npm run build` termina con `node scripts/lcp-ci.mjs` (`src/lcp-ci.ts`). En el workflow de entrega `pages.yml` (`GITHUB_ACTIONS=true` y `GITHUB_WORKFLOW=pages`), el paso «Construir la web estática» ejecuta `npm ci && npm run build` (`qa/publish.json`). Ese paso va sin `continue-on-error` y antes de `configure-pages`, `upload-pages-artifact` y `deploy-pages`. En ese momento el script lanza Lighthouse CI en perfil móvil sobre la portada de `dist/` (`npx --yes @lhci/cli@0.17.0 collect --staticDistDir=dist --url=/ --numberOfRuns=3 --settings.formFactor=mobile`, en un directorio temporal) y aplica `runLcpCheck` a sus `lhr-*.json`: la cifra en segundos queda en el registro del paso. Si se supera el presupuesto, o si Lighthouse no puede medir, el paso sale con 1, la ejecución termina en fallo y no se despliega. Con el LCP dentro del presupuesto, la construcción sigue y la entrega continúa. En cualquier otro sitio (local, `pipeline.yml`, Docker) el script solo avisa y sale con 0, y el presupuesto de peso sigue igual. Para medir a mano: `LCP_CHECK=1 npm run build` (necesita Chrome o `CHROME_PATH`).
 
 ## Estructura del código
 
