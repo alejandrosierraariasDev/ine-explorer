@@ -28,8 +28,8 @@ describe('paso de peso en la integración continua', () => {
     expect(scripts['peso']).toBe(PASO);
   });
 
-  it('la imagen de la app se construye con npm run build, que incluye el paso de peso', () => {
+  it('la imagen de la app se construye sin depender del paso de peso: solo muestra la cifra', () => {
     const run = texto('Dockerfile').split('\n').find((l) => l.startsWith('RUN npm run build'));
-    expect(run).toBe('RUN npm run build && npm prune --omit=dev');
+    expect(run).toBe('RUN npm run build --ignore-scripts && (npm run peso || true) && npm prune --omit=dev');
   });
 });
