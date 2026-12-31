@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from './server.js';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PATH, SW_SCRIPT } from './offline.js';
+import { FONT_FILES } from './render.js';
+import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE, SW_PAGINAS, SW_PATH, SW_SCRIPT } from './offline.js';
 import { CLIENT_SCRIPT } from './relaciones-view.js';
 import { EXPLORADOR_SCRIPT } from './explorador-page.js';
 import { EXPLORADOR_HTML } from './explorador-page.js';
@@ -60,6 +61,7 @@ function entorno(red: Red) {
   const llamadas: unknown[] = [];
   const self = {
     location: { origin: O },
+    registration: { scope: `${O}/sub/` },
     addEventListener: (t: string, l: Listener) => {
       listeners.set(t, l);
     },
@@ -107,6 +109,12 @@ describe('service worker con red: siempre revalida con el servidor', () => {
     const e = entorno(responde('x'));
     await e.pedir(`${O}/data/cruce/a/b/2025.json`);
     expect(e.llamadas).toEqual([{ cache: 'no-cache' }]);
+  });
+
+  it('la instalación no pide nada a la red: solo se activa de inmediato', () => {
+    const e = entorno(responde('x'));
+    expect(e.avisar('install')).toBeUndefined();
+    expect([e.skipped, e.llamadas, e.store.size]).toEqual([[true], [], 0]);
   });
 
   it('el mensaje de guardado pide al servidor sin pasar por la caché HTTP (no retiene una recarga de la misma URL)', async () => {
@@ -189,18 +197,30 @@ describe('service worker: qué intercepta y qué guarda', () => {
     expect(e.store.size).toBe(0);
   });
 
-});
-
-describe('service worker: ciclo de vida y mensajes', () => {
-  it('se activa de inmediato y no toma el control de la página que lo registra', async () => {
+  it('al activarse toma el control de las páginas abiertas', async () => {
     const e = entorno(responde('x'));
     await e.avisar('install');
-    await e.avisar('activate');
-    expect(e.skipped).toEqual([true]);
-    expect(e.claimed).toEqual([]);
-    expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['fetch', 'install', 'message']);
+    await expect(e.avisar('activate')).resolves.toBeUndefined();
+    expect([e.skipped, e.claimed]).toEqual([[true], [true]]);
+    expect([...e.listeners.keys()].sort((x, y) => x.localeCompare(y))).toEqual(['activate', 'fetch', 'install', 'message']);
   });
 
+  it('al activarse guarda por su cuenta las tres páginas y sus scripts, bajo su ámbito, y sin red sirve la portada', async () => {
+    let caida = false;
+    const e = entorno(conCorte(() => caida, (u) => (u.endsWith('explorador.js') ? res('m', 404) : res(`doc-${u}`))));
+    void e.avisar('activate');
+    await new Promise((r) => setImmediate(r));
+    const fuentes = Object.values(FONT_FILES).map((f) => `fonts/${f}`);
+    expect(SW_PAGINAS).toEqual(['./', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', 'explorador.js', ...fuentes]);
+    expect(e.llamadas).toEqual(SW_PAGINAS.map(() => ({ cache: 'no-store' })));
+    expect([...e.store.keys()]).toEqual(['', 'relaciones.html', 'explorador.html', 'explore.js', 'relaciones.js', ...fuentes].map((p) => `${O}/sub/${p}`));
+    caida = true;
+    expect(await id(e.pedir(`${O}/sub/`))).toBe(`doc-${O}/sub/`);
+  });
+
+});
+
+describe('service worker: instalación y mensajes', () => {
   it('al instalarse no pide nada a la red: con una portada lenta el worker se activa igual y no bloquea las navegaciones', async () => {
     const e = entorno(() => new Promise<Res>(() => undefined));
     expect(e.avisar('install')).toBeUndefined();
@@ -227,49 +247,214 @@ describe('service worker: ciclo de vida y mensajes', () => {
     expect([...e.store.keys()]).toEqual([`${O}/a`]);
   });
 
-  it('no guarda en el mensaje lo que no es 200', async () => {
-    const e = entorno(responde('e', 500));
-    await e.avisar('message', { guardar: [`${O}/a`] });
-    expect(e.store.size).toBe(0);
+  it('si la red falla al activarse, la activación no falla y no guarda nada', async () => {
+    const e = entorno(sinRed);
+    await expect(e.avisar('activate')).resolves.toBeUndefined();
+    await new Promise((r) => setImmediate(r));
+    expect([e.claimed, e.store.size]).toEqual([[true], 0]);
   });
 });
 
-function registrar(nav: 'sw' | 'none') {
-  const msgs: unknown[] = [];
-  const timers: Array<() => void> = [];
+describe('service worker: guarda lo que le pide la página', () => {
+  it('descarga del servidor cada URL del propio origen y guarda las respuestas 200 de tipo basic', async () => {
+    const e = entorno((u) => Promise.resolve(u.endsWith('/mal') ? res('m', 404) : res(`doc-${u}`)));
+    await e.avisar('message', { guardar: [`${O}/`, `${O}/a.js`, 'https://otro/b.js', 'no es una url', `${O}/mal`] });
+    expect(e.llamadas).toEqual([{ cache: 'no-store' }, { cache: 'no-store' }, { cache: 'no-store' }]);
+    expect([...e.store.keys()]).toEqual([`${O}/`, `${O}/a.js`]);
+    expect(e.store.get(`${O}/`)?.id).toBe(`doc-${O}/`);
+    expect(e.puts).toEqual([SW_CACHE, SW_CACHE]);
+  });
+
+  it('sin red no falla y no guarda nada', async () => {
+    const e = entorno(sinRed);
+    await expect(e.avisar('message', { guardar: [`${O}/`] })).resolves.toEqual([undefined]);
+    expect(e.store.size).toBe(0);
+  });
+
+  it('ignora los mensajes sin lista', () => {
+    const e = entorno(responde('x'));
+    expect(e.avisar('message', { guardar: `${O}/` })).toBeUndefined();
+    expect(e.avisar('message', null)).toBeUndefined();
+    expect(e.llamadas).toEqual([]);
+  });
+});
+
+type Guardado = { url: string; init: unknown };
+
+type Opciones = {
+  sw?: boolean;
+  caches?: boolean;
+  red?: (u: string) => Promise<{ status: number; type: string }>;
+  abrir?: () => Promise<unknown>;
+  /** El worker llega a estar activo, con este `postMessage`. */
+  activo?: (m: unknown) => void;
+  /** URLs de los scripts y estilos del documento. */
+  enDocumento?: string[];
+};
+
+const RECURSOS = [
+  { name: `${O}/a.js`, initiatorType: 'script' },
+  { name: 'https://y/b.js', initiatorType: 'script' },
+  { name: `${O}/d.json`, initiatorType: 'fetch' },
+  { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
+  { name: `${O}/f.woff2`, initiatorType: 'css' },
+];
+
+function registrar(o: Opciones = {}) {
+  const regs: string[] = [];
+  const pedidas: Guardado[] = [];
+  const guardadas: Array<[string, unknown]> = [];
+  const abiertas: string[] = [];
   const loads: Array<() => void> = [];
-  const active = {
-    postMessage: (m: unknown) => {
-      msgs.push(m);
+  const esperas: number[] = [];
+  const timers: Array<() => void> = [];
+  const salidas: Array<() => void> = [];
+  const red = o.red ?? ((u: string) => Promise.resolve({ status: 200, type: 'basic', u }));
+  const original = (u: string, init: unknown) => {
+    pedidas.push({ url: u, init });
+    return red(u);
+  };
+  const envuelto = () => Promise.reject(new Error('no debe usarse el envoltorio'));
+  const k = {
+    put: (u: string, r: unknown) => {
+      guardadas.push([u, r]);
+      return Promise.resolve();
     },
   };
-  const register = (u: string) => {
-    msgs.push(u);
-    return Promise.resolve();
-  };
-  const sw = nav === 'sw' ? { register, ready: Promise.resolve({ active, scope: `${O}/base/` }) } : undefined;
-  ejecutar(REGISTRO_SNIPPET, {
-    URL,
-    navigator: { serviceWorker: sw },
-    location: { pathname: '/', href: `${O}/p`, origin: O },
-    performance: {
-      getEntriesByType: () => [
-        { name: `${O}/a.js`, initiatorType: 'script' },
-        { name: 'https://y/b.js', initiatorType: 'script' },
-        { name: `${O}/d.json`, initiatorType: 'fetch' },
-        { name: `${O}/x.json`, initiatorType: 'xmlhttprequest' },
-        { name: `${O}/f.woff2`, initiatorType: 'css' },
-      ],
+  const window = {
+    fetch: envuelto,
+    __respaldoIne: original,
+    caches: o.caches === false ? undefined : { open: (n: string) => (abiertas.push(n), o.abrir ? o.abrir() : Promise.resolve(k)) },
+    // Sin `activo`, `ready` nunca se resuelve: el guardado no depende de que el worker se active.
+    navigator: { serviceWorker: o.sw === false ? undefined : { register: (u: string) => (regs.push(u), o.activo ? Promise.resolve({}) : Promise.reject(new Error('x'))), ready: o.activo ? Promise.resolve({ active: { postMessage: o.activo } }) : new Promise(() => undefined) } },
+    document: { querySelectorAll: (sel: string) => (sel === 'script[src],link[rel=stylesheet],link[rel~=icon]' ? (o.enDocumento ?? []).map((u, i) => (i % 2 ? { href: u } : { src: u })) : []) },
+    location: { href: `${O}/p`, origin: O },
+    performance: { getEntriesByType: (t: string) => (t === 'resource' ? RECURSOS : []) },
+    addEventListener: (t: string, f: () => void) => {
+      if (t === 'load') loads.push(f);
+      if (t === 'pagehide') salidas.push(f);
     },
-    addEventListener: (_: string, f: () => void) => {
-      loads.push(f);
-    },
-    setTimeout: (f: () => void) => {
+    setTimeout: (f: () => void, ms: number) => {
+      esperas.push(ms);
       timers.push(f);
     },
-  });
-  return { msgs, timers, loads };
+  };
+  ejecutar(REGISTRO_SNIPPET, { window });
+  return { regs, pedidas, guardadas, abiertas, loads, esperas, timers, salidas };
 }
+
+const tick = () => new Promise((f) => setTimeout(f, 0));
+
+describe('registro: la página guarda su documento sin esperar al worker', () => {
+  it('guarda el documento y lo cargado del propio origen (no los datos) aunque el worker no llegue a estar listo', async () => {
+    const r = registrar();
+    await tick();
+    expect(r.regs).toEqual(['sw.js']);
+    expect(r.abiertas).toEqual(['ine-explorer-offline-v1']);
+    expect(r.pedidas).toEqual([
+      { url: `${O}/p`, init: { cache: 'no-cache' } },
+      { url: `${O}/a.js`, init: { cache: 'no-cache' } },
+    ]);
+    expect(r.guardadas.map(([u]) => u)).toEqual([`${O}/p`, `${O}/a.js`]);
+  });
+
+  it('no vuelve a pedir las fuentes (las guarda el worker): solo las que acaban en woff, woff2, ttf u otf', async () => {
+    const fuentes = [`${O}/a.woff`, `${O}/b.ttf?v=1`, `${O}/c.OTF#x`, `${O}/e.otf`];
+    const r = registrar({ enDocumento: [...fuentes, `${O}/fwoff2`, `${O}/d.woff2.js`] });
+    await tick();
+    expect(r.pedidas.map((p) => p.url)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/fwoff2`, `${O}/d.woff2.js`]);
+  });
+
+  it('vuelve a guardar tras la carga, con un margen para los scripts tardíos', async () => {
+    const r = registrar();
+    await tick();
+    expect(r.loads).toHaveLength(1);
+    r.loads[0]?.();
+    expect(r.esperas).toEqual([1500]);
+    r.timers[0]?.();
+    await tick();
+    expect(r.guardadas).toHaveLength(4);
+  });
+
+  it('solo guarda respuestas 200 de tipo basic y no falla sin red', async () => {
+    const tipos: Record<string, { status: number; type: string }> = { [`${O}/p`]: { status: 404, type: 'basic' }, [`${O}/a.js`]: { status: 200, type: 'opaque' } };
+    const r = registrar({ red: (u) => (u in tipos ? Promise.resolve(tipos[u] as { status: number; type: string }) : Promise.reject(new Error('offline'))) });
+    await tick();
+    expect(r.pedidas).toHaveLength(2);
+    expect(r.guardadas).toEqual([]);
+  });
+
+});
+
+describe('registro: casos sin soporte o con el documento', () => {
+  it('sin caches no pide nada; sin service worker guarda igual; si abrir la caché falla no rompe', async () => {
+    const sinCaches = registrar({ caches: false });
+    await tick();
+    expect([sinCaches.pedidas, sinCaches.regs]).toEqual([[], ['sw.js']]);
+    const sinSw = registrar({ sw: false });
+    await tick();
+    expect([sinSw.regs, sinSw.guardadas.length]).toEqual([[], 2]);
+    const falla = registrar({ abrir: () => Promise.reject(new Error('cuota')) });
+    await tick();
+    expect(falla.pedidas).toEqual([]);
+  });
+
+  it('sin navigator ni caches no hace nada', () => {
+    const vistos: string[] = [];
+    const window = { addEventListener: (t: string) => vistos.push(t) };
+    expect(() => ejecutar(REGISTRO_SNIPPET, { window })).not.toThrow();
+    expect(vistos).toEqual(['load', 'pagehide']);
+  });
+
+  it('también guarda los scripts y estilos del documento aún sin constar como cargados, sin repetir ni salir del origen', async () => {
+    const r = registrar({ enDocumento: [`${O}/explore.js`, `${O}/a.js`, 'https://y/c.css', `${O}/p`] });
+    await tick();
+    expect(r.pedidas.map((p) => p.url)).toEqual([`${O}/p`, `${O}/a.js`, `${O}/explore.js`]);
+  });
+
+});
+
+describe('registro: al salir de la página', () => {
+  it('al salir de la página pide al worker activo que guarde lo cargado; antes de estar activo no le pide nada', async () => {
+    const mensajes: unknown[] = [];
+    const sinActivar = registrar();
+    sinActivar.salidas[0]?.();
+    const r = registrar({ activo: (m) => mensajes.push(m), enDocumento: [`${O}/explore.js`] });
+    expect(r.salidas).toHaveLength(1);
+    r.salidas[0]?.();
+    expect(mensajes).toEqual([]);
+    await tick();
+    r.salidas[0]?.();
+    expect(mensajes).toEqual([{ guardar: [`${O}/p`, `${O}/a.js`, `${O}/f.woff2`, `${O}/explore.js`] }]);
+    expect(r.regs).toEqual(['sw.js']);
+  });
+
+  it('si el worker no acepta el mensaje, salir de la página no falla', async () => {
+    const r = registrar({
+      activo: () => {
+        throw new Error('cerrado');
+      },
+    });
+    await tick();
+    expect(() => r.salidas[0]?.()).not.toThrow();
+  });
+
+  it('sin el respaldo de la página usa el fetch normal', async () => {
+    const pedidas: string[] = [];
+    const window = {
+      fetch: (u: string) => (pedidas.push(u), Promise.resolve({ status: 200, type: 'basic' })),
+      caches: { open: () => Promise.resolve({ put: () => Promise.resolve() }) },
+      navigator: {},
+      location: { href: `${O}/p`, origin: O },
+      performance: { getEntriesByType: () => [] },
+      addEventListener: () => undefined,
+      setTimeout,
+    };
+    ejecutar(REGISTRO_SNIPPET, { window });
+    await tick();
+    expect(pedidas).toEqual([`${O}/p`]);
+  });
+});
 
 describe('registro y marcado', () => {
   it('la ruta del worker es /sw.js y los scripts de las tres páginas registran el worker', () => {
@@ -284,32 +469,6 @@ describe('registro y marcado', () => {
     expect(EXPLORADOR_SCRIPT.startsWith(`${RESPALDO_SNIPPET}\n`)).toBe(true);
     expect(RELACIONES_HTML).toContain(`<head>${RESPALDO_HEAD}<meta charset="utf-8">`);
     expect(RESPALDO_HEAD).toBe(`<script>${RESPALDO_SNIPPET}</script>`);
-  });
-
-  it('el registro no hace nada sin service worker y avisa al worker con las URLs cargadas', async () => {
-    expect(registrar('none').msgs).toEqual([]);
-    const r = registrar('sw');
-    await new Promise((f) => setTimeout(f, 0));
-    expect(r.msgs).toEqual(['sw.js', { guardar: [`${O}/p`, `${O}/base/`, `${O}/base/relaciones.html`, `${O}/base/explorador.html`, `${O}/a.js`, `${O}/f.woff2`] }]);
-    r.loads[0]?.();
-    r.timers[0]?.();
-    expect(r.msgs).toHaveLength(3);
-  });
-
-  it('el registro no avisa si el worker aún no está activo', async () => {
-    const msgs: unknown[] = [];
-    const register = () => Promise.resolve();
-    ejecutar(REGISTRO_SNIPPET, {
-      navigator: { serviceWorker: { register, ready: Promise.resolve({ active: null, scope: `${O}/` }) } },
-      location: { href: `${O}/p`, origin: O },
-      performance: { getEntriesByType: () => [] },
-      addEventListener: () => {
-        msgs.push('load');
-      },
-      setTimeout,
-    });
-    await new Promise((f) => setTimeout(f, 0));
-    expect(msgs).toEqual(['load']);
   });
 
   it('Relaciones y Explorador llevan las marcas de sus datos', () => {

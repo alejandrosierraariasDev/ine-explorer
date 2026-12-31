@@ -103,7 +103,7 @@ describe('respaldo en localStorage: sin red', () => {
     expect([r.status, r.headers.get('content-type'), r.headers.get('date'), await r.text()]).toEqual([200, 'application/json', FECHA, '{"u":"data/x.json?a=1"}']);
     expect(await (await v.pedir('data/x.json?b=3')).text()).toBe('{"u":"data/x.json?a=2"}');
     expect(hijos).toEqual(['h', p]);
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026');
     await expect(v.pedir('data/otra.json')).rejects.toThrow('offline');
   });
 
@@ -119,7 +119,7 @@ describe('respaldo en localStorage: página abierta sin red', () => {
     const { d, p, hijos } = documento();
     const v = ventana(sinRed, { localStorage: almacen(), document: d, navigator: { onLine: false } });
     expect(hijos).toEqual(['h', p]);
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026');
     expect(v.llamadas()).toBe(0);
   });
 

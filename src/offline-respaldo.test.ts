@@ -157,13 +157,13 @@ describe('respaldo de datos: aviso sin conexión', () => {
     expect(hijos[1]).toBe(p);
     expect(p.className).toBe('notice notice-offline');
     expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'aviso-sin-conexion' });
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026');
   });
 
   it('con una fecha ilegible o ausente usa la de hoy; sin main no añade nada', async () => {
     const a = conDocumento('basura');
     await a.v.pedir('data/x.json');
-    expect(String(a.p.textContent)).toMatch(/^Sin conexión: mostrando datos guardados del \d+\/\d+\/\d{4}\.$/);
+    expect(String(a.p.textContent)).toMatch(/^Sin conexión: mostrando datos guardados del \d+\/\d+\/\d{4}$/);
     const b = conDocumento(undefined);
     await b.v.pedir('data/x.json');
     expect(String(b.p.textContent)).toContain('Sin conexión');

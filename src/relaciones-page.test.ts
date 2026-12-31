@@ -33,6 +33,10 @@ describe('tabla de la portada en móvil', () => {
 });
 
 describe('página «Relaciones»', () => {
+  it('a 360 px las tarjetas no se ensanchan con el selector más largo: columna encogible y el selector baja si no cabe', () => {
+    expect(RELACIONES_STYLE).toContain('.rel-card{grid-template-columns:minmax(0,1fr)}.rel-disp-anio{flex-wrap:wrap}.rel-disp-anio select{min-width:0;max-width:100%}');
+  });
+
   it('es un documento en español con su título, su descripción y el icono relativo', () => {
     expect(RELACIONES_HTML.startsWith(`<!doctype html>\n<html lang="es">\n<head>${RESPALDO_HEAD}<meta charset="utf-8">`)).toBe(true);
     expect(RELACIONES_HTML).toContain('<script src="relaciones-filtros.js" defer></script></main>');

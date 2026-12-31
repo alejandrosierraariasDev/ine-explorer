@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { RESPALDO_HEAD, RESPALDO_SNIPPET } from '../../src/offline.js';
+import { REGISTRO_SNIPPET, RESPALDO_HEAD, RESPALDO_SNIPPET, SW_CACHE } from '../../src/offline.js';
 import { createApp } from '../../src/server.js';
 import { fakeMcp } from '../fake.js';
 
@@ -58,5 +58,23 @@ describe('respaldo de datos en la app servida', () => {
     expect(await (await pedir('/data/ipc-variacion-anual.json')).text()).toBe(conRed);
     expect(conRed.length).toBeGreaterThan(10);
     await expect(pedir('/data/no-visto.json')).rejects.toThrow('Failed to fetch');
+  });
+
+  it('la página servida guarda su propio documento y sus scripts sin esperar al worker, aunque este no llegue a estar listo', async () => {
+    const corte = { caida: false };
+    const v = ventana(corte);
+    const nombres: string[] = [];
+    const caches = v.w.caches as { open: () => Promise<unknown> };
+    Object.assign(v.w, { caches: { ...caches, open: (n: string) => (nombres.push(n), caches.open()) } });
+    Object.defineProperty(v.w.navigator, 'serviceWorker', { value: { register: () => new Promise(() => undefined), ready: new Promise(() => undefined) } });
+    // JSDOM no lleva la lista de recursos cargados del navegador: la portada solo ha cargado su script.
+    Object.defineProperty(v.w.performance, 'getEntriesByType', { value: () => [{ name: `${base}/explore.js`, initiatorType: 'script' }] });
+    v.w.eval(RESPALDO_SNIPPET);
+    v.w.eval(REGISTRO_SNIPPET);
+    await expect.poll(() => v.store.has(`${base}/relaciones`)).toBe(true);
+    expect(nombres).toEqual([SW_CACHE]);
+    await expect.poll(() => v.store.has(`${base}/explore.js`)).toBe(true);
+    expect(await v.store.get(`${base}/relaciones`)?.text()).toBe(await texto('/relaciones'));
+    expect((v.w.localStorage as Storage).getItem('ine-guardado')).toBeNull();
   });
 });
