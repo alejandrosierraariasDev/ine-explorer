@@ -13,9 +13,15 @@ export const DELIVERY_WORKFLOW = 'pages';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
+const DELIVERY_FILE = `/.github/workflows/${DELIVERY_WORKFLOW}.yml@`;
+
+/** ¿Es el workflow de entrega? Por su `name:` o por su fichero (GITHUB_WORKFLOW_REF), por si cambia el nombre. */
+export const isDeliveryWorkflow = (env: Env): boolean =>
+  env['GITHUB_WORKFLOW'] === DELIVERY_WORKFLOW || (env['GITHUB_WORKFLOW_REF'] ?? '').includes(DELIVERY_FILE);
+
 /** Mide solo en GitHub Actions, en el workflow de entrega, o si se pide con LCP_CHECK=1. */
 export const shouldMeasure = (env: Env): boolean =>
-  env['LCP_CHECK'] === '1' || (env['GITHUB_ACTIONS'] === 'true' && env['GITHUB_WORKFLOW'] === DELIVERY_WORKFLOW);
+  env['LCP_CHECK'] === '1' || (env['GITHUB_ACTIONS'] === 'true' && isDeliveryWorkflow(env));
 
 /** Argumentos de `npx` para Lighthouse CI en perfil móvil sobre la portada de la web construida. */
 export const lhciArgs = (distDir: string): string[] => [

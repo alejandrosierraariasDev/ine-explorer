@@ -50,6 +50,14 @@ describe('cuándo se mide el LCP', () => {
     expect(shouldMeasure({})).toBe(false);
     expect(shouldMeasure({ LCP_CHECK: '0' })).toBe(false);
   });
+  it('reconoce el workflow de entrega por su fichero aunque cambie su nombre', () => {
+    const ref = 'org/repo/.github/workflows/pages.yml@refs/heads/dev';
+    expect(shouldMeasure({ GITHUB_ACTIONS: 'true', GITHUB_WORKFLOW: 'Publicar', GITHUB_WORKFLOW_REF: ref })).toBe(true);
+    expect(shouldMeasure({ GITHUB_ACTIONS: 'false', GITHUB_WORKFLOW_REF: ref })).toBe(false);
+    const other = 'org/repo/.github/workflows/pipeline.yml@refs/heads/dev';
+    expect(shouldMeasure({ GITHUB_ACTIONS: 'true', GITHUB_WORKFLOW: 'pipeline', GITHUB_WORKFLOW_REF: other })).toBe(false);
+    expect(shouldMeasure({ GITHUB_ACTIONS: 'true', GITHUB_WORKFLOW_REF: 'org/repo/.github/workflows/pages.yml' })).toBe(false);
+  });
   it('se puede pedir con LCP_CHECK=1', () => {
     expect(shouldMeasure({ LCP_CHECK: '1' })).toBe(true);
   });
