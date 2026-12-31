@@ -42,7 +42,7 @@ test('con la «serie» publicada, el gráfico enseña la variación anual (cifra
   const valores = await page.getByTestId('seccion-ipc').getByTestId('grafico-ipc-dato-valor').allTextContents();
   expect(valores.length).toBeGreaterThan(12);
   expect(valores.every((v) => /^-?\d+,\d$/.test(v) && Math.abs(Number(v.replace(',', '.'))) < 20)).toBe(true);
-  await expect(page.getByTestId('seccion-ipc').getByTestId('frase-conclusion')).toHaveText(/^En [a-z]+ \d{4}, la variación anual del IPC general de España fue de [+−-]\d,\d %\.$/);
+  await expect(page.getByTestId('seccion-ipc').getByTestId('frase-conclusion')).toHaveText(/^En [a-z]+ de \d{4}, la variación anual del IPC general de España fue de [+−-]\d,\d %\.$/);
 });
 
 test('con una «serie» de tres periodos, gráfico y tabla muestran exactamente esos periodos y valores @smoke', async ({ page }) => {
@@ -53,15 +53,15 @@ test('con una «serie» de tres periodos, gráfico y tabla muestran exactamente 
   const datos = grafico.getByTestId('grafico-ipc-dato');
   await expect(datos).toHaveCount(3);
   for (const dato of await datos.all()) await expect(dato).toBeVisible();
-  await expect(grafico.getByTestId('grafico-ipc-dato-periodo')).toHaveText(['abril 2019', 'mayo 2019', 'junio 2019']);
+  await expect(grafico.getByTestId('grafico-ipc-dato-periodo')).toHaveText(['abril de 2019', 'mayo de 2019', 'junio de 2019']);
   await expect(grafico.getByTestId('grafico-ipc-dato-valor')).toHaveText(['150,5', '160,5', '170,5']);
-  await expect(datos.nth(1).getByTestId('grafico-ipc-dato-periodo')).toHaveText('mayo 2019');
+  await expect(datos.nth(1).getByTestId('grafico-ipc-dato-periodo')).toHaveText('mayo de 2019');
   await expect(grafico.locator('circle')).toHaveCount(3);
   const filas = seccion.getByTestId('tabla-ipc').locator('tbody tr');
   await expect(filas).toHaveCount(3);
   await expect(filas.first()).toBeVisible();
-  await expect(filas).toHaveText(['abril 2019150,5', 'mayo 2019160,5', 'junio 2019170,5']);
-  await expect(seccion.getByTestId('frase-conclusion')).toHaveText('En junio 2019, la variación anual del IPC general de España fue de +170,5 %.');
+  await expect(filas).toHaveText(['abril de 2019150,5', 'mayo de 2019160,5', 'junio de 2019170,5']);
+  await expect(seccion.getByTestId('frase-conclusion')).toHaveText('En junio de 2019, la variación anual del IPC general de España fue de +170,5 %.');
   await expect(seccion.getByTestId('ipc-aviso')).toHaveCount(0);
 });
 

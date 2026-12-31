@@ -45,6 +45,8 @@ export const RELACIONES_STYLE =
   '@media (prefers-reduced-motion:reduce){.punto-disp{transition:none}}' +
   '.rel-disp-anio{display:flex;gap:var(--space-2);align-items:center;margin-bottom:var(--space-4);font-weight:700}.rel-disp-anio[hidden]{display:flex;visibility:hidden}' +
   '.rel-disp-anio select{font:inherit;color:var(--color-text);background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-1);padding-inline:var(--space-2)}' +
+  // A 360 px la columna de cada tarjeta no crece con el selector más largo: el selector se encoge y pasa debajo.
+  '.rel-card{grid-template-columns:minmax(0,1fr)}.rel-disp-anio{flex-wrap:wrap}.rel-disp-anio select{min-width:0;max-width:100%}' +
   PIRAMIDE_CARGANDO_STYLE +
   '@media (prefers-reduced-motion:no-preference){@keyframes rel-in{from{opacity:.35}to{opacity:1}}.rel-line{animation:rel-in .3s ease-out}.rel-toggle{transition:background-color .2s ease-out,border-color .2s ease-out}}</style>';
 
@@ -56,7 +58,7 @@ const HEAD =
 
 const HEADER =
   '<header class="site-header"><a class="brand" href="./">ine-explorer</a>' +
-  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a></nav></header>';
+  '<nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html" aria-current="page">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>';
 
 /** La vista de la dispersión: su selector de año (oculto hasta tener años), la caja del gráfico y su detalle (frase, fuente y tabla). */
 export const DISPERSION_VISTA = dispersionDetalle(

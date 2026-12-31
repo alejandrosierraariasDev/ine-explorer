@@ -64,6 +64,7 @@ export const EXPLORADOR_STYLE =
   '.exp-controles select[aria-expanded="true"]{border-color:var(--color-accent)}' +
   '.exp-medida{display:grid;gap:var(--space-1)}.exp-controles select{font:inherit;font-weight:400;color:var(--color-text);background:var(--color-bg);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding-block:var(--space-2);padding-inline:var(--space-3)}' +
   '.exp-fuentes{list-style:none;margin:var(--space-0);padding:var(--space-0);display:grid;gap:var(--space-2);max-width:var(--exp-measure);color:var(--color-text-muted);overflow-wrap:anywhere}.exp-fuente-nombre{font-weight:700;color:var(--color-text)}' +
+  '.exp-ficha{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin-block:var(--space-1) var(--space-0);margin-inline:var(--space-0)}.exp-ficha-par{display:flex;gap:var(--space-1)}.exp-ficha dt{font-weight:700;color:var(--color-text)}.exp-ficha dt::after{content:":"}.exp-ficha dd{margin:var(--space-0);font-variant-numeric:tabular-nums}' +
   '.exp-propuesta,.exp-aviso{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-aviso{color:var(--color-text-muted)}' +
   '.exp-frase{margin:var(--space-0);max-width:var(--exp-measure);font-weight:700}.exp-chart{display:grid;gap:var(--space-4);margin:var(--space-0);min-width:0}' +
   '.exp-leyenda{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-0)}.exp-leyenda-item::before{content:"";display:inline-block;inline-size:var(--space-6);block-size:var(--space-1);margin-inline-end:var(--space-2);vertical-align:middle;background:var(--color-series-ipc)}' +
@@ -114,7 +115,7 @@ interface SelectorExp {
 export const NINGUNO = '<option value="">Ninguno</option>';
 
 const selector = ({ id, letra, testid, alias, inicial, marca = '' }: SelectorExp): string =>
-  `<div class="exp-campo"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
+  `<div class="exp-campo" data-testid="indicator-select"><div class="exp-medida"${marca}><label for="${id}" data-testid="${alias}"><span id="${id}-nombre">Indicador ${letra}</span></label><select id="${id}" data-testid="${testid}" aria-labelledby="${id}-nombre" aria-expanded="false" aria-controls="${id}-lista">` +
   `${NINGUNO}${INDICADORES.map((i) => opcionExp(i, inicial)).join('')}</select></div>` +
   `<ul class="exp-lista" id="${id}-lista" role="listbox" aria-label="Opciones ${letra}" hidden></ul></div>`;
 

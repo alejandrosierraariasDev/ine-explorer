@@ -59,7 +59,7 @@ test('la frase de encima del gráfico cita el último valor y su mes; debajo, la
   await open(page, THREE);
   const frase = page.locator('figure figcaption');
   await expect(frase).toContainText('+3,1 %');
-  await expect(frase).toContainText('octubre 2026');
+  await expect(frase).toContainText('octubre de 2026');
   const [caption, svg, source] = await Promise.all([frase.boundingBox(), page.locator('svg.rel-svg').boundingBox(), page.getByTestId('fuente-grafico').boundingBox()]);
   expect(caption!.y + caption!.height).toBeLessThanOrEqual(svg!.y);
   expect(svg!.y + svg!.height).toBeLessThanOrEqual(source!.y);
@@ -78,14 +78,14 @@ test('«Ver tabla de datos» muestra la tabla con título, cabeceras y una fila 
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect(table.locator('caption')).not.toBeEmpty();
   await expect(table.locator('th')).toHaveText(['Mes', 'Variación anual %']);
-  await expect(table.locator('tbody tr')).toHaveText([/agosto 2026\s*2,7/, /septiembre 2026\s*-0,4/, /octubre 2026\s*3,1/]);
+  await expect(table.locator('tbody tr')).toHaveText([/agosto de 2026\s*2,7/, /septiembre de 2026\s*-0,4/, /octubre de 2026\s*3,1/]);
   const titles = await page.locator('svg.rel-svg circle title').allTextContents();
-  expect(titles).toEqual(['agosto 2026: +2,7 %', 'septiembre 2026: -0,4 %', 'octubre 2026: +3,1 %']);
+  expect(titles).toEqual(['agosto de 2026: +2,7 %', 'septiembre de 2026: -0,4 %', 'octubre de 2026: +3,1 %']);
   await expect(page.locator('svg.rel-svg')).toHaveAttribute('role', 'graphics-document');
   await expect(page.locator('svg.rel-svg')).toHaveAccessibleName(/IPC/);
   const symbols = page.locator('svg.rel-svg [role="graphics-symbol"]');
   await expect(symbols).toHaveCount(3);
-  await expect(symbols.last()).toHaveAccessibleName('octubre 2026: +3,1 %');
+  await expect(symbols.last()).toHaveAccessibleName('octubre de 2026: +3,1 %');
   await button.click();
   await expect(table).toBeHidden();
 });

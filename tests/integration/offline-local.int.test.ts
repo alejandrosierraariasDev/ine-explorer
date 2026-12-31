@@ -54,7 +54,7 @@ describe('portada sin service worker', () => {
     corte.caida = true;
     expect(await (await pedir('/data/ipc-variacion-anual.json')).text()).toBe(conRed);
     expect(conRed.length).toBeGreaterThan(10);
-    expect(w.document.querySelector(`main ${AVISO}`)?.textContent).toMatch(/^Sin conexión: mostrando datos guardados del \d+\/\d+\/\d{4}\.$/);
+    expect(w.document.querySelector(`main ${AVISO}`)?.textContent).toMatch(/^Sin conexión: mostrando datos guardados del \d+\/\d+\/\d{4}$/);
     await expect(pedir('/data/no-visto.json')).rejects.toThrow('Failed to fetch');
   });
 

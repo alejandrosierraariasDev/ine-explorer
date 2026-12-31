@@ -82,10 +82,10 @@ describe('pantallas abiertas sin red desde la copia guardada (FACT-106, REQ-I18N
   for (const ruta of PANTALLAS) {
     it(`${ruta}: el aviso de falta de conexión sale en español y, con «English», en inglés y sin nada en español`, async () => {
       const es = await pintada(baseBien, ruta, 'es', sinRed);
-      expect([...es.d.querySelectorAll('[data-testid="notice-offline"]')].map((n) => n.textContent)).toEqual(['Sin conexión: mostrando datos guardados del 29/12/2026.']);
+      expect([...es.d.querySelectorAll('[data-testid="notice-offline"]')].map((n) => n.textContent)).toEqual(['Sin conexión: mostrando datos guardados del 29/12/2026']);
       es.cerrar();
       const en = await pintada(baseBien, ruta, 'en', sinRed);
-      expect([...en.d.querySelectorAll('[data-testid="notice-offline"]')].map((n) => n.textContent)).toEqual(['No connection: showing data saved on 29/12/2026.']);
+      expect([...en.d.querySelectorAll('[data-testid="notice-offline"]')].map((n) => n.textContent)).toEqual(['No connection: showing data saved on 12/29/2026']);
       expect(textosEnEspanol(en.d)).toEqual([]);
       en.cerrar();
     }, 30_000);

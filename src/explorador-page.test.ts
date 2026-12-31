@@ -132,7 +132,7 @@ describe('página Explorador: script con DOM real', () => {
     b.dispatchEvent(new d.window.Event('change'));
     await new Promise((r) => setTimeout(r, 20));
     expect(pedidos.filter((u) => u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/tasa-paro/ipc/periodos.json', 'data/cruce/tasa-paro/ipc/2023.json']);
-    expect(pedidos.filter((u) => !u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json']);
+    expect(pedidos.filter((u) => !u.includes('/tasa-paro/ipc/'))).toEqual(['data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'data/cruce/renta-neta-media-persona/tasa-paro/2023.json', 'data/ipc-ficha.json']);
     expect(w.document.querySelectorAll('[data-testid="grafico-punto"]')).toHaveLength(4);
     expect(w.document.querySelectorAll('[data-testid="chart-point"]')).toHaveLength(4);
     expect(w.document.querySelector('[data-testid="chart-proposal"]')?.textContent).toContain('gráfico de dispersión por territorio');

@@ -1,5 +1,5 @@
 import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { abrirLang as abrir, enIngles, LANG_SCRIPT } from '../tests/lang-dom.js';
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -22,13 +22,13 @@ describe('lang.js: cambio de idioma', () => {
     const t = [...d.querySelectorAll('main h1, main p, main text, main h2')].map((e) => e.textContent);
     expect(t).toEqual([
       'CPI versus wages',
-      'Between 2018 and 2026, wages have gained 0,2 % of purchasing power against the CPI.',
+      'Between 2018 and 2026, wages have gained 0.2% of purchasing power against the CPI.',
       'CPI outpaces',
       'wages in 2022',
       'wages: 2020–2022',
       'Wages have lost purchasing power against the CPI',
       '  Unemployment by quarter ',
-      '12 %',
+      '12%',
       'May 2026',
     ]);
     expect(d.querySelector('svg')?.getAttribute('aria-label')).toBe('Data table');
@@ -104,12 +104,12 @@ describe('lang.js: contenido que cambia', () => {
 describe('lang.js: textos sueltos', () => {
   it('conserva espacios y cifras, y traduce meses, territorios, sectores y trimestres', () => {
     expect(enIngles(['noviembre 2026', 'Castilla y León', 'Comunidad Valenciana', '1,5', 'Total', 'Construcción', 'Rioja, La', 'T3 2026', '2024T1', 'sin dato'])).toEqual([
-      'November 2026', 'Castile and Leon', 'Valencian Community', '1,5', 'Total', 'Construction', 'Rioja', 'Q3 2026', '2024Q1', 'no data',
+      'November 2026', 'Castile and Leon', 'Valencian Community', '1.5', 'Total', 'Construction', 'Rioja', 'Q3 2026', '2024Q1', 'no data',
     ]);
   });
   it('deja tal cual lo que no conoce, sin mezclar idiomas (nunca palabra a palabra)', () => {
     expect(enIngles(['los datos se cargan', 'Datos de prueba', 'Cantabria', 'ine-explorer', 'brumario 2026', 'Madrid y Narnia', 'Narnia, 2024T1: 5 %'])).toEqual([
-      'los datos se cargan', 'Datos de prueba', 'Cantabria', 'ine-explorer', 'brumario 2026', 'Madrid y Narnia', 'Narnia, 2024Q1: 5 %',
+      'los datos se cargan', 'Datos de prueba', 'Cantabria', 'ine-explorer', 'brumario 2026', 'Madrid y Narnia', 'Narnia, 2024Q1: 5%',
     ]);
   });
   it('traduce los trozos de un texto partido por un enlace, cada uno con sus espacios', () => {
@@ -152,16 +152,16 @@ describe('lang.js: frases de la portada armadas con datos (IPC)', () => {
         'IPC sube más que salarios en 2022',
       ]),
     ).toEqual([
-      'In October 2026, the annual change in the general CPI for Spain was +3,1 %.',
-      'Peak: +10,8 % (July 2022)',
-      'August 2026: 2,1 %',
-      'October 2026: -0,4 %',
-      '+4,0 % annual',
+      'In October 2026, the annual change in the general CPI for Spain was +3.1%.',
+      'Peak: +10.8% (July 2022)',
+      'August 2026: 2.1%',
+      'October 2026: -0.4%',
+      '+4.0% annual',
       'CPI versus wages, base 100 in 2018',
       'CPI and wages by year, base 100 in 2019',
-      'CPI 2024: 100,0',
-      'Wages 2025: 102,3',
-      '2024: CPI 100,0; Wages 101,2',
+      'CPI 2024: 100.0',
+      'Wages 2025: 102.3',
+      '2024: CPI 100.0; Wages 101.2',
       'CPI outpaces wages in 2022',
     ]);
   });
@@ -179,10 +179,10 @@ describe('lang.js: frases de la portada armadas con datos (renta y paro)', () =>
       ]),
     ).toEqual([
       '19 territories, year 2022',
-      '19 territories, year 2021. Showing the latest saved data: data from 18/12/2026.',
+      '19 territories, year 2021. Showing the latest saved data: data from 12/18/2026.',
       'Average net income per person and unemployment rate by autonomous community, 2023',
       'Income and unemployment by territory, 2021',
-      'Community of Madrid: 15.720 €, 10,5 %',
+      'Community of Madrid: 15,720 €, 10.5%',
     ]);
   });
 });
@@ -203,12 +203,12 @@ describe('lang.js: frases de la portada armadas con datos (tasa de paro)', () =>
       ]),
     ).toEqual([
       'In Q3 2026, unemployment is highest in',
-      '(18,87 %) and lowest in',
+      '(18.87%) and lowest in',
       'Ceuta, Melilla and Castile and Leon',
       'Andalusia and Canary Islands',
-      'Community of Madrid, 2026Q3: 10,5 %',
+      'Community of Madrid, 2026Q3: 10.5%',
       'Rioja, 2025Q1: no data',
-      'Legend: from 4.63 % to 32.66 %',
+      'Legend: from 4.63% to 32.66%',
       'Unemployment rate by autonomous community, from 2023Q4 to 2026Q3',
       'Data not available from the INE: Madrid (Q4 2026, Q1 2025); Ceuta.',
     ]);
@@ -227,12 +227,12 @@ describe('lang.js: frases de la portada armadas con datos (ocupados por sector)'
         'Mostrando el último dato disponible del 18/12/2026: no se pudo actualizar desde el INE',
       ]),
     ).toEqual([
-      'In Q2 2025, services account for 76,2 % of employed people in Spain.',
+      'In Q2 2025, services account for 76.2% of employed people in Spain.',
       'Employed people by sector in Spain by quarter, in percentage of the total, stacked areas',
       'Employed people by sector and quarter, Catalonia (thousands of people)',
       'From 2024Q1',
       'To 2026Q3',
-      'Showing the latest available data from 18/12/2026: it could not be updated from the INE',
+      'Showing the latest available data from 12/18/2026: it could not be updated from the INE',
     ]);
   });
 });
@@ -262,7 +262,7 @@ describe('lang.js: frases de la portada armadas con datos (pirámide)', () => {
       'In Aragon, the most populated group is the same in 1991 and 2011, 30-34: no change.',
       'Age group 85+',
       'Age group 0-4',
-      'Women, 85+: 1.070.251 people',
+      'Women, 85+: 1,070,251 people',
       'Men 2026:',
       'Women 1971',
     ]);
@@ -274,7 +274,7 @@ describe('lang.js: portada (sin selector en el documento)', () => {
     const { d, en } = abrir('<main><section class="source"><dl><div class="pair"><dt>Operación</dt><dd>Índice de Precios de Consumo (IPC)</dd></div></dl></section><p class="notice notice-stale">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de octubre 2026.</p></main>', false);
     expect(d.querySelectorAll('[data-testid="site-header"] [data-testid="lang-selector"] button')).toHaveLength(2);
     expect(d.querySelector('main')?.getAttribute('data-testid')).toBe('page-content');
-    expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(2);
+    expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(1);
     en();
     expect(d.querySelector('dt')?.textContent).toBe('Operation');
     expect(d.querySelector('dd')?.textContent).toBe('Consumer Price Index (CPI)');
@@ -329,5 +329,66 @@ describe('lang.js: carga repetida y documentos sin cabecera', () => {
     const dom = new JSDOM('<!doctype html><html lang="es"><body><p>Datos</p></body></html>', { runScripts: 'outside-only' });
     (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
     expect(dom.window.document.querySelector('.lang-selector')).toBeNull();
+  });
+});
+
+describe('lang.js: fechas según el idioma (FACT-108)', () => {
+  it('periodos y fechas completas, también en datos y avisos, en los dos sentidos', () => {
+    const { d, en, es } = abrir('<main><p>marzo 2024</p><p>Dato nuevo: marzo de 2024</p><p><time data-testid="fecha-actualizacion">19/12/2026</time></p><section class="source"><dl><dd>octubre 2026</dd></dl></section><p class="notice notice-stale" data-testid="aviso-datos">Aviso, 19/12/2026</p><p>1/2/2025 y 2024/12/5/7</p></main>', false);
+    const ver = (): string[] => [...d.querySelectorAll('main p, main dd')].map((e) => e.textContent ?? '');
+    expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
+    en();
+    expect(ver()).toEqual(['March 2024', 'New data: March 2024', '12/19/2026', 'October 2026', 'Aviso, 12/19/2026', '2/1/2025 y 2024/12/5/7']);
+    es();
+    expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
+  });
+});
+
+describe('lang.js: el idioma pasa a la página siguiente al pulsar un enlace (FACT-108)', () => {
+  const ENLACES = '<main><a id="rel" href="relaciones.html">Relaciones</a><a id="exp" href="explorador.html?indicadores=a,b#tabla">Explorador</a>' +
+    '<a id="ine" href="https://www.ine.es/jaxiT3/Tabla.htm?t=76125">INE</a><a id="ancla" href="#fuentes">Fuentes</a><a id="misma" href="index.html?x=1">Portada</a>' +
+    '<a id="otra" href="relaciones.html?lang=es">Rel</a><a id="sin">Sin enlace</a><span id="texto">Texto</span></main>';
+  interface Caso { d: Document; href: (id: string) => string | null }
+  function pagina(ingles: boolean): Caso {
+    const dom = new JSDOM(`<!doctype html><html lang="es"><head></head><body><header class="site-header"><a href="./">Portada</a></header>${ENLACES}</body></html>`, { runScripts: 'outside-only', url: 'https://ejemplo.test/base/index.html?vista=1' });
+    (dom.window as unknown as { eval(s: string): void }).eval(LANG_SCRIPT);
+    const d = dom.window.document;
+    d.addEventListener('click', (e) => { e.preventDefault(); });
+    if (ingles) (d.querySelector('[data-lang="en"]') as HTMLElement).click();
+    for (const id of ['rel', 'exp', 'ine', 'ancla', 'misma', 'otra', 'sin']) (d.getElementById(id) as HTMLElement).click();
+    (d.querySelector('header a') as HTMLElement).click();
+    (d.getElementById('texto') as HTMLElement).click();
+    return { d, href: (id) => d.getElementById(id)?.getAttribute('href') ?? null };
+  }
+  let en: Caso;
+  let es: Caso;
+  beforeAll(() => { en = pagina(true); es = pagina(false); }, 20000);
+
+  it('con English, los enlaces a Relaciones y Explorador llevan lang=en y conservan la ruta base y sus parámetros', () => {
+    expect(en.href('rel')).toBe('/base/relaciones.html?lang=en');
+    expect(en.href('exp')).toBe('/base/explorador.html?indicadores=a%2Cb&lang=en#tabla');
+    expect(en.href('otra')).toBe('/base/relaciones.html?lang=en');
+    expect(en.d.querySelector('header a')?.getAttribute('href')).toBe('/base/?lang=en');
+  });
+  it('con English, los enlaces a otro sitio o a la misma página no cambian', () => {
+    expect(en.href('ine')).toBe('https://www.ine.es/jaxiT3/Tabla.htm?t=76125');
+    expect(en.href('ancla')).toBe('#fuentes');
+    expect(en.href('misma')).toBe('index.html?x=1');
+    expect(en.href('sin')).toBeNull();
+  });
+  it('con Español, ningún enlace cambia', () => {
+    expect(es.href('rel')).toBe('relaciones.html');
+    expect(es.href('exp')).toBe('explorador.html?indicadores=a,b#tabla');
+    expect(es.href('otra')).toBe('relaciones.html?lang=es');
+    expect(es.d.querySelector('header a')?.getAttribute('href')).toBe('./');
+  });
+  it('al volver a Español después de English, los enlaces que aún no se han pulsado no cambian', () => {
+    const p = pagina(true);
+    p.d.querySelector<HTMLElement>('[data-lang="es"]')?.click();
+    const a = p.d.createElement('a');
+    a.setAttribute('href', 'relaciones.html');
+    p.d.querySelector('main')?.appendChild(a);
+    a.click();
+    expect(a.getAttribute('href')).toBe('relaciones.html');
   });
 });

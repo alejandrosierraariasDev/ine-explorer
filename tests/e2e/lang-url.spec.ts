@@ -17,7 +17,7 @@ test('portada: English añade lang=en y conserva lo que ya llevaba; atrás vuelv
   await page.goto(`./?${FILTROS}`);
   await expect(activo(page)).toHaveText('es');
   const antes = sinIdioma(page);
-  await page.getByTestId('lang-option-en').click();
+  await page.getByTestId('lang-en').click();
   await expect(page).toHaveURL(/[?&]lang=en(&|$)/);
   await expect(activo(page)).toHaveText('en');
   expect(sinIdioma(page)).toEqual(antes);
@@ -27,7 +27,7 @@ test('portada: English añade lang=en y conserva lo que ya llevaba; atrás vuelv
   await page.goForward();
   await expect(activo(page)).toHaveText('en');
   expect(sinIdioma(page)).toEqual(antes);
-  await page.getByTestId('lang-option-es').click();
+  await page.getByTestId('lang-es').click();
   await expect(page).toHaveURL(/[?&]lang=es(&|$)/);
   await expect(activo(page)).toHaveText('es');
   expect(sinIdioma(page)).toEqual(antes);
@@ -54,7 +54,7 @@ for (const ruta of ['relaciones.html', 'explorador.html']) {
     await page.goto(ruta);
     await expect(activo(page)).toHaveText('es');
     const antes = sinIdioma(page);
-    await page.getByTestId('lang-option-en').click();
+    await page.getByTestId('lang-en').click();
     await expect(page).toHaveURL(/[?&]lang=en(&|$)/);
     await expect(activo(page)).toHaveText('en');
     expect(sinIdioma(page)).toEqual(antes);

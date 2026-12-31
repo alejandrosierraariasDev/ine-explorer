@@ -8,6 +8,7 @@
 import type { McpOptions } from './mcp.js';
 import { FAVICON_PATH, PAGES_LINK } from './render.js';
 import { buildPage, htmlOf } from './server.js';
+import { fichaBody } from './ficha-ipc.js';
 
 /** Enlaces del esqueleto index.html a los documentos de «serie» y del contrato (mismas marcas). */
 export const ENLACES_DOCS =
@@ -29,9 +30,18 @@ export function portadaEstatica(portada: string): string {
   return portada.replace(ICONO, () => ICONO.replace('"/', '"')).replace(FIN_CABECERA, () => `${PAGES_LINK}${ENLACES_DOCS}</header>`);
 }
 
-/** Portada publicada con los datos del MCP de `opts`; falla si no hay gráfico (el INE no respondió). */
-export async function portadaPublicada(opts: McpOptions, now: Date = new Date()): Promise<string> {
+/**
+ * Portada publicada y ficha del IPC (`data/ipc-ficha.json`, la que lee el Explorador; `{}` si no la hay) con una
+ * sola descarga del MCP de `opts`; falla si no hay gráfico (el INE no respondió).
+ */
+export async function publicacionPortada(opts: McpOptions, now: Date = new Date()): Promise<{ html: string; ficha: string }> {
   const page = await buildPage(opts, now);
   if (page.chart === '') throw new Error(`portada sin gráfico: ${page.phrase}`);
-  return portadaEstatica(htmlOf(page).toString('utf8'));
+  const html = portadaEstatica(htmlOf(page).toString('utf8'));
+  return { html, ficha: fichaBody(page.ficha) };
+}
+
+/** Portada publicada con los datos del MCP de `opts`; falla si no hay gráfico (el INE no respondió). */
+export async function portadaPublicada(opts: McpOptions, now: Date = new Date()): Promise<string> {
+  return (await publicacionPortada(opts, now)).html;
 }

@@ -169,13 +169,13 @@ describe('respaldo de la página: abierta sin red desde la copia del worker', ()
     expect(hijos).toEqual(['nav', p]);
     expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'notice-offline' });
     expect(p.className).toBe('notice notice-offline');
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026');
   });
 
   it('con la marca sin fecha usa la del documento', () => {
     const { d, p } = doc({ marca: '' });
     abrir(d);
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026');
   });
 
   it('si el documento aún se lee, mira la marca al acabar de leerse', () => {
@@ -200,7 +200,7 @@ describe('respaldo de la página: abierta sin red desde la copia del worker', ()
     const { d, p, hijos } = doc();
     abrir(d, { navigator: { onLine: false } });
     expect(hijos).toEqual(['nav', p]);
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026');
   });
 });
 
@@ -223,7 +223,7 @@ describe('respaldo de la página: abierta sin red desde la caché HTTP del naveg
     expect(hijos).toEqual(['nav']);
     await vaciar();
     expect(hijos).toEqual(['nav', p]);
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026');
   });
 
   it('si el sondeo da el icono hay red: sin aviso', async () => {
@@ -242,7 +242,7 @@ describe('respaldo de la página: abierta sin red desde la caché HTTP del naveg
       conNavegacion(d, [{ transferSize: 0 }], () => Promise.resolve(new Response('', { status })));
       await vaciar();
       expect(hijos, String(status)).toEqual(['nav', p]);
-      expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026.');
+      expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 28/12/2026');
     }
   });
 
@@ -264,7 +264,7 @@ describe('respaldo de la página: cuándo no sondea la red', () => {
     const { d, p, hijos } = doc({ marca: FECHA });
     expect(conNavegacion(d, [{ transferSize: 0 }], () => Promise.reject(new Error('offline')))).toEqual([]);
     expect(hijos).toEqual(['nav', p]);
-    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026.');
+    expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026');
   });
 
   it('el recurso del sondeo es el icono, relativo a la página', () => {

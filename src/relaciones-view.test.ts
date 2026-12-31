@@ -428,7 +428,7 @@ describe('consulta «serie»: datos y marcas (FACT-55)', () => {
     const marca = (id: string, t: string): string => {
       const cambio = t.startsWith('Dato nuevo') ? 'notice-new-data' : 'notice-revised-data';
       const w = id === 'aviso-ultimo-dato-bueno' ? 'notice-last-good' : cambio;
-      return `<div data-testid="${w}"><p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}">${t}</span></p></div>`;
+      return `<div data-testid="${w}"><p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p></div>`;
     };
     const rev = JSON.stringify({ cambios: [{ tipo: 'revisado', periodo: '2026-08', antes: 2.1, ahora: 2.3 }] });
     expect(avisosMarcados(rev)).toBe(marca('aviso-cambios', 'Dato revisado: agosto de 2026, antes 2,1 %, ahora 2,3 %'));

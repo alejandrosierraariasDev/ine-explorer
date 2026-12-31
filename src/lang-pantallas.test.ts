@@ -11,15 +11,15 @@ const EXPLORADOR: ReadonlyArray<readonly [string, string]> = [
   ['Más reciente', 'Most recent'],
   ['Indicadores elegidos', 'Chosen indicators'],
   ['Líneas en el tiempo', 'Lines over time'],
-  ['Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los 19 territorios en común, con los datos de 2022.', 'We suggest a scatter plot by territory: one point for each of the 19 territories in common, with data from 2022.'],
+  ['Proponemos un gráfico de dispersión por territorio: un punto por cada uno de los 19 territorios en común, con los datos de 2022.', 'We suggest a scatter plot by territory: one point for each of the 19 territories in common, using data from 2022.'],
   ['Proponemos líneas comparadas en el tiempo: una línea por indicador sobre los 3 periodos en común, de 2024 a 2026.', 'We suggest lines compared over time: one line per indicator over the 3 periods in common, from 2024 to 2026.'],
-  ['Dispersión por territorio: Tasa de paro frente a Renta neta media', 'Scatter by territory: Unemployment rate versus Average net income'],
+  ['Dispersión por territorio: Tasa de paro frente a Renta neta media', 'Scatter plot by territory: Unemployment rate versus Average net income'],
   ['Líneas comparadas en el tiempo: IPC y Ocupados totales, cada una a su escala', 'Lines compared over time: CPI and Total employed people, each on its own scale'],
   ['Líneas comparadas en el tiempo: IPC y Ocupados totales', 'Lines compared over time: CPI and Total employed people'],
   ['INE – Encuesta de Población Activa (https://www.ine.es/jaxiT3/Tabla.htm?t=65334)', 'INE – Labour Force Survey (https://www.ine.es/jaxiT3/Tabla.htm?t=65334)'],
   ['INE – Índice de Precios de Consumo (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)', 'INE – Consumer Price Index (https://www.ine.es/jaxiT3/Tabla.htm?t=76125)'],
-  ['Castilla - La Mancha: Tasa de paro 12,5; Renta neta media 13600', 'Castile-La Mancha: Unemployment rate 12,5; Average net income 13600'],
-  ['Rioja, La: 21,5; 18100', 'Rioja: 21,5; 18100'],
+  ['Castilla - La Mancha: Tasa de paro 12,5; Renta neta media 13600', 'Castile-La Mancha: Unemployment rate 12.5; Average net income 13,600'],
+  ['Rioja, La: 21,5; 18100', 'Rioja: 21.5; 18,100'],
   ['Valores por territorio', 'Values by territory'],
 ];
 
@@ -92,10 +92,10 @@ describe('Explorador', () => {
         'Relación positiva moderada (r = 0,50): a más población suele corresponder más renta neta media. Correlación no es causalidad.',
       ]),
     ).toEqual([
-      'Strong positive relationship (',
-      '): higher unemployment rate tends to go with higher average net income. Correlation is not causation.',
-      'Weak negative relationship (r = −0,12): higher CPI tends to go with lower total employed people. Correlation is not causation.',
-      'Moderate positive relationship (r = 0,50): higher population tends to go with higher average net income. Correlation is not causation.',
+      'Positive strong relationship (',
+      '): the higher the unemployment rate, the higher the average net income tends to be. Correlation is not causation.',
+      'Negative weak relationship (r = −0.12): the higher the CPI, the lower the total employed people tends to be. Correlation is not causation.',
+      'Positive moderate relationship (r = 0.50): the higher the population, the higher the average net income tends to be. Correlation is not causation.',
     ]);
   });
 
