@@ -22,10 +22,9 @@ export const msToSeconds = (ms: number): number => ms / 1000;
 /** Mediana de varias ejecuciones; falla si no hay ninguna cifra válida. */
 export const medianLcpMs = (values: readonly number[]): number => {
   const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
-  const mid = Math.floor(v.length / 2);
-  const m = v[mid];
-  if (m === undefined) throw new Error('No hay ninguna medición de LCP');
-  return v.length % 2 === 1 ? m : ((v[mid - 1] ?? m) + m) / 2;
+  const centro = v.slice(Math.floor((v.length - 1) / 2), Math.floor(v.length / 2) + 1);
+  if (centro.length === 0) throw new Error('No hay ninguna medición de LCP');
+  return centro.reduce((a, b) => a + b, 0) / centro.length;
 };
 
 /** Evalúa el presupuesto: falla solo si el LCP es estrictamente mayor que 2,5 s. */

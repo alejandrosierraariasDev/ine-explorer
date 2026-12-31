@@ -42,6 +42,7 @@ describe('páginas de las vistas', () => {
         '<body><header class="site-header"><a class="brand" href="./">ine-explorer</a><nav aria-label="Páginas"><a href="./">Portada</a><a href="relaciones.html">Relaciones</a><a href="explorador.html">Explorador</a></nav></header>' +
         `<main>${navVistas('x.html')}<section class="headline"><h1>Título</h1><p class="lede">Entrada</p></section><div id="h"></div></main>${FOOTER}<script src="a.js" defer></script><script src="b.js" defer></script><script>${HISTORIAL_SNIPPET}</script></body>\n</html>\n`,
     );
+    expect(vistaDoc({ ...v, path: '/calor.html' })).toContain('<a href="calor.html" data-testid="nav-calor" aria-current="page">');
     expect(VISTA_STYLE).toBe('<style>.vista-filtros{display:flex;flex-wrap:wrap;gap:var(--space-4);min-width:0}.vista-filtros:empty{display:none}.oc-hueco[data-testid="vista-principal"]{display:grid;gap:var(--space-4);min-width:0}</style>');
   });
   it('cinco páginas, cada una con solo los scripts de su vista y como mucho una marca de cada filtro', () => {

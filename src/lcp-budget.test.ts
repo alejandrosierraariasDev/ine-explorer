@@ -37,6 +37,8 @@ describe('presupuesto de LCP', () => {
   it('mediana de mediciones', () => {
     expect(medianLcpMs([3000, 1000, 2000])).toBe(2000);
     expect(medianLcpMs([1000, 2000, NaN])).toBe(1500);
+    expect(medianLcpMs([4000, 1000, 3000, 2000])).toBe(2500);
+    expect(medianLcpMs([1200])).toBe(1200);
     expect(() => medianLcpMs([])).toThrow('No hay ninguna medición de LCP');
   });
   it('lee el LCP del informe', () => {
