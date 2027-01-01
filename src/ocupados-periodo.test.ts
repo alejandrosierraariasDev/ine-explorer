@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro, PLAZO_VISTA } from '../tests/vistas-dom.js';
 import { readFileSync } from 'node:fs';
 import { bloquearPeriodo, corregirPeriodo, leerFiltros, periodoAreasHtml, periodoValido, ponerPeriodoAreas, type Fila, type WinAreas } from './ocupados-view.js';
 
@@ -56,21 +56,21 @@ describe('página de las áreas con su lista del periodo', () => {
     elegir(v, 'filtro-periodo', '');
     expect(v.dom.window.location.search).toBe('');
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
   it('un periodo de la dirección que no existe abre con «Toda la serie»; uno válido, con él', async () => {
     for (const [search, valor] of [['?periodo=valor-inexistente', ''], ['?periodo=%%%', ''], ['?periodo=2025&territorio=Madrid', '2025']] as const) {
       const v = await abrirVista('/areas.html', search, lista);
       expect(filtro(v.doc, 'filtro-periodo').value, search).toBe(valor);
       expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
     }
-  });
+  }, PLAZO_VISTA);
   it('cambiar el tramo en el gráfico («Ver todos los trimestres») vuelve a poner la lista con el periodo nuevo', async () => {
     const v = await abrirVista('/areas.html', '?periodo=2025', lista);
     expect(filtro(v.doc, 'filtro-periodo').value).toBe('2025');
     (v.doc.querySelector('[data-testid="tramo-ver-todos"]') as HTMLButtonElement).click();
     expect(filtro(v.doc, 'filtro-periodo').value).toBe('');
     expect(new URLSearchParams(v.dom.window.location.search).get('periodo')).toBeNull();
-  });
+  }, PLAZO_VISTA);
 });
 
 const win = (search: string): { w: WinAreas; urls: string[] } => {
@@ -117,7 +117,7 @@ describe('lista del periodo de las áreas al cambiar de territorio', () => {
     expect(filtro(v.doc, 'filtro-periodo').value).toBe('2025');
     expect(new URLSearchParams(v.dom.window.location.search).get('periodo')).toBe('2025');
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
 });
 
 // Un territorio cuyos trimestres son todos de un año: ese año es toda su serie, pero sigue siendo el periodo de la dirección.
@@ -145,5 +145,5 @@ describe('periodo de la dirección cuando un año es toda la serie', () => {
     expect(filtro(v.doc, 'filtro-periodo').value).toBe('2026');
     expect(v.dom.window.location.search).toBe('?territorio=Catalu%C3%B1a&periodo=2026');
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
 });

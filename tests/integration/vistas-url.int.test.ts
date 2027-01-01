@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro, type VistaAbierta } from '../vistas-dom.js';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro, type VistaAbierta, PLAZO_VISTA } from '../vistas-dom.js';
 
 beforeAll(prepararVistas, PLAZO_PREPARAR);
 
@@ -55,7 +55,7 @@ describe.each(CASOS)('vista $path: una sola marca por filtro y dirección en los
     const v = await abrir(c);
     for (const t of [...c.filtros, 'vista-principal']) expect(cuenta(v.doc, t), t).toBe(1);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
   it('cambiar cada filtro lo escribe en la dirección, y abrir esa dirección deja los mismos valores', async () => {
     const v = await abrir(c);
     const defecto = valores(v, c);
@@ -65,7 +65,7 @@ describe.each(CASOS)('vista $path: una sola marca por filtro y dirección en los
     const copia = await abrir(c, search);
     expect(valores(copia, c)).toEqual(elegidos);
     expect(cuenta(copia.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
   it('un territorio que no existe, o un valor mal formado, abre con los valores por defecto y sin error', async () => {
     const defecto = valores(await abrir(c), c);
     for (const search of ['?territorio=territorio-inexistente', '?territorio=%%%', '?periodo=valor-inexistente&tramo=valor-inexistente', '?periodo=%%%&tramo=%%%']) {
@@ -73,7 +73,7 @@ describe.each(CASOS)('vista $path: una sola marca por filtro y dirección en los
       expect(valores(v, c), search).toEqual(defecto);
       expect(cuenta(v.doc, 'mensaje-error'), search).toBe(0);
     }
-  });
+  }, PLAZO_VISTA);
 });
 
 describe.each(CASOS)('vista $path: solo el valor que no vale pasa al de por defecto', (c) => {
@@ -90,7 +90,7 @@ describe.each(CASOS)('vista $path: solo el valor que no vale pasa al de por defe
       expect(valores(copia, c), `${c.path} ${clave}`).toEqual(esperado);
       expect(cuenta(copia.doc, 'mensaje-error')).toBe(0);
     }
-  });
+  }, PLAZO_VISTA);
 });
 
 describe('casos mixtos sin aviso al abrir', () => {
@@ -102,7 +102,7 @@ describe('casos mixtos sin aviso al abrir', () => {
     expect(filtro(v.doc, 'filtro-tramo').value).toBe(antiguo);
     expect((v.doc.getElementById('heat-mensaje') as HTMLElement).hidden).toBe(true);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
-  });
+  }, PLAZO_VISTA);
 });
 
 describe('pirámide: caso mixto sin aviso al abrir', () => {
@@ -113,5 +113,5 @@ describe('pirámide: caso mixto sin aviso al abrir', () => {
     const v = await abrir(c, `?periodo=valor-inexistente&tramo=${primero}`);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
     expect(Array.from(v.doc.querySelectorAll('[role="alert"]:not([hidden])'), (e) => e.textContent?.trim()).filter(Boolean)).toEqual([]);
-  });
+  }, PLAZO_VISTA);
 });

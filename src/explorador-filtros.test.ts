@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro } from '../tests/vistas-dom.js';
+import { abrirVista, PLAZO_PREPARAR, prepararVistas, cuenta, elegir, filtro, PLAZO_VISTA } from '../tests/vistas-dom.js';
 import { consultaFiltrosExp, cruceParExp, elegidoExp, filtrosDeUrlExp, marcarTerritorioExp, montarExp, montarFiltrosUrlExp, montarUrlExp, opcionesPeriodoExp, parExp, type CruceExp, type DocExp, type PeticionExp, type VentanaExp } from './explorador-view.js';
 
 beforeAll(prepararVistas, PLAZO_PREPARAR);
@@ -101,19 +101,19 @@ describe('página del Explorador con territorio y periodo', () => {
     expect(new URLSearchParams(v.dom.window.location.search).get('territorio')).toBe('Ceuta');
     await vi.waitFor(() => expect(v.doc.querySelector('[data-testid="chart-point"][data-label="Ceuta"]')?.getAttribute('data-elegido')).toBe('true'));
     expect(filtro(v.doc, 'filtro-periodo').value).toBe(primero);
-  });
+  }, PLAZO_VISTA);
   it('un territorio o un periodo que no existen abren con «Todos» y «Más reciente», sin error', async () => {
     const v = await abrirVista('/explorador.html', '?territorio=territorio-inexistente&periodo=valor-inexistente', lista);
     expect([filtro(v.doc, 'filtro-territorio').value, filtro(v.doc, 'filtro-periodo').value]).toEqual(['', '']);
     expect(cuenta(v.doc, 'mensaje-error')).toBe(0);
     expect(v.doc.querySelector('[data-elegido]')).toBeNull();
-  });
+  }, PLAZO_VISTA);
   it('un periodo válido de la dirección se elige al llegar los periodos del par', async () => {
     const v = await abrirVista('/explorador.html', '?territorio=Ceuta', lista);
     const p = Array.from(filtro(v.doc, 'filtro-periodo').options, (o) => o.value)[1] as string;
     const w = await abrirVista('/explorador.html', `?periodo=${p}&territorio=Ceuta`, lista);
     expect([filtro(w.doc, 'filtro-territorio').value, filtro(w.doc, 'filtro-periodo').value]).toEqual(['Ceuta', p]);
-  });
+  }, PLAZO_VISTA);
 });
 
 describe('montarExp sin listas de filtros', () => {

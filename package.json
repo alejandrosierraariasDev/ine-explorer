@@ -5,11 +5,12 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-static.mjs && node scripts/fetch-ipc-data.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-static.mjs && node scripts/fetch-ipc-data.mjs && node scripts/lcp-ci.mjs",
     "start": "node scripts/start.mjs",
     "test": "vitest run",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:lcp": "node scripts/lcp-budget.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

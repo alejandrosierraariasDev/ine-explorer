@@ -117,7 +117,7 @@ export async function abrirVista(path: string, search: string, lista: (doc: Docu
   }
   await vi.waitFor(() => {
     if (!lista(doc)) throw new Error(`${path}${search}: la vista no está lista`);
-  }, { timeout: 4000, interval: 10 });
+  }, { timeout: 8000, interval: 10 });
   return { dom, doc, urls, pedidos };
 }
 
@@ -148,6 +148,12 @@ export async function prepararVistas(): Promise<void> {
   await datosVistas();
   await abrirVista('/areas.html', '', (doc) => doc.querySelector('[data-testid="filtro-territorio"]') !== null);
 }
+
+/**
+ * Plazo de cada prueba que abre vistas: abrir una página ejecuta sus scripts y espera hasta 8 s a que esté lista
+ * (más bajo carga o instrumentada por la mutación), así que el plazo general de 2 s la haría inestable.
+ */
+export const PLAZO_VISTA = 30_000;
 
 /** Plazo de la preparación: holgado, porque bajo mutación los scripts van instrumentados. */
 export const PLAZO_PREPARAR = 30_000;
