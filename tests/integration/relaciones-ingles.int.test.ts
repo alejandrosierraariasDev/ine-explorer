@@ -89,10 +89,18 @@ const datos = (p: Pagina): string[] => [...p.d.querySelectorAll('table td')].map
 
 /**
  * Plazo de las descargas del INE en estas pruebas. Las cuatro páginas se abren a la vez en el mismo proceso que el doble
- * del INE: con un plazo corto, en una máquina cargada el doble «sano» no llega a tiempo, la app sirve (bien) el aviso de
- * datos guardados y la prueba no mide lo que quiere. El plazo no es lo que se prueba aquí.
+ * del INE: con un plazo corto, en una máquina cargada el doble «sano» no llega a tiempo y la app sirve (bien) su aviso o
+ * su error; el gráfico del IPC, por ejemplo, muestra «No se han podido cargar los datos» sin dibujar su <svg> y la espera
+ * de dibujo no termina nunca. Con 10 s ya pasaba en CI. El plazo no es lo que se prueba aquí: se deja muy holgado, por
+ * debajo de la espera de dibujo (el INE caído rechaza al momento, así que no alarga ese escenario).
  */
-const PLAZO_INE_MS = 10000;
+const PLAZO_INE_MS = 120000;
+
+/** Cachés de los ocupados y de la pirámide que esperan la descarga del doble «sano» tanto como el plazo del INE. */
+function sinPrisa<T extends { store: { esperaMs?: number } }>(cache: T): T {
+  cache.store.esperaMs = PLAZO_INE_MS;
+  return cache;
+}
 
 /**
  * El servidor de prueba no cierra las conexiones inactivas (0 = sin plazo; `close()` las cierra al final). Las páginas
@@ -103,7 +111,7 @@ const PLAZO_INE_MS = 10000;
 const SIN_CIERRE_POR_INACTIVIDAD = 0;
 
 async function escenario(fetcher: Fetcher): Promise<{ app: Server; base: string }> {
-  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: PLAZO_INE_MS, ocupados: ocupadosSinPrisa(), piramide: piramideSinPrisa(), cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
+  const app = createApp({ url: 'http://mcp.test/mcp', fetcher }, undefined, undefined, undefined, { deadlineMs: PLAZO_INE_MS, ocupados: sinPrisa(ocupadosSinPrisa()), piramide: sinPrisa(piramideSinPrisa()), cruce: createCruceCache(undefined, undefined, undefined, rentaParoGrabada) });
   app.keepAliveTimeout = SIN_CIERRE_POR_INACTIVIDAD;
   await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
   return { app, base: `http://127.0.0.1:${(app.address() as AddressInfo).port}/` };
