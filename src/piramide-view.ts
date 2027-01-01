@@ -220,7 +220,7 @@ export function pirDatos(d: Piramide, avisos: string[]): string {
     .reverse()
     .map((g) => pirFila(g, max, d.anios))
     .join(' ');
-  const notas = avisos.map((t) => `<p class="pir-aviso notice" role="status" data-testid="data-warning">${pirTexto(t)}</p>`).join('');
+  const notas = avisos.map((t) => `<div data-testid="notice-last-good"><p class="pir-aviso notice" role="status" data-testid="data-warning">${pirTexto(t)}</p></div>`).join('');
   const territorio = pirTexto(d.territorio);
   return (
     `<div data-testid="pyramid-chart"><h3>Población por sexo y edad, ${territorio}, ${d.anios[0]} y ${d.anios[1]}</h3>` +

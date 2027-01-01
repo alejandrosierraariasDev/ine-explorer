@@ -335,8 +335,8 @@ export function avisosHtml(lista: string[]): string {
 export function avisosMarcados(estado: unknown): string {
   const s = leerEstado(estado);
   if (s === null) return '';
-  const marca = (id: string) => (t: string): string => `<p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p>`;
-  return [...avisoFallo(s).map(marca('aviso-ultimo-dato-bueno')), ...avisoCambios(s).map(marca('aviso-cambios'))].join('');
+  const marca = (id: string, hijo: (t: string) => string) => (t: string): string => `<div data-testid="${hijo(t)}"><p class="notice rel-aviso" data-testid="ipc-aviso"><span data-testid="${id}"><span data-testid="aviso-datos">${t}</span></span></p></div>`;
+  return [...avisoFallo(s).map(marca('aviso-ultimo-dato-bueno', () => 'notice-last-good')), ...avisoCambios(s).map(marca('aviso-cambios', (t) => (t.startsWith('Dato nuevo') ? 'notice-new-data' : 'notice-revised-data')))].join('');
 }
 
 /** Lista oculta con el periodo (AAAA-MM) y el valor de cada punto, en el mismo orden, marcados para las pruebas. */
@@ -1029,7 +1029,7 @@ export function heatConclusion(g: HeatGrid): string {
 /** Aviso de último dato bueno según el estado que acompaña a los datos (cabecera JSON); sin fallo, nada. */
 export function heatAvisos(estado: unknown): string {
   const [t] = avisoFallo(leerEstado(estado) ?? {});
-  return t === undefined ? '' : `<p class="notice rel-aviso" data-testid="heatmap-aviso"><span data-testid="aviso-datos">${t}</span></p>`;
+  return t === undefined ? '' : `<div data-testid="notice-last-good"><p class="notice rel-aviso" data-testid="heatmap-aviso"><span data-testid="aviso-datos">${t}</span></p></div>`;
 }
 
 /**

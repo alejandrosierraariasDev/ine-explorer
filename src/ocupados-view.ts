@@ -284,7 +284,8 @@ export function fuenteHtml(data: unknown): string {
 
 /** Aviso de la capa de datos (sin datos, o último dato bueno si la última actualización falló). */
 export function avisoHtml(texto: string, id: string): string {
-  return `<p class="notice oc-aviso" role="status" data-testid="${id}">${texto}</p>`;
+  const p = `<p class="notice oc-aviso" role="status" data-testid="${id}">${texto}</p>`;
+  return id === 'relaciones-aviso-ultimo-dato' ? `<div data-testid="notice-last-good">${p}</div>` : p;
 }
 
 /** Cuerpo de la sección con datos: frase, gráfico (con su leyenda y el sitio del detalle), fuente y tabla. */

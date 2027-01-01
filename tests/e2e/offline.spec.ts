@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
  * FACT-95 / FACT-97: tras visitar con conexión la portada (y recargarla), «Relaciones» y «Explorador», sin red las
  * tres abren con los últimos datos guardados y la portada avisa; al volver la conexión y recargar, el aviso se va.
  */
-const AVISO = '[data-testid=aviso-sin-conexion]';
+const AVISO = '[data-testid=notice-offline]';
 
 test('sin red, la portada, Relaciones y Explorador abren con lo guardado; con red, el aviso desaparece', async ({ page, context }) => {
   test.setTimeout(60_000);

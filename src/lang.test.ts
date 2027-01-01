@@ -39,10 +39,10 @@ describe('lang.js: cambio de idioma', () => {
     expect(d.querySelector('svg')?.getAttribute('aria-label')).toBe('Tabla de datos');
     expect(d.querySelectorAll('main p')[1]?.textContent).toBe('  Paro por trimestre ');
   });
-  it('no traduce los datos marcados ni el selector, ni scripts y estilos (tampoco el estilo de un SVG)', () => {
+  it('traduce los datos del INE marcados (FACT-106), pero no el selector, ni scripts y estilos (tampoco el estilo de un SVG)', () => {
     const { d, en } = abrir('<main><p data-testid="data-content">Índice general <b>Salarios</b></p><script>var x="Datos"</script><style>.a{content:"Datos"}</style><svg><style>Datos</style></svg><textarea>Datos</textarea></main>');
     en();
-    expect(d.querySelector('[data-testid="data-content"]')?.textContent).toBe('Índice general Salarios');
+    expect(d.querySelector('[data-testid="data-content"]')?.textContent).toBe('General index Wages');
     expect(d.querySelector('script')?.textContent).toBe('var x="Datos"');
     expect(d.querySelector('main > style')?.textContent).toBe('.a{content:"Datos"}');
     expect(d.querySelector('svg style')?.textContent).toBe('Datos');
@@ -271,14 +271,14 @@ describe('lang.js: frases de la portada armadas con datos (pirámide)', () => {
 
 describe('lang.js: portada (sin selector en el documento)', () => {
   it('añade el selector a la cabecera, marca contenido y datos y cambia a inglés', () => {
-    const { d, en } = abrir('<main><section class="source"><dl><div class="pair"><dt>Operación</dt><dd>Índice de Precios de Consumo (IPC)</dd></div></dl></section><p class="notice notice-stale">Aviso: los datos están desactualizados</p></main>', false);
+    const { d, en } = abrir('<main><section class="source"><dl><div class="pair"><dt>Operación</dt><dd>Índice de Precios de Consumo (IPC)</dd></div></dl></section><p class="notice notice-stale">Aviso: los datos están desactualizados (datos antiguos). El último dato publicado es de octubre 2026.</p></main>', false);
     expect(d.querySelectorAll('[data-testid="site-header"] [data-testid="lang-selector"] button')).toHaveLength(2);
     expect(d.querySelector('main')?.getAttribute('data-testid')).toBe('page-content');
     expect(d.querySelectorAll('[data-testid="data-content"]')).toHaveLength(1);
     en();
     expect(d.querySelector('dt')?.textContent).toBe('Operation');
-    expect(d.querySelector('dd')?.textContent).toBe('Índice de Precios de Consumo (IPC)');
-    expect(d.querySelector('.notice')?.textContent).toBe('Aviso: los datos están desactualizados');
+    expect(d.querySelector('dd')?.textContent).toBe('Consumer Price Index (CPI)');
+    expect(d.querySelector('.notice')?.textContent).toBe('Notice: the data is out of date (old data). The latest published data point is from October 2026.');
   });
   it('respeta el selector y el contenido ya marcados', () => {
     const { d } = abrir('<main data-testid="x"><div data-testid="page-content"></div></main>');
@@ -338,7 +338,7 @@ describe('lang.js: fechas según el idioma (FACT-108)', () => {
     const ver = (): string[] => [...d.querySelectorAll('main p, main dd')].map((e) => e.textContent ?? '');
     expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
     en();
-    expect(ver()).toEqual(['March 2024', 'Dato nuevo: March 2024', '12/19/2026', 'October 2026', 'Aviso, 12/19/2026', '2/1/2025 y 2024/12/5/7']);
+    expect(ver()).toEqual(['March 2024', 'New data: March 2024', '12/19/2026', 'October 2026', 'Aviso, 12/19/2026', '2/1/2025 y 2024/12/5/7']);
     es();
     expect(ver()).toEqual(['marzo de 2024', 'Dato nuevo: marzo de 2024', '19/12/2026', 'octubre de 2026', 'Aviso, 19/12/2026', '1/2/2025 y 2024/12/5/7']);
   });

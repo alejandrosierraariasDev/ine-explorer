@@ -22,7 +22,7 @@ function pagina(o: { enLinea?: boolean; guardado?: string; html?: string; sinMai
   w.eval(RESPALDO_SNIPPET);
   return { w, store, ponerRed: (f: typeof red) => (red = f) };
 }
-const aviso = (w: Window) => w.document.querySelector('[data-testid="aviso-sin-conexion"]');
+const aviso = (w: Window) => w.document.querySelector('[data-testid="notice-offline"]');
 const resp = { status: 200, clone: () => resp };
 
 afterEach(() => vi.useRealTimers());
@@ -67,7 +67,7 @@ describe('aviso sin conexión: fechas y colocación', () => {
     await v.w.fetch('data/a.json');
     expect(aviso(v.w)?.textContent).toBe(AVISO);
     await v.w.fetch('data/a.json');
-    expect(v.w.document.querySelectorAll('[data-testid="aviso-sin-conexion"]')).toHaveLength(1);
+    expect(v.w.document.querySelectorAll('[data-testid="notice-offline"]')).toHaveLength(1);
   });
 
   it('usa la fecha más reciente si la dirección no tiene una propia', () => {

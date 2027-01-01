@@ -98,6 +98,28 @@ describe('respaldo de datos: sin red', () => {
     await expect(v.pedir('/otra.json')).rejects.toThrow('offline');
   });
 
+  it('con 502 o 504 (la pasarela no alcanza la app) da la copia; sin copia, la respuesta del servidor', async () => {
+    for (const status of [502, 504]) {
+      let caida = false;
+      const v = ventana(() => Promise.resolve(caida ? res('P', status) : res('A')));
+      await v.pedir('/d.json');
+      caida = true;
+      expect((await v.pedir('/d.json')).id, String(status)).toBe('A-copia');
+      const sinCopia = await v.pedir('/otra.json');
+      expect([sinCopia.id, sinCopia.status]).toEqual(['P', status]);
+    }
+  });
+
+  it('con otros errores del servidor (503, 500, 404) entrega su respuesta, no la copia', async () => {
+    for (const status of [404, 500, 503]) {
+      let caida = false;
+      const v = ventana(() => Promise.resolve(caida ? res('S', status) : res('A')));
+      await v.pedir('/d.json');
+      caida = true;
+      expect((await v.pedir('/d.json')).id, String(status)).toBe('S');
+    }
+  });
+
   it('acepta un objeto Request: usa su URL', async () => {
     let caida = false;
     const v = ventana(() => (caida ? sinRed() : Promise.resolve(res('R'))));
@@ -156,7 +178,7 @@ describe('respaldo de datos: aviso sin conexión', () => {
     expect(hijos).toHaveLength(2);
     expect(hijos[1]).toBe(p);
     expect(p.className).toBe('notice notice-offline');
-    expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'aviso-sin-conexion' });
+    expect(p.attrs).toEqual({ role: 'status', 'data-testid': 'notice-offline' });
     expect(p.textContent).toBe('Sin conexión: mostrando datos guardados del 29/12/2026');
   });
 
@@ -186,5 +208,46 @@ describe('respaldo de datos: aviso sin conexión', () => {
     await v2.pedir('data/x.json');
     expect(hijos).toHaveLength(1);
     expect(v.store.size).toBe(1);
+  });
+});
+
+// FACT-106: abierta sin red (marca del worker en el documento o aviso ya puesto), la pasarela delante de la app sin la
+// app detrás responde a los datos con 404 o 5xx: la página da la copia guardada si la hay, en vez del error.
+describe('respaldo de datos: con la página abierta sin red', () => {
+  const marca = 'meta[name="ine-sin-conexion"]';
+  function conError(status: number, abierta: 'marca' | 'aviso' | 'no') {
+    let caida = false;
+    const v = ventana(() => Promise.resolve(caida ? res('S', status) : res('A')));
+    const consultas: string[] = [];
+    v.w.document = { querySelector: (q: string) => (consultas.push(q), abierta === 'marca' && q === marca ? {} : null) };
+    return { v, consultas, caer: () => { caida = true; if (abierta === 'aviso') v.w.__avisoIne = 1; } };
+  }
+
+  it('con la marca del worker, un 404 o un 5xx de datos da la copia guardada', async () => {
+    for (const status of [404, 500, 503]) {
+      const { v, consultas, caer } = conError(status, 'marca');
+      await v.pedir('/d.json');
+      caer();
+      expect((await v.pedir('/d.json')).id, String(status)).toBe('A-copia');
+      expect(consultas).toContain(marca);
+    }
+  });
+
+  it('con el aviso ya puesto (sondeo sin red), un 404 de datos da la copia guardada', async () => {
+    const { v, caer } = conError(404, 'aviso');
+    await v.pedir('/d.json');
+    caer();
+    expect((await v.pedir('/d.json')).id).toBe('A-copia');
+  });
+
+  it('sin marca ni aviso, un 404 de datos llega tal cual; abierta sin red y sin copia, también', async () => {
+    const { v, caer } = conError(404, 'no');
+    await v.pedir('/d.json');
+    caer();
+    expect((await v.pedir('/d.json')).id).toBe('S');
+    const m = conError(404, 'marca');
+    m.caer();
+    const r = await m.v.pedir('/otra.json');
+    expect([r.id, r.status]).toEqual(['S', 404]);
   });
 });
