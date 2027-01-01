@@ -48,8 +48,6 @@ const CARGANDO = /^(Cargando|Loading)/;
  * sin colgarse. Ni la espera ni el orden de carga son lo que se prueba aquí.
  */
 const ESPERA_DIBUJO_MS = 150000;
-/** Las cuatro páginas se abren a la vez dentro del beforeAll: su límite cubre la espera de dibujo y la descarga de la página. */
-const LIMITE_PREPARACION_MS = ESPERA_DIBUJO_MS + 30000;
 
 /** ¿Se han dibujado los cinco gráficos (o su aviso, si no hay datos) con sus conclusiones? */
 function listo(d: Document, ipc: boolean): void {
@@ -96,6 +94,23 @@ const datos = (p: Pagina): string[] => [...p.d.querySelectorAll('table td')].map
  */
 const PLAZO_INE_MS = 120000;
 
+/**
+ * Datos que piden las páginas. Antes de abrirlas se piden desde Node (sin plazo propio) al escenario con el INE sirviendo
+ * datos, como hace la app al arrancar antes de dar /health por bueno: así las páginas los encuentran ya descargados. Sin
+ * esto, en una máquina de CI cargada la descarga del doble «sano» (en el mismo hilo que las cuatro páginas) dura más que
+ * los intentos de la página de los ocupados (20 s cada uno, tres veces): la página se rinde, muestra (bien) «No se han
+ * podido cargar los datos» sin dibujar su <svg> y la espera de dibujo no termina nunca. La descarga no es lo que se prueba.
+ */
+const DATOS_PAGINA = ['data/ocupados-sector/espana.json', 'data/piramide/espana.json', 'data/cruce/renta-neta-media-persona/tasa-paro.json', 'data/cruce/renta-neta-media-persona/tasa-paro/periodos.json', 'comparar/paro-ccaa.json', 'data/serie/ipc-general/espana.json'];
+
+/** Pide a la app todos los datos de las páginas y espera a tenerlos (quedan en sus cachés). */
+async function calentar(base: string): Promise<void> {
+  await Promise.all(DATOS_PAGINA.map(async (ruta) => (await fetch(`${base}${ruta}`)).arrayBuffer()));
+}
+
+/** Límite del beforeAll: el calentamiento (hasta el plazo del INE), la espera de dibujo y la descarga de las páginas. */
+const LIMITE_PREPARACION_MS = PLAZO_INE_MS + ESPERA_DIBUJO_MS + 30000;
+
 /** Cachés de los ocupados y de la pirámide que esperan la descarga del doble «sano» tanto como el plazo del INE. */
 function sinPrisa<T extends { store: { esperaMs?: number } }>(cache: T): T {
   cache.store.esperaMs = PLAZO_INE_MS;
@@ -126,6 +141,7 @@ beforeAll(async () => {
   const a = await escenario(fakeIne());
   const b = await escenario(() => Promise.reject(new Error('INE caído')));
   servidores.push(a.app, b.app);
+  await calentar(a.base);
   [bien.es, bien.en, caido.es, caido.en, caido.ocupados] = await Promise.all([
     abrir(a.base, '', true),
     abrir(a.base, '?lang=en', true),
